@@ -9,6 +9,11 @@ const nextConfig: NextConfig = {
 	// Workaround: spaces in the project folder path cause enhanced-resolve to
 	// skip the project's node_modules when resolving "tailwindcss" during CSS
 	// compilation. Aliasing to the absolute path fixes both webpack and Turbopack.
+	turbopack: {
+		resolveAlias: {
+			tailwindcss: TWP,
+		},
+	},
 	webpack: (config) => {
 		config.resolve.alias = {
 			...config.resolve.alias,
