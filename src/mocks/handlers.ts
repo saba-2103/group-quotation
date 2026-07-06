@@ -651,6 +651,20 @@ interface ProposalSummary {
 
 const proposals: ProposalSummary[] = [
   {
+    proposalId: 'PRO-2026-0131',
+    rfqId: 'rfq-d004',
+    versionId: 'v5-d004',
+    employerName: 'Novus Retail Pvt Ltd',
+    lob: 'GTL',
+    schemeType: 'EMPLOYER_OBLIGATORY',
+    status: 'INITIATED',
+    mintReadiness: { closed: 0, total: 6 },
+    memberDrain: null,
+    slaDate: '2026-07-25T18:00:00Z',
+    owner: 'Priya Mehta',
+    createdAt: '2026-07-06T11:30:00Z',
+  },
+  {
     proposalId: 'PRO-2026-0118',
     rfqId: 'rfq-d005',
     versionId: 'v1-d005',
