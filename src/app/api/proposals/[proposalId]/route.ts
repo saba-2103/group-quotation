@@ -556,6 +556,29 @@ const DETAIL: Record<string, DetailExtra> = {
       parties:      { signersDesignated: 0, snapshotFrozen: false },
     },
   },
+
+  // PRO-2026-0131 — Novus Retail, INITIATED (fresh from quote)
+  'PRO-2026-0131': {
+    requirements: [
+      { id: 'r0131-1', typeKey: 'PROPOSAL_CONFIG',  label: 'Deal Setup',               status: 'OPEN', lastComputedAt: '2026-07-06T11:30:00Z', isMintGating: true, assignee: 'Priya Mehta', openedAt: '2026-07-06T11:30:00Z', slaDate: '2026-07-10' },
+      { id: 'r0131-2', typeKey: 'CENSUS_PRICING',   label: 'Census & Pricing',          status: 'BLOCKED', lastComputedAt: '2026-07-06T11:30:00Z', isMintGating: true, openedAt: '2026-07-06T11:30:00Z', dependsOn: 'Deal Setup' },
+      { id: 'r0131-3', typeKey: 'KYC_VERIFICATION', label: 'KYC & AML Verification',    status: 'BLOCKED', lastComputedAt: '2026-07-06T11:30:00Z', isMintGating: true, openedAt: '2026-07-06T11:30:00Z', dependsOn: 'Deal Setup' },
+      { id: 'r0131-4', typeKey: 'FUNDS_RECEIPT',    label: 'Funds Receipt',             status: 'BLOCKED', lastComputedAt: '2026-07-06T11:30:00Z', isMintGating: true, openedAt: '2026-07-06T11:30:00Z', dependsOn: 'Census & Pricing' },
+      { id: 'r0131-5', typeKey: 'SIGNATORIES',      label: 'Signatories & Consent',     status: 'BLOCKED', lastComputedAt: '2026-07-06T11:30:00Z', isMintGating: true, openedAt: '2026-07-06T11:30:00Z', dependsOn: 'Deal Setup' },
+      { id: 'r0131-6', typeKey: 'POLICY_LOCK',      label: 'Policy Configuration Lock', status: 'BLOCKED', lastComputedAt: '2026-07-06T11:30:00Z', isMintGating: true, openedAt: '2026-07-06T11:30:00Z', dependsOn: 'Deal Setup' },
+    ],
+    auditLog: [
+      { id: 'a0131-1', eventType: 'PROPOSAL_INITIATED', actor: 'System',       ts: '2026-07-06T11:30:00Z', note: 'Mint-gate requirements raised (6 types)' },
+      { id: 'a0131-2', eventType: 'PROPOSAL_INITIATED', actor: 'Priya Mehta',  ts: '2026-07-06T11:30:00Z', note: 'Proposal PRO-2026-0131 initiated from RFQ-D004 / V5' },
+    ],
+    domain: {
+      requirements: { open: 1, total: 6 },
+      census:        { priced: 0, total: 0 },
+      funds:         { billed: null, received: null },
+      documents:     { collected: 0, required: 0 },
+      parties:       { signersDesignated: 0, snapshotFrozen: false },
+    },
+  },
 };
 
 // ─── Per-proposal documents tab seed data ────────────────────────────────────
