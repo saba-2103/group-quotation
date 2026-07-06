@@ -1,0 +1,416 @@
+'use client';
+
+import { useState, useEffect, useMemo } from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import {
+  ArrowLeft, ChevronRight,
+  LayoutDashboard, ClipboardList, Shield, ShieldCheck, ArrowRightLeft, GitFork,
+} from 'lucide-react';
+import Link from 'next/link';
+import { cn } from '@/lib/utils';
+import { MemberCockpitTab } from './cockpit-tab';
+import { MemberRequirementsTab } from './requirements-tab';
+import type { MemberRequirementRow } from './requirements-tab';
+import { MemberCoverTab } from './cover-tab';
+import { MemberAssessmentTab } from './assessment-tab';
+import type { MemberAssessmentCase } from './assessment-tab';
+import { MemberCessionTab } from './cession-tab';
+import type { MemberCessionCase } from './cession-tab';
+import { MemberDeviationTab } from './deviation-tab';
+import type { MemberDeviationRecord } from './deviation-tab';
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+type MemberRoute =
+  | 'RESOLVED' | 'RESOLVED_AT_BASE' | 'REPAIR'
+  | 'IN_ASSESSMENT' | 'REJECTED' | 'FAILED' | 'PENDING';
+
+interface CensusMemberRow {
+  memberRef: string;
+  name: string;
+  age: number;
+  gender: 'M' | 'F' | 'OTHER';
+  planCode: string;
+  planLabel: string;
+  classification: 'STP' | 'NSTP';
+  premium?: number;
+  route: MemberRoute;
+  openItemsCount: number;
+  // Cockpit — Identity
+  dob?: string;
+  contact?: string;
+  relationship?: 'EMPLOYEE' | 'SPOUSE' | 'CHILD' | 'PARENT' | 'BORROWER' | 'CO_BORROWER' | 'GUARANTOR' | 'DEPENDENT';
+  occupation?: string;
+  location?: string;
+  memberCategory?: 'ACTIVE' | 'RETIRED' | 'CONTINGENT' | 'DEPENDENT_ONLY';
+  memberClass?: string;
+  salary?: number;
+  salaryRelevant?: boolean;
+  // Cockpit — Plan
+  eligibilityStatus?: 'ELIGIBLE' | 'INELIGIBLE' | 'CONDITIONAL';
+  eligibilityReasonCodes?: string[];
+  // Cockpit — Premium
+  basePremium?: number;
+  excessPremium?: number;
+  schemePremiumType?: 'SPLIT' | 'SINGLE';
+  // Cockpit — Resolution
+  repairRoundsUsed?: number;
+  repairRoundsMax?: number;
+  // Cockpit — Open items
+  openItems?: { id: string; type: string; label: string }[];
+  // Cover tab
+  coverSchemeType?: 'GTL_FAMILY' | 'GCL' | 'GTL_STD';
+  requestedCover?: number;
+  baseCover?: number;
+  excessCover?: number;
+  noEvidenceLimit?: number;
+  limitGridRef?: string;
+  excessStatus?: 'REVIEW_EXCESS' | 'EXCESS_BOUND' | 'REJECTED_EXCESS';
+  loadingPercent?: number;
+  loadingBasis?: string;
+  gclAboveNml?: boolean;
+  // Requirements tab
+  memberRequirements?: MemberRequirementRow[];
+  // Assessment tab
+  assessmentCase?: MemberAssessmentCase;
+  // Cession tab
+  cessionCase?: MemberCessionCase;
+  // Deviation tab
+  deviationRecord?: MemberDeviationRecord;
+}
+
+type MemberTab = 'cockpit' | 'requirements' | 'cover' | 'assessment' | 'cession' | 'deviation';
+
+const VALID_TABS = new Set<string>([
+  'cockpit', 'requirements', 'cover', 'assessment', 'cession', 'deviation',
+]);
+
+const MEMBER_TABS: { key: MemberTab; label: string; icon: React.FC<{ className?: string }> }[] = [
+  { key: 'cockpit',      label: 'Member Cockpit', icon: LayoutDashboard  },
+  { key: 'requirements', label: 'Requirements',   icon: ClipboardList    },
+  { key: 'cover',        label: 'Cover',          icon: Shield           },
+  { key: 'assessment',   label: 'Assessment',     icon: ShieldCheck      },
+  { key: 'cession',      label: 'Cession',        icon: ArrowRightLeft   },
+  { key: 'deviation',    label: 'Deviation',      icon: GitFork          },
+];
+
+// ─── Display config ───────────────────────────────────────────────────────────
+
+const ROUTE_CFG: Record<MemberRoute, { label: string; cls: string; dotCls: string }> = {
+  RESOLVED:         { label: 'Resolved',      cls: 'bg-green-50  text-green-700  border-green-200',  dotCls: 'bg-green-500'  },
+  RESOLVED_AT_BASE: { label: 'At Base',       cls: 'bg-teal-50   text-teal-700   border-teal-200',   dotCls: 'bg-teal-500'   },
+  REPAIR:           { label: 'Repair',        cls: 'bg-amber-50  text-amber-700  border-amber-200',  dotCls: 'bg-amber-500'  },
+  IN_ASSESSMENT:    { label: 'In Assessment', cls: 'bg-blue-50   text-blue-700   border-blue-200',   dotCls: 'bg-blue-500'   },
+  REJECTED:         { label: 'Rejected',      cls: 'bg-red-50    text-red-700    border-red-200',    dotCls: 'bg-red-500'    },
+  FAILED:           { label: 'Failed',        cls: 'bg-rose-50   text-rose-800   border-rose-200',   dotCls: 'bg-rose-700'   },
+  PENDING:          { label: 'Pending',       cls: 'bg-muted     text-muted-foreground border-border', dotCls: 'bg-gray-400' },
+};
+
+const CLASSIFICATION_CFG: Record<'STP' | 'NSTP', string> = {
+  STP:  'bg-muted text-muted-foreground border-border',
+  NSTP: 'bg-amber-50 text-amber-700 border-amber-200',
+};
+
+const ROUTE_URGENCY: Record<MemberRoute, number> = {
+  REJECTED: 0, FAILED: 1, IN_ASSESSMENT: 2,
+  REPAIR: 3, RESOLVED_AT_BASE: 4, PENDING: 5, RESOLVED: 6,
+};
+
+// ─── Compact member card (left panel) ────────────────────────────────────────
+
+function CompactMemberCard({
+  member,
+  isActive,
+  onClick,
+}: {
+  member: CensusMemberRow;
+  isActive: boolean;
+  onClick: () => void;
+}) {
+  const rc = ROUTE_CFG[member.route];
+
+  return (
+    <button
+      onClick={onClick}
+      className={cn(
+        'w-full text-left rounded-lg border px-3 py-2.5 transition-all',
+        isActive
+          ? 'border-border bg-background shadow-sm'
+          : 'border-transparent hover:border-border/50 hover:bg-muted/30',
+      )}
+    >
+      <div className="flex items-center gap-2 min-w-0">
+        <span className={cn('size-2 rounded-full shrink-0', rc.dotCls)} />
+        <span className="text-sm font-medium text-foreground truncate">{member.name}</span>
+        {member.classification === 'NSTP' && (
+          <span className="shrink-0 text-[9px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1 py-0.5 rounded uppercase">
+            NSTP
+          </span>
+        )}
+      </div>
+      <div className="flex items-center gap-1.5 mt-0.5 pl-[14px]">
+        <span className="font-mono text-[10px] text-muted-foreground">{member.memberRef}</span>
+        {member.openItemsCount > 0 && (
+          <>
+            <span className="text-muted-foreground/30 text-[10px]">·</span>
+            <span className="text-[10px] font-semibold text-red-600">
+              {member.openItemsCount} item{member.openItemsCount !== 1 ? 's' : ''}
+            </span>
+          </>
+        )}
+      </div>
+    </button>
+  );
+}
+
+// ─── Header skeleton ──────────────────────────────────────────────────────────
+
+function HeaderSkeleton() {
+  return (
+    <div className="animate-pulse space-y-2">
+      <div className="h-7 w-72 bg-muted/50 rounded" />
+      <div className="flex items-center gap-2">
+        <div className="h-4 w-32 bg-muted/40 rounded" />
+        <div className="h-5 w-14 bg-muted/40 rounded" />
+        <div className="h-5 w-20 bg-muted/40 rounded" />
+      </div>
+    </div>
+  );
+}
+
+// ─── Page ─────────────────────────────────────────────────────────────────────
+
+export default function MemberDetailPage() {
+  const params       = useParams();
+  const router       = useRouter();
+  const searchParams = useSearchParams();
+
+  const proposalId = params.proposalId as string;
+  const memberId   = params.memberId   as string;
+
+  // Tab state — URL-driven
+  const tabParam  = searchParams.get('tab') ?? 'cockpit';
+  const activeTab = (VALID_TABS.has(tabParam) ? tabParam : 'cockpit') as MemberTab;
+
+  function setActiveTab(tab: MemberTab) {
+    router.replace(
+      `/policy/proposals/${proposalId}/members/${memberId}?tab=${tab}`,
+      { scroll: false },
+    );
+  }
+
+  // Data
+  const [members, setMembers]           = useState<CensusMemberRow[]>([]);
+  const [employerName, setEmployerName] = useState('');
+  const [loading, setLoading]           = useState(true);
+
+  useEffect(() => {
+    if (!proposalId) return;
+    fetch(`/api/proposals/${proposalId}`)
+      .then(r => r.json())
+      .then(data => {
+        setMembers(data.censusTab?.members ?? []);
+        setEmployerName(data.employerName ?? '');
+      })
+      .finally(() => setLoading(false));
+  }, [proposalId]);
+
+  const member = useMemo(
+    () => members.find(m => m.memberRef === memberId),
+    [members, memberId],
+  );
+
+  const sortedMembers = useMemo(
+    () => [...members].sort((a, b) => ROUTE_URGENCY[a.route] - ROUTE_URGENCY[b.route]),
+    [members],
+  );
+
+  const rc = member ? ROUTE_CFG[member.route] : null;
+
+  return (
+    <div className="flex flex-col h-full overflow-hidden">
+
+      {/* ── Header ──────────────────────────────────────────────────────── */}
+      <div className="bg-background shrink-0">
+
+        {/* Breadcrumb */}
+        <div className="flex items-center gap-1 px-5 pt-3 pb-0.5">
+          <Link
+            href={`/policy/proposals/${proposalId}?tab=census`}
+            className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <ArrowLeft className="size-3" />
+            <span className="font-mono">{proposalId}</span>
+          </Link>
+          <ChevronRight className="size-3 text-muted-foreground/40" />
+          <Link
+            href={`/policy/proposals/${proposalId}?tab=census`}
+            className="text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+          >
+            Census
+          </Link>
+        </div>
+
+        {/* Title block */}
+        <div className="px-5 py-3">
+          {loading ? (
+            <HeaderSkeleton />
+          ) : member ? (
+            <>
+              <h1 className="text-2xl font-semibold tracking-tight text-foreground leading-snug">
+                {member.name}
+                <span className="font-mono text-lg text-muted-foreground font-normal">
+                  {' '}·{' '}{member.memberRef}
+                </span>
+              </h1>
+              <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                <span className="text-xs text-muted-foreground">{member.planLabel}</span>
+                <span className="text-border">·</span>
+                <span className={cn(
+                  'text-[11px] font-medium px-1.5 py-0.5 rounded border',
+                  CLASSIFICATION_CFG[member.classification],
+                )}>
+                  {member.classification}
+                </span>
+                <span className="text-border">·</span>
+                <span className={cn('text-[11px] font-medium px-1.5 py-0.5 rounded border', rc?.cls)}>
+                  {rc?.label}
+                </span>
+                {member.openItemsCount > 0 && (
+                  <>
+                    <span className="text-border">·</span>
+                    <span className="text-xs font-semibold text-red-600">
+                      {member.openItemsCount} open item{member.openItemsCount !== 1 ? 's' : ''}
+                    </span>
+                  </>
+                )}
+              </div>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Member <span className="font-mono">{memberId}</span> not found in this proposal.
+            </p>
+          )}
+        </div>
+
+        {/* Governance meta row */}
+        <div className="flex items-center gap-4 px-5 pb-3 text-[11px] text-muted-foreground border-b border-border/40 flex-wrap">
+          {member && (
+            <>
+              <span>
+                {member.gender === 'M' ? 'Male' : member.gender === 'F' ? 'Female' : 'Other'}
+                {', '}{member.age} yrs
+              </span>
+              {member.premium != null && (
+                <>
+                  <span className="text-border">·</span>
+                  <span>
+                    Premium:{' '}
+                    <span className="font-medium text-foreground">
+                      ₹{member.premium.toLocaleString('en-IN')}
+                    </span>
+                  </span>
+                </>
+              )}
+              <span className="text-border">·</span>
+            </>
+          )}
+          <span className="font-mono text-[10px] text-muted-foreground/70">{proposalId}</span>
+          {employerName && (
+            <>
+              <span className="text-border">·</span>
+              <span className="font-medium text-foreground">{employerName}</span>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* ── Body: left member list + right tabs ─────────────────────────── */}
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+
+        {/* Left: member switcher */}
+        <div className="w-60 shrink-0 border-r border-border/40 flex flex-col overflow-hidden">
+          <div className="flex items-center justify-between px-4 h-[56px] shrink-0 border-b border-border/40">
+            <h3 className="text-sm font-semibold text-foreground">Members</h3>
+            {!loading && (
+              <span className="text-[11px] text-muted-foreground">{sortedMembers.length}</span>
+            )}
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-1">
+            {loading ? (
+              [...Array(6)].map((_, i) => (
+                <div key={i} className="h-[52px] rounded-lg bg-muted/40 animate-pulse" />
+              ))
+            ) : sortedMembers.length === 0 ? (
+              <p className="text-xs text-muted-foreground text-center py-8">
+                No members loaded for this proposal.
+              </p>
+            ) : (
+              sortedMembers.map(m => (
+                <CompactMemberCard
+                  key={m.memberRef}
+                  member={m}
+                  isActive={m.memberRef === memberId}
+                  onClick={() =>
+                    router.push(
+                      `/policy/proposals/${proposalId}/members/${m.memberRef}?tab=${activeTab}`,
+                    )
+                  }
+                />
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Right: tab bar + content */}
+        <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
+
+          {/* Tab bar — pill style, matching proposal detail page pattern */}
+          <div className="shrink-0 px-4 pt-3 pb-2 border-b border-border/40">
+            <div className="flex items-center gap-1 bg-muted rounded-lg p-1 overflow-x-auto scrollbar-none">
+              {MEMBER_TABS.map(({ key, label }) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setActiveTab(key)}
+                  className={cn(
+                    'px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all',
+                    activeTab === key
+                      ? 'bg-background shadow-sm text-foreground'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Tab content */}
+          <div className="flex-1 min-h-0 overflow-y-auto">
+            {activeTab === 'cockpit' && member && (
+              <MemberCockpitTab member={member} proposalId={proposalId} />
+            )}
+            {activeTab === 'requirements' && member && (
+              <MemberRequirementsTab requirements={member.memberRequirements ?? []} />
+            )}
+            {activeTab === 'cover' && member && (
+              <MemberCoverTab member={member} />
+            )}
+            {activeTab === 'assessment' && member && (
+              <MemberAssessmentTab member={member} />
+            )}
+            {activeTab === 'cession' && member && (
+              <MemberCessionTab member={member} />
+            )}
+            {activeTab === 'deviation' && member && (
+              <MemberDeviationTab member={member} />
+            )}
+          </div>
+
+        </div>
+      </div>
+    </div>
+  );
+}

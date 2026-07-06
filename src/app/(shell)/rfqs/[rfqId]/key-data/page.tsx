@@ -152,7 +152,7 @@ export default function KeyDataPage() {
         <ol className="flex items-center gap-1 text-[11px] text-muted-foreground flex-wrap">
           <li><Link href="/rfqs" className="hover:text-foreground transition-colors">RFQs</Link></li>
           <li><ChevronRight className="size-3" /></li>
-          <li><Link href={`/rfq2/${rfqId}`} className="hover:text-foreground transition-colors">{bundle.employerName}</Link></li>
+          <li><Link href={`/policy/quotes/${rfqId}`} className="hover:text-foreground transition-colors">{bundle.employerName}</Link></li>
           <li><ChevronRight className="size-3" /></li>
           <li><span className="text-muted-foreground">Workbench</span></li>
           <li><ChevronRight className="size-3" /></li>

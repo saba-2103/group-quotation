@@ -15,6 +15,7 @@ import type {
   MphAppetite,
 } from '@/lib/types';
 import {
+  EvidencePack,
   DeviationApprovalStage,
   DeviationKind,
   DeviationScope,
@@ -46,270 +47,23 @@ import {
   HandoffKind,
   HandoffStatus,
 } from '@/lib/types';
+import {
+  bundle as demoBundleBase,
+  plans as demoPlans,
+  documents as demoDocs,
+  subsidiaries as demoSubs,
+  members as demoMembers,
+  RFQ_ID as DEMO_RFQ_ID,
+} from '@/mock/seed';
 
 // ─── In-memory store ──────────────────────────────────────────────────────────
 
 const rfqs: Record<string, RfqBase> = {
-  // ── Q13: ALL STATUSES in one quote ───────────────────────────────────────────
-  'rfq-q001': {
-    rfqId: 'rfq-q001',
-    employerName: 'Omni Group of Industries Ltd',
-    industry: 'Diversified Conglomerate',
-    statusStage: RfqStatus.FINAL,
-    businessType: BusinessType.NEW,
-    schemeType: SchemeType.EMPLOYER_OBLIGATORY,
-    lob: LobType.GTL,
-    participationType: ParticipationType.COMPULSORY,
-    schemeUsage: SchemeUsage.EMPLOYER_EMPLOYEE,
-    intermediaryType: IntermediaryType.BROKER,
-    brokerName: 'Marsh India',
-    intermediaryCode: 'BRK-113',
-    quoteSegment: QuoteSegment.LARGE,
-    effectiveDate: '2026-10-01',
-    policyConfig: { gracePeriodDays: 30, billingFrequency: 'ANNUAL', collectionMethod: 'NEFT', subsidiariesEnabled: true, separateBillPerSubsidiary: false },
-    defaultPlanStructure: { planStructure: PlanStructure.MULTI_PLAN, sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, gradeMapping: true, defaultPlanCount: 3, pricingBasis: PricingBasis.BLEND },
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE,
-    coverPattern: CoverPattern.LEVEL,
-    termBasis: TermBasis.POLICY_YEAR,
-    livesCovered: LivesCovered.MEMBER_ONLY,
-    activeVersionId: 'v12-q001',
-    mphAppetite: { category: 'Large group', maxDiscountPct: 12, uwAuthorityBand: 'SALES_L3', source: 'engine-server' as const, evaluatedAt: '2026-02-15T09:00:00Z' },
-    quoteVersions: [
-      { id: 'v1-q001',  versionNo: 1,  name: 'Initial Draft',                    note: 'First-cut scope.',                                           status: VersionStatus.DRAFT,             createdAt: '2026-01-10T09:00:00Z' },
-      { id: 'v2-q001',  versionNo: 2,  name: 'UW Referral — Conglomerate Risk',  note: 'Multiple hazard classes; referred to senior UW.',            status: VersionStatus.UW_REFERRED,       createdAt: '2026-01-20T10:00:00Z' },
-      { id: 'v3-q001',  versionNo: 3,  name: 'UW Evaluation Complete',           note: 'All subsidiary risks cleared.',                              status: VersionStatus.EVALUATED,         createdAt: '2026-02-05T11:00:00Z' },
-      { id: 'v4-q001',  versionNo: 4,  name: 'Pricing Request Raised',           note: 'Actuarial job submitted for 1800 lives across 6 entities.',  status: VersionStatus.PRICING_REQUESTED, createdAt: '2026-02-18T14:00:00Z' },
-      { id: 'v5-q001',  versionNo: 5,  name: 'Actuarially Rated',                note: 'Technical premium confirmed at blended rate.',                status: VersionStatus.RATED,             createdAt: '2026-03-05T09:00:00Z' },
-      { id: 'v6-q001',  versionNo: 6,  name: 'Formal Submission',                note: 'Submitted to Marsh India for group presentation.',           status: VersionStatus.SUBMITTED,         createdAt: '2026-03-15T10:00:00Z' },
-      { id: 'v7-q001',  versionNo: 7,  name: 'Sent via Broker Portal',           note: 'Shared via broker portal (SHARED status).',                  status: VersionStatus.SHARED,            createdAt: '2026-03-25T14:00:00Z' },
-      { id: 'v8-q001',  versionNo: 8,  name: 'Direct Offer to Board',            note: 'Sent directly to CFO and HR Director.',                      status: VersionStatus.SENT_TO_CLIENT,    createdAt: '2026-04-02T10:00:00Z' },
-      { id: 'v9-q001',  versionNo: 9,  name: 'Selected by Client',               note: 'Board approved V9 terms.', status: VersionStatus.SELECTED, validationReceipt: { configHash: 'q13v9hash', productPins: [{ productCode: 'GTL-BASE', filedVersion: '2.1.0', contentHash: 'hash-q001v9' }], validatedAt: '2026-04-20T10:00:00Z' }, createdAt: '2026-04-18T11:00:00Z' },
-      { id: 'v10-q001', versionNo: 10, name: 'Archived — Exploratory Alt',       note: 'Alternative structure archived; not taken forward.',          status: VersionStatus.ARCHIVED,          createdAt: '2026-04-05T09:00:00Z' },
-      { id: 'v11-q001', versionNo: 11, name: 'Withdrawn — Subsidiary Removed',   note: 'One subsidiary opted out; this version withdrawn.',          status: VersionStatus.WITHDRAWN,         createdAt: '2026-04-12T10:00:00Z' },
-      { id: 'v12-q001', versionNo: 12, name: 'Active — Final Agreed Terms',      note: 'All entities confirmed. Final rate at 8% net discount.', status: VersionStatus.FROZEN, validationReceipt: { configHash: 'q13v12hash', productPins: [{ productCode: 'GTL-BASE', filedVersion: '2.1.0', contentHash: 'hash-q001v12' }], validatedAt: '2026-05-15T09:00:00Z' }, createdAt: '2026-05-12T10:00:00Z' },
-    ],
-    negotiationLog: [
-      { roundNo: 1, party: NegotiationParty.BROKER, kind: NegotiationKind.COUNTER, versionId: 'v7-q001', askDiscountPct: 12, note: 'Group expects volume discount of 12%.', by: 'broker@marsh.in', at: '2026-03-28T10:00:00Z' },
-      { roundNo: 2, party: NegotiationParty.INSURER, kind: NegotiationKind.COUNTER, versionId: 'v8-q001', askDiscountPct: 8, note: 'Best offer at 8% given mixed experience data.', by: 'uw@insurer.com', at: '2026-04-10T15:00:00Z' },
-      { roundNo: 3, party: NegotiationParty.BROKER, kind: NegotiationKind.ACCEPT, versionId: 'v9-q001', askDiscountPct: 8, note: 'Board accepted 8%.', by: 'broker@marsh.in', at: '2026-04-17T11:00:00Z' },
-    ],
-    gradeAllocations: {},
-    actuaryPricing: {
-      byVersion: {
-        'v5-q001':  { technicalPremium: 54000000, breakEvenFloor: 47250000, negotiatedPremium: 54000000, modelFactor: 1.0,   feasible: true, finalPremiumInclGst: 63720000, perLifePremium: 35400, lives: 1800, pricedAt: '2026-03-04T08:00:00Z', byPlan: {} },
-        'v6-q001':  { technicalPremium: 54000000, breakEvenFloor: 47250000, negotiatedPremium: 51300000, modelFactor: 0.95,  feasible: true, finalPremiumInclGst: 60534000, perLifePremium: 33630, lives: 1800, pricedAt: '2026-03-14T08:00:00Z', byPlan: {} },
-        'v7-q001':  { technicalPremium: 54000000, breakEvenFloor: 47250000, negotiatedPremium: 49680000, modelFactor: 0.92,  feasible: true, finalPremiumInclGst: 58622400, perLifePremium: 32568, lives: 1800, pricedAt: '2026-03-24T08:00:00Z', byPlan: {} },
-        'v8-q001':  { technicalPremium: 54000000, breakEvenFloor: 47250000, negotiatedPremium: 49680000, modelFactor: 0.92,  feasible: true, finalPremiumInclGst: 58622400, perLifePremium: 32568, lives: 1800, pricedAt: '2026-04-01T08:00:00Z', byPlan: {} },
-        'v9-q001':  { technicalPremium: 54000000, breakEvenFloor: 47250000, negotiatedPremium: 49680000, modelFactor: 0.92,  feasible: true, finalPremiumInclGst: 58622400, perLifePremium: 32568, lives: 1800, pricedAt: '2026-04-17T08:00:00Z', byPlan: {} },
-        'v12-q001': { technicalPremium: 54000000, breakEvenFloor: 47250000, negotiatedPremium: 49680000, modelFactor: 0.92,  feasible: true, finalPremiumInclGst: 58622400, perLifePremium: 32568, lives: 1800, pricedAt: '2026-05-11T08:00:00Z', byPlan: {} },
-      },
-    },
-    fclPolicy: { quoteDefault: FclPattern.BY_GRADE, byVersion: {} },
-    salesOwner: { userId: 'usr-102', name: 'Arjun Mehta' },
-    updatedAt: '2026-05-12T10:00:00Z', createdAt: '2026-01-10T09:00:00Z',
-  },
-  // ── Q01: Highest version = DRAFT ────────────────────────────────────────────
-  'rfq-q002': {
-    rfqId: 'rfq-q002',
-    employerName: 'Stellar Tech Innovations Pvt Ltd',
-    industry: 'Technology / SaaS',
-    statusStage: RfqStatus.DATA_PENDING,
-    businessType: BusinessType.NEW,
-    schemeType: SchemeType.EMPLOYER_OBLIGATORY,
-    lob: LobType.GTL,
-    participationType: ParticipationType.COMPULSORY,
-    schemeUsage: SchemeUsage.EMPLOYER_EMPLOYEE,
-    intermediaryType: IntermediaryType.BROKER,
-    brokerName: 'Willis Towers Watson India',
-    intermediaryCode: 'BRK-101',
-    quoteSegment: QuoteSegment.SME,
-    effectiveDate: '2026-10-01',
-    policyConfig: { gracePeriodDays: 30, billingFrequency: 'ANNUAL', collectionMethod: 'NEFT', subsidiariesEnabled: false },
-    defaultPlanStructure: { planStructure: PlanStructure.SINGLE_PLAN, sumAssuredBasis: SumAssuredBasis.FLAT, gradeMapping: false, pricingBasis: PricingBasis.MANUAL },
-    sumAssuredBasis: SumAssuredBasis.FLAT,
-    coverPattern: CoverPattern.LEVEL,
-    termBasis: TermBasis.POLICY_YEAR,
-    livesCovered: LivesCovered.MEMBER_ONLY,
-    activeVersionId: 'v2-q002',
-    quoteVersions: [
-      { id: 'v1-q002', versionNo: 1, name: 'Initial Census Draft', note: 'Preliminary headcount estimate. Pending full roster.', status: VersionStatus.DRAFT, createdAt: '2026-06-01T09:00:00Z' },
-      { id: 'v2-q002', versionNo: 2, name: 'Revised Scope Draft', note: 'Updated member count to 280 after HR confirmation.', status: VersionStatus.DRAFT, createdAt: '2026-06-10T11:00:00Z' },
-    ],
-    negotiationLog: [], gradeAllocations: {}, actuaryPricing: { byVersion: {} },
-    fclPolicy: { quoteDefault: FclPattern.NONE, byVersion: {} },
-    salesOwner: { userId: 'usr-101', name: 'Priya Sharma' },
-    updatedAt: '2026-06-10T11:00:00Z', createdAt: '2026-06-01T09:00:00Z',
-  },
-
-  // ── Q02: Highest version = UW_REFERRED ──────────────────────────────────────
-  'rfq-q003': {
-    rfqId: 'rfq-q003',
-    employerName: 'Greenfield Chemicals Ltd',
-    industry: 'Chemicals & Petrochemicals',
-    statusStage: RfqStatus.UW_REVIEW,
-    businessType: BusinessType.NEW,
-    schemeType: SchemeType.EMPLOYER_OBLIGATORY,
-    lob: LobType.GTL,
-    participationType: ParticipationType.COMPULSORY,
-    schemeUsage: SchemeUsage.EMPLOYER_EMPLOYEE,
-    intermediaryType: IntermediaryType.BROKER,
-    brokerName: 'Marsh India',
-    intermediaryCode: 'BRK-102',
-    quoteSegment: QuoteSegment.MID,
-    effectiveDate: '2026-11-01',
-    policyConfig: { gracePeriodDays: 30, billingFrequency: 'ANNUAL', collectionMethod: 'NEFT', subsidiariesEnabled: false },
-    defaultPlanStructure: { planStructure: PlanStructure.MULTI_PLAN, sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, gradeMapping: true, defaultPlanCount: 2, pricingBasis: PricingBasis.BLEND },
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE,
-    coverPattern: CoverPattern.LEVEL,
-    termBasis: TermBasis.POLICY_YEAR,
-    livesCovered: LivesCovered.MEMBER_ONLY,
-    activeVersionId: 'v3-q003',
-    quoteVersions: [
-      { id: 'v1-q003', versionNo: 1, name: 'Draft — Aggregate Only', note: 'No roster; aggregate census used.', status: VersionStatus.DRAFT, createdAt: '2026-05-15T09:00:00Z' },
-      { id: 'v2-q003', versionNo: 2, name: 'Revised Draft', note: 'Hazardous roles added; flagged for UW referral.', status: VersionStatus.DRAFT, createdAt: '2026-05-28T10:00:00Z' },
-      { id: 'v3-q003', versionNo: 3, name: 'UW Referral — Hazard Review', note: 'Referred to senior UW due to chemical plant hazard class.', status: VersionStatus.UW_REFERRED, createdAt: '2026-06-05T14:00:00Z' },
-    ],
-    negotiationLog: [], gradeAllocations: {}, actuaryPricing: { byVersion: {} },
-    fclPolicy: { quoteDefault: FclPattern.NONE, byVersion: {} },
-    salesOwner: { userId: 'usr-102', name: 'Arjun Mehta' },
-    updatedAt: '2026-06-05T14:00:00Z', createdAt: '2026-05-15T09:00:00Z',
-  },
-
-  // ── Q03: Highest version = EVALUATED ────────────────────────────────────────
-  'rfq-q004': {
-    rfqId: 'rfq-q004',
-    employerName: 'Horizon Education Services',
-    industry: 'Education & EdTech',
-    statusStage: RfqStatus.UW_REVIEW,
-    businessType: BusinessType.NEW,
-    schemeType: SchemeType.EMPLOYER_OBLIGATORY,
-    lob: LobType.GTL,
-    participationType: ParticipationType.COMPULSORY,
-    schemeUsage: SchemeUsage.EMPLOYER_EMPLOYEE,
-    intermediaryType: IntermediaryType.DIRECT,
-    brokerName: undefined,
-    intermediaryCode: 'DIR-103',
-    quoteSegment: QuoteSegment.SME,
-    effectiveDate: '2026-09-01',
-    policyConfig: { gracePeriodDays: 30, billingFrequency: 'ANNUAL', collectionMethod: 'CHEQUE', subsidiariesEnabled: false },
-    defaultPlanStructure: { planStructure: PlanStructure.SINGLE_PLAN, sumAssuredBasis: SumAssuredBasis.FLAT, gradeMapping: false, pricingBasis: PricingBasis.MANUAL },
-    sumAssuredBasis: SumAssuredBasis.FLAT,
-    coverPattern: CoverPattern.LEVEL,
-    termBasis: TermBasis.POLICY_YEAR,
-    livesCovered: LivesCovered.MEMBER_ONLY,
-    activeVersionId: 'v3-q004',
-    mphAppetite: { category: 'SME · straight-through', maxDiscountPct: 8, uwAuthorityBand: 'SALES_L1', source: 'engine-server' as const, evaluatedAt: '2026-06-02T11:00:00Z' },
-    quoteVersions: [
-      { id: 'v1-q004', versionNo: 1, name: 'Initial Proposal', note: 'First-cut based on HR data.', status: VersionStatus.DRAFT, createdAt: '2026-05-20T09:00:00Z' },
-      { id: 'v2-q004', versionNo: 2, name: 'UW Referred', note: 'Referred for evaluation — direct business.', status: VersionStatus.UW_REFERRED, createdAt: '2026-05-28T10:00:00Z' },
-      { id: 'v3-q004', versionNo: 3, name: 'UW Evaluation Complete', note: 'All UW queries resolved. Ready for pricing.', status: VersionStatus.EVALUATED, createdAt: '2026-06-03T09:00:00Z' },
-    ],
-    negotiationLog: [], gradeAllocations: {}, actuaryPricing: { byVersion: {} },
-    fclPolicy: { quoteDefault: FclPattern.NONE, byVersion: {} },
-    salesOwner: { userId: 'usr-103', name: 'Nisha Agarwal' },
-    updatedAt: '2026-06-03T09:00:00Z', createdAt: '2026-05-20T09:00:00Z',
-  },
-
-  // ── Q04: Highest version = PRICING_REQUESTED ────────────────────────────────
-  'rfq-q005': {
-    rfqId: 'rfq-q005',
-    employerName: 'Pacific Maritime Corp',
-    industry: 'Shipping & Ports',
-    statusStage: RfqStatus.PRICING,
-    businessType: BusinessType.NEW,
-    schemeType: SchemeType.EMPLOYER_OBLIGATORY,
-    lob: LobType.GTL,
-    participationType: ParticipationType.COMPULSORY,
-    schemeUsage: SchemeUsage.EMPLOYER_EMPLOYEE,
-    intermediaryType: IntermediaryType.BROKER,
-    brokerName: 'Aon India',
-    intermediaryCode: 'BRK-104',
-    quoteSegment: QuoteSegment.MID,
-    effectiveDate: '2026-12-01',
-    policyConfig: { gracePeriodDays: 30, billingFrequency: 'ANNUAL', collectionMethod: 'NEFT', subsidiariesEnabled: false },
-    defaultPlanStructure: { planStructure: PlanStructure.MULTI_PLAN, sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, gradeMapping: true, defaultPlanCount: 3, pricingBasis: PricingBasis.BLEND },
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE,
-    coverPattern: CoverPattern.LEVEL,
-    termBasis: TermBasis.POLICY_YEAR,
-    livesCovered: LivesCovered.MEMBER_ONLY,
-    activeVersionId: 'v3-q005',
-    mphAppetite: { category: 'Mid-market', maxDiscountPct: 10, uwAuthorityBand: 'SALES_L2', source: 'engine-server' as const, evaluatedAt: '2026-06-08T10:00:00Z' },
-    quoteVersions: [
-      { id: 'v1-q005', versionNo: 1, name: 'Draft — Crew Roster', note: 'Marine crew roster submitted.', status: VersionStatus.DRAFT, createdAt: '2026-05-25T09:00:00Z' },
-      { id: 'v2-q005', versionNo: 2, name: 'Evaluation Done', note: 'UW evaluation completed; no referral needed.', status: VersionStatus.EVALUATED, createdAt: '2026-06-09T11:00:00Z' },
-      { id: 'v3-q005', versionNo: 3, name: 'Pricing Request Raised', note: 'Actuarial pricing job submitted. Awaiting model output.', status: VersionStatus.PRICING_REQUESTED, createdAt: '2026-06-13T14:00:00Z' },
-    ],
-    negotiationLog: [], gradeAllocations: {}, actuaryPricing: { byVersion: {} },
-    fclPolicy: { quoteDefault: FclPattern.BY_GRADE, byVersion: {} },
-    salesOwner: { userId: 'usr-101', name: 'Priya Sharma' },
-    updatedAt: '2026-06-13T14:00:00Z', createdAt: '2026-05-25T09:00:00Z',
-  },
-
-  // ── Q05: Highest version = RATED ────────────────────────────────────────────
-  'rfq-q006': {
-    rfqId: 'rfq-q006',
-    employerName: 'Everest Engineering Works',
-    industry: 'Engineering & Heavy Machinery',
-    statusStage: RfqStatus.PRICING_IN_PROGRESS,
-    businessType: BusinessType.NEW,
-    schemeType: SchemeType.EMPLOYER_OBLIGATORY,
-    lob: LobType.GTL,
-    participationType: ParticipationType.COMPULSORY,
-    schemeUsage: SchemeUsage.EMPLOYER_EMPLOYEE,
-    intermediaryType: IntermediaryType.BROKER,
-    brokerName: 'Gallagher India',
-    intermediaryCode: 'BRK-105',
-    quoteSegment: QuoteSegment.MID,
-    effectiveDate: '2026-10-01',
-    policyConfig: { gracePeriodDays: 30, billingFrequency: 'ANNUAL', collectionMethod: 'NEFT', subsidiariesEnabled: false },
-    defaultPlanStructure: { planStructure: PlanStructure.MULTI_PLAN, sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, gradeMapping: true, defaultPlanCount: 2, pricingBasis: PricingBasis.BLEND },
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE,
-    coverPattern: CoverPattern.LEVEL,
-    termBasis: TermBasis.POLICY_YEAR,
-    livesCovered: LivesCovered.MEMBER_ONLY,
-    activeVersionId: 'v4-q006',
-    mphAppetite: { category: 'Mid-market', maxDiscountPct: 10, uwAuthorityBand: 'SALES_L2', source: 'engine-server' as const, evaluatedAt: '2026-06-03T09:00:00Z' },
-    quoteVersions: [
-      { id: 'v1-q006', versionNo: 1, name: 'Initial Draft', note: 'Aggregate headcount only.', status: VersionStatus.DRAFT, createdAt: '2026-05-10T09:00:00Z' },
-      { id: 'v2-q006', versionNo: 2, name: 'UW Referred — Machinery Risk', note: 'Heavy machinery exposure flagged.', status: VersionStatus.UW_REFERRED, createdAt: '2026-05-20T10:00:00Z' },
-      { id: 'v3-q006', versionNo: 3, name: 'Evaluated', note: 'UW queries resolved. Pricing requested.', status: VersionStatus.EVALUATED, createdAt: '2026-06-04T11:00:00Z' },
-      { id: 'v4-q006', versionNo: 4, name: 'Actuarially Rated', note: 'Model run complete. Technical rate established.', status: VersionStatus.RATED, createdAt: '2026-06-15T09:00:00Z' },
-    ],
-    negotiationLog: [],
-    gradeAllocations: {
-      'v4-q006': {
-        STAFF:      'PLN001',
-        EXECUTIVE:  'PLN001',
-        MGT:        'PLN002',
-        DIRECTOR:   'PLN002',
-        CONTRACT:   'UNALLOCATED',
-      },
-    },
-    actuaryPricing: {
-      byVersion: {
-        'v4-q006': { technicalPremium: 9800000, breakEvenFloor: 8600000, negotiatedPremium: 9800000, modelFactor: 1.0, feasible: true, finalPremiumInclGst: 11564000, perLifePremium: 23128, lives: 500, pricedAt: '2026-06-14T08:00:00Z', byPlan: { 'PLN001': { planId: 'PLN001', premium: 7350000, lives: 350, effectiveDiscountPct: 0 }, 'PLN002': { planId: 'PLN002', premium: 2450000, lives: 130, effectiveDiscountPct: 0 } } },
-      },
-    },
-    headcountData: {
-      totalLives: 500,
-      grades: [
-        { grade: 'STAFF',     lives: 250, avgSalary:  600000, avgSumAssured:  1800000 },
-        { grade: 'EXECUTIVE', lives: 100, avgSalary: 1500000, avgSumAssured:  4500000 },
-        { grade: 'MGT',       lives:  80, avgSalary: 2500000, avgSumAssured:  7500000 },
-        { grade: 'DIRECTOR',  lives:  50, avgSalary: 4000000, avgSumAssured: 12000000 },
-        { grade: 'CONTRACT',  lives:  20, avgSalary:  400000, avgSumAssured:  1200000 },
-      ],
-    },
-    fclPolicy: { quoteDefault: FclPattern.BY_GRADE, byVersion: {} },
-    salesOwner: { userId: 'usr-102', name: 'Arjun Mehta' },
-    updatedAt: '2026-06-15T09:00:00Z', createdAt: '2026-05-10T09:00:00Z',
-  },
-
-  // ── Q06: Highest version = SUBMITTED ────────────────────────────────────────
-  'rfq-q007': {
-    rfqId: 'rfq-q007',
-    employerName: 'Nexus Retail Chain Pvt Ltd',
-    industry: 'Retail & FMCG',
+  // ── Atlas Infrastructure Ltd — all 12 version statuses ────────────────────
+  'rfq-d001': {
+    rfqId: 'rfq-d001',
+    employerName: 'Atlas Infrastructure Ltd',
+    industry: 'Infrastructure & Construction',
     statusStage: RfqStatus.QUOTE_GENERATED,
     businessType: BusinessType.NEW,
     schemeType: SchemeType.EMPLOYER_OBLIGATORY,
@@ -317,224 +71,168 @@ const rfqs: Record<string, RfqBase> = {
     participationType: ParticipationType.COMPULSORY,
     schemeUsage: SchemeUsage.EMPLOYER_EMPLOYEE,
     intermediaryType: IntermediaryType.BROKER,
-    brokerName: 'Marsh India',
-    intermediaryCode: 'BRK-106',
-    quoteSegment: QuoteSegment.MID,
-    effectiveDate: '2026-09-01',
-    policyConfig: { gracePeriodDays: 30, billingFrequency: 'ANNUAL', collectionMethod: 'NEFT', subsidiariesEnabled: false },
-    defaultPlanStructure: { planStructure: PlanStructure.MULTI_PLAN, sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, gradeMapping: true, defaultPlanCount: 3, pricingBasis: PricingBasis.BLEND },
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE,
-    coverPattern: CoverPattern.LEVEL,
-    termBasis: TermBasis.POLICY_YEAR,
-    livesCovered: LivesCovered.MEMBER_ONLY,
-    activeVersionId: 'v3-q007',
-    mphAppetite: { category: 'Mid-market', maxDiscountPct: 10, uwAuthorityBand: 'SALES_L2', source: 'engine-server' as const, evaluatedAt: '2026-05-25T09:00:00Z' },
-    quoteVersions: [
-      { id: 'v1-q007', versionNo: 1, name: 'Draft Proposal', status: VersionStatus.DRAFT, createdAt: '2026-05-01T09:00:00Z' },
-      { id: 'v2-q007', versionNo: 2, name: 'Rated Version', note: 'Technical rate locked at standard discount.', status: VersionStatus.RATED, createdAt: '2026-06-01T10:00:00Z' },
-      { id: 'v3-q007', versionNo: 3, name: 'Submitted to Broker', note: 'Formal quote submitted to Marsh India for client presentation.', status: VersionStatus.SUBMITTED, createdAt: '2026-06-10T14:00:00Z' },
-    ],
-    negotiationLog: [],
-    gradeAllocations: {},
-    actuaryPricing: {
-      byVersion: {
-        'v2-q007': { technicalPremium: 15200000, breakEvenFloor: 13300000, negotiatedPremium: 15200000, modelFactor: 1.0, feasible: true, finalPremiumInclGst: 17936000, perLifePremium: 29893, lives: 600, pricedAt: '2026-05-31T08:00:00Z', byPlan: {} },
-        'v3-q007': { technicalPremium: 15200000, breakEvenFloor: 13300000, negotiatedPremium: 14440000, modelFactor: 0.95, feasible: true, finalPremiumInclGst: 17039200, perLifePremium: 28399, lives: 600, pricedAt: '2026-06-09T09:00:00Z', byPlan: {} },
-      },
-    },
-    fclPolicy: { quoteDefault: FclPattern.BY_GRADE, byVersion: {} },
-    salesOwner: { userId: 'usr-103', name: 'Nisha Agarwal' },
-    updatedAt: '2026-06-10T14:00:00Z', createdAt: '2026-05-01T09:00:00Z',
-  },
-
-  // ── Q07: Highest version = SHARED (legacy Sent to Client) ───────────────────
-  'rfq-q008': {
-    rfqId: 'rfq-q008',
-    employerName: 'Heritage Hospitality Ltd',
-    industry: 'Hospitality & Tourism',
-    statusStage: RfqStatus.SHARED,
-    businessType: BusinessType.RENEWAL,
-    schemeType: SchemeType.EMPLOYER_OBLIGATORY,
-    lob: LobType.GTL,
-    participationType: ParticipationType.COMPULSORY,
-    schemeUsage: SchemeUsage.EMPLOYER_EMPLOYEE,
-    intermediaryType: IntermediaryType.BROKER,
     brokerName: 'Aon India',
-    intermediaryCode: 'BRK-107',
-    quoteSegment: QuoteSegment.MID,
-    effectiveDate: '2026-08-01',
-    policyConfig: { gracePeriodDays: 30, billingFrequency: 'ANNUAL', collectionMethod: 'NEFT', subsidiariesEnabled: true, separateBillPerSubsidiary: false },
-    defaultPlanStructure: { planStructure: PlanStructure.MULTI_PLAN, sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, gradeMapping: true, defaultPlanCount: 3, pricingBasis: PricingBasis.BLEND },
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE,
-    coverPattern: CoverPattern.LEVEL,
-    termBasis: TermBasis.POLICY_YEAR,
-    livesCovered: LivesCovered.MEMBER_ONLY,
-    activeVersionId: 'v4-q008',
-    mphAppetite: { category: 'Mid-market', maxDiscountPct: 10, uwAuthorityBand: 'SALES_L2', source: 'engine-server' as const, evaluatedAt: '2026-04-20T09:00:00Z' },
-    quoteVersions: [
-      { id: 'v1-q008', versionNo: 1, name: 'Renewal Draft', note: 'Based on last year terms. Superseded.', status: VersionStatus.DRAFT, createdAt: '2026-04-01T09:00:00Z' },
-      { id: 'v2-q008', versionNo: 2, name: 'Archived — Incorrect Census', note: 'Wrong headcount used. Replaced.', status: VersionStatus.ARCHIVED, createdAt: '2026-04-10T11:00:00Z' },
-      { id: 'v3-q008', versionNo: 3, name: 'Correct Roster Rate', note: 'Actuarially rated on corrected roster.', status: VersionStatus.RATED, createdAt: '2026-04-25T09:00:00Z' },
-      { id: 'v4-q008', versionNo: 4, name: 'Sent to Broker', note: 'Quote sent to Aon India via broker portal.', status: VersionStatus.SHARED, createdAt: '2026-05-05T14:00:00Z' },
-    ],
-    negotiationLog: [
-      { roundNo: 1, party: NegotiationParty.BROKER, kind: NegotiationKind.COUNTER, versionId: 'v4-q008', askDiscountPct: 8, note: 'Broker requesting 8% renewal discount.', by: 'broker@aon.in', at: '2026-05-10T10:00:00Z' },
-    ],
-    gradeAllocations: {},
-    actuaryPricing: {
-      byVersion: {
-        'v3-q008': { technicalPremium: 11500000, breakEvenFloor: 10100000, negotiatedPremium: 11500000, modelFactor: 1.0, feasible: true, finalPremiumInclGst: 13570000, perLifePremium: 27140, lives: 500, pricedAt: '2026-04-24T09:00:00Z', byPlan: {} },
-        'v4-q008': { technicalPremium: 11500000, breakEvenFloor: 10100000, negotiatedPremium: 10925000, modelFactor: 0.95, feasible: true, finalPremiumInclGst: 12891500, perLifePremium: 25783, lives: 500, pricedAt: '2026-05-04T09:00:00Z', byPlan: {} },
-      },
-    },
-    fclPolicy: { quoteDefault: FclPattern.BY_GRADE, byVersion: {} },
-    salesOwner: { userId: 'usr-104', name: 'Vikram Rao' },
-    updatedAt: '2026-05-05T14:00:00Z', createdAt: '2026-04-01T09:00:00Z',
-  },
-
-  // ── Q08: Highest version = SENT_TO_CLIENT ───────────────────────────────────
-  'rfq-q009': {
-    rfqId: 'rfq-q009',
-    employerName: 'Quantum Labs India Pvt Ltd',
-    industry: 'Biotechnology & Research',
-    statusStage: RfqStatus.SHARED,
-    businessType: BusinessType.NEW,
-    schemeType: SchemeType.EMPLOYER_OBLIGATORY,
-    lob: LobType.GTL,
-    participationType: ParticipationType.COMPULSORY,
-    schemeUsage: SchemeUsage.EMPLOYER_EMPLOYEE,
-    intermediaryType: IntermediaryType.BROKER,
-    brokerName: 'Gallagher India',
-    intermediaryCode: 'BRK-108',
-    quoteSegment: QuoteSegment.MID,
-    effectiveDate: '2026-11-01',
+    intermediaryCode: 'BRK-201',
+    quoteSegment: QuoteSegment.LARGE,
+    effectiveDate: '2026-10-01',
     policyConfig: { gracePeriodDays: 30, billingFrequency: 'ANNUAL', collectionMethod: 'NEFT', subsidiariesEnabled: false },
     defaultPlanStructure: { planStructure: PlanStructure.MULTI_PLAN, sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, gradeMapping: true, defaultPlanCount: 2, pricingBasis: PricingBasis.BLEND },
     sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE,
     coverPattern: CoverPattern.LEVEL,
     termBasis: TermBasis.POLICY_YEAR,
     livesCovered: LivesCovered.MEMBER_ONLY,
-    activeVersionId: 'v3-q009',
-    mphAppetite: { category: 'Mid-market', maxDiscountPct: 10, uwAuthorityBand: 'SALES_L2', source: 'engine-server' as const, evaluatedAt: '2026-05-18T09:00:00Z' },
+    activeVersionId: 'v11-d001',
+    mphAppetite: { category: 'Large Corporate', maxDiscountPct: 12, uwAuthorityBand: 'SALES_L3', preapprovedCardRef: 'APP-2026-GTL-LC-001', source: 'engine-server' as const, evaluatedAt: '2026-06-01T09:00:00Z' },
+    mphProfile: {
+      industry: 'Infrastructure & Construction',
+      lives: 956,
+      whiteCollarPct: 70,
+      blueCollarPct: 30,
+      zones: 3,
+      hazardClass: 'LOW' as const,
+      hazardousRoles: false,
+      businessType: 'NEW',
+      segmentBand: 'CORPORATE' as const,
+    },
     quoteVersions: [
-      { id: 'v1-q009', versionNo: 1, name: 'Draft Proposal', status: VersionStatus.DRAFT, createdAt: '2026-05-05T09:00:00Z' },
-      { id: 'v2-q009', versionNo: 2, name: 'Submitted to Broker', note: 'Submitted through Gallagher portal.', status: VersionStatus.SUBMITTED, createdAt: '2026-05-22T10:00:00Z' },
-      { id: 'v3-q009', versionNo: 3, name: 'Direct Offer to Client', note: 'Client requested a direct quotation alongside broker version.', status: VersionStatus.SENT_TO_CLIENT, createdAt: '2026-06-02T14:00:00Z' },
+      { id: 'v1-d001',  versionNo: 1,  name: 'Single Plan — Flat ₹10L SA',      note: 'Flat sum assured for all 956 members. Entry-level scope for initial client discussion.',                              status: VersionStatus.DRAFT,             createdAt: '2026-06-22T09:00:00Z' },
+      { id: 'v2-d001',  versionNo: 2,  name: 'Salary Multiple — 2× CTC',         note: 'Switched to salary-linked cover at 2× CTC. Clean grade census required before progressing.',                             status: VersionStatus.WITHDRAWN,         createdAt: '2026-06-24T10:00:00Z' },
+      { id: 'v3-d001',  versionNo: 3,  name: 'Grade-Mapped — 3 Tiers',           note: 'Three-tier structure: Staff 2×, Manager 3×, Director 5×. Machinery exposure flagged for specialist review.',            status: VersionStatus.UW_REFERRED,       createdAt: '2026-06-26T11:00:00Z' },
+      { id: 'v4-d001',  versionNo: 4,  name: 'Enhanced Cover — Senior Uplift',   note: 'Retained grade mapping. Added 20% SA uplift for grades G6+. Specialist queries resolved.',                              status: VersionStatus.EVALUATED,         createdAt: '2026-06-27T09:00:00Z' },
+      { id: 'v5-d001',  versionNo: 5,  name: 'Blended Pricing — 2-Plan Split',   note: 'Restructured into two plans aligned to broker coverage brackets. Pricing basis changed to blended experience.',         status: VersionStatus.PRICING_REQUESTED, createdAt: '2026-06-28T14:00:00Z' },
+      { id: 'v6-d001',  versionNo: 6,  name: 'Class I Rate — 10% Loading',       note: 'Technical rate at Class I hazard with 10% machinery loading. Break-even floor ₹62.4L.',                                 status: VersionStatus.RATED,             createdAt: '2026-05-18T09:00:00Z' },
+      { id: 'v7-d001',  versionNo: 7,  name: 'Discounted Submission — 10% Off',  note: '10% discount applied off technical rate. Submitted to senior management for sign-off.',                                  status: VersionStatus.SUBMITTED,         createdAt: '2026-06-29T10:00:00Z' },
+      { id: 'v8-d001',  versionNo: 8,  name: 'Broker-Aligned Terms',             note: 'FCL pattern adjusted to OVERALL per Aon treaty preference. Gross-up factor revised to 1.42.',                           status: VersionStatus.SHARED,            createdAt: '2026-06-01T11:00:00Z' },
+      { id: 'v9-d001',  versionNo: 9,  name: 'CFO Pack — Per-Life Premium',      note: 'Simplified board presentation. Premium restated as ₹8,670 per life p.a. incl. GST.',                                   status: VersionStatus.SENT_TO_CLIENT,    createdAt: '2026-06-08T09:00:00Z' },
+      { id: 'v10-d001', versionNo: 10, name: 'Board-Accepted — ₹82.8L Annual',   note: 'Atlas board confirmed acceptance at 10% discount. Annual premium ₹82.8L incl. GST.',                                    status: VersionStatus.SELECTED,          createdAt: '2026-06-15T14:00:00Z' },
+      { id: 'v11-d001', versionNo: 11, name: 'Final Terms — 956 Lives, 2 Plans', note: 'Grade allocations confirmed. Two plans: Staff/Senior and Manager/Director. Ready for policy issuance.',                 status: VersionStatus.FROZEN,            createdAt: '2026-06-20T09:00:00Z' },
+      { id: 'v12-d001', versionNo: 12, name: 'Alternate — Per-Grade Flat SA',    note: 'Flat SA alternative explored in parallel. Discarded in favour of the salary-multiple structure.',                        status: VersionStatus.ARCHIVED,          createdAt: '2026-06-22T10:00:00Z' },
     ],
     negotiationLog: [],
-    gradeAllocations: {},
-    actuaryPricing: {
-      byVersion: {
-        'v2-q009': { technicalPremium: 8400000, breakEvenFloor: 7350000, negotiatedPremium: 8400000, modelFactor: 1.0, feasible: true, finalPremiumInclGst: 9912000, perLifePremium: 24780, lives: 400, pricedAt: '2026-05-21T09:00:00Z', byPlan: {} },
-        'v3-q009': { technicalPremium: 8400000, breakEvenFloor: 7350000, negotiatedPremium: 7980000, modelFactor: 0.95, feasible: true, finalPremiumInclGst: 9416400, perLifePremium: 23541, lives: 400, pricedAt: '2026-06-01T09:00:00Z', byPlan: {} },
+    gradeAllocations: {
+      'v11-d001': {
+        STAFF:    'plan-d001-a',
+        SENIOR:   'plan-d001-a',
+        MANAGER:  'plan-d001-b',
+        DIRECTOR: 'plan-d001-b',
       },
     },
-    fclPolicy: { quoteDefault: FclPattern.BY_GRADE, byVersion: {} },
-    salesOwner: { userId: 'usr-101', name: 'Priya Sharma' },
-    updatedAt: '2026-06-02T14:00:00Z', createdAt: '2026-05-05T09:00:00Z',
-  },
-
-  // ── Q09: Highest version = SELECTED ─────────────────────────────────────────
-  'rfq-q010': {
-    rfqId: 'rfq-q010',
-    employerName: 'Delta Financial Services Ltd',
-    industry: 'Banking, Financial Services & Insurance',
-    statusStage: RfqStatus.NEGOTIATION,
-    businessType: BusinessType.NEW,
-    schemeType: SchemeType.EMPLOYER_OBLIGATORY,
-    lob: LobType.GTL,
-    participationType: ParticipationType.COMPULSORY,
-    schemeUsage: SchemeUsage.EMPLOYER_EMPLOYEE,
-    intermediaryType: IntermediaryType.BROKER,
-    brokerName: 'Aon India',
-    intermediaryCode: 'BRK-109',
-    quoteSegment: QuoteSegment.LARGE,
-    effectiveDate: '2026-08-01',
-    policyConfig: { gracePeriodDays: 30, billingFrequency: 'ANNUAL', collectionMethod: 'NEFT', subsidiariesEnabled: true, separateBillPerSubsidiary: true },
-    defaultPlanStructure: { planStructure: PlanStructure.MULTI_PLAN, sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, gradeMapping: true, defaultPlanCount: 4, pricingBasis: PricingBasis.BLEND },
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE,
-    coverPattern: CoverPattern.LEVEL,
-    termBasis: TermBasis.POLICY_YEAR,
-    livesCovered: LivesCovered.MEMBER_ONLY,
-    activeVersionId: 'v4-q010',
-    mphAppetite: { category: 'Large group', maxDiscountPct: 12, uwAuthorityBand: 'SALES_L3', source: 'engine-server' as const, evaluatedAt: '2026-04-15T09:00:00Z' },
-    quoteVersions: [
-      { id: 'v1-q010', versionNo: 1, name: 'Draft', status: VersionStatus.DRAFT, createdAt: '2026-04-01T09:00:00Z' },
-      { id: 'v2-q010', versionNo: 2, name: 'UW Referred — Large Group', note: 'Lives > 1000, referred for senior UW sign-off.', status: VersionStatus.UW_REFERRED, createdAt: '2026-04-10T09:00:00Z' },
-      { id: 'v3-q010', versionNo: 3, name: 'Sent to Client', note: 'Shared with CFO office directly.', status: VersionStatus.SHARED, createdAt: '2026-04-28T14:00:00Z' },
-      { id: 'v4-q010', versionNo: 4, name: 'Client Selected', note: 'Client formally accepted V4 terms. Preparing for freeze.', status: VersionStatus.SELECTED, validationReceipt: { configHash: 'q09v4hash', productPins: [{ productCode: 'GTL-BASE', filedVersion: '2.1.0', contentHash: 'hash-q010v4' }], validatedAt: '2026-05-20T10:00:00Z' }, createdAt: '2026-05-18T10:00:00Z' },
-    ],
-    negotiationLog: [
-      { roundNo: 1, party: NegotiationParty.BROKER, kind: NegotiationKind.COUNTER, versionId: 'v3-q010', askDiscountPct: 12, note: 'Client expects 12% for large group volume.', by: 'broker@aon.in', at: '2026-05-02T10:00:00Z' },
-      { roundNo: 2, party: NegotiationParty.INSURER, kind: NegotiationKind.COUNTER, versionId: 'v4-q010', askDiscountPct: 9, note: 'Best offer at 9% given experience data.', by: 'uw@insurer.com', at: '2026-05-15T15:00:00Z' },
-      { roundNo: 3, party: NegotiationParty.BROKER, kind: NegotiationKind.ACCEPT, versionId: 'v4-q010', askDiscountPct: 9, note: 'Client accepts 9%.', by: 'broker@aon.in', at: '2026-05-17T11:00:00Z' },
-    ],
-    gradeAllocations: {},
     actuaryPricing: {
       byVersion: {
-        'v3-q010': { technicalPremium: 32000000, breakEvenFloor: 28000000, negotiatedPremium: 32000000, modelFactor: 1.0, feasible: true, finalPremiumInclGst: 37760000, perLifePremium: 37760, lives: 1000, pricedAt: '2026-04-27T08:00:00Z', byPlan: {} },
-        'v4-q010': { technicalPremium: 32000000, breakEvenFloor: 28000000, negotiatedPremium: 29120000, modelFactor: 0.91, feasible: true, finalPremiumInclGst: 34361600, perLifePremium: 34362, lives: 1000, pricedAt: '2026-05-14T09:00:00Z', byPlan: {} },
+        'v6-d001': {
+          technicalPremium: 8500000, breakEvenFloor: 6800000, negotiatedPremium: 7650000,
+          modelFactor: 0.90, feasible: true, finalPremiumInclGst: 9027000,
+          perLifePremium: 9450, lives: 956, pricedAt: '2026-05-17T08:00:00Z',
+          isLiveRun: true, breakEvenFactor: 0.80,
+          byPlan: {
+            'plan-d006-a': { planId: 'plan-d006-a', premium: 5055000, lives: 620, effectiveDiscountPct: 0 },
+            'plan-d006-b': { planId: 'plan-d006-b', premium: 3972000, lives: 336, effectiveDiscountPct: 0 },
+          },
+          byPlanRich: {
+            'plan-d006-a': { technicalPremium: 5100000, breakEvenFloor: 4080000, negotiatedPremium: 5100000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 6018000, actuaryPremium: 5100000, lives: 620 },
+            'plan-d006-b': { technicalPremium: 3400000, breakEvenFloor: 2720000, negotiatedPremium: 3400000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 4012000, actuaryPremium: 3400000, lives: 336 },
+          },
+          waterfall: { pickers: { ageBand: '31–40', gender: 'Male', hazardClass: 'Class I', sumAssured: 500000 }, layers: [] },
+        },
+        // V7–V10: same plans, 10% discount negotiated, same final premium as V11
+        'v7-d001': {
+          technicalPremium: 7800000, breakEvenFloor: 6240000, negotiatedPremium: 7020000,
+          modelFactor: 0.90, feasible: true, finalPremiumInclGst: 8283600,
+          perLifePremium: 8670, lives: 956, pricedAt: '2026-05-17T08:00:00Z',
+          isLiveRun: false, breakEvenFactor: 0.80,
+          byPlan: {
+            'plan-d007-a': { planId: 'plan-d007-a', premium: 4620000, lives: 620, effectiveDiscountPct: 10 },
+            'plan-d007-b': { planId: 'plan-d007-b', premium: 2663600, lives: 336, effectiveDiscountPct: 10 },
+          },
+          byPlanRich: {
+            'plan-d007-a': { technicalPremium: 4620000, breakEvenFloor: 3696000, negotiatedPremium: 4158000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 4906440, actuaryPremium: 4158000, lives: 620 },
+            'plan-d007-b': { technicalPremium: 3180000, breakEvenFloor: 2544000, negotiatedPremium: 2862000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 3377160, actuaryPremium: 2862000, lives: 336 },
+          },
+          waterfall: { pickers: { ageBand: '31–40', gender: 'Male', hazardClass: 'Class I', sumAssured: 600000 }, layers: [] },
+        },
+        'v8-d001': {
+          technicalPremium: 7800000, breakEvenFloor: 6240000, negotiatedPremium: 7020000,
+          modelFactor: 0.90, feasible: true, finalPremiumInclGst: 8283600,
+          perLifePremium: 8670, lives: 956, pricedAt: '2026-05-17T08:00:00Z',
+          isLiveRun: false, breakEvenFactor: 0.80,
+          byPlan: {
+            'plan-d008-a': { planId: 'plan-d008-a', premium: 4620000, lives: 620, effectiveDiscountPct: 10 },
+            'plan-d008-b': { planId: 'plan-d008-b', premium: 2663600, lives: 336, effectiveDiscountPct: 10 },
+          },
+          byPlanRich: {
+            'plan-d008-a': { technicalPremium: 4620000, breakEvenFloor: 3696000, negotiatedPremium: 4158000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 4906440, actuaryPremium: 4158000, lives: 620 },
+            'plan-d008-b': { technicalPremium: 3180000, breakEvenFloor: 2544000, negotiatedPremium: 2862000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 3377160, actuaryPremium: 2862000, lives: 336 },
+          },
+          waterfall: { pickers: { ageBand: '31–40', gender: 'Male', hazardClass: 'Class I', sumAssured: 600000 }, layers: [] },
+        },
+        'v9-d001': {
+          technicalPremium: 7800000, breakEvenFloor: 6240000, negotiatedPremium: 7020000,
+          modelFactor: 0.90, feasible: true, finalPremiumInclGst: 8283600,
+          perLifePremium: 8670, lives: 956, pricedAt: '2026-05-17T08:00:00Z',
+          isLiveRun: false, breakEvenFactor: 0.80,
+          byPlan: {
+            'plan-d009-a': { planId: 'plan-d009-a', premium: 4620000, lives: 620, effectiveDiscountPct: 10 },
+            'plan-d009-b': { planId: 'plan-d009-b', premium: 2663600, lives: 336, effectiveDiscountPct: 10 },
+          },
+          byPlanRich: {
+            'plan-d009-a': { technicalPremium: 4620000, breakEvenFloor: 3696000, negotiatedPremium: 4158000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 4906440, actuaryPremium: 4158000, lives: 620 },
+            'plan-d009-b': { technicalPremium: 3180000, breakEvenFloor: 2544000, negotiatedPremium: 2862000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 3377160, actuaryPremium: 2862000, lives: 336 },
+          },
+          waterfall: { pickers: { ageBand: '31–40', gender: 'Male', hazardClass: 'Class I', sumAssured: 600000 }, layers: [] },
+        },
+        'v10-d001': {
+          technicalPremium: 7800000, breakEvenFloor: 6240000, negotiatedPremium: 7020000,
+          modelFactor: 0.90, feasible: true, finalPremiumInclGst: 8283600,
+          perLifePremium: 8670, lives: 956, pricedAt: '2026-05-17T08:00:00Z',
+          isLiveRun: false, breakEvenFactor: 0.80,
+          byPlan: {
+            'plan-d010-a': { planId: 'plan-d010-a', premium: 4620000, lives: 620, effectiveDiscountPct: 10 },
+            'plan-d010-b': { planId: 'plan-d010-b', premium: 2663600, lives: 336, effectiveDiscountPct: 10 },
+          },
+          byPlanRich: {
+            'plan-d010-a': { technicalPremium: 4620000, breakEvenFloor: 3696000, negotiatedPremium: 4158000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 4906440, actuaryPremium: 4158000, lives: 620 },
+            'plan-d010-b': { technicalPremium: 3180000, breakEvenFloor: 2544000, negotiatedPremium: 2862000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 3377160, actuaryPremium: 2862000, lives: 336 },
+          },
+          waterfall: { pickers: { ageBand: '31–40', gender: 'Male', hazardClass: 'Class I', sumAssured: 600000 }, layers: [] },
+        },
+        'v11-d001': {
+          technicalPremium: 7800000, breakEvenFloor: 6240000, negotiatedPremium: 7020000,
+          modelFactor: 0.90, feasible: true, finalPremiumInclGst: 8283600,
+          perLifePremium: 8670, lives: 956, pricedAt: '2026-06-19T08:00:00Z',
+          isLiveRun: true, breakEvenFactor: 0.80,
+          byPlan: {
+            'plan-d001-a': { planId: 'plan-d001-a', premium: 4620000, lives: 620, effectiveDiscountPct: 10 },
+            'plan-d001-b': { planId: 'plan-d001-b', premium: 2663600, lives: 336, effectiveDiscountPct: 10 },
+          },
+          byPlanRich: {
+            'plan-d001-a': { technicalPremium: 4620000, breakEvenFloor: 3696000, negotiatedPremium: 4158000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 4906440, actuaryPremium: 4158000, lives: 620 },
+            'plan-d001-b': { technicalPremium: 3180000, breakEvenFloor: 2544000, negotiatedPremium: 2862000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 3377160, actuaryPremium: 2862000, lives: 336 },
+          },
+          waterfall: { pickers: { ageBand: '31–40', gender: 'Male', hazardClass: 'Class I', sumAssured: 600000 }, layers: [] },
+        },
       },
     },
-    fclPolicy: { quoteDefault: FclPattern.BY_GRADE, byVersion: {} },
-    salesOwner: { userId: 'usr-102', name: 'Arjun Mehta' },
-    updatedAt: '2026-05-18T10:00:00Z', createdAt: '2026-04-01T09:00:00Z',
-  },
-
-  // ── Q10: Highest version = FROZEN (Active) ───────────────────────────────────
-  'rfq-q011': {
-    rfqId: 'rfq-q011',
-    employerName: 'Alpha Power & Energy Ltd',
-    industry: 'Energy & Utilities',
-    statusStage: RfqStatus.FINAL,
-    businessType: BusinessType.RENEWAL,
-    schemeType: SchemeType.EMPLOYER_OBLIGATORY,
-    lob: LobType.GTL,
-    participationType: ParticipationType.COMPULSORY,
-    schemeUsage: SchemeUsage.EMPLOYER_EMPLOYEE,
-    intermediaryType: IntermediaryType.BROKER,
-    brokerName: 'Willis Towers Watson India',
-    intermediaryCode: 'BRK-110',
-    quoteSegment: QuoteSegment.LARGE,
-    effectiveDate: '2026-07-01',
-    policyConfig: { gracePeriodDays: 30, billingFrequency: 'ANNUAL', collectionMethod: 'NEFT', subsidiariesEnabled: true, separateBillPerSubsidiary: false },
-    defaultPlanStructure: { planStructure: PlanStructure.MULTI_PLAN, sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, gradeMapping: true, defaultPlanCount: 3, pricingBasis: PricingBasis.BLEND },
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE,
-    coverPattern: CoverPattern.LEVEL,
-    termBasis: TermBasis.POLICY_YEAR,
-    livesCovered: LivesCovered.MEMBER_ONLY,
-    activeVersionId: 'v4-q011',
-    mphAppetite: { category: 'Large group', maxDiscountPct: 12, uwAuthorityBand: 'SALES_L3', source: 'engine-server' as const, evaluatedAt: '2026-03-20T09:00:00Z' },
-    quoteVersions: [
-      { id: 'v1-q011', versionNo: 1, name: 'Renewal Draft', status: VersionStatus.DRAFT, createdAt: '2026-03-01T09:00:00Z' },
-      { id: 'v2-q011', versionNo: 2, name: 'Submitted Offer', note: 'Renewal terms submitted at flat rate.', status: VersionStatus.SUBMITTED, createdAt: '2026-04-01T10:00:00Z' },
-      { id: 'v3-q011', versionNo: 3, name: 'Client-Accepted Terms', note: 'Client accepted with 5% discount.', status: VersionStatus.SELECTED, validationReceipt: { configHash: 'q10v3hash', productPins: [{ productCode: 'GTL-BASE', filedVersion: '2.1.0', contentHash: 'hash-q011v3' }], validatedAt: '2026-04-25T10:00:00Z' }, createdAt: '2026-04-22T14:00:00Z' },
-      { id: 'v4-q011', versionNo: 4, name: 'Active — Renewal Locked', note: 'All sign-offs received. Ready for policy issuance.', status: VersionStatus.FROZEN, validationReceipt: { configHash: 'q10v4hash', productPins: [{ productCode: 'GTL-BASE', filedVersion: '2.1.0', contentHash: 'hash-q011v4' }], validatedAt: '2026-05-10T09:00:00Z' }, createdAt: '2026-05-08T10:00:00Z' },
-    ],
-    negotiationLog: [
-      { roundNo: 1, party: NegotiationParty.BROKER, kind: NegotiationKind.COUNTER, versionId: 'v2-q011', askDiscountPct: 8, note: 'Requesting 8% renewal discount given 3-year relationship.', by: 'broker@wtw.in', at: '2026-04-05T10:00:00Z' },
-      { roundNo: 2, party: NegotiationParty.INSURER, kind: NegotiationKind.COUNTER, versionId: 'v3-q011', askDiscountPct: 5, note: 'Best offer at 5% given claims experience.', by: 'uw@insurer.com', at: '2026-04-20T15:00:00Z' },
-      { roundNo: 3, party: NegotiationParty.BROKER, kind: NegotiationKind.ACCEPT, versionId: 'v3-q011', askDiscountPct: 5, note: 'Client accepts 5%.', by: 'broker@wtw.in', at: '2026-04-22T11:00:00Z' },
-    ],
-    gradeAllocations: {},
-    actuaryPricing: {
-      byVersion: {
-        'v2-q011': { technicalPremium: 28000000, breakEvenFloor: 24500000, negotiatedPremium: 28000000, modelFactor: 1.0, feasible: true, finalPremiumInclGst: 33040000, perLifePremium: 33040, lives: 1000, pricedAt: '2026-03-30T08:00:00Z', byPlan: {} },
-        'v3-q011': { technicalPremium: 28000000, breakEvenFloor: 24500000, negotiatedPremium: 26600000, modelFactor: 0.95, feasible: true, finalPremiumInclGst: 31388000, perLifePremium: 31388, lives: 1000, pricedAt: '2026-04-18T09:00:00Z', byPlan: {} },
-        'v4-q011': { technicalPremium: 28000000, breakEvenFloor: 24500000, negotiatedPremium: 26600000, modelFactor: 0.95, feasible: true, finalPremiumInclGst: 31388000, perLifePremium: 31388, lives: 1000, pricedAt: '2026-05-07T09:00:00Z', byPlan: {} },
-      },
+    fclPolicy: { quoteDefault: FclPattern.NONE, byVersion: {} },
+    censusSummary: undefined,
+    headcountData: {
+      totalLives: 956,
+      grades: [
+        { grade: 'STAFF',    lives: 380, avgSalary: 450000,  avgSumAssured: 1350000  },
+        { grade: 'SENIOR',   lives: 240, avgSalary: 800000,  avgSumAssured: 2400000  },
+        { grade: 'MANAGER',  lives: 220, avgSalary: 1500000, avgSumAssured: 7500000  },
+        { grade: 'DIRECTOR', lives: 116, avgSalary: 3000000, avgSumAssured: 15000000 },
+      ],
     },
-    fclPolicy: { quoteDefault: FclPattern.BY_GRADE, byVersion: {} },
-    salesOwner: { userId: 'usr-103', name: 'Nisha Agarwal' },
-    updatedAt: '2026-05-08T10:00:00Z', createdAt: '2026-03-01T09:00:00Z',
-  },
+    createdAt: '2026-06-22T09:00:00Z',
+    updatedAt: '2026-06-20T09:00:00Z',
+  } as RfqBase,
 
-  // ── Q11: Highest version = ARCHIVED ──────────────────────────────────────────
-  'rfq-q012': {
-    rfqId: 'rfq-q012',
-    employerName: 'Omega Textiles Ltd',
-    industry: 'Textiles & Apparel',
-    statusStage: RfqStatus.REJECTED,
+  // ── Meridian Pharma India Ltd — UW STP, pricing required (manual actuary) ────
+  'rfq-d002': {
+    rfqId: 'rfq-d002',
+    employerName: 'Meridian Pharma India Ltd',
+    industry: 'Pharmaceuticals & Life Sciences',
+    statusStage: RfqStatus.PRICING_REQUESTED,
     businessType: BusinessType.NEW,
     schemeType: SchemeType.EMPLOYER_OBLIGATORY,
     lob: LobType.GTL,
@@ -542,694 +240,505 @@ const rfqs: Record<string, RfqBase> = {
     schemeUsage: SchemeUsage.EMPLOYER_EMPLOYEE,
     intermediaryType: IntermediaryType.BROKER,
     brokerName: 'Marsh India',
-    intermediaryCode: 'BRK-111',
-    quoteSegment: QuoteSegment.SME,
-    effectiveDate: '2026-07-01',
-    policyConfig: { gracePeriodDays: 30, billingFrequency: 'ANNUAL', collectionMethod: 'CHEQUE', subsidiariesEnabled: false },
-    defaultPlanStructure: { planStructure: PlanStructure.SINGLE_PLAN, sumAssuredBasis: SumAssuredBasis.FLAT, gradeMapping: false, pricingBasis: PricingBasis.MANUAL },
-    sumAssuredBasis: SumAssuredBasis.FLAT,
-    coverPattern: CoverPattern.LEVEL,
-    termBasis: TermBasis.POLICY_YEAR,
-    livesCovered: LivesCovered.MEMBER_ONLY,
-    activeVersionId: 'v4-q012',
-    quoteVersions: [
-      { id: 'v1-q012', versionNo: 1, name: 'Initial Draft', status: VersionStatus.DRAFT, createdAt: '2026-04-01T09:00:00Z' },
-      { id: 'v2-q012', versionNo: 2, name: 'UW Referred', note: 'High claims ratio in previous scheme.', status: VersionStatus.UW_REFERRED, createdAt: '2026-04-12T10:00:00Z' },
-      { id: 'v3-q012', versionNo: 3, name: 'Evaluated', note: 'Evaluation complete — marginal risk accepted.', status: VersionStatus.EVALUATED, createdAt: '2026-04-22T14:00:00Z' },
-      { id: 'v4-q012', versionNo: 4, name: 'Archived — Business Withdrawn', note: 'Client cancelled the scheme due to internal restructuring.', status: VersionStatus.ARCHIVED, createdAt: '2026-05-10T09:00:00Z' },
-    ],
-    negotiationLog: [], gradeAllocations: {}, actuaryPricing: { byVersion: {} },
-    fclPolicy: { quoteDefault: FclPattern.NONE, byVersion: {} },
-    salesOwner: { userId: 'usr-104', name: 'Vikram Rao' },
-    updatedAt: '2026-05-10T09:00:00Z', createdAt: '2026-04-01T09:00:00Z',
-  },
-
-  // ── Q12: Highest version = WITHDRAWN ─────────────────────────────────────────
-  'rfq-q013': {
-    rfqId: 'rfq-q013',
-    employerName: 'Sigma Trading Corp',
-    industry: 'Trading & Distribution',
-    statusStage: RfqStatus.REJECTED,
-    businessType: BusinessType.NEW,
-    schemeType: SchemeType.EMPLOYER_OBLIGATORY,
-    lob: LobType.GTL,
-    participationType: ParticipationType.COMPULSORY,
-    schemeUsage: SchemeUsage.EMPLOYER_EMPLOYEE,
-    intermediaryType: IntermediaryType.BROKER,
-    brokerName: 'Gallagher India',
-    intermediaryCode: 'BRK-112',
-    quoteSegment: QuoteSegment.SME,
+    intermediaryCode: 'BRK-312',
+    quoteSegment: QuoteSegment.MEDIUM,
     effectiveDate: '2026-10-01',
     policyConfig: { gracePeriodDays: 30, billingFrequency: 'ANNUAL', collectionMethod: 'NEFT', subsidiariesEnabled: false },
-    defaultPlanStructure: { planStructure: PlanStructure.SINGLE_PLAN, sumAssuredBasis: SumAssuredBasis.FLAT, gradeMapping: false, pricingBasis: PricingBasis.MANUAL },
-    sumAssuredBasis: SumAssuredBasis.FLAT,
-    coverPattern: CoverPattern.LEVEL,
-    termBasis: TermBasis.POLICY_YEAR,
-    livesCovered: LivesCovered.MEMBER_ONLY,
-    activeVersionId: 'v4-q013',
-    mphAppetite: { category: 'SME · straight-through', maxDiscountPct: 8, uwAuthorityBand: 'SALES_L1', source: 'engine-server' as const, evaluatedAt: '2026-04-28T09:00:00Z' },
-    quoteVersions: [
-      { id: 'v1-q013', versionNo: 1, name: 'Draft Proposal', status: VersionStatus.DRAFT, createdAt: '2026-04-15T09:00:00Z' },
-      { id: 'v2-q013', versionNo: 2, name: 'Rated Version', note: 'Technical premium established.', status: VersionStatus.RATED, createdAt: '2026-05-01T10:00:00Z' },
-      { id: 'v3-q013', versionNo: 3, name: 'Submitted to Broker', status: VersionStatus.SUBMITTED, createdAt: '2026-05-10T14:00:00Z' },
-      { id: 'v4-q013', versionNo: 4, name: 'Withdrawn — Budget Freeze', note: 'Client withdrew citing Q3 budget freeze. No further action.', status: VersionStatus.WITHDRAWN, createdAt: '2026-05-25T10:00:00Z' },
-    ],
-    negotiationLog: [],
-    gradeAllocations: {},
-    actuaryPricing: {
-      byVersion: {
-        'v2-q013': { technicalPremium: 4200000, breakEvenFloor: 3700000, negotiatedPremium: 4200000, modelFactor: 1.0, feasible: true, finalPremiumInclGst: 4956000, perLifePremium: 19824, lives: 250, pricedAt: '2026-04-30T08:00:00Z', byPlan: {} },
-        'v3-q013': { technicalPremium: 4200000, breakEvenFloor: 3700000, negotiatedPremium: 4200000, modelFactor: 1.0, feasible: true, finalPremiumInclGst: 4956000, perLifePremium: 19824, lives: 250, pricedAt: '2026-04-30T08:00:00Z', byPlan: {} },
-      },
-    },
-    fclPolicy: { quoteDefault: FclPattern.NONE, byVersion: {} },
-    salesOwner: { userId: 'usr-101', name: 'Priya Sharma' },
-    updatedAt: '2026-05-25T10:00:00Z', createdAt: '2026-04-15T09:00:00Z',
-  },
-
-  // ── Q14: Highest version = SENT_TO_CLIENT — expiring in 2 days ──────────────
-  'rfq-q014': {
-    rfqId: 'rfq-q014',
-    employerName: 'Pinnacle Logistics India Pvt Ltd',
-    industry: 'Logistics & Supply Chain',
-    statusStage: RfqStatus.NEGOTIATION,
-    businessType: BusinessType.RENEWAL,
-    schemeType: SchemeType.EMPLOYER_OBLIGATORY,
-    lob: LobType.GMC,
-    participationType: ParticipationType.COMPULSORY,
-    schemeUsage: SchemeUsage.EMPLOYER_EMPLOYEE,
-    intermediaryType: IntermediaryType.BROKER,
-    brokerName: 'Marsh India',
-    intermediaryCode: 'BRK-117',
-    quoteSegment: QuoteSegment.MID_MARKET,
-    effectiveDate: '2026-07-01',
-    policyConfig: { gracePeriodDays: 30, billingFrequency: 'ANNUAL', collectionMethod: 'NEFT', subsidiariesEnabled: false },
-    defaultPlanStructure: { planStructure: PlanStructure.SINGLE_PLAN, sumAssuredBasis: SumAssuredBasis.FLAT, gradeMapping: false, pricingBasis: PricingBasis.TECHNICAL },
-    sumAssuredBasis: SumAssuredBasis.FLAT,
-    coverPattern: CoverPattern.LEVEL,
-    termBasis: TermBasis.POLICY_YEAR,
-    livesCovered: LivesCovered.MEMBER_ONLY,
-    activeVersionId: 'v3-q014',
-    mphAppetite: { category: 'Mid-market', maxDiscountPct: 10, uwAuthorityBand: 'SALES_L2', source: 'engine-server' as const, evaluatedAt: '2026-06-01T09:00:00Z' },
-    quoteVersions: [
-      { id: 'v1-q014', versionNo: 1, name: 'Initial Draft', status: VersionStatus.DRAFT, createdAt: '2026-05-20T09:00:00Z' },
-      { id: 'v2-q014', versionNo: 2, name: 'Rated & Submitted', note: 'Submitted to broker for review.', status: VersionStatus.SUBMITTED, createdAt: '2026-06-05T10:00:00Z' },
-      { id: 'v3-q014', versionNo: 3, name: 'Offer to Client', note: 'Final terms sent directly to client. Offer valid until 25-Jun-2026.', status: VersionStatus.SENT_TO_CLIENT, expiryDate: '2026-06-25', createdAt: '2026-06-10T11:00:00Z' },
-    ],
-    negotiationLog: [],
-    gradeAllocations: {},
-    actuaryPricing: {
-      byVersion: {
-        'v2-q014': { technicalPremium: 6800000, breakEvenFloor: 5950000, negotiatedPremium: 6800000, modelFactor: 1.0, feasible: true, finalPremiumInclGst: 8024000, perLifePremium: 20060, lives: 400, pricedAt: '2026-06-04T09:00:00Z', byPlan: {} },
-        'v3-q014': { technicalPremium: 6800000, breakEvenFloor: 5950000, negotiatedPremium: 6460000, modelFactor: 0.95, feasible: true, finalPremiumInclGst: 7622800, perLifePremium: 19057, lives: 400, pricedAt: '2026-06-09T09:00:00Z', byPlan: {} },
-      },
-    },
-    fclPolicy: { quoteDefault: FclPattern.BY_GRADE, byVersion: {} },
-    salesOwner: { userId: 'usr-102', name: 'Rahul Mehta' },
-    updatedAt: '2026-06-10T11:00:00Z', createdAt: '2026-05-20T09:00:00Z',
-  },
-
-  // ── Q15: Highest version = ARCHIVED — offer expired ─────────────────────────
-  'rfq-q015': {
-    rfqId: 'rfq-q015',
-    employerName: 'Meridian Health Services Ltd',
-    industry: 'Healthcare & Pharmaceuticals',
-    statusStage: RfqStatus.REJECTED,
-    businessType: BusinessType.RENEWAL,
-    schemeType: SchemeType.EMPLOYER_OBLIGATORY,
-    lob: LobType.GMC,
-    participationType: ParticipationType.COMPULSORY,
-    schemeUsage: SchemeUsage.EMPLOYER_EMPLOYEE,
-    intermediaryType: IntermediaryType.BROKER,
-    brokerName: 'Willis Towers Watson India',
-    intermediaryCode: 'BRK-118',
-    quoteSegment: QuoteSegment.LARGE,
-    effectiveDate: '2026-07-01',
-    policyConfig: { gracePeriodDays: 30, billingFrequency: 'ANNUAL', collectionMethod: 'NEFT', subsidiariesEnabled: false },
-    defaultPlanStructure: { planStructure: PlanStructure.MULTI_PLAN, sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, gradeMapping: true, defaultPlanCount: 3, pricingBasis: PricingBasis.TECHNICAL },
+    defaultPlanStructure: { planStructure: PlanStructure.MULTI_PLAN, sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, gradeMapping: true, defaultPlanCount: 2, pricingBasis: PricingBasis.MANUAL },
     sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE,
     coverPattern: CoverPattern.LEVEL,
     termBasis: TermBasis.POLICY_YEAR,
     livesCovered: LivesCovered.MEMBER_ONLY,
-    activeVersionId: 'v4-q015',
-    mphAppetite: { category: 'Large Account', maxDiscountPct: 12, uwAuthorityBand: 'UW_L1', source: 'engine-server' as const, evaluatedAt: '2026-05-10T09:00:00Z' },
+    activeVersionId: 'v1-d002',
+    mphAppetite: { category: 'Mid-market', maxDiscountPct: 10, uwAuthorityBand: 'Sales (straight-through)', source: 'engine-server' as const, evaluatedAt: '2026-06-28T09:00:00Z' },
+    mphProfile: {
+      industry: 'Pharmaceuticals & Life Sciences',
+      lives: 312,
+      whiteCollarPct: 90,
+      blueCollarPct: 10,
+      zones: 2,
+      hazardClass: 'LOW' as const,
+      hazardousRoles: false,
+      businessType: 'NEW',
+      segmentBand: 'MID_CORPORATE' as const,
+    },
     quoteVersions: [
-      { id: 'v1-q015', versionNo: 1, name: 'Initial Draft', status: VersionStatus.DRAFT, createdAt: '2026-04-20T09:00:00Z' },
-      { id: 'v2-q015', versionNo: 2, name: 'Rated & Submitted', note: 'Submitted via Willis portal.', status: VersionStatus.SUBMITTED, createdAt: '2026-05-12T10:00:00Z' },
-      { id: 'v3-q015', versionNo: 3, name: 'Offer to Client', note: 'Final offer sent. Valid until 15-Jun-2026.', status: VersionStatus.SENT_TO_CLIENT, expiryDate: '2026-06-15', createdAt: '2026-05-28T11:00:00Z' },
-      { id: 'v4-q015', versionNo: 4, name: 'Offer Expired — No Response', note: 'Client did not respond within validity period. Quote archived.', status: VersionStatus.ARCHIVED, createdAt: '2026-06-16T09:00:00Z' },
+      { id: 'v1-d002', versionNo: 1, name: 'Grade-Split — 2 Plans (STP)', note: 'Two-tier grade structure. All plans within FCL — STP cleared. Awaiting actuary manual pricing run.', status: VersionStatus.PRICING_REQUESTED, createdAt: '2026-06-28T09:00:00Z' },
     ],
     negotiationLog: [],
-    gradeAllocations: {},
-    actuaryPricing: {
-      byVersion: {
-        'v2-q015': { technicalPremium: 11200000, breakEvenFloor: 9800000, negotiatedPremium: 11200000, modelFactor: 1.0, feasible: true, finalPremiumInclGst: 13216000, perLifePremium: 22027, lives: 600, pricedAt: '2026-05-11T09:00:00Z', byPlan: {} },
-        'v3-q015': { technicalPremium: 11200000, breakEvenFloor: 9800000, negotiatedPremium: 10640000, modelFactor: 0.95, feasible: true, finalPremiumInclGst: 12555200, perLifePremium: 20925, lives: 600, pricedAt: '2026-05-27T09:00:00Z', byPlan: {} },
+    gradeAllocations: {
+      'v1-d002': {
+        STAFF:   'plan-r2-a',
+        MANAGER: 'plan-r2-b',
       },
     },
-    fclPolicy: { quoteDefault: FclPattern.BY_GRADE, byVersion: {} },
-    salesOwner: { userId: 'usr-103', name: 'Anita Desai' },
-    updatedAt: '2026-06-16T09:00:00Z', createdAt: '2026-04-20T09:00:00Z',
-  },
+    actuaryPricing: { byVersion: {} },
+    fclPolicy: { quoteDefault: FclPattern.NONE, byVersion: {} },
+    censusSummary: undefined,
+    headcountData: {
+      totalLives: 312,
+      grades: [
+        { grade: 'STAFF',   lives: 210, avgSalary: 520000,  avgSumAssured: 1560000 },
+        { grade: 'MANAGER', lives: 102, avgSalary: 1200000, avgSumAssured: 4800000 },
+      ],
+    },
+    createdAt: '2026-06-28T09:00:00Z',
+    updatedAt: '2026-07-01T09:00:00Z',
+  } as RfqBase,
 
-  // ── Q16: 0 versions — fresh intake ──────────────────────────────────────────
-  'rfq-q016': {
-    rfqId: 'rfq-q016',
-    employerName: 'Greenfield Logistics Pvt Ltd',
-    industry: 'Logistics & Supply Chain',
+  // ── Pinnacle Freight Corp — UW Non-STP (Full UW), pricing required (manual) ──
+  'rfq-d003': {
+    rfqId: 'rfq-d003',
+    employerName: 'Pinnacle Freight Corp',
+    industry: 'Logistics & Transport',
+    statusStage: RfqStatus.PRICING_REQUESTED,
+    businessType: BusinessType.NEW,
+    schemeType: SchemeType.EMPLOYER_OBLIGATORY,
+    lob: LobType.GTL,
+    participationType: ParticipationType.COMPULSORY,
+    schemeUsage: SchemeUsage.EMPLOYER_EMPLOYEE,
+    intermediaryType: IntermediaryType.BROKER,
+    brokerName: 'WTW India',
+    intermediaryCode: 'BRK-445',
+    quoteSegment: QuoteSegment.MEDIUM,
+    effectiveDate: '2026-11-01',
+    policyConfig: { gracePeriodDays: 30, billingFrequency: 'ANNUAL', collectionMethod: 'NEFT', subsidiariesEnabled: false },
+    defaultPlanStructure: { planStructure: PlanStructure.MULTI_PLAN, sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, gradeMapping: true, defaultPlanCount: 2, pricingBasis: PricingBasis.MANUAL },
+    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE,
+    coverPattern: CoverPattern.LEVEL,
+    termBasis: TermBasis.POLICY_YEAR,
+    livesCovered: LivesCovered.MEMBER_ONLY,
+    activeVersionId: 'v1-d003',
+    mphAppetite: { category: 'Mid-market', maxDiscountPct: 10, uwAuthorityBand: 'Underwriting L2 (senior)', source: 'engine-server' as const, evaluatedAt: '2026-06-25T10:00:00Z' },
+    mphProfile: {
+      industry: 'Logistics & Transport',
+      lives: 485,
+      whiteCollarPct: 25,
+      blueCollarPct: 75,
+      zones: 4,
+      hazardClass: 'HIGH' as const,
+      hazardousRoles: true,
+      businessType: 'NEW',
+      segmentBand: 'MID_CORPORATE' as const,
+    },
+    quoteVersions: [
+      { id: 'v1-d003', versionNo: 1, name: 'Grade-Split — 2 Plans (Full UW)', note: 'Elevated hazard — driver & warehouse operations. Full UW review completed. Awaiting actuary manual pricing.', status: VersionStatus.PRICING_REQUESTED, createdAt: '2026-06-25T10:00:00Z' },
+    ],
+    negotiationLog: [],
+    gradeAllocations: {
+      'v1-d003': {
+        OPERATIONS: 'plan-r3-a',
+        SUPERVISOR: 'plan-r3-b',
+      },
+    },
+    actuaryPricing: { byVersion: {} },
+    fclPolicy: { quoteDefault: FclPattern.NONE, byVersion: {} },
+    censusSummary: undefined,
+    headcountData: {
+      totalLives: 485,
+      grades: [
+        { grade: 'OPERATIONS', lives: 340, avgSalary: 380000, avgSumAssured: 760000  },
+        { grade: 'SUPERVISOR', lives: 145, avgSalary: 720000, avgSumAssured: 2160000 },
+      ],
+    },
+    createdAt: '2026-06-25T10:00:00Z',
+    updatedAt: '2026-07-01T08:00:00Z',
+  } as RfqBase,
+
+  // ── Novus Retail Pvt Ltd — freshly created, wizard fields only ────────────
+  'rfq-d004': {
+    rfqId: 'rfq-d004',
+    employerName: 'Novus Retail Pvt Ltd',
+    industry: 'Retail & Consumer Goods',
     statusStage: RfqStatus.DATA_PENDING,
     businessType: BusinessType.NEW,
     schemeType: SchemeType.EMPLOYER_OBLIGATORY,
     lob: LobType.GTL,
     participationType: ParticipationType.COMPULSORY,
     schemeUsage: SchemeUsage.EMPLOYER_EMPLOYEE,
-    intermediaryType: IntermediaryType.BROKER,
     brokerName: 'Gallagher India',
-    intermediaryCode: 'BRK-221',
-    quoteSegment: QuoteSegment.SME,
-    effectiveDate: '2026-09-01',
-    policyConfig: { gracePeriodDays: 30, billingFrequency: 'ANNUAL', collectionMethod: 'NEFT', subsidiariesEnabled: false },
-    defaultPlanStructure: { planStructure: PlanStructure.SINGLE_PLAN, sumAssuredBasis: SumAssuredBasis.FLAT, gradeMapping: false, pricingBasis: PricingBasis.MANUAL },
-    sumAssuredBasis: SumAssuredBasis.FLAT,
+    quoteSegment: QuoteSegment.MEDIUM,
+    effectiveDate: '2026-10-01',
+    policyConfig: { gracePeriodDays: 30, billingFrequency: 'ANNUAL', collectionMethod: 'DIRECT', subsidiariesEnabled: false },
+    defaultPlanStructure: { planStructure: PlanStructure.MULTI_PLAN, sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, gradeMapping: true, defaultPlanCount: 2, pricingBasis: PricingBasis.MANUAL },
+    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE,
     coverPattern: CoverPattern.LEVEL,
     termBasis: TermBasis.POLICY_YEAR,
     livesCovered: LivesCovered.MEMBER_ONLY,
-    activeVersionId: '',
-    quoteVersions: [],
+    activeVersionId: 'v1-d004',
+    quoteVersions: [
+      { id: 'v1-d004', versionNo: 1, name: 'Version 1', status: VersionStatus.DRAFT, createdAt: '2026-07-01T08:00:00Z' },
+    ],
     negotiationLog: [],
     gradeAllocations: {},
     actuaryPricing: { byVersion: {} },
     fclPolicy: { quoteDefault: FclPattern.NONE, byVersion: {} },
-    salesOwner: { userId: 'usr-101', name: 'Priya Sharma' },
-    updatedAt: '2026-06-23T10:00:00Z', createdAt: '2026-06-23T10:00:00Z',
-  },
+    censusSummary: undefined,
+    headcountData: undefined,
+    createdAt: '2026-07-01T08:00:00Z',
+    updatedAt: '2026-07-01T08:00:00Z',
+  } as RfqBase,
 
+  // ── Vertex Steelworks Pvt Ltd — 1 version, FROZEN, moved to proposals ────────────────────────
+  // Path: UW required (Full UW) → UW approved with conditions;
+  //       Actuary R1 returned → Actuary R2 approved. Version frozen & moved to proposal PRO-2026-0118.
+  'rfq-d005': {
+    rfqId: 'rfq-d005',
+    employerName: 'Vertex Steelworks Pvt Ltd',
+    industry: 'Steel & Heavy Manufacturing',
+    statusStage: RfqStatus.FINAL,
+    businessType: BusinessType.NEW,
+    schemeType: SchemeType.EMPLOYER_OBLIGATORY,
+    lob: LobType.GTL,
+    participationType: ParticipationType.COMPULSORY,
+    schemeUsage: SchemeUsage.EMPLOYER_EMPLOYEE,
+    intermediaryType: IntermediaryType.BROKER,
+    brokerName: 'Marsh India',
+    intermediaryCode: 'BRK-512',
+    quoteSegment: QuoteSegment.MEDIUM,
+    effectiveDate: '2026-10-01',
+    policyConfig: { gracePeriodDays: 30, billingFrequency: 'ANNUAL', collectionMethod: 'NEFT', subsidiariesEnabled: false },
+    defaultPlanStructure: { planStructure: PlanStructure.MULTI_PLAN, sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, gradeMapping: true, defaultPlanCount: 2, pricingBasis: PricingBasis.MANUAL },
+    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE,
+    coverPattern: CoverPattern.LEVEL,
+    termBasis: TermBasis.POLICY_YEAR,
+    livesCovered: LivesCovered.MEMBER_ONLY,
+    activeVersionId: 'v1-d005',
+    mphAppetite: { category: 'Mid-market', maxDiscountPct: 10, uwAuthorityBand: 'Underwriting L2 (senior)', source: 'engine-server' as const, evaluatedAt: '2026-06-05T09:00:00Z' },
+    mphProfile: {
+      industry: 'Steel & Heavy Manufacturing',
+      lives: 428,
+      whiteCollarPct: 35,
+      blueCollarPct: 65,
+      zones: 2,
+      hazardClass: 'HIGH' as const,
+      hazardousRoles: true,
+      businessType: 'NEW',
+      segmentBand: 'MID_CORPORATE' as const,
+    },
+    quoteVersions: [
+      {
+        id: 'v1-d005',
+        versionNo: 1,
+        name: 'Grade-Split — 2 Plans (Full UW)',
+        note: 'Two-tier grade structure: Shop Floor (Salary ×2) and Management (Salary ×4). Full UW required for elevated steel plant hazard. Actuary resubmit accepted on second referral. Version frozen and moved to proposal PRO-2026-0118.',
+        status: VersionStatus.FROZEN,
+        createdAt: '2026-06-05T09:00:00Z',
+        validationReceipt: {
+          configHash: 'sha256-d7e2f4a1b9c3e6f8a2b5c8d1e4f7a0b3',
+          productPins: [
+            { productCode: 'GTL-BASE',     filedVersion: 'v2.3.1', contentHash: 'sha256-f1e2d3c4b5a6978f' },
+            { productCode: 'GTL-ENHANCED', filedVersion: 'v2.3.1', contentHash: 'sha256-a9b8c7d6e5f4032a' },
+          ],
+          validatedAt: '2026-06-20T10:15:00Z',
+        },
+      },
+    ],
+    negotiationLog: [],
+    gradeAllocations: {
+      'v1-d005': {
+        SHOP_FLOOR:  'plan-d005a',
+        SUPERVISOR:  'plan-d005a',
+        MANAGEMENT:  'plan-d005b',
+        DIRECTOR:    'plan-d005b',
+      },
+    },
+    actuaryPricing: {
+      byVersion: {
+        'v1-d005': {
+          // Round 2 approved rate (Round 1 was returned and corrected)
+          technicalPremium: 5200000, breakEvenFloor: 4160000, negotiatedPremium: 4680000,
+          modelFactor: 0.90, feasible: true, finalPremiumInclGst: 5524800,
+          perLifePremium: 12908, lives: 428, pricedAt: '2026-06-18T14:00:00Z',
+          isLiveRun: true, breakEvenFactor: 0.80,
+          byPlan: {
+            'plan-d005a': { planId: 'plan-d005a', premium: 2990000, lives: 284, effectiveDiscountPct: 10 },
+            'plan-d005b': { planId: 'plan-d005b', premium: 1690000, lives: 144, effectiveDiscountPct: 10 },
+          },
+          byPlanRich: {
+            'plan-d005a': { technicalPremium: 2990000, breakEvenFloor: 2392000, negotiatedPremium: 2691000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 3175980, actuaryPremium: 2691000, lives: 284 },
+            'plan-d005b': { technicalPremium: 2210000, breakEvenFloor: 1768000, negotiatedPremium: 1989000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 2347020, actuaryPremium: 1989000, lives: 144 },
+          },
+          waterfall: { pickers: { ageBand: '31–40', gender: 'Male', hazardClass: 'Class II', sumAssured: 700000 }, layers: [] },
+        },
+      },
+    },
+    fclPolicy: { quoteDefault: FclPattern.BY_GRADE, byVersion: {} },
+    censusSummary: undefined,
+    headcountData: {
+      totalLives: 428,
+      grades: [
+        { grade: 'SHOP_FLOOR',  lives: 210, avgSalary: 360000,  avgSumAssured: 720000  },
+        { grade: 'SUPERVISOR',  lives:  74, avgSalary: 620000,  avgSumAssured: 1240000 },
+        { grade: 'MANAGEMENT',  lives:  98, avgSalary: 1400000, avgSumAssured: 5600000 },
+        { grade: 'DIRECTOR',    lives:  46, avgSalary: 2800000, avgSumAssured: 11200000 },
+      ],
+    },
+    finalPlacement: {
+      placementDate: '2026-06-21',
+      broker: 'Marsh India',
+      commissionPct: 4.0,
+      finalPremiumConfirmed: 5524800,
+      placementNotes: 'V1 frozen and moved to proposal PRO-2026-0118. UW approved with conditions (Class II hazard loading mandatory + annual safety audit). Actuary resubmit accepted on second referral. Policy effective 2026-10-01.',
+    },
+    createdAt: '2026-06-05T09:00:00Z',
+    updatedAt: '2026-06-21T10:00:00Z',
+  } as RfqBase,
 };
 
 
 const plans: Record<string, Plan> = {
-  // ── rfq-q002: Stellar Tech — SINGLE_PLAN, DRAFT ───────────────────────────
-  'plan-001': {
-    planId: 'plan-001',
-    rfqId: 'rfq-q002',
-    quoteVersionId: 'v1-q002',
-    name: 'Grade A — Executive',
-    productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE,
-    coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider'],
-    excludedClauses: [],
-    handoffStatus: PlanHandoffStatus.DRAFT,
-    completeness: 75,
-  },
-  'plan-002': {
-    planId: 'plan-002',
-    rfqId: 'rfq-q002',
-    quoteVersionId: 'v1-q002',
-    name: 'Grade B — Senior Staff',
-    productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE,
-    coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit'],
-    excludedClauses: [],
-    handoffStatus: PlanHandoffStatus.DRAFT,
-    completeness: 50,
-  },
-  'plan-003': {
-    planId: 'plan-003',
-    rfqId: 'rfq-q002',
-    quoteVersionId: 'v1-q002',
-    name: 'Grade C — Staff',
-    productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE,
-    coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit'],
-    excludedClauses: [],
-    handoffStatus: PlanHandoffStatus.DRAFT,
-    completeness: 30,
-  },
-  // ── rfq-q003: Greenfield Chemicals — MULTI_PLAN, UW_REFERRED ─────────────
-  'plan-004': {
-    planId: 'plan-004',
-    rfqId: 'rfq-q003',
-    quoteVersionId: 'v3-q003',
-    name: 'Grade A — Management & Technical Officers',
-    productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE,
-    coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider'],
-    excludedClauses: [{ code: 'HAZARD_EXCL', label: 'Chemical Plant Hazard Exclusion', byDesk: 'UW', reason: 'Referred to senior UW for chemical exposure evaluation' }],
-    handoffStatus: PlanHandoffStatus.UW_REFERRED,
-    completeness: 70,
-  },
-  'plan-005': {
-    planId: 'plan-005',
-    rfqId: 'rfq-q003',
-    quoteVersionId: 'v3-q003',
-    name: 'Grade B — Plant & Field Operators',
-    productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE,
-    coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider'],
-    excludedClauses: [{ code: 'HAZARD_EXCL', label: 'Chemical Plant Hazard Exclusion', byDesk: 'UW', reason: 'High-risk plant floor roles pending UW clearance' }],
-    handoffStatus: PlanHandoffStatus.UW_REFERRED,
-    completeness: 65,
-  },
-  // ── rfq-q004: Horizon Education — SINGLE_PLAN, EVALUATED ─────────────────
-  'plan-006': {
-    planId: 'plan-006',
-    rfqId: 'rfq-q004',
-    quoteVersionId: 'v3-q004',
-    name: 'Grade A — Faculty & Senior Admin',
-    productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE,
-    coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider', 'Critical Illness Rider'],
-    excludedClauses: [{ code: 'PRE_EXIST_12M', label: 'Pre-existing (12 mo)', byDesk: 'UW', reason: 'Standard exclusion' }],
-    handoffStatus: PlanHandoffStatus.RETURNED,
-    completeness: 90,
-  },
-  'plan-007': {
-    planId: 'plan-007',
-    rfqId: 'rfq-q004',
-    quoteVersionId: 'v3-q004',
-    name: 'Grade B — Teaching & Support Staff',
-    productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE,
-    coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider'],
-    excludedClauses: [],
-    handoffStatus: PlanHandoffStatus.RETURNED,
-    completeness: 95,
-  },
-  'plan-008': {
-    planId: 'plan-008',
-    rfqId: 'rfq-q004',
-    quoteVersionId: 'v3-q004',
-    name: 'Grade C — Non-Teaching Staff',
-    productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE,
-    coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit'],
-    excludedClauses: [],
-    handoffStatus: PlanHandoffStatus.RETURNED,
-    completeness: 90,
-  },
-  // ── rfq-q005: Pacific Maritime — MULTI_PLAN, PRICING_REQUESTED ───────────
-  'pq-v1-a': {
-    planId: 'pq-v1-a', rfqId: 'rfq-q005', quoteVersionId: 'v1-q005',
-    name: 'Grade A — Officers & Masters', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.DRAFT, completeness: 60,
-  },
-  'pq-v1-b': {
-    planId: 'pq-v1-b', rfqId: 'rfq-q005', quoteVersionId: 'v1-q005',
-    name: 'Grade B — Ratings & Crew', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.DRAFT, completeness: 55,
-  },
-  'pq-v1-c': {
-    planId: 'pq-v1-c', rfqId: 'rfq-q005', quoteVersionId: 'v1-q005',
-    name: 'Grade C — Shore Support Staff', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.DRAFT, completeness: 50,
-  },
-  'pq-v2-a': {
-    planId: 'pq-v2-a', rfqId: 'rfq-q005', quoteVersionId: 'v2-q005',
-    name: 'Grade A — Officers & Masters', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider', 'Critical Illness Rider'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.RETURNED, completeness: 100,
-  },
-  'pq-v2-b': {
-    planId: 'pq-v2-b', rfqId: 'rfq-q005', quoteVersionId: 'v2-q005',
-    name: 'Grade B — Ratings & Crew', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.RETURNED, completeness: 100,
-  },
-  'pq-v2-c': {
-    planId: 'pq-v2-c', rfqId: 'rfq-q005', quoteVersionId: 'v2-q005',
-    name: 'Grade C — Shore Support Staff', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.RETURNED, completeness: 100,
-  },
-  'pq-v3-a': {
-    planId: 'pq-v3-a', rfqId: 'rfq-q005', quoteVersionId: 'v3-q005',
-    name: 'Grade A — Officers & Masters', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider', 'Critical Illness Rider'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.PRICING_REQUESTED, completeness: 100,
-  },
-  'pq-v3-b': {
-    planId: 'pq-v3-b', rfqId: 'rfq-q005', quoteVersionId: 'v3-q005',
-    name: 'Grade B — Ratings & Crew', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.PRICING_REQUESTED, completeness: 100,
-  },
-  'pq-v3-c': {
-    planId: 'pq-v3-c', rfqId: 'rfq-q005', quoteVersionId: 'v3-q005',
-    name: 'Grade C — Shore Support Staff', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.PRICING_REQUESTED, completeness: 100,
-  },
-  // ── rfq-q001: Omni Group — MULTI_PLAN, FROZEN ────────────────────────────
-  'p-q001-a': {
-    planId: 'p-q001-a', rfqId: 'rfq-q001', quoteVersionId: 'v12-q001',
-    name: 'Grade A — Board, CXO & Directors', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider', 'Critical Illness Rider', 'Terminal Illness Benefit'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100,
-  },
-  'p-q001-b': {
-    planId: 'p-q001-b', rfqId: 'rfq-q001', quoteVersionId: 'v12-q001',
-    name: 'Grade B — Senior Management', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider', 'Critical Illness Rider'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100,
-  },
-  'p-q001-c': {
-    planId: 'p-q001-c', rfqId: 'rfq-q001', quoteVersionId: 'v12-q001',
-    name: 'Grade C — Professional & Technical Staff', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100,
-  },
-  // ── rfq-q006: Everest Engineering — spec demo plans (PLN001 / PLN002) ─────
-  'PLN001': {
-    planId: 'PLN001', rfqId: 'rfq-q006', quoteVersionId: 'v4-q006',
-    planNumber: 'P001', name: 'GTL Staff Plan', productCode: 'GTL-STANDARD',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 3, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit'],
-    excludedClauses: [],
-    uwMethod: 'STP', fclInherited: true,
-    rateCardRef: 'GTL Rate Card v3',
-    handoffStatus: PlanHandoffStatus.DRAFT, completeness: 100,
-  },
-  'PLN002': {
-    planId: 'PLN002', rfqId: 'rfq-q006', quoteVersionId: 'v4-q006',
-    planNumber: 'P002', name: 'GTL Management Plan', productCode: 'GTL-STANDARD',
-    subsidiaryScope: 'SUB-Q006-001',
-    sumAssuredBasis: SumAssuredBasis.FLAT, flatSi: 5000000, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit'],
-    excludedClauses: [{ code: 'WAR_EXCLUSION', label: 'War Exclusion', byDesk: 'SALES', reason: 'Client requests removal' }],
-    uwMethod: 'NSTP', fclInherited: false, fclPatternOverride: FclPattern.BY_GRADE,
-    handoffStatus: PlanHandoffStatus.DRAFT, completeness: 57,
-  },
-  // ── rfq-q006: Everest Engineering — grade-mapped plans ───────────────────
-  'p-q006-a': {
-    planId: 'p-q006-a', rfqId: 'rfq-q006', quoteVersionId: 'v4-q006',
-    name: 'Grade A — Senior Engineers & Plant Managers', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider', 'Critical Illness Rider'],
-    excludedClauses: [{ code: 'MACHINERY_EXCL', label: 'Heavy Machinery Hazard', byDesk: 'UW', reason: 'Standard exclusion for plant-floor exposure' }],
-    handoffStatus: PlanHandoffStatus.PRICED, completeness: 100,
-  },
-  'p-q006-b': {
-    planId: 'p-q006-b', rfqId: 'rfq-q006', quoteVersionId: 'v4-q006',
-    name: 'Grade B — Technicians & Operators', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider'],
-    excludedClauses: [{ code: 'MACHINERY_EXCL', label: 'Heavy Machinery Hazard', byDesk: 'UW', reason: 'Standard exclusion for plant-floor exposure' }],
-    handoffStatus: PlanHandoffStatus.PRICED, completeness: 100,
-  },
-  // ── rfq-q007: Nexus Retail — MULTI_PLAN, SUBMITTED ───────────────────────
-  'p-q007-a': {
-    planId: 'p-q007-a', rfqId: 'rfq-q007', quoteVersionId: 'v3-q007',
-    name: 'Grade A — Area Managers & Regional Heads', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider', 'Critical Illness Rider'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100,
-  },
-  'p-q007-b': {
-    planId: 'p-q007-b', rfqId: 'rfq-q007', quoteVersionId: 'v3-q007',
-    name: 'Grade B — Store Managers & Supervisors', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100,
-  },
-  'p-q007-c': {
-    planId: 'p-q007-c', rfqId: 'rfq-q007', quoteVersionId: 'v3-q007',
-    name: 'Grade C — Sales Associates & Floor Staff', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100,
-  },
-  // ── rfq-q008: Heritage Hospitality — MULTI_PLAN, SHARED ──────────────────
-  'p-q008-a': {
-    planId: 'p-q008-a', rfqId: 'rfq-q008', quoteVersionId: 'v4-q008',
-    name: 'Grade A — Hotel Management & Directors', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider', 'Critical Illness Rider'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100,
-  },
-  'p-q008-b': {
-    planId: 'p-q008-b', rfqId: 'rfq-q008', quoteVersionId: 'v4-q008',
-    name: 'Grade B — Front Office & Senior Staff', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100,
-  },
-  'p-q008-c': {
-    planId: 'p-q008-c', rfqId: 'rfq-q008', quoteVersionId: 'v4-q008',
-    name: 'Grade C — Housekeeping & F&B Staff', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100,
-  },
-  // ── rfq-q009: Quantum Labs — MULTI_PLAN, SENT_TO_CLIENT ──────────────────
-  'p-q009-a': {
-    planId: 'p-q009-a', rfqId: 'rfq-q009', quoteVersionId: 'v3-q009',
-    name: 'Grade A — Principal Scientists & Research Directors', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider', 'Critical Illness Rider'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100,
-  },
-  'p-q009-b': {
-    planId: 'p-q009-b', rfqId: 'rfq-q009', quoteVersionId: 'v3-q009',
-    name: 'Grade B — Research Associates & Lab Technicians', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100,
-  },
-  // ── rfq-q010: Delta Financial — MULTI_PLAN, SELECTED ─────────────────────
-  'p-q010-a': {
-    planId: 'p-q010-a', rfqId: 'rfq-q010', quoteVersionId: 'v4-q010',
-    name: 'Grade A — Managing Directors & Functional Heads', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider', 'Critical Illness Rider', 'Terminal Illness Benefit'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100,
-  },
-  'p-q010-b': {
-    planId: 'p-q010-b', rfqId: 'rfq-q010', quoteVersionId: 'v4-q010',
-    name: 'Grade B — AVPs & Senior Managers', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider', 'Critical Illness Rider'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100,
-  },
-  'p-q010-c': {
-    planId: 'p-q010-c', rfqId: 'rfq-q010', quoteVersionId: 'v4-q010',
-    name: 'Grade C — Managers & Senior Analysts', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100,
-  },
-  'p-q010-d': {
-    planId: 'p-q010-d', rfqId: 'rfq-q010', quoteVersionId: 'v4-q010',
-    name: 'Grade D — Officers & Associates', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100,
-  },
-  // ── rfq-q011: Alpha Power — MULTI_PLAN, FROZEN ───────────────────────────
-  'p-q011-a': {
-    planId: 'p-q011-a', rfqId: 'rfq-q011', quoteVersionId: 'v4-q011',
-    name: 'Grade A — Senior Engineers & Plant Managers', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider', 'Critical Illness Rider'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100,
-  },
-  'p-q011-b': {
-    planId: 'p-q011-b', rfqId: 'rfq-q011', quoteVersionId: 'v4-q011',
-    name: 'Grade B — Technical Staff & Supervisors', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100,
-  },
-  'p-q011-c': {
-    planId: 'p-q011-c', rfqId: 'rfq-q011', quoteVersionId: 'v4-q011',
-    name: 'Grade C — Operations & Field Staff', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100,
-  },
-  // ── rfq-q012: Omega Textiles — SINGLE_PLAN, ARCHIVED ─────────────────────
-  'p-q012-a': {
-    planId: 'p-q012-a', rfqId: 'rfq-q012', quoteVersionId: 'v3-q012',
-    name: 'Standard GTL Cover — All Employees', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.FLAT, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit', 'Accidental Death Rider'],
-    excludedClauses: [{ code: 'PRE_EXIST_12M', label: 'Pre-existing (12 mo)', byDesk: 'UW', reason: 'Standard exclusion applied' }],
-    handoffStatus: PlanHandoffStatus.RETURNED, completeness: 90,
-  },
-  // ── rfq-q013: Sigma Trading — SINGLE_PLAN, WITHDRAWN ─────────────────────
-  'p-q013-a': {
-    planId: 'p-q013-a', rfqId: 'rfq-q013', quoteVersionId: 'v3-q013',
-    name: 'Standard GTL Cover — All Employees', productCode: 'GTL-BASE',
-    sumAssuredBasis: SumAssuredBasis.FLAT, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Death Benefit'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100,
-  },
-  // ── rfq-q014: Pinnacle Logistics — GMC SINGLE_PLAN, SENT_TO_CLIENT ────────
-  'p-q014-a': {
-    planId: 'p-q014-a', rfqId: 'rfq-q014', quoteVersionId: 'v3-q014',
-    name: 'GMC Floater — All Employees (₹3L cover)', productCode: 'GMC-BASE',
-    sumAssuredBasis: SumAssuredBasis.FLAT, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Hospitalisation', 'Day Care Procedures', 'Pre & Post Hospitalisation'],
-    excludedClauses: [{ code: 'COSMETIC_EXCL', label: 'Cosmetic Procedures', byDesk: 'UW', reason: 'Standard exclusion' }],
-    handoffStatus: PlanHandoffStatus.PRICED, completeness: 100,
-  },
-  // ── rfq-q015: Meridian Health — GMC MULTI_PLAN, ARCHIVED ─────────────────
-  'p-q015-a': {
-    planId: 'p-q015-a', rfqId: 'rfq-q015', quoteVersionId: 'v3-q015',
-    name: 'Grade A — Senior Staff (₹5L Floater)', productCode: 'GMC-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Hospitalisation', 'Day Care Procedures', 'Pre & Post Hospitalisation', 'Maternity Benefit', 'Critical Illness Cover'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100,
-  },
-  'p-q015-b': {
-    planId: 'p-q015-b', rfqId: 'rfq-q015', quoteVersionId: 'v3-q015',
-    name: 'Grade B — Mid-Level Staff (₹3L Floater)', productCode: 'GMC-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Hospitalisation', 'Day Care Procedures', 'Pre & Post Hospitalisation', 'Maternity Benefit'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100,
-  },
-  'p-q015-c': {
-    planId: 'p-q015-c', rfqId: 'rfq-q015', quoteVersionId: 'v3-q015',
-    name: 'Grade C — General Staff (₹2L Floater)', productCode: 'GMC-BASE',
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, coverPattern: CoverPattern.LEVEL,
-    benefits: ['Hospitalisation', 'Day Care Procedures', 'Pre & Post Hospitalisation'],
-    excludedClauses: [], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100,
-  },
+  // ── Atlas Infrastructure — V2 (WITHDRAWN): single flat-SA plan, never priced ──
+  'plan-d002-a': { planId: 'plan-d002-a', rfqId: 'rfq-d001', quoteVersionId: 'v2-d001', planNumber: 'PLN-001', name: 'All Members — Flat ₹10L', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.FLAT, flatSi: 1000000, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 25, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll as at effective date, actively at work.', fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }], handoffStatus: PlanHandoffStatus.DRAFT, completeness: 60, lives: 956 } as Plan,
+
+  // ── V3 (UW_REFERRED): 3-tier grade-mapped plans ──────────────────────────────
+  'plan-d003-a': { planId: 'plan-d003-a', rfqId: 'rfq-d001', quoteVersionId: 'v3-d001', planNumber: 'PLN-001', name: 'Staff — Salary ×2', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 2, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 25, uwMethod: 'FULL_UW', evidencePack: EvidencePack.EOI_STANDARD, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll as at effective date, actively at work.', fclInherited: false, fclPatternOverride: FclPattern.BY_GRADE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }, { code: 'MACHINERY_HAZARD', label: 'Unguarded Machinery Injury', byDesk: 'UW', reason: 'Elevated hazard class; excluded unless PPE compliance certificate provided.' }], handoffStatus: PlanHandoffStatus.UW_REFERRED, completeness: 90, lives: 560 } as Plan,
+  'plan-d003-b': { planId: 'plan-d003-b', rfqId: 'rfq-d001', quoteVersionId: 'v3-d001', planNumber: 'PLN-002', name: 'Manager — Salary ×3', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 3, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 25, uwMethod: 'FULL_UW', evidencePack: EvidencePack.EOI_STANDARD, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll as at effective date, actively at work.', fclInherited: false, fclPatternOverride: FclPattern.BY_GRADE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }, { code: 'MACHINERY_HAZARD', label: 'Unguarded Machinery Injury', byDesk: 'UW', reason: 'Elevated hazard class; excluded unless PPE compliance certificate provided.' }], handoffStatus: PlanHandoffStatus.UW_REFERRED, completeness: 90, lives: 280 } as Plan,
+  'plan-d003-c': { planId: 'plan-d003-c', rfqId: 'rfq-d001', quoteVersionId: 'v3-d001', planNumber: 'PLN-003', name: 'Director — Salary ×5', productCode: 'GTL-ENHANCED', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 5, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 60, cessationAge: 65, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'FULL_UW', evidencePack: EvidencePack.EOI_FULL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'Confirmed employees actively at work; Jumbo EOI required for sum assured > ₹1Cr.', fclInherited: false, fclPatternOverride: FclPattern.OVERALL, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH', 'TPD_BENEFIT'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }, { code: 'MACHINERY_HAZARD', label: 'Unguarded Machinery Injury', byDesk: 'UW', reason: 'Elevated hazard class; excluded unless PPE compliance certificate provided.' }], handoffStatus: PlanHandoffStatus.UW_REFERRED, completeness: 90, lives: 116 } as Plan,
+
+  // ── V4 (EVALUATED): grade-mapped with senior uplift ──────────────────────────
+  'plan-d004-a': { planId: 'plan-d004-a', rfqId: 'rfq-d001', quoteVersionId: 'v4-d001', planNumber: 'PLN-001', name: 'Staff — Salary ×2', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 2, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 25, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll as at effective date, actively at work.', fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }], handoffStatus: PlanHandoffStatus.DRAFT, completeness: 100, lives: 560 } as Plan,
+  'plan-d004-b': { planId: 'plan-d004-b', rfqId: 'rfq-d001', quoteVersionId: 'v4-d001', planNumber: 'PLN-002', name: 'Senior & Director — Salary ×4 (+20%)', productCode: 'GTL-ENHANCED', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 4, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 60, cessationAge: 65, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'FULL_UW', evidencePack: EvidencePack.EOI_STANDARD, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll as at effective date, actively at work.', fclInherited: false, fclPatternOverride: FclPattern.BY_GRADE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }, { code: 'MACHINERY_HAZARD', label: 'Unguarded Machinery Injury', byDesk: 'UW', reason: 'Elevated hazard class; excluded unless PPE compliance certificate provided.' }], handoffStatus: PlanHandoffStatus.DRAFT, completeness: 100, lives: 396 } as Plan,
+
+  // ── V5 (PRICING_REQUESTED): blended 2-plan split ─────────────────────────────
+  'plan-d005-a': { planId: 'plan-d005-a', rfqId: 'rfq-d001', quoteVersionId: 'v5-d001', planNumber: 'PLN-001', name: 'Staff & Senior — Salary ×3', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 3, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 25, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll as at effective date, actively at work.', fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }], handoffStatus: PlanHandoffStatus.PRICING_REQUESTED, completeness: 100, lives: 620 } as Plan,
+  'plan-d005-b': { planId: 'plan-d005-b', rfqId: 'rfq-d001', quoteVersionId: 'v5-d001', planNumber: 'PLN-002', name: 'Manager & Director — Salary ×5', productCode: 'GTL-ENHANCED', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 5, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 60, cessationAge: 65, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'FULL_UW', evidencePack: EvidencePack.EOI_STANDARD, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll as at effective date, actively at work.', fclInherited: false, fclPatternOverride: FclPattern.BY_GRADE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }, { code: 'MACHINERY_HAZARD', label: 'Unguarded Machinery Injury', byDesk: 'UW', reason: 'Elevated hazard class; excluded unless PPE compliance certificate provided.' }], handoffStatus: PlanHandoffStatus.PRICING_REQUESTED, completeness: 100, lives: 336 } as Plan,
+
+  // ── V6 (RATED): same split, technically rated ────────────────────────────────
+  'plan-d006-a': { planId: 'plan-d006-a', rfqId: 'rfq-d001', quoteVersionId: 'v6-d001', planNumber: 'PLN-001', name: 'Staff & Senior — Salary ×3', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 3, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 25, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll as at effective date, actively at work.', fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 620 } as Plan,
+  'plan-d006-b': { planId: 'plan-d006-b', rfqId: 'rfq-d001', quoteVersionId: 'v6-d001', planNumber: 'PLN-002', name: 'Manager & Director — Salary ×5', productCode: 'GTL-ENHANCED', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 5, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 60, cessationAge: 65, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'FULL_UW', evidencePack: EvidencePack.EOI_STANDARD, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll as at effective date, actively at work.', fclInherited: false, fclPatternOverride: FclPattern.BY_GRADE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }, { code: 'MACHINERY_HAZARD', label: 'Unguarded Machinery Injury', byDesk: 'UW', reason: 'Elevated hazard class; excluded unless PPE compliance certificate provided.' }], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 336 } as Plan,
+
+  // ── V7 (SUBMITTED): 10% discount applied, same plan structure ───────────────
+  'plan-d007-a': { planId: 'plan-d007-a', rfqId: 'rfq-d001', quoteVersionId: 'v7-d001', planNumber: 'PLN-001', name: 'Staff & Senior — Salary ×3', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 3, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 25, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll as at effective date, actively at work.', fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 620 } as Plan,
+  'plan-d007-b': { planId: 'plan-d007-b', rfqId: 'rfq-d001', quoteVersionId: 'v7-d001', planNumber: 'PLN-002', name: 'Manager & Director — Salary ×5', productCode: 'GTL-ENHANCED', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 5, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 60, cessationAge: 65, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'FULL_UW', evidencePack: EvidencePack.EOI_STANDARD, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll as at effective date, actively at work.', fclInherited: false, fclPatternOverride: FclPattern.BY_GRADE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }, { code: 'MACHINERY_HAZARD', label: 'Unguarded Machinery Injury', byDesk: 'UW', reason: 'Elevated hazard class; excluded unless PPE compliance certificate provided.' }], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 336 } as Plan,
+
+  // ── V8–V10 (SHARED→SELECTED): broker-aligned, same plans ─────────────────────
+  'plan-d008-a': { planId: 'plan-d008-a', rfqId: 'rfq-d001', quoteVersionId: 'v8-d001', planNumber: 'PLN-001', name: 'Staff & Senior — Salary ×3', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 3, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 25, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll as at effective date, actively at work.', fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 620 } as Plan,
+  'plan-d008-b': { planId: 'plan-d008-b', rfqId: 'rfq-d001', quoteVersionId: 'v8-d001', planNumber: 'PLN-002', name: 'Manager & Director — Salary ×5', productCode: 'GTL-ENHANCED', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 5, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 60, cessationAge: 65, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'FULL_UW', evidencePack: EvidencePack.EOI_STANDARD, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll as at effective date, actively at work.', fclInherited: false, fclPatternOverride: FclPattern.BY_GRADE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }, { code: 'MACHINERY_HAZARD', label: 'Unguarded Machinery Injury', byDesk: 'UW', reason: 'Elevated hazard class; excluded unless PPE compliance certificate provided.' }], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 336 } as Plan,
+  'plan-d009-a': { planId: 'plan-d009-a', rfqId: 'rfq-d001', quoteVersionId: 'v9-d001', planNumber: 'PLN-001', name: 'Staff & Senior — Salary ×3', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 3, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 25, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll as at effective date, actively at work.', fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 620 } as Plan,
+  'plan-d009-b': { planId: 'plan-d009-b', rfqId: 'rfq-d001', quoteVersionId: 'v9-d001', planNumber: 'PLN-002', name: 'Manager & Director — Salary ×5', productCode: 'GTL-ENHANCED', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 5, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 60, cessationAge: 65, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'FULL_UW', evidencePack: EvidencePack.EOI_STANDARD, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll as at effective date, actively at work.', fclInherited: false, fclPatternOverride: FclPattern.BY_GRADE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }, { code: 'MACHINERY_HAZARD', label: 'Unguarded Machinery Injury', byDesk: 'UW', reason: 'Elevated hazard class; excluded unless PPE compliance certificate provided.' }], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 336 } as Plan,
+  'plan-d010-a': { planId: 'plan-d010-a', rfqId: 'rfq-d001', quoteVersionId: 'v10-d001', planNumber: 'PLN-001', name: 'Staff & Senior — Salary ×3', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 3, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 25, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll as at effective date, actively at work.', fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 620 } as Plan,
+  'plan-d010-b': { planId: 'plan-d010-b', rfqId: 'rfq-d001', quoteVersionId: 'v10-d001', planNumber: 'PLN-002', name: 'Manager & Director — Salary ×5', productCode: 'GTL-ENHANCED', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 5, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 60, cessationAge: 65, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'FULL_UW', evidencePack: EvidencePack.EOI_STANDARD, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll as at effective date, actively at work.', fclInherited: false, fclPatternOverride: FclPattern.BY_GRADE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }, { code: 'MACHINERY_HAZARD', label: 'Unguarded Machinery Injury', byDesk: 'UW', reason: 'Elevated hazard class; excluded unless PPE compliance certificate provided.' }], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 336 } as Plan,
+
+  // ── V11 (FROZEN): final agreed plans ─────────────────────────────────────────
+  'plan-d001-a': { planId: 'plan-d001-a', rfqId: 'rfq-d001', quoteVersionId: 'v11-d001', planNumber: 'PLN-001', name: 'Staff & Senior — Salary ×3', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 3, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 25, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll as at effective date, actively at work.', fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 620 } as Plan,
+  'plan-d001-b': { planId: 'plan-d001-b', rfqId: 'rfq-d001', quoteVersionId: 'v11-d001', planNumber: 'PLN-002', name: 'Manager & Director — Salary ×5', productCode: 'GTL-ENHANCED', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 5, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 60, cessationAge: 65, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'FULL_UW', evidencePack: EvidencePack.EOI_STANDARD, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll as at effective date, actively at work.', fclInherited: false, fclPatternOverride: FclPattern.BY_GRADE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }, { code: 'MACHINERY_HAZARD', label: 'Unguarded Machinery Injury', byDesk: 'UW', reason: 'Elevated hazard class; excluded unless PPE compliance certificate provided.' }], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 336 } as Plan,
+
+  'plan-d012-a': { planId: 'plan-d012-a', rfqId: 'rfq-d001', quoteVersionId: 'v12-d001', planNumber: 'PLN-001', name: 'All Grades — Per-Grade Flat SA', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.GRADE_SLAB, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 25, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME', 'PART_TIME'], eligibilityCriteria: 'All employees on payroll; sum assured seeded from grade census.', fclInherited: true, fclPatternOverride: FclPattern.BY_GRADE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }], handoffStatus: PlanHandoffStatus.DRAFT, completeness: 75, lives: 956 } as Plan,
+
+  // ── rfq-d002 (STP): pharma grade-split, straight-through UW ──────────────────
+  'plan-r2-a': { planId: 'plan-r2-a', rfqId: 'rfq-d002', quoteVersionId: 'v1-d002', planNumber: 'PLN-001', name: 'Staff — Salary ×3', productCode: 'GTL-EMP-001', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 3, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 25, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-STD-2026', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll as at effective date, actively at work.', fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }], handoffStatus: PlanHandoffStatus.PRICING_REQUESTED, completeness: 100, lives: 210 } as Plan,
+  'plan-r2-b': { planId: 'plan-r2-b', rfqId: 'rfq-d002', quoteVersionId: 'v1-d002', planNumber: 'PLN-002', name: 'Manager — Salary ×4', productCode: 'GTL-EMP-002', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 4, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-STD-2026', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll as at effective date, actively at work.', fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }], handoffStatus: PlanHandoffStatus.PRICING_REQUESTED, completeness: 100, lives: 102 } as Plan,
+
+  // ── rfq-d003 (Full UW): logistics elevated-hazard, UW cleared ────────────────
+  'plan-r3-a': { planId: 'plan-r3-a', rfqId: 'rfq-d003', quoteVersionId: 'v1-d003', planNumber: 'PLN-001', name: 'Operations — Salary ×2', productCode: 'GTL-EMP-001', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 2, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 25, uwMethod: 'FULL_UW', evidencePack: EvidencePack.EOI_STANDARD, rateCardRef: 'RC-EXP-2026', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll as at effective date, actively at work.', fclInherited: false, fclPatternOverride: FclPattern.BY_GRADE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }, { code: 'HAZARDOUS_OCCUPATION', label: 'Hazardous Occupation Loading', byDesk: 'UW', reason: 'Driver & warehouse roles — Class II hazard loading applied.' }], handoffStatus: PlanHandoffStatus.PRICING_REQUESTED, completeness: 100, lives: 340 } as Plan,
+  'plan-r3-b': { planId: 'plan-r3-b', rfqId: 'rfq-d003', quoteVersionId: 'v1-d003', planNumber: 'PLN-002', name: 'Supervisor — Salary ×3', productCode: 'GTL-EMP-001', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 3, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 60, cessationAge: 65, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'FULL_UW', evidencePack: EvidencePack.EOI_STANDARD, rateCardRef: 'RC-EXP-2026', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll as at effective date, actively at work.', fclInherited: false, fclPatternOverride: FclPattern.BY_GRADE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }, { code: 'HAZARDOUS_OCCUPATION', label: 'Hazardous Occupation Loading', byDesk: 'UW', reason: 'Supervisory field roles — light hazard loading retained per UW review.' }], handoffStatus: PlanHandoffStatus.PRICING_REQUESTED, completeness: 100, lives: 145 } as Plan,
+
+  // ── rfq-d005 (Full UW path → approved with conditions; actuary R1 returned → R2 approved; FROZEN) ────────────────
+  'plan-d005a': { planId: 'plan-d005a', rfqId: 'rfq-d005', quoteVersionId: 'v1-d005', planNumber: 'PLN-001', name: 'Shop Floor & Supervisor — Salary ×2', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 2, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 58, cessationAge: 60, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 25, uwMethod: 'FULL_UW', evidencePack: EvidencePack.EOI_STANDARD, rateCardRef: 'RC-EXP-2026', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll as at effective date, actively at work.', fclInherited: false, fclPatternOverride: FclPattern.BY_GRADE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }, { code: 'INDUSTRIAL_INJURY', label: 'Industrial Machinery Injury', byDesk: 'UW', reason: 'Steel plant operations — Class II hazard. Exclusion mandatory unless annual safety audit passed.' }], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 284, uwHandoffStatus: 'APPROVED_WITH_CONDITIONS', uwProposedTerms: 'WITH_CONDITIONS' } as Plan,
+  'plan-d005b': { planId: 'plan-d005b', rfqId: 'rfq-d005', quoteVersionId: 'v1-d005', planNumber: 'PLN-002', name: 'Management & Director — Salary ×4', productCode: 'GTL-ENHANCED', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 4, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 60, cessationAge: 65, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'FULL_UW', evidencePack: EvidencePack.EOI_FULL, rateCardRef: 'RC-EXP-2026', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll as at effective date, actively at work.', fclInherited: false, fclPatternOverride: FclPattern.BY_GRADE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH', 'TPD_BENEFIT'], excludedClauses: [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted Injury', byDesk: 'UW', reason: 'Standard mandatory exclusion per IRDAI GTL guidelines.' }, { code: 'WAR_EXCLUSION', label: 'War & Civil Commotion', byDesk: 'UW', reason: 'Reinsurance treaty requirement.' }, { code: 'PRE_EXISTING_EXCLUSION', label: 'Pre-existing Conditions', byDesk: 'UW', reason: 'Applied during first 12 months of cover.' }, { code: 'INDUSTRIAL_INJURY', label: 'Industrial Machinery Injury', byDesk: 'UW', reason: 'Steel plant environment. Applicable even for management-grade members visiting plant floor.' }], handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 144, uwHandoffStatus: 'APPROVED_WITH_CONDITIONS', uwProposedTerms: 'WITH_CONDITIONS' } as Plan,
 };
 
 const documents: Record<string, RfqDocument[]> = {
-  'rfq-001': [],
-  'rfq-002': [],
-  'rfq-005': [],
-  'rfq-004': [
-    {
-      documentId: 'doc-003',
-      rfqId: 'rfq-004',
-      type: DocumentType.SIGNED_PROPOSAL,
-      status: DocumentStatus.DRAFT,
-      name: 'Proposal Form — Indira Pharma.pdf',
-      uploadedAt: '2026-04-15T11:00:00Z',
-      source: 'upload',
-    },
-  ],
-  'rfq-003': [
-    {
-      documentId: 'doc-001',
-      rfqId: 'rfq-003',
-      type: DocumentType.SIGNED_PROPOSAL,
-      status: DocumentStatus.SIGNED,
-      name: 'Signed Proposal Form.pdf',
-      uploadedAt: '2026-05-28T10:00:00Z',
-      source: 'upload',
-    },
-    {
-      documentId: 'doc-002',
-      rfqId: 'rfq-003',
-      type: DocumentType.FINAL_PLACEMENT_LETTER,
-      status: DocumentStatus.APPROVED,
-      name: 'Final Placement Letter.pdf',
-      uploadedAt: '2026-06-01T09:00:00Z',
-      source: 'generated',
-    },
-  ],
+
 };
 
-const handoffs: Record<string, HandoffTask> = {};
+const handoffs: Record<string, HandoffTask> = {
+
+  // ── V3 (UW_REFERRED) — all three plans active with UW desk ─────────────────
+  'uw-v3-d001-a-r1': { taskId: 'uw-v3-d001-a-r1', rfqId: 'rfq-d001', versionId: 'v3-d001', planId: 'plan-d003-a', planName: 'Staff — Salary ×2',     roundId: 'RND-UW-V3-001', kind: HandoffKind.UW, status: HandoffStatus.IN_PROGRESS, reason: 'Machinery exposure — heavy plant & equipment. Class I hazard loading required.', lives: 560, slaHours: 48, requestedAt: '2026-06-30T08:00:00Z', startedAt: '2026-06-30T13:00:00Z' },
+  'uw-v3-d001-b-r1': { taskId: 'uw-v3-d001-b-r1', rfqId: 'rfq-d001', versionId: 'v3-d001', planId: 'plan-d003-b', planName: 'Manager — Salary ×3',   roundId: 'RND-UW-V3-001', kind: HandoffKind.UW, status: HandoffStatus.IN_PROGRESS, reason: 'Grade escalation — salary multiple triggers EOI_STANDARD for manager band.', lives: 280, slaHours: 48, requestedAt: '2026-06-30T08:00:00Z', startedAt: '2026-06-30T13:00:00Z' },
+  'uw-v3-d001-c-r1': { taskId: 'uw-v3-d001-c-r1', rfqId: 'rfq-d001', versionId: 'v3-d001', planId: 'plan-d003-c', planName: 'Director — Salary ×5', roundId: 'RND-UW-V3-001', kind: HandoffKind.UW, status: HandoffStatus.REQUESTED,   reason: 'Director grade exceeds FCL; EOI_FULL mandatory. Jumbo SA review required.', lives: 116, slaHours: 48, requestedAt: '2026-07-01T06:00:00Z' },
+
+  // ── V4 (EVALUATED) — UW review completed for full-UW plan ──────────────────
+  'uw-v4-d001-b-r1': { taskId: 'uw-v4-d001-b-r1', rfqId: 'rfq-d001', versionId: 'v4-d001', planId: 'plan-d004-b', planName: 'Senior & Director — Salary ×4 (+20%)', roundId: 'RND-UW-V4-001', kind: HandoffKind.UW, status: HandoffStatus.PUBLISHED, reason: 'Revised grade structure — senior uplift 20% applied. EOI_STANDARD for G6+.', lives: 396, slaHours: 48, requestedAt: '2026-06-16T09:00:00Z', startedAt: '2026-06-16T11:00:00Z', publishedAt: '2026-06-17T16:00:00Z', publishedNote: 'Approved. Senior uplift accepted. Machinery exclusion retained. FCL: BY_GRADE confirmed.' },
+
+  // ── V5 (PRICING_REQUESTED) — actuary dispatch pending ──────────────────────
+  'act-v5-d001-a-r1': { taskId: 'act-v5-d001-a-r1', rfqId: 'rfq-d001', versionId: 'v5-d001', planId: 'plan-d005-a', planName: 'Staff & Senior — Salary ×3', roundId: 'RND-ACT-V5-001', kind: HandoffKind.ACTUARY, status: HandoffStatus.REQUESTED, reason: 'New group business — blended experience + manual basis. Standard actuarial pricing run.', lives: 620, slaHours: 48, requestedAt: '2026-07-01T09:00:00Z' },
+  'act-v5-d001-b-r1': { taskId: 'act-v5-d001-b-r1', rfqId: 'rfq-d001', versionId: 'v5-d001', planId: 'plan-d005-b', planName: 'Manager & Director — Salary ×5', roundId: 'RND-ACT-V5-001', kind: HandoffKind.ACTUARY, status: HandoffStatus.REQUESTED, reason: 'Full UW cleared. EOI_STANDARD pricing with Class I hazard loading.', lives: 336, slaHours: 48, requestedAt: '2026-07-01T09:00:00Z' },
+
+  // ── V6 (RATED) — actuary run complete, initial technical rate ───────────────
+  'act-v6-d001-a-r1': { taskId: 'act-v6-d001-a-r1', rfqId: 'rfq-d001', versionId: 'v6-d001', planId: 'plan-d006-a', planName: 'Staff & Senior — Salary ×3', roundId: 'RND-ACT-V6-001', kind: HandoffKind.ACTUARY, status: HandoffStatus.PUBLISHED, reason: 'Standard actuarial pricing — blended basis.', lives: 620, slaHours: 48, requestedAt: '2026-06-18T09:00:00Z', startedAt: '2026-06-18T10:30:00Z', publishedAt: '2026-06-19T08:00:00Z', publishedPremium: 5055000, publishedDiscountPct: 0, publishedNote: 'Technical rate established at Class I hazard. LR model 90%. No discount applied at this stage.' },
+  'act-v6-d001-b-r1': { taskId: 'act-v6-d001-b-r1', rfqId: 'rfq-d001', versionId: 'v6-d001', planId: 'plan-d006-b', planName: 'Manager & Director — Salary ×5', roundId: 'RND-ACT-V6-001', kind: HandoffKind.ACTUARY, status: HandoffStatus.PUBLISHED, reason: 'EOI_FULL cleared. Class I machinery loading 10%.', lives: 336, slaHours: 48, requestedAt: '2026-06-18T09:00:00Z', startedAt: '2026-06-18T10:30:00Z', publishedAt: '2026-06-19T08:00:00Z', publishedPremium: 3972000, publishedDiscountPct: 0, publishedNote: 'Machinery hazard rate confirmed. FCL BY_GRADE applied.' },
+
+  // ── V7 (SUBMITTED) — 10% discount negotiated and submitted ─────────────────
+  'act-v7-d001-a-r1': { taskId: 'act-v7-d001-a-r1', rfqId: 'rfq-d001', versionId: 'v7-d001', planId: 'plan-d007-a', planName: 'Staff & Senior — Salary ×3', roundId: 'RND-ACT-V7-001', kind: HandoffKind.ACTUARY, status: HandoffStatus.PUBLISHED, reason: '10% discount re-run for management submission.', lives: 620, slaHours: 48, requestedAt: '2026-05-17T10:00:00Z', startedAt: '2026-05-17T11:00:00Z', publishedAt: '2026-05-18T08:00:00Z', publishedPremium: 4620000, publishedDiscountPct: 10, publishedNote: '10% discount applied. LR remains viable above break-even floor.' },
+  'act-v7-d001-b-r1': { taskId: 'act-v7-d001-b-r1', rfqId: 'rfq-d001', versionId: 'v7-d001', planId: 'plan-d007-b', planName: 'Manager & Director — Salary ×5', roundId: 'RND-ACT-V7-001', kind: HandoffKind.ACTUARY, status: HandoffStatus.PUBLISHED, reason: '10% discount applied. FCL BY_GRADE retained.', lives: 336, slaHours: 48, requestedAt: '2026-05-17T10:00:00Z', startedAt: '2026-05-17T11:00:00Z', publishedAt: '2026-05-18T08:00:00Z', publishedPremium: 2663600, publishedDiscountPct: 10, publishedNote: 'Approved at 10% discount. Feasible above break-even.' },
+
+  // ── V8 (SHARED) — broker-aligned, same pricing ──────────────────────────────
+  'act-v8-d001-a-r1': { taskId: 'act-v8-d001-a-r1', rfqId: 'rfq-d001', versionId: 'v8-d001', planId: 'plan-d008-a', planName: 'Staff & Senior — Salary ×3', roundId: 'RND-ACT-V8-001', kind: HandoffKind.ACTUARY, status: HandoffStatus.PUBLISHED, reason: 'FCL adjusted per Aon treaty preference. Re-run to confirm pricing unchanged.', lives: 620, slaHours: 48, requestedAt: '2026-06-29T09:00:00Z', startedAt: '2026-06-29T10:00:00Z', publishedAt: '2026-05-26T08:00:00Z', publishedPremium: 4620000, publishedDiscountPct: 10, publishedNote: 'Pricing unchanged. FCL OVERALL per treaty confirmed.' },
+  'act-v8-d001-b-r1': { taskId: 'act-v8-d001-b-r1', rfqId: 'rfq-d001', versionId: 'v8-d001', planId: 'plan-d008-b', planName: 'Manager & Director — Salary ×5', roundId: 'RND-ACT-V8-001', kind: HandoffKind.ACTUARY, status: HandoffStatus.PUBLISHED, reason: 'FCL override updated per treaty. Pricing unchanged.', lives: 336, slaHours: 48, requestedAt: '2026-06-29T09:00:00Z', startedAt: '2026-06-29T10:00:00Z', publishedAt: '2026-05-26T08:00:00Z', publishedPremium: 2663600, publishedDiscountPct: 10, publishedNote: 'Pricing confirmed unchanged.' },
+
+  // ── V9 (SENT_TO_CLIENT) — CFO pack, same pricing ───────────────────────────
+  'act-v9-d001-a-r1': { taskId: 'act-v9-d001-a-r1', rfqId: 'rfq-d001', versionId: 'v9-d001', planId: 'plan-d009-a', planName: 'Staff & Senior — Salary ×3', roundId: 'RND-ACT-V9-001', kind: HandoffKind.ACTUARY, status: HandoffStatus.PUBLISHED, reason: 'Per-life premium restated for board presentation.', lives: 620, slaHours: 48, requestedAt: '2026-06-02T09:00:00Z', startedAt: '2026-06-02T10:00:00Z', publishedAt: '2026-06-03T08:00:00Z', publishedPremium: 4620000, publishedDiscountPct: 10, publishedNote: 'Per-life premium ₹7,429. Board pack figures confirmed.' },
+  'act-v9-d001-b-r1': { taskId: 'act-v9-d001-b-r1', rfqId: 'rfq-d001', versionId: 'v9-d001', planId: 'plan-d009-b', planName: 'Manager & Director — Salary ×5', roundId: 'RND-ACT-V9-001', kind: HandoffKind.ACTUARY, status: HandoffStatus.PUBLISHED, reason: 'Per-life restated for director grade separately.', lives: 336, slaHours: 48, requestedAt: '2026-06-02T09:00:00Z', startedAt: '2026-06-02T10:00:00Z', publishedAt: '2026-06-03T08:00:00Z', publishedPremium: 2663600, publishedDiscountPct: 10, publishedNote: 'Per-life premium ₹10,050. Director grade confirmed.' },
+
+  // ── V10 (SELECTED) — client accepted terms ──────────────────────────────────
+  'act-v10-d001-a-r1': { taskId: 'act-v10-d001-a-r1', rfqId: 'rfq-d001', versionId: 'v10-d001', planId: 'plan-d010-a', planName: 'Staff & Senior — Salary ×3', roundId: 'RND-ACT-V10-001', kind: HandoffKind.ACTUARY, status: HandoffStatus.PUBLISHED, reason: 'Client selection confirmed. Final rate sign-off.', lives: 620, slaHours: 48, requestedAt: '2026-06-10T09:00:00Z', startedAt: '2026-06-10T10:00:00Z', publishedAt: '2026-06-11T08:00:00Z', publishedPremium: 4620000, publishedDiscountPct: 10, publishedNote: 'Atlas board accepted. Rate locked for issuance.' },
+  'act-v10-d001-b-r1': { taskId: 'act-v10-d001-b-r1', rfqId: 'rfq-d001', versionId: 'v10-d001', planId: 'plan-d010-b', planName: 'Manager & Director — Salary ×5', roundId: 'RND-ACT-V10-001', kind: HandoffKind.ACTUARY, status: HandoffStatus.PUBLISHED, reason: 'Client selection confirmed. Final rate sign-off.', lives: 336, slaHours: 48, requestedAt: '2026-06-10T09:00:00Z', startedAt: '2026-06-10T10:00:00Z', publishedAt: '2026-06-11T08:00:00Z', publishedPremium: 2663600, publishedDiscountPct: 10, publishedNote: 'Atlas board accepted. Rate locked for issuance.' },
+
+  // ── V11 (FROZEN) — final pricing + UW decision ──────────────────────────────
+  'act-v11-d001-a-r1': { taskId: 'act-v11-d001-a-r1', rfqId: 'rfq-d001', versionId: 'v11-d001', planId: 'plan-d001-a', planName: 'Staff & Senior — Salary ×3', roundId: 'RND-ACT-V11-001', kind: HandoffKind.ACTUARY, status: HandoffStatus.PUBLISHED, reason: 'Version frozen. Final pricing confirmation run.', lives: 620, slaHours: 48, requestedAt: '2026-06-19T08:00:00Z', startedAt: '2026-06-19T08:30:00Z', publishedAt: '2026-06-19T10:00:00Z', publishedPremium: 4620000, publishedDiscountPct: 10, publishedNote: 'Final rate confirmed. Grade allocations locked. Ready for policy issuance.' },
+  'act-v11-d001-b-r1': { taskId: 'act-v11-d001-b-r1', rfqId: 'rfq-d001', versionId: 'v11-d001', planId: 'plan-d001-b', planName: 'Manager & Director — Salary ×5', roundId: 'RND-ACT-V11-001', kind: HandoffKind.ACTUARY, status: HandoffStatus.PUBLISHED, reason: 'Version frozen. Final pricing confirmation run.', lives: 336, slaHours: 48, requestedAt: '2026-06-19T08:00:00Z', startedAt: '2026-06-19T08:30:00Z', publishedAt: '2026-06-19T10:00:00Z', publishedPremium: 2663600, publishedDiscountPct: 10, publishedNote: 'Final rate confirmed. Ready for policy issuance.' },
+  'uw-v11-d001-b-r1': {
+    taskId:    'uw-v11-d001-b-r1',
+    rfqId:     'rfq-d001',
+    versionId: 'v11-d001',
+    planId:    'plan-d001-b',
+    planName:  'Manager & Director — Salary ×5',
+    roundId:   'RND-UW-001',
+    kind:      HandoffKind.UW,
+    status:    HandoffStatus.PUBLISHED,
+    reason:    'EOI_FULL required; sum assured exceeds FCL threshold for Director grade. Machinery hazard exposure flagged.',
+    lives:     336,
+    slaHours:  48,
+    requestedAt:  '2026-06-29T09:00:00Z',
+    startedAt:    '2026-06-29T11:30:00Z',
+    publishedAt:  '2026-05-22T14:00:00Z',
+    publishedNote: 'Approved with standard machinery exclusion clause. EOI_FULL confirmed for sum assured > ₹1Cr. FCL pattern: BY_GRADE.',
+    publishedDiscountPct: 0,
+  },
+
+  // ── rfq-d002 (STP) — no UW tasks; actuary pricing tasks pending ──────────────
+  'act-v1-d002-a': { taskId: 'act-v1-d002-a', rfqId: 'rfq-d002', versionId: 'v1-d002', planId: 'plan-r2-a', planName: 'Staff — Salary x3', roundId: 'RND-ACT-D002-001', kind: HandoffKind.ACTUARY, status: HandoffStatus.REQUESTED, reason: 'STP cleared. Manual pricing basis — standard actuarial run required for pharma sector group.', lives: 210, slaHours: 48, requestedAt: '2026-07-01T09:00:00Z' },
+  'act-v1-d002-b': { taskId: 'act-v1-d002-b', rfqId: 'rfq-d002', versionId: 'v1-d002', planId: 'plan-r2-b', planName: 'Manager — Salary x4', roundId: 'RND-ACT-D002-001', kind: HandoffKind.ACTUARY, status: HandoffStatus.REQUESTED, reason: 'STP cleared. Manager grade — manual actuary pricing run required.', lives: 102, slaHours: 48, requestedAt: '2026-07-01T09:00:00Z' },
+
+  // ── rfq-d003 (Full UW) — UW published; actuary pricing tasks pending ──────────
+  'uw-v1-d003-a': { taskId: 'uw-v1-d003-a', rfqId: 'rfq-d003', versionId: 'v1-d003', planId: 'plan-r3-a', planName: 'Operations — Salary x2', roundId: 'RND-UW-D003-001', kind: HandoffKind.UW, status: HandoffStatus.PUBLISHED, reason: 'Driver & warehouse roles — Class II hazard. Full UW required; EOI_STANDARD triggered.', lives: 340, slaHours: 48, requestedAt: '2026-06-27T09:00:00Z', startedAt: '2026-06-27T11:00:00Z', publishedAt: '2026-06-28T14:00:00Z', publishedNote: 'Approved. Class II hazard loading confirmed. HAZARDOUS_OCCUPATION exclusion applied. FCL: BY_GRADE.' },
+  'uw-v1-d003-b': { taskId: 'uw-v1-d003-b', rfqId: 'rfq-d003', versionId: 'v1-d003', planId: 'plan-r3-b', planName: 'Supervisor — Salary x3', roundId: 'RND-UW-D003-001', kind: HandoffKind.UW, status: HandoffStatus.PUBLISHED, reason: 'Supervisory field roles — light hazard assessment required.', lives: 145, slaHours: 48, requestedAt: '2026-06-27T09:00:00Z', startedAt: '2026-06-27T11:00:00Z', publishedAt: '2026-06-28T14:00:00Z', publishedNote: 'Approved. Light hazard loading applied. FCL: BY_GRADE.' },
+  'act-v1-d003-a': { taskId: 'act-v1-d003-a', rfqId: 'rfq-d003', versionId: 'v1-d003', planId: 'plan-r3-a', planName: 'Operations — Salary x2', roundId: 'RND-ACT-D003-001', kind: HandoffKind.ACTUARY, status: HandoffStatus.REQUESTED, reason: 'Full UW completed. Hazard loading confirmed. Actuarial pricing required — Class II logistics group.', lives: 340, slaHours: 48, requestedAt: '2026-07-01T08:00:00Z' },
+  'act-v1-d003-b': { taskId: 'act-v1-d003-b', rfqId: 'rfq-d003', versionId: 'v1-d003', planId: 'plan-r3-b', planName: 'Supervisor — Salary x3', roundId: 'RND-ACT-D003-001', kind: HandoffKind.ACTUARY, status: HandoffStatus.REQUESTED, reason: 'Full UW completed. Supervisor grade — manual actuary pricing run.', lives: 145, slaHours: 48, requestedAt: '2026-07-01T08:00:00Z' },
+
+  // ── rfq-d005 Vertex Steelworks — UW + 2-round actuary path ───────────────────
+  // UW: Both plans approved with conditions (Class II steel plant hazard loading + annual audit)
+  'uw-v1-d005-a': { taskId: 'uw-v1-d005-a', rfqId: 'rfq-d005', versionId: 'v1-d005', planId: 'plan-d005a', planName: 'Shop Floor & Supervisor — Salary ×2', roundId: 'RND-UW-D005-001', kind: HandoffKind.UW, status: HandoffStatus.PUBLISHED, reason: 'Steel plant operations — Class II hazard. Shop floor & supervisor roles. Full UW required.', lives: 284, slaHours: 48, requestedAt: '2026-06-06T09:00:00Z', startedAt: '2026-06-06T14:00:00Z', publishedAt: '2026-06-08T11:00:00Z', publishedNote: 'Approved with conditions. Class II hazard loading applied (15%). Industrial Machinery Injury exclusion mandatory. Annual safety audit certificate required at each renewal. FCL: BY_GRADE.' },
+  'uw-v1-d005-b': { taskId: 'uw-v1-d005-b', rfqId: 'rfq-d005', versionId: 'v1-d005', planId: 'plan-d005b', planName: 'Management & Director — Salary ×4', roundId: 'RND-UW-D005-001', kind: HandoffKind.UW, status: HandoffStatus.PUBLISHED, reason: 'Management-grade exposure includes plant floor visits. TPD benefit added. Full UW required.', lives: 144, slaHours: 48, requestedAt: '2026-06-06T09:00:00Z', startedAt: '2026-06-06T14:00:00Z', publishedAt: '2026-06-08T11:00:00Z', publishedNote: 'Approved with conditions. Industrial Machinery Injury exclusion applied to all management grades visiting plant floor. Class II hazard loading (10%) retained. TPD benefit accepted. Annual safety audit required.' },
+
+  // Actuary Round 1 — RETURNED (undercount error in shop floor census, salary bands incorrect)
+  'act-v1-d005-a-r1': { taskId: 'act-v1-d005-a-r1', rfqId: 'rfq-d005', versionId: 'v1-d005', planId: 'plan-d005a', planName: 'Shop Floor & Supervisor — Salary ×2', roundId: 'RND-ACT-D005-001', kind: HandoffKind.ACTUARY, status: HandoffStatus.RETURNED, reason: 'UW approved with conditions. Class II hazard loading confirmed. Actuary pricing run — Round 1.', lives: 284, slaHours: 48, requestedAt: '2026-06-09T09:00:00Z', startedAt: '2026-06-09T11:00:00Z', returnedAt: '2026-06-11T15:00:00Z', returnNote: 'Returned for correction. Shop floor census headcount appears understated — 210 lives submitted but HR records indicate 226 active employees. Salary band mapping for Grade SHOP_FLOOR uses incorrect CTC bracket (₹3.0L instead of ₹3.6L). Please resubmit corrected census and updated average salary before actuary can proceed with live pricing run.' },
+  'act-v1-d005-b-r1': { taskId: 'act-v1-d005-b-r1', rfqId: 'rfq-d005', versionId: 'v1-d005', planId: 'plan-d005b', planName: 'Management & Director — Salary ×4', roundId: 'RND-ACT-D005-001', kind: HandoffKind.ACTUARY, status: HandoffStatus.RETURNED, reason: 'UW approved with conditions. TPD benefit accepted. Actuary pricing run — Round 1.', lives: 144, slaHours: 48, requestedAt: '2026-06-09T09:00:00Z', startedAt: '2026-06-09T11:00:00Z', returnedAt: '2026-06-11T15:00:00Z', returnNote: 'Returned pending correction of shop floor census (co-dependent round). Director salary multiples also need reconciliation — 3 director records show CTC above ₹40L which exceeds SA cap for this plan. Please confirm whether SA cap waiver escalation has been raised or if SA will be capped at the standard limit.' },
+
+  // Actuary Round 2 — PUBLISHED (approved, live pricing confirmed)
+  'act-v1-d005-a-r2': { taskId: 'act-v1-d005-a-r2', rfqId: 'rfq-d005', versionId: 'v1-d005', planId: 'plan-d005a', planName: 'Shop Floor & Supervisor — Salary ×2', roundId: 'RND-ACT-D005-002', kind: HandoffKind.ACTUARY, status: HandoffStatus.PUBLISHED, reason: 'Corrected census resubmitted — 284 lives, updated salary bands. Actuary pricing run — Round 2.', lives: 284, slaHours: 48, requestedAt: '2026-06-13T09:00:00Z', startedAt: '2026-06-13T14:00:00Z', publishedAt: '2026-06-18T14:00:00Z', publishedPremium: 3175980, publishedDiscountPct: 10, publishedNote: 'Approved. Live pricing run completed. Technical premium ₹29.9L; 10% negotiated discount applied; final premium incl. GST ₹31.76L for 284 lives. Class II hazard loading (15%) built into base rate. Feasibility: FEASIBLE. Proceed to version freeze.' },
+  'act-v1-d005-b-r2': { taskId: 'act-v1-d005-b-r2', rfqId: 'rfq-d005', versionId: 'v1-d005', planId: 'plan-d005b', planName: 'Management & Director — Salary ×4', roundId: 'RND-ACT-D005-002', kind: HandoffKind.ACTUARY, status: HandoffStatus.PUBLISHED, reason: 'SA cap query resolved — 3 directors SA capped at ₹1.12Cr per standard limit. No waiver required. Actuary pricing run — Round 2.', lives: 144, slaHours: 48, requestedAt: '2026-06-13T09:00:00Z', startedAt: '2026-06-13T14:00:00Z', publishedAt: '2026-06-18T14:00:00Z', publishedPremium: 2347020, publishedDiscountPct: 10, publishedNote: 'Approved. TPD benefit priced in. Technical premium ₹22.1L; 10% negotiated discount; final premium incl. GST ₹23.47L for 144 lives. Director SA capped at ₹1.12Cr per treaty limit. Feasibility: FEASIBLE. Proceed to version freeze.' },
+};
 
 const deviations: Record<string, Deviation[]> = {
-  'rfq-001': [],
-  'rfq-002': [
-    {
-      id: 'dev-001',
-      rfqId: 'rfq-002',
-      planId: 'plan-003',
-      scope: DeviationScope.GRADES,
-      scopeDetail: 'G3',
-      kind: DeviationKind.EXCLUSION,
-      itemRef: 'PRE_EXISTING_EXCLUSION',
-      itemLabel: 'Pre-existing Conditions',
-      baselineValue: '12-month exclusion',
-      negotiatedValue: '6-month exclusion',
-      reason: 'Client negotiated reduced exclusion period based on prior claims history',
-      estimatedPremiumDelta: 60000,
-      estimatedLrDelta: 0.02,
-      approvalStage: DeviationApprovalStage.PENDING_UW,
-      approvalHistory: [
-        {
-          stage: DeviationApprovalStage.DRAFT,
-          by: 'priya.sharma@insurer.com',
-          at: '2026-06-09T10:00:00Z',
-          note: 'Submitted for UW review',
-        },
-      ],
-      createdBy: 'priya.sharma@insurer.com',
-      createdAt: '2026-06-09T10:00:00Z',
-      updatedAt: '2026-06-09T10:00:00Z',
-    },
-  ],
-  'rfq-003': [],
-  'rfq-004': [
-    {
-      id: 'dev-002',
-      rfqId: 'rfq-004',
-      planId: 'plan-006',
-      scope: DeviationScope.WHOLE_PLAN,
-      kind: DeviationKind.SI_CAP,
-      itemLabel: 'Sum Insured Cap Override',
-      baselineValue: '₹1,00,00,000',
-      negotiatedValue: '₹2,00,00,000',
-      reason: 'Senior executive grade requires higher SI cap beyond standard treaty limit',
-      estimatedPremiumDelta: 280000,
-      estimatedLrDelta: 0.04,
-      approvalStage: DeviationApprovalStage.APPROVED,
-      approvalHistory: [
-        {
-          stage: DeviationApprovalStage.DRAFT,
-          by: 'karan.malhotra@insurer.com',
-          at: '2026-05-20T09:00:00Z',
-          note: 'Deviation raised for exec grade SA cap',
-        },
-        {
-          stage: DeviationApprovalStage.PENDING_UW,
-          by: 'karan.malhotra@insurer.com',
-          at: '2026-05-21T11:00:00Z',
-          note: 'Escalated to UW desk',
-        },
-        {
-          stage: DeviationApprovalStage.APPROVED,
-          by: 'uw.head@insurer.com',
-          at: '2026-05-23T14:00:00Z',
-          note: 'Approved with standard reinsurance referral above ₹1.5Cr per life',
-        },
-      ],
-      createdBy: 'karan.malhotra@insurer.com',
-      createdAt: '2026-05-20T09:00:00Z',
-      updatedAt: '2026-05-23T14:00:00Z',
-    },
-  ],
+
 };
+
+// ─── Proposals (derived from frozen-validated quote versions) ─────────────────
+
+type ProposalStatus =
+  | 'INITIATED' | 'UNDER_PROCESSING' | 'READY_TO_ISSUE' | 'ISSUED'
+  | 'COMPLETED' | 'WITHDRAWN' | 'REJECTED' | 'EXPIRED' | 'CANCELLED';
+
+interface ProposalSummary {
+  proposalId: string;
+  rfqId: string;
+  versionId: string;
+  employerName: string;
+  lob: string;
+  schemeType: string;
+  status: ProposalStatus;
+  mintReadiness: { closed: number; total: number };
+  memberDrain: { resolved: number; total: number } | null;
+  slaDate?: string;
+  owner?: string;
+  finalPremiumInclGst?: number;
+  createdAt: string;
+}
+
+const proposals: ProposalSummary[] = [
+  {
+    proposalId: 'PRO-2026-0118',
+    rfqId: 'rfq-d005',
+    versionId: 'v1-d005',
+    employerName: 'Vertex Steelworks Pvt Ltd',
+    lob: 'GTL',
+    schemeType: 'EMPLOYER_OBLIGATORY',
+    status: 'UNDER_PROCESSING',
+    mintReadiness: { closed: 3, total: 6 },
+    memberDrain: null,
+    slaDate: '2026-07-14T18:00:00Z',
+    owner: 'Priya Mehta',
+    finalPremiumInclGst: 5524800,
+    createdAt: '2026-06-21T10:00:00Z',
+  },
+  {
+    proposalId: 'PRO-2026-0097',
+    rfqId: 'rfq-d001',
+    versionId: 'v11-d001',
+    employerName: 'Atlas Infrastructure Ltd',
+    lob: 'GTL',
+    schemeType: 'EMPLOYER_OBLIGATORY',
+    status: 'READY_TO_ISSUE',
+    mintReadiness: { closed: 5, total: 6 },
+    memberDrain: null,
+    slaDate: '2026-07-07T18:00:00Z',
+    owner: 'Rahul Sharma',
+    finalPremiumInclGst: 8283600,
+    createdAt: '2026-06-22T14:00:00Z',
+  },
+  {
+    proposalId: 'PRO-2026-0089',
+    rfqId: 'rfq-d010',
+    versionId: 'v1-d010',
+    employerName: 'Navratna Steel Works Ltd',
+    lob: 'GTL',
+    schemeType: 'EMPLOYER_OBLIGATORY',
+    status: 'ISSUED',
+    mintReadiness: { closed: 6, total: 6 },
+    memberDrain: { resolved: 1240, total: 1350 },
+    slaDate: '2026-07-20T18:00:00Z',
+    owner: 'Anjali Sinha',
+    finalPremiumInclGst: 12450000,
+    createdAt: '2026-06-10T09:00:00Z',
+  },
+  {
+    proposalId: 'PRO-2026-0074',
+    rfqId: 'rfq-d011',
+    versionId: 'v1-d011',
+    employerName: 'Bharat Crop Sciences Ltd',
+    lob: 'GTL',
+    schemeType: 'EMPLOYER_OBLIGATORY',
+    status: 'COMPLETED',
+    mintReadiness: { closed: 6, total: 6 },
+    memberDrain: { resolved: 520, total: 520 },
+    owner: 'Deepak Patel',
+    finalPremiumInclGst: 3875000,
+    createdAt: '2026-05-18T09:00:00Z',
+  },
+  {
+    proposalId: 'PRO-2026-0053',
+    rfqId: 'rfq-d012',
+    versionId: 'v1-d012',
+    employerName: 'Sunrise Retail Chains Pvt Ltd',
+    lob: 'GTL',
+    schemeType: 'EMPLOYER_OBLIGATORY',
+    status: 'WITHDRAWN',
+    mintReadiness: { closed: 2, total: 6 },
+    memberDrain: null,
+    owner: 'Priya Mehta',
+    finalPremiumInclGst: 2100000,
+    createdAt: '2026-05-05T09:00:00Z',
+  },
+  {
+    proposalId: 'PRO-2026-0041',
+    rfqId: 'rfq-d013',
+    versionId: 'v1-d013',
+    employerName: 'Eastwind Logistics Pvt Ltd',
+    lob: 'GTL',
+    schemeType: 'EMPLOYER_OBLIGATORY',
+    status: 'EXPIRED',
+    mintReadiness: { closed: 1, total: 6 },
+    memberDrain: null,
+    slaDate: '2026-06-25T18:00:00Z',
+    owner: 'Rahul Sharma',
+    finalPremiumInclGst: 4200000,
+    createdAt: '2026-04-20T09:00:00Z',
+  },
+];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -1250,58 +759,7 @@ function docsForRfq(rfqId: string): RfqDocument[] {
 }
 
 const subsidiaries: Record<string, Subsidiary[]> = {
-  'rfq-001': [],
-  'rfq-002': [],
-  'rfq-003': [],
-  'rfq-004': [],
-  'rfq-q006': [
-    {
-      subsidiaryId: 'SUB-Q006-001',
-      rfqId: 'rfq-q006',
-      code: 'EEWM',
-      name: 'EEW Machinery Ltd',
-      locationMapping: 'Pune',
-      billingSplitRule: 'HEADCOUNT',
-      startDate: '2025-04-01',
-      endDate: '2026-03-31',
-      status: 'ACTIVE',
-    },
-  ],
-  'rfq-005': [
-    {
-      subsidiaryId: 'sub-001',
-      rfqId: 'rfq-005',
-      code: 'TCSBPS',
-      name: 'TCS BPS Ltd',
-      locationMapping: 'Mumbai',
-      billingSplitRule: 'HEADCOUNT',
-      startDate: '2024-04-01',
-      endDate: '2025-03-31',
-      status: 'ACTIVE',
-    },
-    {
-      subsidiaryId: 'sub-002',
-      rfqId: 'rfq-005',
-      code: 'TCSFS',
-      name: 'TCS Financial Solutions Ltd',
-      locationMapping: 'Chennai',
-      billingSplitRule: 'HEADCOUNT',
-      startDate: '2024-04-01',
-      endDate: '2025-03-31',
-      status: 'ACTIVE',
-    },
-    {
-      subsidiaryId: 'sub-003',
-      rfqId: 'rfq-005',
-      code: 'DILIGEN',
-      name: 'Diligenta Ltd (UK)',
-      locationMapping: 'UK',
-      billingSplitRule: 'SI',
-      startDate: '2023-04-01',
-      endDate: '2024-03-31',
-      status: 'LAPSED',
-    },
-  ],
+
 };
 
 function subsForRfq(rfqId: string): Subsidiary[] {
@@ -1309,51 +767,7 @@ function subsForRfq(rfqId: string): Subsidiary[] {
 }
 
 const members: Record<string, Member[]> = {
-  'rfq-001': [],
-  'rfq-002': Array.from({ length: 5 }, (_, i) => ({
-    memberNumber: `MBR-002-${String(i + 1).padStart(3, '0')}`,
-    rfqId: 'rfq-002',
-    name: ['Arjun Sharma', 'Priya Nair', 'Rahul Mehta', 'Sneha Patel', 'Vikram Reddy'][i],
-    dateOfBirth: ['1980-05-12', '1975-08-22', '1990-03-15', '1985-11-30', '1978-07-04'][i],
-    gender: ['M', 'F', 'M', 'F', 'M'][i],
-    grade: ['G1', 'G1', 'G2', 'G2', 'G3'][i],
-    salary: [1800000, 1600000, 900000, 850000, 600000][i],
-    sumAssured: [3600000, 3200000, 1800000, 1700000, 1200000][i],
-    coverages: [],
-  })),
-  'rfq-003': Array.from({ length: 3 }, (_, i) => ({
-    memberNumber: `MBR-003-${String(i + 1).padStart(3, '0')}`,
-    rfqId: 'rfq-003',
-    name: ['Ravi Kumar', 'Anjali Singh', 'Deepak Verma'][i],
-    dateOfBirth: ['1982-01-15', '1979-06-20', '1988-03-10'][i],
-    gender: ['M', 'F', 'M'][i],
-    grade: ['G1', 'G1', 'G2'][i],
-    salary: [500000, 480000, 350000][i],
-    sumAssured: [1000000, 960000, 700000][i],
-    coverages: [],
-  })),
-  'rfq-004': Array.from({ length: 6 }, (_, i) => ({
-    memberNumber: `MBR-004-${String(i + 1).padStart(3, '0')}`,
-    rfqId: 'rfq-004',
-    name: ['Karan Malhotra', 'Divya Rao', 'Suresh Iyer', 'Meena Krishnan', 'Amit Joshi', 'Pooja Desai'][i],
-    dateOfBirth: ['1978-03-22', '1983-07-14', '1980-11-05', '1976-09-30', '1985-04-18', '1990-12-01'][i],
-    gender: ['M', 'F', 'M', 'F', 'M', 'F'][i],
-    grade: ['G1', 'G1', 'G2', 'G2', 'G3', 'G3'][i],
-    salary: [2200000, 2000000, 1100000, 1050000, 700000, 650000][i],
-    sumAssured: [6600000, 6000000, 3300000, 3150000, 2100000, 1950000][i],
-    coverages: [],
-  })),
-  'rfq-005': Array.from({ length: 6 }, (_, i) => ({
-    memberNumber: `MBR-005-${String(i + 1).padStart(3, '0')}`,
-    rfqId: 'rfq-005',
-    name: ['Nisha Agarwal', 'Ravi Shankar', 'Pooja Mehta', 'Sunil Das', 'Kavya Rao', 'Arjun Tiwari'][i],
-    dateOfBirth: ['1979-05-14', '1982-09-22', '1987-03-11', '1975-12-30', '1991-06-18', '1985-08-05'][i],
-    gender: ['F', 'M', 'F', 'M', 'F', 'M'][i],
-    grade: ['G1', 'G1', 'G2', 'G2', 'G3', 'G3'][i],
-    salary: [2400000, 2200000, 1200000, 1100000, 750000, 700000][i],
-    sumAssured: [7200000, 6600000, 3600000, 3300000, 2250000, 2100000][i],
-    coverages: [],
-  })),
+
 };
 
 function membersForRfq(rfqId: string): Member[] {
@@ -1361,28 +775,7 @@ function membersForRfq(rfqId: string): Member[] {
 }
 
 const claimsExp: Record<string, ClaimsExperience> = {
-  'rfq-002': {
-    rfqId: 'rfq-002',
-    years: [
-      { year: 2023, lives: 1100, premium: 4100000, claims: 2952000, lossRatio: 0.72 },
-      { year: 2024, lives: 1150, premium: 4200000, claims: 3024000, lossRatio: 0.72 },
-      { year: 2025, lives: 1200, premium: 4300000, claims: 3096000, lossRatio: 0.72 },
-    ],
-    largeLosses: [
-      { id: 'll-001', year: 2024, amount: 450000, cause: 'Cardiac', note: 'Single critical illness' },
-    ],
-  },
-  'rfq-004': {
-    rfqId: 'rfq-004',
-    years: [
-      { year: 2024, lives: 820, premium: 2600000, claims: 1768000, lossRatio: 0.68 },
-      { year: 2025, lives: 790, premium: 2800000, claims: 1904000, lossRatio: 0.68 },
-    ],
-    largeLosses: [
-      { id: 'll-002', year: 2025, amount: 450000, cause: 'Road accident', note: 'Group 1 employee fatality' },
-      { id: 'll-003', year: 2025, amount: 310000, cause: 'Cancer', note: 'Critical illness — G2' },
-    ],
-  },
+
 };
 
 function buildBundle(rfqId: string): RfqBundle {
@@ -1402,6 +795,9 @@ function buildBundle(rfqId: string): RfqBundle {
 export const handlers = [
   // Health
   http.get('/api/health', () => HttpResponse.json({ status: 'ok' })),
+
+  // GET /api/proposals
+  http.get('/api/proposals', () => HttpResponse.json(proposals)),
 
   // GET /api/rfqs
   http.get('/api/rfqs', () => HttpResponse.json(Object.values(rfqs))),
@@ -1490,7 +886,7 @@ export const handlers = [
       if (bt === 'TAKEOVER') reasons.push('Takeover review required');
       if (wc < 50) reasons.push('Blue-collar majority');
       const band = lives < 100 ? 'SME' : lives <= 500 ? 'MID_CORPORATE' : 'CORPORATE';
-      const cat = reasons.length > 0 ? 'Special \u2014 refer' : band === 'SME' ? 'SME \u00b7 straight-through' : band === 'MID_CORPORATE' ? 'Mid-market' : 'Large group';
+      const cat = reasons.length > 0 ? 'Special — refer' : band === 'SME' ? 'SME · straight-through' : band === 'MID_CORPORATE' ? 'Mid-market' : 'Large group';
       const disc = reasons.length > 0 ? 0 : band === 'SME' ? 8 : band === 'MID_CORPORATE' ? 10 : 12;
       let uwBand = 'Underwriting L1';
       if (hc === 'HIGH' || hc === 'SPECIAL') uwBand = 'Underwriting L2 (senior)';
@@ -1545,6 +941,27 @@ export const handlers = [
     const { rfqId } = params as { rfqId: string };
     if (!rfqs[rfqId]) return HttpResponse.json({ error: 'Not found' }, { status: 404 });
     return HttpResponse.json({ success: true });
+  }),
+
+  // POST /api/rfqs/:rfqId/versions
+  http.post('/api/rfqs/:rfqId/versions', ({ params }) => {
+    const { rfqId } = params as { rfqId: string };
+    if (!rfqs[rfqId]) return HttpResponse.json({ error: 'Not found' }, { status: 404 });
+    const versions = rfqs[rfqId].quoteVersions ?? [];
+    const nextNo = Math.max(...versions.map((v) => v.versionNo), 0) + 1;
+    const newVersion = {
+      id: `v${nextNo}-${rfqId}`,
+      versionNo: nextNo,
+      name: `Version ${nextNo}`,
+      status: VersionStatus.DRAFT,
+      createdAt: now(),
+    };
+    rfqs[rfqId] = {
+      ...rfqs[rfqId],
+      quoteVersions: [...versions, newVersion],
+      updatedAt: now(),
+    };
+    return HttpResponse.json(newVersion, { status: 201 });
   }),
 
   // POST /api/rfqs/:rfqId/documents
@@ -1744,91 +1161,15 @@ export const handlers = [
 
   // POST /api/rfqs/_reset  — dev only: wipe in-memory store back to seed data
   http.post('/api/rfqs/_reset', () => {
-    // Remove all non-seed keys
-    for (const key of Object.keys(rfqs)) {
-      if (!['rfq-001', 'rfq-002', 'rfq-003', 'rfq-004'].includes(key)) {
-        delete rfqs[key];
-      }
-    }
-    // Reset mutable fields on seed RFQs by re-applying a deep clone
-    // (full re-import is not possible in browser, so we serialise/deserialise)
-    const seedKeys = ['rfq-001', 'rfq-002', 'rfq-003', 'rfq-004'] as const;
-    for (const key of seedKeys) {
-      if (rfqs[key]) {
-        rfqs[key] = JSON.parse(JSON.stringify(rfqs[key])) as RfqBase;
-      }
-    }
-    // Reset documents to seed state
-    for (const key of Object.keys(documents)) {
-      if (!['rfq-001', 'rfq-002', 'rfq-003', 'rfq-004'].includes(key)) {
-        delete documents[key];
-      }
-    }
-    documents['rfq-001'] = [];
-    documents['rfq-002'] = [];
-    // Reset plans to seed
-    for (const key of Object.keys(plans)) {
-      if (!['plan-001', 'plan-002', 'plan-003', 'plan-004', 'plan-005', 'plan-006', 'plan-007', 'plan-008'].includes(key)) {
-        delete plans[key];
-      }
-    }
-    // Reset subsidiaries
-    for (const key of Object.keys(subsidiaries)) {
-      if (!['rfq-001', 'rfq-002', 'rfq-003', 'rfq-004'].includes(key)) {
-        delete subsidiaries[key];
-      }
-    }
-    subsidiaries['rfq-001'] = [];
-    subsidiaries['rfq-002'] = [];
-    subsidiaries['rfq-003'] = [];
-    subsidiaries['rfq-004'] = [];
-    subsidiaries['rfq-005'] = [
-      {
-        subsidiaryId: 'sub-001',
-        rfqId: 'rfq-005',
-        code: 'TCSBPS',
-        name: 'TCS BPS Ltd',
-        locationMapping: 'Mumbai',
-        billingSplitRule: 'HEADCOUNT',
-        startDate: '2024-04-01',
-        endDate: '2025-03-31',
-        status: 'ACTIVE',
-      },
-      {
-        subsidiaryId: 'sub-002',
-        rfqId: 'rfq-005',
-        code: 'TCSFS',
-        name: 'TCS Financial Solutions Ltd',
-        locationMapping: 'Chennai',
-        billingSplitRule: 'HEADCOUNT',
-        startDate: '2024-04-01',
-        endDate: '2025-03-31',
-        status: 'ACTIVE',
-      },
-      {
-        subsidiaryId: 'sub-003',
-        rfqId: 'rfq-005',
-        code: 'DILIGEN',
-        name: 'Diligenta Ltd (UK)',
-        locationMapping: 'UK',
-        billingSplitRule: 'SI',
-        startDate: '2023-04-01',
-        endDate: '2024-03-31',
-        status: 'LAPSED',
-      },
-    ];
-    // Reset members to seed state
-    for (const key of Object.keys(members)) {
-      if (!['rfq-001', 'rfq-002', 'rfq-003', 'rfq-004'].includes(key)) {
-        delete members[key];
-      }
-    }
-    members['rfq-001'] = [];
-    members['rfq-003'] = [];
-    // rfq-002 keeps its seed members (truncate to original 5)
-    members['rfq-002'] = members['rfq-002'].slice(0, 5);
-    // rfq-004 keeps its seed members (truncate to original 6)
-    members['rfq-004'] = members['rfq-004'].slice(0, 6);
+    // Clear all collections completely (seed data is now empty)
+    for (const key of Object.keys(rfqs)) delete rfqs[key];
+    for (const key of Object.keys(plans)) delete plans[key];
+    for (const key of Object.keys(documents)) delete documents[key];
+    for (const key of Object.keys(handoffs)) delete handoffs[key];
+    for (const key of Object.keys(deviations)) delete deviations[key];
+    for (const key of Object.keys(subsidiaries)) delete subsidiaries[key];
+    for (const key of Object.keys(members)) delete members[key];
+    for (const key of Object.keys(claimsExp)) delete claimsExp[key];
     return HttpResponse.json({ reset: true });
   }),
 

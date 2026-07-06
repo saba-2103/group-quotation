@@ -29,8 +29,7 @@ export function AppFooter({ className }: { className?: string }) {
   return (
     <footer
       className={cn(
-        'flex items-center justify-between shrink-0 pr-4 py-1 bg-sidebar',
-        hasSubmenu ? 'pl-4' : 'pl-7',
+        'flex items-center justify-between shrink-0 pr-4 py-1 bg-sidebar pl-0',
         className,
       )}
     >
@@ -46,11 +45,10 @@ export function AppFooter({ className }: { className?: string }) {
 
       {/* RHS: watermark + help */}
       <div className="flex items-center gap-4">
-        <span className="flex items-center gap-1">
+        <span className="flex items-center gap-1.5">
           <span className="text-[12px] leading-4 text-black/30">Powered by</span>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/favicon.svg" alt="Anaira" className="h-4 w-auto opacity-30" />
-          <span className="text-[12px] leading-4 font-medium text-black/30">Anaira</span>
+          <img src="/anaira-logo.svg" alt="Anaira" className="h-3.5 w-auto opacity-30" />
         </span>
         <Button variant="ghost" size="icon" className="size-6 text-muted-foreground hover:text-foreground">
           <CircleHelp className="size-5" />

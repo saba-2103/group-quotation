@@ -36,7 +36,7 @@ export default function LoginPage() {
     setLoading(true);
     // Dummy auth — just navigate to the app home
     setTimeout(() => {
-      router.push('/rfq2/dashboard');
+      router.push('/home/dashboard');
     }, 600);
   }
 
@@ -160,7 +160,7 @@ export default function LoginPage() {
                 type="button"
                 variant="secondary"
                 className="h-9 w-full gap-2 text-sm font-semibold"
-                onClick={() => router.push('/rfq2/dashboard')}
+                onClick={() => router.push('/home/dashboard')}
               >
                 <GoogleIcon />
                 Continue with Google

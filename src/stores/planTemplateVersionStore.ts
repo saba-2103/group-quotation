@@ -7,7 +7,7 @@ interface PlanTemplateVersionState {
   setVersion: (v: PlanTemplateVersion) => void;
 }
 
-/** Stores which summary-panel version is selected on /rfq2/plan-templates/new. */
+/** Stores which summary-panel version is selected on /policy/plan-templates/new. */
 export const usePlanTemplateVersion = create<PlanTemplateVersionState>((set) => ({
   version: 3, // always open on the latest version
   setVersion: (version) => set({ version }),

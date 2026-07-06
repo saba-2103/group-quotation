@@ -471,7 +471,7 @@ export default function SalesDashboardPage() {
                 <ActionCard
                   key={item.quote.rfqId}
                   item={item}
-                  onClick={() => router.push(`/rfq2/${item.quote.rfqId}`)}
+                  onClick={() => router.push(`/policy/${item.quote.rfqId}`)}
                 />
               ))}
             </div>
@@ -492,7 +492,7 @@ export default function SalesDashboardPage() {
                 <div
                   key={q.rfqId}
                   className="rounded-xl border border-border bg-card px-4 py-3 flex items-center justify-between gap-3 hover:bg-muted/40 cursor-pointer transition-colors"
-                  onClick={() => router.push(`/rfq2/${q.rfqId}`)}
+                  onClick={() => router.push(`/policy/${q.rfqId}`)}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <CheckCircle2 className="size-4 text-emerald-500 shrink-0" />
@@ -589,7 +589,7 @@ export default function SalesDashboardPage() {
                   <div
                     key={q.rfqId}
                     className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 hover:bg-muted/40 cursor-pointer transition-colors"
-                    onClick={() => router.push(`/rfq2/${q.rfqId}`)}
+                    onClick={() => router.push(`/policy/${q.rfqId}`)}
                   >
                     <div className="min-w-0">
                       <p className="text-xs font-medium text-foreground truncate">{q.employerName}</p>

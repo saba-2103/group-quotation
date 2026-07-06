@@ -5,6 +5,7 @@ import type {
   RfqBase,
   RfqBundle,
   Plan,
+  QuoteVersion,
   Document,
   HandoffTask,
   RfqStatus,
@@ -215,6 +216,12 @@ export function updateHeadcount(
   data: HeadcountData
 ): Promise<RfqBase> {
   return updateRfq(rfqId, { headcountData: data });
+}
+
+// ─── Versions ─────────────────────────────────────────────────────────────────
+
+export function createQuoteVersion(rfqId: string): Promise<QuoteVersion> {
+  return request(`/rfqs/${rfqId}/versions`, { method: 'POST', body: JSON.stringify({}) });
 }
 
 // ─── Pricing ─────────────────────────────────────────────────────────────────

@@ -16,11 +16,6 @@ const nextConfig: NextConfig = {
 		};
 		return config;
 	},
-	turbopack: {
-		resolveAlias: {
-			tailwindcss: TWP,
-		},
-	},
 };
 
 export default nextConfig;

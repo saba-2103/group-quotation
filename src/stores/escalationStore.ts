@@ -22,6 +22,8 @@ interface EscalationState {
   getForRfq: (rfqId: string, kind: EscalationKind) => Escalation[];
   hasPendingRequest: (rfqId: string, kind: EscalationKind, versionId?: string) => boolean;
   getApprovedOverride: (rfqId: string, versionId: string) => Escalation | null;
+  /** Directly insert escalations by id — used for demo seeding only. Skips existing ids. */
+  seed: (escs: Escalation[]) => void;
 }
 
 function localId(): string {
@@ -79,4 +81,13 @@ export const useEscalationStore = create<EscalationState>((set, get) => ({
         e.kind === EscalationKind.EXTRA_DISCOUNT &&
         e.status === EscalationStatus.APPROVED
     ) ?? null,
+
+  seed: (escs) => {
+    set((state) => {
+      const existingIds = new Set(state.escalations.map((e) => e.id));
+      const newEscs = escs.filter((e) => !existingIds.has(e.id));
+      if (newEscs.length === 0) return state;
+      return { escalations: [...state.escalations, ...newEscs] };
+    });
+  },
 }));

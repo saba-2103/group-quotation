@@ -19,7 +19,7 @@ export const groupInsuranceAppConfig: AppConfig = {
       {
         id: "home",
         label: "Home",
-        url: "/coming-soon/home",
+        url: "/home/dashboard",
         icon: "House",
       },
       // ── Spec (former Policy) ──────────────────────────────────────
@@ -81,7 +81,7 @@ export const groupInsuranceAppConfig: AppConfig = {
           {
             id: "policy2-explore-quote",
             label: "Quote Detail",
-            url: "/rfq2/explore/GTL-2024-00142",
+            url: "/policy/explore/GTL-2024-00142",
             icon: "Compass",
             group: "EXPLORE",
             badge: "BETA",
@@ -89,7 +89,7 @@ export const groupInsuranceAppConfig: AppConfig = {
           {
             id: "policy2-explore-version",
             label: "Version Detail",
-            url: "/rfq2/explore/version-detail",
+            url: "/policy/explore/version-detail",
             icon: "Compass",
             group: "EXPLORE",
             badge: "BETA",
@@ -97,7 +97,7 @@ export const groupInsuranceAppConfig: AppConfig = {
           {
             id: "policy2-explore-quote-empty",
             label: "Quote (Empty)",
-            url: "/rfq2/explore/quote-detail-empty",
+            url: "/policy/explore/quote-detail-empty",
             icon: "Compass",
             group: "EXPLORE",
             badge: "BETA",
@@ -105,7 +105,7 @@ export const groupInsuranceAppConfig: AppConfig = {
           {
             id: "policy2-explore-version-empty",
             label: "Version (Empty)",
-            url: "/rfq2/explore/version-detail-empty",
+            url: "/policy/explore/version-detail-empty",
             icon: "Compass",
             group: "EXPLORE",
             badge: "BETA",
@@ -116,7 +116,7 @@ export const groupInsuranceAppConfig: AppConfig = {
       {
         id: "policy2",
         label: "Policy",
-        url: "/rfq2",
+        url: "/policy/dashboard",
         icon: "Shield",
         allowedRoles: ["SALES", "UNDERWRITER", "ACTUARY", "ACTUARIAL", "OPS", "ADMIN"],
         subMenuItems: [
@@ -124,21 +124,21 @@ export const groupInsuranceAppConfig: AppConfig = {
           {
             id: "policy2-dashboard",
             label: "Dashboard",
-            url: "/rfq2/dashboard",
+            url: "/policy/dashboard",
             icon: "LayoutDashboard",
             group: "HOME",
           },
           {
             id: "policy2-workbench",
             label: "Workbench",
-            url: "/rfq2/workbench",
+            url: "/policy/workbench",
             icon: "ClipboardList",
             group: "HOME",
           },
           {
             id: "policy2-referrals",
             label: "Dispatch",
-            url: "/rfq2/referrals",
+            url: "/policy/referrals",
             icon: "UserRoundCog",
             group: "HOME",
           },
@@ -146,15 +146,23 @@ export const groupInsuranceAppConfig: AppConfig = {
           {
             id: "policy2-quotes",
             label: "Quotes",
-            url: "/rfq2/quotes",
+            url: "/policy/quotes",
             icon: "FileText",
             group: "POLICY",
-            activePrefix: "/rfq2/rfq-",
+            activePrefix: "/policy/quotes/rfq-",
+          },
+          {
+            id: "policy2-proposals",
+            label: "Proposals",
+            url: "/policy/proposals",
+            icon: "Handshake",
+            group: "POLICY",
+            activePrefix: "/policy/proposals",
           },
           {
             id: "policy2-issuance",
             label: "Issuance",
-            url: "/rfq2/issuance",
+            url: "/policy/issuance",
             icon: "ShieldCheck",
             group: "POLICY",
             disabled: true,
@@ -163,7 +171,7 @@ export const groupInsuranceAppConfig: AppConfig = {
           {
             id: "policy2-analytics",
             label: "Analytics",
-            url: "/rfq2/analytics",
+            url: "/policy/analytics",
             icon: "ChartNoAxesCombined",
             group: "INSIGHTS",
             disabled: true,
@@ -171,7 +179,7 @@ export const groupInsuranceAppConfig: AppConfig = {
           {
             id: "policy2-reports",
             label: "Reports",
-            url: "/rfq2/reports",
+            url: "/policy/reports",
             icon: "FileChartColumn",
             group: "INSIGHTS",
             disabled: true,
@@ -179,7 +187,7 @@ export const groupInsuranceAppConfig: AppConfig = {
           {
             id: "policy2-health",
             label: "Health",
-            url: "/rfq2/health",
+            url: "/policy/health",
             icon: "HeartPulse",
             group: "INSIGHTS",
             disabled: true,
@@ -188,22 +196,22 @@ export const groupInsuranceAppConfig: AppConfig = {
           {
             id: "policy2-plan-templates",
             label: "Plan Templates",
-            url: "/rfq2/plan-templates",
+            url: "/policy/plan-templates",
             icon: "FileBox",
             group: "CONFIGURE",
           },
         ],
       },
       // ── Claims ────────────────────────────────────────────────────────────
-      { id: "claims", label: "Claims", url: "/coming-soon/claims", icon: "FileText" },
+      { id: "claims", label: "Claims", url: "/claims/dashboard", icon: "FileText" },
       // ── Billing ───────────────────────────────────────────────────────────
-      { id: "billing", label: "Billing", url: "/coming-soon/billing", icon: "CreditCard" },
+      { id: "billing", label: "Billing", url: "/billing/dashboard", icon: "CreditCard" },
       // ── Rule Engine ───────────────────────────────────────────────────────
-      { id: "rule-engine", label: "Rule Engine", url: "/coming-soon/rule-engine", icon: "Goal" },
+      { id: "rule-engine", label: "Rule Engine", url: "/rule-engine/dashboard", icon: "Goal" },
       // ── Products ──────────────────────────────────────────────────────────
-      { id: "products", label: "Products", url: "/coming-soon/products", icon: "Package" },
+      { id: "products", label: "Products", url: "/products/dashboard", icon: "Package" },
       // ── Party ─────────────────────────────────────────────────────────────
-      { id: "party", label: "Party", url: "/coming-soon/party", icon: "Building2" },
+      { id: "party", label: "Party", url: "/party/dashboard", icon: "Building2" },
     ],
   },
 };

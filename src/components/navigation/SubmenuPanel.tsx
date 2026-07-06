@@ -26,11 +26,21 @@ export function SubmenuPanel({ parent, pathname, orgName, forceVisible = false, 
                 forceVisible ? "flex" : "hidden md:flex",
             )}
         >
-            {/* Header — org/space name */}
+            {/* Header — module name links to its dashboard */}
             <div className="flex h-[52px] items-center px-3 shrink-0">
-                <span className="text-lg font-semibold text-foreground truncate">
-                    {headerName}
-                </span>
+                {parent.url ? (
+                    <Link
+                        href={parent.url}
+                        onClick={onItemClick}
+                        className="text-lg font-semibold text-foreground truncate hover:text-foreground/80 transition-colors"
+                    >
+                        {headerName}
+                    </Link>
+                ) : (
+                    <span className="text-lg font-semibold text-foreground truncate">
+                        {headerName}
+                    </span>
+                )}
             </div>
 
             {/* Nav groups */}

@@ -16,7 +16,7 @@ export interface NavigationItem {
     allowedRoles?: Role[];
     /**
      * Optional URL prefix — item is also highlighted as active when the
-     * current pathname starts with this string (e.g. '/rfq2/rfq-').
+     * current pathname starts with this string (e.g. '/policy/quotes/rfq-').
      */
     activePrefix?: string;
     badge?: string | number;

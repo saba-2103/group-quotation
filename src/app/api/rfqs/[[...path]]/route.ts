@@ -8,6 +8,7 @@ import type {
   MphAppetite,
   MphProfile,
   Plan,
+  QuoteVersion,
   RfqBase,
   RfqStatus,
   Subsidiary,
@@ -236,6 +237,24 @@ async function handlePost(req: NextRequest, path: string[]) {
     return json(member, 201);
   }
 
+  if (resource === 'versions') {
+    const versions = rfq.quoteVersions ?? [];
+    const nextNo = Math.max(...versions.map((v) => v.versionNo), 0) + 1;
+    const newVersion: QuoteVersion = {
+      id: `v${nextNo}-${rfqId}`,
+      versionNo: nextNo,
+      name: `Version ${nextNo}`,
+      status: VersionStatus.DRAFT,
+      createdAt: now(),
+    };
+    rfqMockStore.rfqs[rfqId] = {
+      ...rfq,
+      quoteVersions: [...versions, newVersion],
+      updatedAt: now(),
+    };
+    return json(newVersion, 201);
+  }
+
   if (resource === 'pricing-macro') {
     const csv = `rfqId,version,premium\n${rfqId},v1,0\n`;
     return new NextResponse(csv, {
@@ -290,7 +309,7 @@ async function handlePut(req: NextRequest, path: string[]) {
       if (bt === 'TAKEOVER') reasons.push('Takeover review required');
       if (wc < 50) reasons.push('Blue-collar majority');
       const band = lives < 100 ? 'SME' : lives <= 500 ? 'MID_CORPORATE' : 'CORPORATE';
-      const cat = reasons.length > 0 ? 'Special \u2014 refer' : band === 'SME' ? 'SME \u00b7 straight-through' : band === 'MID_CORPORATE' ? 'Mid-market' : 'Large group';
+      const cat = reasons.length > 0 ? 'Special — refer' : band === 'SME' ? 'SME · straight-through' : band === 'MID_CORPORATE' ? 'Mid-market' : 'Large group';
       const disc = reasons.length > 0 ? 0 : band === 'SME' ? 8 : band === 'MID_CORPORATE' ? 10 : 12;
       let uwBand = 'Underwriting L1';
       if (hc === 'HIGH' || hc === 'SPECIAL') uwBand = 'Underwriting L2 (senior)';

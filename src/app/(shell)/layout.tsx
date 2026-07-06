@@ -44,8 +44,8 @@ export default function ShellLayout({ children }: { children: React.ReactNode })
                 </div>
               </div>
             </ContentFrameWrapper>
+            <AppFooter />
           </RhsColumn>
-          <AppFooter />
         </main>
       </SidebarProvider>
     </AppContextProvider>

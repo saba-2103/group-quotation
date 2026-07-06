@@ -51,7 +51,7 @@ import {
 import {
   ArrowUp,
   ArrowDown,
-  ArrowUpDown,
+  ChevronsUpDown,
   HelpCircle,
   Download,
   FileText,
@@ -404,7 +404,7 @@ export const DataTable: React.FC<DataTableProps> = ({ config }) => {
                           ) : sorted === "desc" ? (
                             <ArrowDown size={13} className="ml-1 shrink-0 text-foreground" />
                           ) : (
-                            <ArrowUpDown
+                            <ChevronsUpDown
                               size={13}
                               className="ml-1 shrink-0 opacity-0 transition-opacity group-hover:opacity-60"
                             />

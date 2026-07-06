@@ -435,7 +435,7 @@ export default function SalesQuotesPage() {
             </thead>
             <tbody className="divide-y divide-border/40">
               {filtered.map((q) => (
-                <QuoteRow key={q.rfqId} quote={q} onClick={() => router.push(`/rfq2/${q.rfqId}`)} />
+                <QuoteRow key={q.rfqId} quote={q} onClick={() => router.push(`/policy/${q.rfqId}`)} />
               ))}
             </tbody>
           </table>
@@ -477,7 +477,7 @@ function QuoteRow({ quote: q, onClick }: { quote: SalesPipelineQuote; onClick: (
       {/* Quote # */}
       <td className="px-3 py-3">
         <Link
-          href={`/rfq2/${q.rfqId}`}
+          href={`/policy/${q.rfqId}`}
           className="font-mono text-xs text-primary hover:underline"
           onClick={(e) => e.stopPropagation()}
         >
@@ -543,7 +543,7 @@ function QuoteRow({ quote: q, onClick }: { quote: SalesPipelineQuote; onClick: (
           )}
           {/* View */}
           <Link
-            href={`/rfq2/${q.rfqId}`}
+            href={`/policy/${q.rfqId}`}
             className="size-7 flex items-center justify-center rounded hover:bg-muted text-muted-foreground hover:text-foreground"
           >
             <ArrowRight className="size-3.5" />

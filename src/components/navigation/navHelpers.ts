@@ -21,6 +21,13 @@ export function isActive(pathname: string, url?: string): boolean {
 
 export function itemMatchesPathname(pathname: string, item: NavigationItem): boolean {
     if (isActive(pathname, item.url)) return true;
+    // If the item's URL is nested under a module root (e.g. /policy/dashboard),
+    // also match any path under that root (e.g. /policy/quotes/rfq-001/v1) so the
+    // secondary sidebar stays visible on dynamic detail pages.
+    if (item.url) {
+        const moduleRoot = item.url.split("/").slice(0, -1).join("/");
+        if (moduleRoot && isActive(pathname, moduleRoot)) return true;
+    }
     return item.subMenuItems?.some((sub) => itemMatchesPathname(pathname, sub)) ?? false;
 }
 

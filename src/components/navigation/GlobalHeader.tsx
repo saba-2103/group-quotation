@@ -1,7 +1,8 @@
 "use client";
 
-import { usePathname } from 'next/navigation';
-import { BellDot, Search } from "lucide-react";
+import { useState } from "react";
+import { usePathname, useRouter } from 'next/navigation';
+import { BellDot, Database, LayoutGrid, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
@@ -10,16 +11,20 @@ import { useModKey } from "@/hooks/useModKey";
 import { usePlanTemplateVersion } from "@/stores/planTemplateVersionStore";
 import { usePlanWizardVersion } from "@/stores/planWizardVersionStore";
 import { RoleSwitcher } from "@/components/widgets/role/RoleSwitcher";
+import { ApiInspectorModal } from "@/components/navigation/ApiInspectorModal";
 
 export function GlobalHeader() {
     const mod = useModKey();
     const pathname = usePathname();
     const { version, setVersion } = usePlanTemplateVersion();
     const { version: wizardVersion, setVersion: setWizardVersion } = usePlanWizardVersion();
-    const showVersionTabs = pathname === '/rfq2/plan-templates/new';
-    const showWizardVersionTabs = /\/(rfqs|rfq2)\/[^/]+\/plans\/new/.test(pathname);
+    const showVersionTabs = pathname === '/policy/plan-templates/new';
+    const showWizardVersionTabs = /\/(rfqs|policy)\/[^/]+\/plans\/new/.test(pathname);
+    const [apiInspectorOpen, setApiInspectorOpen] = useState(false);
+    const router = useRouter();
 
     return (
+        <>
         <header className="flex h-12 shrink-0 items-center justify-between bg-sidebar pr-4">
             {/* LHS — 480px search input */}
             <div className="relative flex items-center w-[480px]">
@@ -76,10 +81,18 @@ export function GlobalHeader() {
                     </div>
                 )}
                 <RoleSwitcher />
+                <Button variant="ghost" size="icon-sm" aria-label="Component library" title="Component library" onClick={() => router.push('/dev/components')}>
+                    <LayoutGrid className="size-4" />
+                </Button>
+                <Button variant="ghost" size="icon-sm" aria-label="API Inspector" onClick={() => setApiInspectorOpen(true)}>
+                    <Database className="size-4" />
+                </Button>
                 <Button variant="ghost" size="icon-sm" aria-label="Notifications">
                     <BellDot className="size-4" />
                 </Button>
             </div>
         </header>
+        <ApiInspectorModal open={apiInspectorOpen} onClose={() => setApiInspectorOpen(false)} />
+        </>
     );
 }

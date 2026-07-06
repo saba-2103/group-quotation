@@ -380,10 +380,138 @@ export interface PriceRun {
   lives: number;
   pricedAt: string;
   byPlan: Record<string, PlanPriceResult>;
+  // enriched fields used by the rate-card tab
+  isLiveRun?: boolean;
+  breakEvenFactor?: number;
+  waterfall?: RateCardWaterfallData;
+  byPlanRich?: Record<string, PerPlanRichResult>;
+}
+
+export interface PerPlanRichResult {
+  technicalPremium: number;
+  breakEvenFloor: number;
+  negotiatedPremium: number;
+  modelFactor: number;
+  feasibility: 'FEASIBLE' | 'INFEASIBLE';
+  finalInclGST: number;
+  actuaryPremium: number;
+  lives: number;
+}
+
+export interface RateCardWaterfallData {
+  pickers: { ageBand: string; gender: string; hazardClass: string; sumAssured: number };
+  layers: (WaterfallLayer & { delta?: boolean })[];
+}
+
+export interface RateGridCell {
+  ageBand: string;
+  gender: string;
+  filed: number;
+  commercial: number;
+  final: number;
+  mfFlag?: boolean;
+}
+
+export interface RateGridDef {
+  hazardClasses: string[];
+  activeHazard: string;
+  cells: RateGridCell[];
+}
+
+export interface GrossUpComponent {
+  component: string;
+  pct: number;
+}
+
+export interface ModelFactorCellAdjustment {
+  dimension: string;
+  adjustment: string;
+  note: string;
+}
+
+export interface ModelFactorTableDef {
+  tables: string[];
+  active: {
+    id: string;
+    type: string;
+    scope: string;
+    approvalRequirement: string;
+    floorPolicy: string;
+    approvers: string[];
+    validFrom: string;
+    validTo: string;
+    cellAdjustments: ModelFactorCellAdjustment[];
+  };
+}
+
+export interface RiderProduct {
+  code: string;
+  name: string;
+  parentProduct: string;
+  rateForm: string;
+  rate: string;
+  notes: string;
+}
+
+export interface WaterfallLayer {
+  layer: string;
+  permille: number;
+  premium: number;
+  note?: string;
+  isFinal?: boolean;
+}
+
+export interface RateCardData {
+  ref: string;
+  insurer: string;
+  productUIN: string;
+  filingYear: string;
+  version: string;
+  effectiveFrom: string;
+  effectiveTo: string;
+  rateBasis: string;
+  isAllocated: boolean;
+  grossUpFactor: number;
+  gstPct: number;
+  mphBlendedPermille: number;
+  allocatedAt?: string;
+}
+
+export interface RateCardPerPlan {
+  technicalPremium: number;
+  breakEvenFloor: number;
+  negotiatedPremium: number;
+  modelFactor: number;
+  feasibility: 'FEASIBLE' | 'INFEASIBLE';
+  finalInclGST: number;
+  perLife: number;
+  lives: number;
+}
+
+export interface RateCardWaterfallPickers {
+  ageBand: string;
+  gender: string;
+  hazardClass: string;
+  sumAssured: number;
+}
+
+export interface RateCardResult {
+  roundId: string;
+  pricedAt: string;
+  isLiveRun: boolean;
+  card: RateCardData;
+  perPlan: RateCardPerPlan;
+  waterfall: WaterfallLayer[];
+  waterfallPickers: RateCardWaterfallPickers;
 }
 
 export interface ActuaryPricing {
   byVersion: Record<string, PriceRun>;
+  rateCards?: Record<string, Record<string, RateCardResult>>; // [versionId][planId]
+  rateGrid?: RateGridDef;
+  grossUpDecomposition?: GrossUpComponent[];
+  riders?: RiderProduct[];
+  modelFactorTable?: ModelFactorTableDef;
 }
 
 export interface SalesOwner {
@@ -399,6 +527,13 @@ export interface FinalRateCard {
   blendedRatePermille: number;
   scheduleCellCount: number;
   allocatedAt: string;
+  // extended fields for rate-card tab
+  productUIN?: string;
+  filingYear?: string;
+  version?: string;
+  effectiveFrom?: string;
+  effectiveTo?: string;
+  rateBasis?: string;
 }
 
 export interface ExcludedClause {
@@ -520,6 +655,14 @@ export interface Plan {
   handoffStatus: PlanHandoffStatus;
   handoffTaskId?: string;
   completeness: number;
+  // Census
+  lives?: number;
+  // UW
+  uwHandoffStatus?: 'DRAFT' | 'UW_REFERRED' | 'RETURNED' | 'APPROVED' | 'APPROVED_WITH_CONDITIONS' | 'DECLINED';
+  uwProposedTerms?: 'STANDARD' | 'WITH_CONDITIONS';
+  routingVerdict?: 'PRE_APPROVED_STP' | string;
+  // Flags
+  hasDeviation?: boolean;
 }
 
 export interface Coverage {
@@ -602,7 +745,9 @@ export interface HandoffTask {
   taskId: string;
   rfqId: string;
   planId: string;
+  planName?: string;  // optional display name for triage strip
   versionId: string;
+  roundId?: string;   // shared across all tasks dispatched in the same user action
   kind: HandoffKind;
   status: HandoffStatus;
   reason: string;
@@ -626,6 +771,7 @@ export interface Escalation {
   versionId?: string;
   subject: string;
   askedPct?: number;
+  approvedPct?: number;  // approved amount (may differ from askedPct)
   bufferPct?: number;
   requestedBy: string;
   requestedAt: string;

@@ -1,13 +1,5 @@
 'use client';
 
-// Top-shell widget for picking the active V1 demo role. Backed by RoleProvider;
-// changes propagate via useRole() to every consumer (ActionBar gating + menu
-// re-fetch via AppContextProvider + Inbox visibleRoles).
-//
-// All 6 narrative personas (PROP-0009 stopgap, 2026-05-13) are selectable here
-// until their dedicated portals (PROP-0010..PROP-0013) land. When a portal
-// ships, drop its entry from ROLE_ORDER — the Role type itself stays untouched.
-
 import {
   Building2,
   ChevronDown,
@@ -16,6 +8,8 @@ import {
   UserRound,
   Users,
   Wrench,
+  TrendingUp,
+  ShieldCheck,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -28,80 +22,61 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useRole } from '@/hooks/useRole';
-import type { Role } from '@/types/group-pas/roles';
+import { useAuth } from '@/hooks/useAuth';
+import { ROLE_SWITCHER_PERSONAS, type RoleSwitcherPersona } from '@/types/group-pas/roles';
 
-interface RoleMeta {
-  label: string;
-  description: string;
-  icon: React.ComponentType<{ className?: string }>;
+function personaIcon(p: RoleSwitcherPersona) {
+  switch (p.role) {
+    case 'SALES':       return UserRound;
+    case 'UNDERWRITER': return ShieldCheck;
+    case 'ACTUARY':
+    case 'ACTUARIAL':   return TrendingUp;
+    case 'OPS':         return UserCog;
+    case 'ADMIN':       return Wrench;
+    case 'BROKER':      return Users;
+    case 'MPH':         return Building2;
+    default:            return UserRound;
+  }
 }
 
-const ROLE_META: Record<Role, RoleMeta> = {
-  SALES: {
-    label: 'Sales',
-    description: 'Builds quotes and proposals; submits, sends to client, finalizes.',
-    icon: UserRound,
-  },
-  PARTNER_AGENT: {
-    label: 'Partner Agent',
-    description: 'Onboards members; uploads census; runs the post-issuance Add Member flow.',
-    icon: Users,
-  },
-  UNDERWRITER: {
-    label: 'Underwriter',
-    description: 'Reviews referred members and approves or rejects them.',
-    icon: Stethoscope,
-  },
-  ACTUARY: {
-    label: 'Actuary',
-    description: 'Reviews pricing referrals and sets rate card overrides.',
-    icon: Building2,
-  },
-  ACTUARIAL: {
-    label: 'Actuarial',
-    description: 'Reviews pricing referrals and sets rate card overrides.',
-    icon: Building2,
-  },
-  OPS: {
-    label: 'Ops',
-    description: 'Binds and issues policies; applies mid-term corrections.',
-    icon: UserCog,
-  },
-  ADMIN: {
-    label: 'Admin',
-    description: 'System administration and configuration.',
-    icon: Wrench,
-  },
-  BROKER: {
-    label: 'Broker',
-    description: 'External broker submitting and tracking RFQs.',
-    icon: Users,
-  },
-  MPH: {
-    label: 'MPH',
-    description: 'Master Policyholder portal user.',
-    icon: Building2,
-  },
-  REINSURER: {
-    label: 'Reinsurer',
-    description: 'Reinsurance partner with read-only treaty view.',
-    icon: Building2,
-  },
-};
+function personaDescription(p: RoleSwitcherPersona): string {
+  if (p.role === 'SALES') {
+    const level = p.salesLevel ?? 0;
+    if (level <= 1) return `L${level} — Entry/junior rep. Can author and submit quotes; cannot freeze versions.`;
+    if (level <= 3) return `L${level} — Rep with freeze rights. Can finalise and freeze versions.`;
+    if (level === 4) return 'L4 Supervisor — Manages reps, decides escalations, never receives deals.';
+    return 'L5 Head — Full funnel oversight. Decides ladder escalations.';
+  }
+  switch (p.role) {
+    case 'UNDERWRITER': return 'Reviews referred risks; gives APPROVED / CONDITIONS / DECLINED decisions.';
+    case 'ACTUARY':
+    case 'ACTUARIAL':   return 'Prices plans, authors rate cards and clause carve-outs.';
+    case 'OPS':         return 'Document management, census ops, and issuance desk tasks.';
+    case 'ADMIN':       return 'System administration and configuration.';
+    case 'BROKER':      return 'External intermediary — redirected to broker portal.';
+    case 'MPH':         return 'Master Policyholder — redirected to MPH portal.';
+    default:            return p.role;
+  }
+}
 
-// Order = canonical demo walkthrough order.
-const ROLE_ORDER: Role[] = [
-  'SALES',
-  'PARTNER_AGENT',
-  'UNDERWRITER',
-  'ACTUARY',
-  'ADMIN',
-];
+// Group personas for display
+const INTERNAL_PERSONAS = ROLE_SWITCHER_PERSONAS.filter(
+  (p) => !['BROKER', 'MPH'].includes(p.role),
+);
+const EXTERNAL_PERSONAS = ROLE_SWITCHER_PERSONAS.filter(
+  (p) => ['BROKER', 'MPH'].includes(p.role),
+);
 
 export function RoleSwitcher() {
-  const { role, setRole } = useRole();
-  const active = ROLE_META[role];
-  const ActiveIcon = active.icon;
+  const { role, salesLevel } = useRole();
+  const { switchPersona } = useAuth();
+
+  const active = ROLE_SWITCHER_PERSONAS.find(
+    (p) => p.role === role && (p.salesLevel ?? -1) === (role === 'SALES' ? (salesLevel ?? 0) : -1),
+  ) ?? ROLE_SWITCHER_PERSONAS[0];
+
+  const ActiveIcon = personaIcon(active);
+  const activeLabel = active.role === 'SALES' ? `Sales L${active.salesLevel ?? 0}` : active.label;
 
   return (
     <DropdownMenu>
@@ -110,38 +85,68 @@ export function RoleSwitcher() {
           variant="outline"
           size="sm"
           className="gap-2"
-          aria-label={`Active role: ${active.label}. Click to change.`}
+          aria-label={`Active role: ${activeLabel}. Click to change.`}
         >
           <ActiveIcon className="h-4 w-4" />
-          <span className="hidden sm:inline">{active.label}</span>
+          <span className="hidden sm:inline">{activeLabel}</span>
           <ChevronDown className="h-4 w-4 opacity-60" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-72">
+      <DropdownMenuContent align="end" className="w-80">
         <DropdownMenuLabel>Switch active role</DropdownMenuLabel>
         <DropdownMenuSeparator />
-        {ROLE_ORDER.map((r) => {
-          const meta = ROLE_META[r];
-          const Icon = meta.icon;
-          const isCurrent = r === role;
+
+        {/* Internal roles */}
+        {INTERNAL_PERSONAS.map((p) => {
+          const Icon = personaIcon(p);
+          const isCurrent = p.id === active.id;
+          const label = p.role === 'SALES' ? `Sales L${p.salesLevel ?? 0}` : p.label;
           return (
             <DropdownMenuItem
-              key={r}
-              onSelect={() => setRole(r)}
+              key={p.id}
+              onSelect={() => switchPersona(p)}
               className="flex items-start gap-2"
             >
-              <Icon className="mt-0.5 h-4 w-4 shrink-0" />
-              <div className="flex flex-col">
-                <span className="font-medium">
-                  {meta.label}
+              <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+              <div className="flex flex-col min-w-0">
+                <span className="font-medium text-sm">
+                  {label}
                   {isCurrent && (
-                    <span className="ml-2 text-xs text-muted-foreground">
-                      (active)
-                    </span>
+                    <span className="ml-2 text-xs text-muted-foreground">(active)</span>
                   )}
                 </span>
-                <span className="text-xs text-muted-foreground">
-                  {meta.description}
+                <span className="text-xs text-muted-foreground leading-snug">
+                  {personaDescription(p)}
+                </span>
+              </div>
+            </DropdownMenuItem>
+          );
+        })}
+
+        {/* External roles */}
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60 py-1">
+          External
+        </DropdownMenuLabel>
+        {EXTERNAL_PERSONAS.map((p) => {
+          const Icon = personaIcon(p);
+          const isCurrent = p.id === active.id;
+          return (
+            <DropdownMenuItem
+              key={p.id}
+              onSelect={() => switchPersona(p)}
+              className="flex items-start gap-2"
+            >
+              <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+              <div className="flex flex-col min-w-0">
+                <span className="font-medium text-sm">
+                  {p.label}
+                  {isCurrent && (
+                    <span className="ml-2 text-xs text-muted-foreground">(active)</span>
+                  )}
+                </span>
+                <span className="text-xs text-muted-foreground leading-snug">
+                  {personaDescription(p)}
                 </span>
               </div>
             </DropdownMenuItem>
