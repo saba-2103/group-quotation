@@ -1425,6 +1425,27 @@ export function CensusTab({ censusData, proposalId }: { censusData?: CensusTabDa
       .reduce((s, m) => s + (m.premium ?? 0), 0),
   }), [activeMembers]);
 
+  // Derive a live pricing snapshot that reflects data-fix resolutions.
+  // The API batch pricing is computed before any repairs; when a REPAIR member
+  // is fixed (route → RESOLVED via memberOverrides) we add their resultPremium
+  // to the aggregate and adjust the priced/gap counts accordingly.
+  const livePricing = useMemo<CensusPricingData | undefined>(() => {
+    if (!censusData?.pricing) return undefined;
+    const base = censusData.pricing;
+    const fixedOverrides = Object.values(memberOverrides).filter(ov => ov.route === 'RESOLVED');
+    const additionalPricedLives = fixedOverrides.length;
+    const additionalPremium     = fixedOverrides.reduce((s, ov) => s + (ov.premium ?? 0), 0);
+    if (additionalPricedLives === 0) return base;
+    const newAggregate = base.pricedAggregatePremium + additionalPremium;
+    return {
+      ...base,
+      pricedLives:             base.pricedLives + additionalPricedLives,
+      gapLives:                Math.max(0, base.gapLives - additionalPricedLives),
+      pricedAggregatePremium:  newAggregate,
+      projectedAggregatePremium: newAggregate * (1 + base.bufferPct / 100),
+    };
+  }, [censusData?.pricing, memberOverrides]);
+
   // ── STATE 1: Empty ─────────────────────────────────────────────────────────
   if (phase === 'empty') {
     return (
@@ -1549,9 +1570,9 @@ export function CensusTab({ censusData, proposalId }: { censusData?: CensusTabDa
 
       {/* ── 5. Single consolidated Census Pricing panel ─────────────────────── */}
       {/* One panel, one number: aggregate = evaluated premiums + approved bypass. */}
-      {censusData?.pricing && (
+      {livePricing && (
         <PricingBypassPanel
-          pricing={censusData.pricing}
+          pricing={livePricing}
           proposalId={proposalId ?? ''}
           gapMembers={activeMembers.filter(m => m.route === 'REPAIR').map(m => ({ memberRef: m.memberRef, name: m.name }))}
           isLoading={isStreaming}
