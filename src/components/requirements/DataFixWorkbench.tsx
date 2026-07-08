@@ -35,9 +35,9 @@ const REASON_CFG: Record<DfReason, { label: string; cls: string }> = {
 };
 
 const BLOCKS_CFG: Record<DfBlocks, { label: string; urgentCls: string; isUrgent: boolean }> = {
-  PRICING:        { label: 'Blocks Pricing',                  urgentCls: 'bg-amber-50 border-amber-200 text-amber-800', isUrgent: true  },
-  BOTH:           { label: 'Blocks Pricing & Classification', urgentCls: 'bg-amber-50 border-amber-200 text-amber-800', isUrgent: true  },
-  CLASSIFICATION: { label: 'Blocks Classification',          urgentCls: 'bg-muted border-border text-muted-foreground', isUrgent: false },
+  PRICING:        { label: 'Blocks Pricing',                  urgentCls: 'bg-muted/30 border-border text-muted-foreground',  isUrgent: true  },
+  BOTH:           { label: 'Blocks Pricing & Classification', urgentCls: 'bg-muted/30 border-border text-muted-foreground',  isUrgent: true  },
+  CLASSIFICATION: { label: 'Blocks Classification',          urgentCls: 'bg-muted/20 border-border/50 text-muted-foreground', isUrgent: false },
 };
 
 /** Roles allowed to submit data fixes */
@@ -84,9 +84,9 @@ function RepairRoundIndicator({
       </div>
 
       {isLastAttempt && (
-        <div className="flex items-start gap-2 px-3 py-2 rounded-lg border border-orange-200 bg-orange-50">
-          <AlertTriangle className="size-3.5 text-orange-600 shrink-0 mt-0.5" />
-          <p className="text-[11px] font-semibold text-orange-800 leading-snug">
+        <div className="flex items-start gap-2 px-3 py-2 rounded-lg border border-border/50 bg-muted/20">
+          <AlertTriangle className="size-3.5 text-muted-foreground shrink-0 mt-0.5" />
+          <p className="text-[11px] font-semibold text-foreground leading-snug">
             Final attempt — member fails terminally if this round does not resolve the gap.
           </p>
         </div>
@@ -145,12 +145,12 @@ export function DataFixWorkbench({
           'flex items-start gap-2 px-3 py-2.5 rounded-lg border',
           blocksCfg.urgentCls,
         )}>
-          <AlertTriangle className="size-3.5 text-amber-600 shrink-0 mt-0.5" />
+          <AlertTriangle className="size-3.5 text-muted-foreground shrink-0 mt-0.5" />
           <div>
-            <p className="text-[11px] font-semibold text-amber-800 leading-snug">
+            <p className="text-[11px] font-semibold text-foreground leading-snug">
               This gap affects aggregate pricing — the proposal bill is blocked until resolved.
             </p>
-            <p className="text-[10px] text-amber-700 mt-0.5">
+            <p className="text-[10px] text-muted-foreground mt-0.5">
               A RecordPricingBypass on the Funds tab routes around billing only —
               this requirement remains open until the data itself is corrected (BR-PRP-58).
             </p>
@@ -210,14 +210,14 @@ export function DataFixWorkbench({
 
       {/* ── Still-gapped feedback ── */}
       {phase === 'STILL_GAPPED' && outcome && (
-        <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg border border-amber-200 bg-amber-50">
-          <AlertCircle className="size-3.5 text-amber-600 shrink-0 mt-0.5" />
+        <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg border border-border/50 bg-muted/20">
+          <AlertCircle className="size-3.5 text-muted-foreground shrink-0 mt-0.5" />
           <div>
-            <p className="text-[11px] font-semibold text-amber-800 leading-snug">
+            <p className="text-[11px] font-semibold text-foreground leading-snug">
               Still incomplete — attempt {outcome.roundsUsed} of {outcome.roundsCap} used.
             </p>
-            <p className="text-[10px] text-amber-700 mt-0.5">
-              Submitted: <code className="font-mono bg-amber-100 px-1 rounded">{outcome.lastSubmittedValue}</code>
+            <p className="text-[10px] text-muted-foreground mt-0.5">
+              Submitted: <code className="font-mono bg-muted px-1 rounded">{outcome.lastSubmittedValue}</code>
               {' '}— re-evaluation returned a gap. Submit a corrected value below.
             </p>
           </div>

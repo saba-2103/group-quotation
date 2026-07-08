@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react';
 import {
   CheckCircle2, XCircle, Loader2, FileText, ShieldCheck,
   Ban, Circle, Clock, AlertTriangle, Filter, ChevronRight,
-  X, User, RotateCcw, Link2Off, Wrench, Sparkles,
+  X as _X, User, RotateCcw, Link2Off, Wrench, Sparkles,
   AlertCircle, EyeOff,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -72,28 +72,6 @@ export interface MemberRequirementRow {
 }
 
 // ─── Display config — status ──────────────────────────────────────────────────
-
-const STATUS_BORDER_L: Record<MemberReqStatus, string> = {
-  BLOCKED:            'border-l-red-500',
-  OPEN:               'border-l-amber-500',
-  IN_PROGRESS:        'border-l-blue-500',
-  EVIDENCE_SUBMITTED: 'border-l-blue-400',
-  APPROVED:           'border-l-teal-500',
-  WAIVED:             'border-l-violet-400',
-  CLOSED:             'border-l-green-500',
-  CANCELLED:          'border-l-border',
-};
-
-const STATUS_BG: Record<MemberReqStatus, string> = {
-  BLOCKED:            'bg-red-50/50',
-  OPEN:               'bg-amber-50/40',
-  IN_PROGRESS:        'bg-blue-50/40',
-  EVIDENCE_SUBMITTED: 'bg-blue-50/20',
-  APPROVED:           'bg-teal-50/30',
-  WAIVED:             'bg-violet-50/20',
-  CLOSED:             'bg-green-50/20',
-  CANCELLED:          'bg-muted/5',
-};
 
 type ChipCfg = { label: string; cls: string; Icon: React.FC<{ className?: string }> };
 const STATUS_CHIP: Record<MemberReqStatus, ChipCfg> = {
@@ -208,9 +186,9 @@ const DF_REASON_CFG = {
 };
 
 const DF_BLOCKS_CFG = {
-  PRICING:        { label: 'Blocks Pricing',                   cls: 'bg-red-100 text-red-800 border-red-300' },
-  CLASSIFICATION: { label: 'Blocks Classification',            cls: 'bg-amber-100 text-amber-800 border-amber-300' },
-  BOTH:           { label: 'Blocks Pricing & Classification',  cls: 'bg-red-100 text-red-800 border-red-300' },
+  PRICING:        { label: 'Blocks Pricing',                   cls: 'bg-muted text-muted-foreground border-border' },
+  CLASSIFICATION: { label: 'Blocks Classification',            cls: 'bg-muted text-muted-foreground border-border' },
+  BOTH:           { label: 'Blocks Pricing & Classification',  cls: 'bg-muted text-muted-foreground border-border' },
 };
 
 const ME_KIND_LABELS: Record<string, string> = {
@@ -447,198 +425,14 @@ function TypeDetail({ req, canViewFinancial }: { req: MemberRequirementRow; canV
 const WAIVEABLE_SET = new Set<MemberReqStatus>(['OPEN', 'IN_PROGRESS', 'EVIDENCE_SUBMITTED']);
 const OPS_ROLE_SET  = new Set(['OPS', 'SENIOR_OPS', 'OPS_MEMBER', 'MEDICAL_OPS']);
 
-// ─── Requirement card ─────────────────────────────────────────────────────────
+// ─── Requirement card (inline-expand, no left stroke) ─────────────────────────
 
 function MemberRequirementCard({
   req,
   canViewFinancial,
   waiver,
   canWaive,
-  onDetailClick,
   onWaiveClick,
-}: {
-  req: MemberRequirementRow;
-  canViewFinancial: boolean;
-  waiver?: WaiverRequest;
-  canWaive?: boolean;
-  onDetailClick: (r: MemberRequirementRow) => void;
-  onWaiveClick?: (r: MemberRequirementRow) => void;
-}) {
-  const isCancelled = req.status === 'CANCELLED';
-  const blocksCfg   = req.df_blocks ? DF_BLOCKS_CFG[req.df_blocks] : null;
-  const showFooter  = !isCancelled && req.status !== 'WAIVED' &&
-    (waiver?.status === 'PENDING' || (canWaive && WAIVEABLE_SET.has(req.status)));
-
-  return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={() => onDetailClick(req)}
-      onKeyDown={(e) => { if (e.key === 'Enter') onDetailClick(req); }}
-      className={cn(
-        'rounded-lg border border-l-4 cursor-pointer transition-colors',
-        'hover:shadow-sm focus:outline-none focus:ring-1 focus:ring-ring',
-        STATUS_BORDER_L[req.status],
-        STATUS_BG[req.status],
-        isCancelled && 'opacity-50',
-      )}
-    >
-      <div className="px-4 py-3">
-        {/* ── Row 1: type label + urgency tags + status chip ── */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex-1 min-w-0">
-
-            {/* Title row */}
-            <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
-              <span className={cn('text-sm font-semibold', isCancelled ? 'text-muted-foreground' : 'text-foreground')}>
-                {TYPE_LABELS[req.type]}
-              </span>
-
-              {/* DATA_FIX blocks tag — placed prominently in title row */}
-              {blocksCfg && ACTIVE_STATUSES.has(req.status) && (
-                <span className={cn('inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded border uppercase tracking-wide', blocksCfg.cls)}>
-                  <AlertTriangle className="size-2.5 shrink-0" />
-                  {blocksCfg.label}
-                </span>
-              )}
-              {/* Waiver-pending badge */}
-              {waiver?.status === 'PENDING' && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wide bg-amber-100 text-amber-800 border border-amber-300">
-                  <Clock className="size-2.5" /> Waiver Requested
-                </span>
-              )}
-            </div>
-
-            {/* BLOCKED: dependency */}
-            {req.status === 'BLOCKED' && req.dependsOn && (
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5">
-                <Link2Off className="size-3 text-red-500 shrink-0" />
-                Waiting on:{' '}
-                <span className="font-medium text-foreground">{req.dependsOn}</span>
-              </p>
-            )}
-
-            {/* Regression */}
-            {req.hadRegression && req.status !== 'CLOSED' && (
-              <p className="flex items-center gap-1 text-[10px] text-red-600 mt-0.5">
-                <RotateCcw className="size-2.5 shrink-0" />
-                Previously closed — reopened (repair round)
-              </p>
-            )}
-
-            {/* Type-specific detail */}
-            <TypeDetail req={req} canViewFinancial={canViewFinancial} />
-
-            {/* Meta row */}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-2 text-[11px] text-muted-foreground">
-              {req.assignee ? (
-                <span className="flex items-center gap-1">
-                  <User className="size-3 shrink-0" />
-                  {req.assignee}
-                </span>
-              ) : (
-                <span className="italic">Unassigned</span>
-              )}
-              {req.openedAt && (
-                <>
-                  <span>·</span>
-                  <span>Opened {relTime(req.openedAt)}</span>
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* Right: status chip + SLA + chevron */}
-          <div className="flex flex-col items-end gap-1.5 shrink-0 mt-0.5">
-            <StatusChip status={req.status} />
-            {req.slaDate && ACTIVE_STATUSES.has(req.status) && (
-              <SlaChip slaDate={req.slaDate} />
-            )}
-            <ChevronRight className="size-3.5 text-muted-foreground/40 mt-1" />
-          </div>
-        </div>
-      </div>
-
-      {/* DATA_FIX — exhausted hard-stop footer */}
-      {req.df_exhausted && (
-        <div className="px-4 py-2.5 border-t border-red-200 bg-red-50 flex items-center gap-2">
-          <XCircle className="size-3 text-red-600 shrink-0" />
-          <span className="text-[10px] font-semibold text-red-700">
-            Repair attempts exhausted — member has failed and will not proceed.
-          </span>
-        </div>
-      )}
-
-      {/* Waiver footer */}
-      {showFooter && (
-        <div
-          className="px-4 py-2 border-t border-border/20 bg-muted/5 flex items-center justify-between"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <span className="text-[10px] flex items-center gap-1.5 text-violet-700">
-            <ShieldCheck className="size-3 shrink-0" />
-            {waiver?.status === 'PENDING'
-              ? 'Waiver request pending approval'
-              : 'Authority waiver available'}
-          </span>
-          {onWaiveClick && (
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); onWaiveClick(req); }}
-              className="text-[10px] font-semibold text-violet-700 hover:text-violet-900 underline underline-offset-2 ml-2"
-            >
-              {waiver?.status === 'PENDING' ? 'Review →' : 'Waive →'}
-            </button>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ─── Group section ────────────────────────────────────────────────────────────
-
-function GroupSection({
-  label, dotCls, items, canViewFinancial, waivers, canWaiveAny, onDetailClick, onWaiveClick,
-}: {
-  label: string;
-  dotCls: string;
-  items: MemberRequirementRow[];
-  canViewFinancial: boolean;
-  waivers: Record<string, WaiverRequest>;
-  canWaiveAny: boolean;
-  onDetailClick: (r: MemberRequirementRow) => void;
-  onWaiveClick: (r: MemberRequirementRow) => void;
-}) {
-  if (items.length === 0) return null;
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-2 px-1">
-        <div className={cn('size-2 rounded-full shrink-0', dotCls)} />
-        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</span>
-        <span className="text-xs bg-muted text-muted-foreground px-1.5 py-0.5 rounded-full tabular-nums">{items.length}</span>
-      </div>
-      <div className="flex flex-col gap-2">
-        {items.map((req) => (
-          <MemberRequirementCard
-            key={req.id}
-            req={req}
-            canViewFinancial={canViewFinancial}
-            waiver={waivers[req.id]}
-            canWaive={canWaiveAny && WAIVEABLE_SET.has(req.status)}
-            onDetailClick={onDetailClick}
-            onWaiveClick={onWaiveClick}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ─── Workbench / detail drawer ───────────────────────────────────────────────
-
-function WorkbenchDrawer({
-  req,
   proposalId,
   memberRef,
   memberName,
@@ -646,9 +440,12 @@ function WorkbenchDrawer({
   role,
   userId,
   userName,
-  onClose,
 }: {
-  req: MemberRequirementRow | null;
+  req: MemberRequirementRow;
+  canViewFinancial: boolean;
+  waiver?: WaiverRequest;
+  canWaive?: boolean;
+  onWaiveClick?: (r: MemberRequirementRow) => void;
   proposalId: string;
   memberRef: string;
   memberName?: string;
@@ -656,151 +453,200 @@ function WorkbenchDrawer({
   role: string;
   userId: string;
   userName: string;
-  onClose: () => void;
 }) {
-  if (!req) return null;
-  const chip = STATUS_CHIP[req.status];
-  const ChipIcon = chip.Icon;
+  const [expanded, setExpanded] = useState(false);
+  const isCancelled = req.status === 'CANCELLED';
+  const blocksCfg   = req.df_blocks ? DF_BLOCKS_CFG[req.df_blocks] : null;
+  const showWaiver  = !isCancelled && req.status !== 'WAIVED' && req.status !== 'CLOSED' && req.status !== 'BLOCKED';
+  const showWaiverFooter = !expanded && !isCancelled && req.status !== 'WAIVED' &&
+    (waiver?.status === 'PENDING' || (canWaive && WAIVEABLE_SET.has(req.status)));
 
   return (
-    <>
-      <div className="fixed inset-0 bg-black/20 z-40" aria-hidden onClick={onClose} />
-      <div className="fixed right-0 top-0 h-full w-96 max-w-[90vw] bg-background border-l border-border shadow-xl z-50 flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-          <div>
-            <span className="text-sm font-semibold text-foreground">{TYPE_LABELS[req.type]}</span>
-            <p className="text-[10px] font-mono text-muted-foreground mt-0.5">{req.id}</p>
-          </div>
-          <button
-            onClick={onClose}
-            className="rounded-md p-1 hover:bg-muted transition-colors"
-            aria-label="Close"
-          >
-            <X className="size-4 text-muted-foreground" />
-          </button>
-        </div>
-
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto px-5 py-5 space-y-4">
-          {/* Status */}
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-1.5">Status</p>
-            <span className={cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-medium', chip.cls)}>
-              <ChipIcon className="size-3.5" />
-              {chip.label}
+    <div className={cn(
+      'rounded-xl border border-border/40 bg-background overflow-hidden transition-colors',
+      !isCancelled && (expanded ? 'border-border/70' : 'hover:border-border/70'),
+      isCancelled && 'opacity-50',
+    )}>
+      {/* ── Clickable header ── */}
+      <button
+        type="button"
+        onClick={() => !isCancelled && setExpanded((v) => !v)}
+        disabled={isCancelled}
+        className="w-full text-left px-4 py-3.5 flex items-start justify-between gap-3 focus:outline-none"
+      >
+        <div className="flex-1 min-w-0">
+          {/* Title row */}
+          <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
+            <span className={cn('text-sm font-semibold', isCancelled ? 'text-muted-foreground' : 'text-foreground')}>
+              {TYPE_LABELS[req.type]}
             </span>
+            {blocksCfg && ACTIVE_STATUSES.has(req.status) && (
+              <span className={cn('inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded border', blocksCfg.cls)}>
+                <AlertTriangle className="size-2.5 shrink-0" />
+                {blocksCfg.label}
+              </span>
+            )}
+            {waiver?.status === 'PENDING' && (
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-medium uppercase tracking-wide bg-muted text-muted-foreground border border-border">
+                <Clock className="size-2.5" /> Waiver Requested
+              </span>
+            )}
           </div>
-
-          {/* Assignee */}
-          {req.assignee && (
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-1">Assignee</p>
-              <p className="flex items-center gap-2 text-sm text-foreground">
-                <User className="size-3.5 text-muted-foreground" /> {req.assignee}
-              </p>
-            </div>
-          )}
 
           {/* Dependency */}
           {req.status === 'BLOCKED' && req.dependsOn && (
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-1">Blocked On</p>
-              <p className="flex items-center gap-2 text-sm text-foreground">
-                <Link2Off className="size-3.5 text-red-500" /> {req.dependsOn}
-              </p>
-            </div>
-          )}
-
-          {/* SLA */}
-          {req.slaDate && (
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-1">SLA Date</p>
-              <div className="flex items-center gap-2">
-                <p className="text-sm text-foreground">{req.slaDate}</p>
-                <SlaChip slaDate={req.slaDate} />
-              </div>
-            </div>
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5">
+              <Link2Off className="size-3 shrink-0" />
+              Waiting on: <span className="font-medium text-foreground ml-0.5">{req.dependsOn}</span>
+            </p>
           )}
 
           {/* Regression */}
+          {req.hadRegression && req.status !== 'CLOSED' && (
+            <p className="flex items-center gap-1 text-[10px] text-muted-foreground mt-0.5">
+              <RotateCcw className="size-2.5 shrink-0" />
+              Previously closed — reopened (repair round)
+            </p>
+          )}
+
+          {/* Type-specific detail */}
+          <TypeDetail req={req} canViewFinancial={canViewFinancial} />
+
+          {/* Meta row */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-2 text-[11px] text-muted-foreground">
+            {req.assignee ? (
+              <span className="flex items-center gap-1">
+                <User className="size-3 shrink-0" />
+                {req.assignee}
+              </span>
+            ) : (
+              <span className="italic">Unassigned</span>
+            )}
+            {req.openedAt && (
+              <>
+                <span>·</span>
+                <span>Opened {relTime(req.openedAt)}</span>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Right: status chip + SLA + expand chevron */}
+        <div className="flex flex-col items-end gap-1.5 shrink-0 mt-0.5">
+          <StatusChip status={req.status} />
+          {req.slaDate && ACTIVE_STATUSES.has(req.status) && (
+            <SlaChip slaDate={req.slaDate} />
+          )}
+          {!isCancelled && (
+            <ChevronRight className={cn(
+              'size-3.5 text-muted-foreground/40 mt-1 transition-transform duration-200',
+              expanded && 'rotate-90',
+            )} />
+          )}
+        </div>
+      </button>
+
+      {/* DATA_FIX — exhausted hard-stop footer */}
+      {req.df_exhausted && (
+        <div className="px-4 py-2.5 border-t border-border/30 bg-muted/10 flex items-center gap-2">
+          <XCircle className="size-3 text-muted-foreground shrink-0" />
+          <span className="text-[10px] font-semibold text-muted-foreground">
+            Repair attempts exhausted — member has failed and will not proceed.
+          </span>
+        </div>
+      )}
+
+      {/* Collapsed waiver footer — only visible when not expanded */}
+      {showWaiverFooter && (
+        <div
+          className="px-4 py-2 border-t border-border/20 bg-muted/5 flex items-center justify-between"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <span className="text-[10px] flex items-center gap-1.5 text-muted-foreground">
+            <ShieldCheck className="size-3 shrink-0" />
+            {waiver?.status === 'PENDING' ? 'Waiver request pending approval' : 'Authority waiver available'}
+          </span>
+          {onWaiveClick && (
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onWaiveClick(req); }}
+              className="text-[10px] font-medium text-muted-foreground hover:text-foreground underline underline-offset-2 ml-2"
+            >
+              {waiver?.status === 'PENDING' ? 'Review →' : 'Waive →'}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* ── Inline workbench (expanded) ── */}
+      {expanded && !isCancelled && (
+        <div className="border-t border-border/30 px-4 py-4 flex flex-col gap-4 bg-muted/5">
+
+          {/* Regression notice */}
           {req.hadRegression && (
-            <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg border border-red-200 bg-red-50">
-              <AlertTriangle className="size-3.5 text-red-600 shrink-0 mt-0.5" />
-              <p className="text-xs text-red-700">This requirement was previously closed and has since reopened during a repair round.</p>
-            </div>
-          )}
-
-          {/* Workbench — Medical Evidence */}
-          {req.type === 'MEDICAL_EVIDENCE' && (
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-3">
-                Medical Evidence
+            <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg border border-border/50 bg-muted/20">
+              <AlertTriangle className="size-3.5 text-muted-foreground shrink-0 mt-0.5" />
+              <p className="text-xs text-muted-foreground">
+                This requirement was previously closed and has since reopened during a repair round.
               </p>
-              <MedicalEvidenceWorkbench
-                requirementId={req.id}
-                kind={req.me_kind}
-                origin={req.me_origin}
-                initialDispatchStatus={req.me_dispatchStatus}
-                initialDispatchedAt={req.me_dispatchedAt}
-                role={role}
-              />
             </div>
           )}
 
-          {/* Workbench — Data Fix */}
+          {/* ── Data Fix workbench ── */}
           {req.type === 'DATA_FIX' && (
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-3">
-                Data Fix
-              </p>
-              <DataFixWorkbench
-                requirementId={req.id}
-                memberRef={memberRef}
-                fieldName={req.df_fieldName}
-                reason={req.df_reason}
-                blocks={req.df_blocks}
-                currentValue={req.df_currentValue}
-                repairRoundsUsed={req.df_repairRoundsUsed ?? 0}
-                repairRoundsCap={req.df_repairRoundsMax ?? 3}
-                resultPremium={memberBasePremium}
-                role={role}
-              />
-            </div>
+            <DataFixWorkbench
+              requirementId={req.id}
+              memberRef={memberRef}
+              fieldName={req.df_fieldName}
+              reason={req.df_reason}
+              blocks={req.df_blocks}
+              currentValue={req.df_currentValue}
+              repairRoundsUsed={req.df_repairRoundsUsed ?? 0}
+              repairRoundsCap={req.df_repairRoundsMax ?? 3}
+              resultPremium={memberBasePremium}
+              role={role}
+            />
           )}
 
-          {/* Workbench — Document Collection */}
+          {/* ── Medical Evidence workbench ── */}
+          {req.type === 'MEDICAL_EVIDENCE' && (
+            <MedicalEvidenceWorkbench
+              requirementId={req.id}
+              kind={req.me_kind}
+              origin={req.me_origin}
+              initialDispatchStatus={req.me_dispatchStatus}
+              initialDispatchedAt={req.me_dispatchedAt}
+              role={role}
+            />
+          )}
+
+          {/* ── Document Collection workbench ── */}
           {req.type === 'DOCUMENT_COLLECTION' && (
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-3">
-                Document Collection
-              </p>
-              <DocCollectionWorkbench
-                requirementId={req.id}
-                scopeType="MEMBER"
-                proposalId={proposalId}
-                completionRule={req.dc_completionRule}
-                docType={req.dc_docType}
-                initialDocStatus={req.dc_docStatus}
-                role={role}
-                userId={userId}
-                userName={userName}
-              />
-            </div>
+            <DocCollectionWorkbench
+              requirementId={req.id}
+              scopeType="MEMBER"
+              proposalId={proposalId}
+              completionRule={req.dc_completionRule}
+              docType={req.dc_docType}
+              initialDocStatus={req.dc_docStatus}
+              role={role}
+              userId={userId}
+              userName={userName}
+            />
           )}
 
-          {/* Workbench placeholder for other types */}
-          {req.type !== 'DOCUMENT_COLLECTION' && req.type !== 'DATA_FIX' && req.type !== 'MEDICAL_EVIDENCE' && (
-            <div className="mt-2 px-4 py-6 rounded-xl border border-dashed border-border/60 bg-muted/10 flex flex-col items-center gap-2 text-center">
+          {/* Placeholder for other types */}
+          {req.type !== 'DATA_FIX' && req.type !== 'MEDICAL_EVIDENCE' && req.type !== 'DOCUMENT_COLLECTION' && (
+            <div className="px-4 py-6 rounded-xl border border-dashed border-border/60 bg-muted/10 flex flex-col items-center gap-2 text-center">
               <Wrench className="size-5 text-muted-foreground/40" />
               <p className="text-xs font-medium text-muted-foreground">Requirement Workbench</p>
               <p className="text-[10px] text-muted-foreground/70">Separate build.</p>
             </div>
           )}
 
-          {/* Waiver section */}
-          {(req.status !== 'BLOCKED' && req.status !== 'CANCELLED' && req.status !== 'CLOSED') && (
-            <div>
+          {/* ── Authority Waiver ── */}
+          {showWaiver && (
+            <div className="border-t border-border/20 pt-4">
               <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-3">
                 Authority Waiver
               </p>
@@ -820,8 +666,60 @@ function WorkbenchDrawer({
             </div>
           )}
         </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Group section ────────────────────────────────────────────────────────────
+
+function GroupSection({
+  label, dotCls, items, canViewFinancial, waivers, canWaiveAny, onWaiveClick,
+  proposalId, memberRef, memberName, memberBasePremium, role, userId, userName,
+}: {
+  label: string;
+  dotCls: string;
+  items: MemberRequirementRow[];
+  canViewFinancial: boolean;
+  waivers: Record<string, WaiverRequest>;
+  canWaiveAny: boolean;
+  onWaiveClick: (r: MemberRequirementRow) => void;
+  proposalId: string;
+  memberRef: string;
+  memberName?: string;
+  memberBasePremium?: number;
+  role: string;
+  userId: string;
+  userName: string;
+}) {
+  if (items.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-2 px-1">
+        <div className={cn('size-2 rounded-full shrink-0', dotCls)} />
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</span>
+        <span className="text-xs bg-muted text-muted-foreground px-1.5 py-0.5 rounded-full tabular-nums">{items.length}</span>
       </div>
-    </>
+      <div className="flex flex-col gap-2">
+        {items.map((req) => (
+          <MemberRequirementCard
+            key={req.id}
+            req={req}
+            canViewFinancial={canViewFinancial}
+            waiver={waivers[req.id]}
+            canWaive={canWaiveAny && WAIVEABLE_SET.has(req.status)}
+            onWaiveClick={onWaiveClick}
+            proposalId={proposalId}
+            memberRef={memberRef}
+            memberName={memberName}
+            memberBasePremium={memberBasePremium}
+            role={role}
+            userId={userId}
+            userName={userName}
+          />
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -838,7 +736,6 @@ export function MemberRequirementsTab({
   memberName?: string;
   memberBasePremium?: number;
 }) {
-  const [selectedReq, setSelectedReq]    = useState<MemberRequirementRow | null>(null);
   const [waiverReq,   setWaiverReq]      = useState<MemberRequirementRow | null>(null);
   const [filterType,  setFilterType]     = useState<string>('ALL');
   const [showTerminal, setShowTerminal]  = useState(false);
@@ -1005,26 +902,19 @@ export function MemberRequirementsTab({
                 canViewFinancial={canViewFinancial}
                 waivers={waiverByReq}
                 canWaiveAny={canWaiveAny}
-                onDetailClick={setSelectedReq}
                 onWaiveClick={setWaiverReq}
+                proposalId={proposalId}
+                memberRef={memberRef}
+                memberName={memberName}
+                memberBasePremium={memberBasePremium}
+                role={role}
+                userId={userId}
+                userName={userName}
               />
             );
           })}
         </div>
       )}
-
-      {/* ── Detail drawer ── */}
-      <WorkbenchDrawer
-        req={selectedReq}
-        proposalId={proposalId}
-        memberRef={memberRef}
-        memberName={memberName}
-        memberBasePremium={memberBasePremium}
-        role={role}
-        userId={userId}
-        userName={userName}
-        onClose={() => setSelectedReq(null)}
-      />
 
       {/* ── Waiver drawer ── */}
       {waiverReq && (
