@@ -383,11 +383,13 @@ export default function MemberDetailPage() {
             ) : member ? (
               <>
                 <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-                  {employerName}
+                  {member.name}
+                  <span className="text-lg font-normal text-muted-foreground ml-2">
+                    {member.memberRef}
+                  </span>
                 </h1>
                 <p className="text-sm text-muted-foreground mt-0.5">
-                  {member.name}
-                  {' · '}{member.memberRef}
+                  {employerName}
                   {member.planLabel && <>{' · '}{member.planLabel}</>}
                 </p>
               </>
