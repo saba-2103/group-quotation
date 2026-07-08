@@ -2,8 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import {
-  CheckCircle2, XCircle, Loader2, FileText, ShieldCheck,
-  Ban, Circle, Clock, AlertTriangle, Filter, ChevronRight,
+  CheckCircle2, XCircle, Clock, AlertTriangle, Filter, ChevronRight,
   X as _X, User, RotateCcw, Link2Off, Wrench, Sparkles,
   AlertCircle, EyeOff,
 } from 'lucide-react';
@@ -11,7 +10,7 @@ import { cn } from '@/lib/utils';
 import { useRole } from '@/hooks/useRole';
 import { useParams } from 'next/navigation';
 import { useWaiverStore, type WaiverRequest } from '@/stores/waiverStore';
-import { WaiverSection, WaiverDrawer } from '@/components/waivers/WaiverSection';
+import { WaiverSection } from '@/components/waivers/WaiverSection';
 import { DocCollectionWorkbench } from '@/components/requirements/DocCollectionWorkbench';
 import { DataFixWorkbench } from '@/components/requirements/DataFixWorkbench';
 import { MedicalEvidenceWorkbench } from '@/components/requirements/MedicalEvidenceWorkbench';
@@ -70,20 +69,6 @@ export interface MemberRequirementRow {
   dc_completionRule?: 'MANDATORY' | 'CONDITIONAL' | 'OPTIONAL';
   dc_docStatus?: 'PENDING' | 'UPLOADED' | 'VERIFIED' | 'REJECTED';
 }
-
-// ─── Display config — status ──────────────────────────────────────────────────
-
-type ChipCfg = { label: string; cls: string; Icon: React.FC<{ className?: string }> };
-const STATUS_CHIP: Record<MemberReqStatus, ChipCfg> = {
-  BLOCKED:            { label: 'Blocked',            Icon: XCircle,      cls: 'bg-red-50 text-red-700 border-red-200'                 },
-  OPEN:               { label: 'Open',               Icon: Circle,       cls: 'bg-amber-50 text-amber-700 border-amber-200'           },
-  IN_PROGRESS:        { label: 'In Progress',        Icon: Loader2,      cls: 'bg-blue-50 text-blue-700 border-blue-200'              },
-  EVIDENCE_SUBMITTED: { label: 'Evidence Submitted', Icon: FileText,     cls: 'bg-blue-50/70 text-blue-700 border-blue-200'           },
-  APPROVED:           { label: 'Approved',           Icon: CheckCircle2, cls: 'bg-teal-50 text-teal-700 border-teal-200'              },
-  WAIVED:             { label: 'Waived',             Icon: ShieldCheck,  cls: 'bg-violet-50 text-violet-700 border-violet-200'        },
-  CLOSED:             { label: 'Closed',             Icon: CheckCircle2, cls: 'bg-green-50 text-green-700 border-green-200'           },
-  CANCELLED:          { label: 'Cancelled',          Icon: Ban,          cls: 'bg-muted/50 text-muted-foreground/50 border-border/40' },
-};
 
 // ─── Display config — types ───────────────────────────────────────────────────
 
@@ -156,16 +141,6 @@ function elapsedDays(iso: string): number {
 
 // ─── Shared chips ─────────────────────────────────────────────────────────────
 
-function StatusChip({ status }: { status: MemberReqStatus }) {
-  const { label, cls, Icon } = STATUS_CHIP[status];
-  return (
-    <span className={cn('inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium whitespace-nowrap', cls)}>
-      <Icon className="size-2.5 shrink-0" />
-      {label}
-    </span>
-  );
-}
-
 function SlaChip({ slaDate }: { slaDate: string }) {
   const info = slaStatus(slaDate);
   if (!info) return null;
@@ -183,12 +158,6 @@ const DF_REASON_CFG = {
   MISSING:      { label: 'Missing',       cls: 'bg-red-50 text-red-700 border-red-200' },
   MALFORMED:    { label: 'Malformed',     cls: 'bg-amber-50 text-amber-700 border-amber-200' },
   OUT_OF_RANGE: { label: 'Out of Range',  cls: 'bg-orange-50 text-orange-700 border-orange-200' },
-};
-
-const DF_BLOCKS_CFG = {
-  PRICING:        { label: 'Blocks Pricing',                   cls: 'bg-muted text-muted-foreground border-border' },
-  CLASSIFICATION: { label: 'Blocks Classification',            cls: 'bg-muted text-muted-foreground border-border' },
-  BOTH:           { label: 'Blocks Pricing & Classification',  cls: 'bg-muted text-muted-foreground border-border' },
 };
 
 const ME_KIND_LABELS: Record<string, string> = {
@@ -422,17 +391,12 @@ function TypeDetail({ req, canViewFinancial }: { req: MemberRequirementRow; canV
   }
 }
 
-const WAIVEABLE_SET = new Set<MemberReqStatus>(['OPEN', 'IN_PROGRESS', 'EVIDENCE_SUBMITTED']);
-const OPS_ROLE_SET  = new Set(['OPS', 'SENIOR_OPS', 'OPS_MEMBER', 'MEDICAL_OPS']);
-
 // ─── Requirement card (inline-expand, no left stroke) ─────────────────────────
 
 function MemberRequirementCard({
   req,
   canViewFinancial,
   waiver,
-  canWaive,
-  onWaiveClick,
   proposalId,
   memberRef,
   memberName,
@@ -444,8 +408,6 @@ function MemberRequirementCard({
   req: MemberRequirementRow;
   canViewFinancial: boolean;
   waiver?: WaiverRequest;
-  canWaive?: boolean;
-  onWaiveClick?: (r: MemberRequirementRow) => void;
   proposalId: string;
   memberRef: string;
   memberName?: string;
@@ -456,10 +418,7 @@ function MemberRequirementCard({
 }) {
   const [expanded, setExpanded] = useState(false);
   const isCancelled = req.status === 'CANCELLED';
-  const blocksCfg   = req.df_blocks ? DF_BLOCKS_CFG[req.df_blocks] : null;
   const showWaiver  = !isCancelled && req.status !== 'WAIVED' && req.status !== 'CLOSED' && req.status !== 'BLOCKED';
-  const showWaiverFooter = !expanded && !isCancelled && req.status !== 'WAIVED' &&
-    (waiver?.status === 'PENDING' || (canWaive && WAIVEABLE_SET.has(req.status)));
 
   return (
     <div className={cn(
@@ -480,12 +439,6 @@ function MemberRequirementCard({
             <span className={cn('text-sm font-semibold', isCancelled ? 'text-muted-foreground' : 'text-foreground')}>
               {TYPE_LABELS[req.type]}
             </span>
-            {blocksCfg && ACTIVE_STATUSES.has(req.status) && (
-              <span className={cn('inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded border', blocksCfg.cls)}>
-                <AlertTriangle className="size-2.5 shrink-0" />
-                {blocksCfg.label}
-              </span>
-            )}
             {waiver?.status === 'PENDING' && (
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-medium uppercase tracking-wide bg-muted text-muted-foreground border border-border">
                 <Clock className="size-2.5" /> Waiver Requested
@@ -531,9 +484,8 @@ function MemberRequirementCard({
           </div>
         </div>
 
-        {/* Right: status chip + SLA + expand chevron */}
+        {/* Right: SLA + expand chevron */}
         <div className="flex flex-col items-end gap-1.5 shrink-0 mt-0.5">
-          <StatusChip status={req.status} />
           {req.slaDate && ACTIVE_STATUSES.has(req.status) && (
             <SlaChip slaDate={req.slaDate} />
           )}
@@ -553,28 +505,6 @@ function MemberRequirementCard({
           <span className="text-[10px] font-semibold text-muted-foreground">
             Repair attempts exhausted — member has failed and will not proceed.
           </span>
-        </div>
-      )}
-
-      {/* Collapsed waiver footer — only visible when not expanded */}
-      {showWaiverFooter && (
-        <div
-          className="px-4 py-2 border-t border-border/20 bg-muted/5 flex items-center justify-between"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <span className="text-[10px] flex items-center gap-1.5 text-muted-foreground">
-            <ShieldCheck className="size-3 shrink-0" />
-            {waiver?.status === 'PENDING' ? 'Waiver request pending approval' : 'Authority waiver available'}
-          </span>
-          {onWaiveClick && (
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); onWaiveClick(req); }}
-              className="text-[10px] font-medium text-muted-foreground hover:text-foreground underline underline-offset-2 ml-2"
-            >
-              {waiver?.status === 'PENDING' ? 'Review →' : 'Waive →'}
-            </button>
-          )}
         </div>
       )}
 
@@ -647,8 +577,12 @@ function MemberRequirementCard({
           {/* ── Authority Waiver ── */}
           {showWaiver && (
             <div className="border-t border-border/20 pt-4">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-1">
                 Authority Waiver
+              </p>
+              <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
+                Escalation path — requires senior authority sign-off (BR-PRP-13).
+                Does not substitute for correcting the underlying data.
               </p>
               <WaiverSection
                 requirementId={req.id}
@@ -674,7 +608,7 @@ function MemberRequirementCard({
 // ─── Group section ────────────────────────────────────────────────────────────
 
 function GroupSection({
-  label, dotCls, items, canViewFinancial, waivers, canWaiveAny, onWaiveClick,
+  label, dotCls, items, canViewFinancial, waivers,
   proposalId, memberRef, memberName, memberBasePremium, role, userId, userName,
 }: {
   label: string;
@@ -682,8 +616,6 @@ function GroupSection({
   items: MemberRequirementRow[];
   canViewFinancial: boolean;
   waivers: Record<string, WaiverRequest>;
-  canWaiveAny: boolean;
-  onWaiveClick: (r: MemberRequirementRow) => void;
   proposalId: string;
   memberRef: string;
   memberName?: string;
@@ -707,8 +639,6 @@ function GroupSection({
             req={req}
             canViewFinancial={canViewFinancial}
             waiver={waivers[req.id]}
-            canWaive={canWaiveAny && WAIVEABLE_SET.has(req.status)}
-            onWaiveClick={onWaiveClick}
             proposalId={proposalId}
             memberRef={memberRef}
             memberName={memberName}
@@ -736,7 +666,6 @@ export function MemberRequirementsTab({
   memberName?: string;
   memberBasePremium?: number;
 }) {
-  const [waiverReq,   setWaiverReq]      = useState<MemberRequirementRow | null>(null);
   const [filterType,  setFilterType]     = useState<string>('ALL');
   const [showTerminal, setShowTerminal]  = useState(false);
 
@@ -755,8 +684,6 @@ export function MemberRequirementsTab({
     });
     return map;
   }, [waiverItems, memberRef]);
-
-  const canWaiveAny = OPS_ROLE_SET.has(role);
 
   // Auto-close DOCUMENT_COLLECTION requirements when uploads satisfy completion rule
   const docUploads = useDocCollectionStore((s) => s.uploads);
@@ -901,8 +828,6 @@ export function MemberRequirementsTab({
                 items={items}
                 canViewFinancial={canViewFinancial}
                 waivers={waiverByReq}
-                canWaiveAny={canWaiveAny}
-                onWaiveClick={setWaiverReq}
                 proposalId={proposalId}
                 memberRef={memberRef}
                 memberName={memberName}
@@ -916,23 +841,6 @@ export function MemberRequirementsTab({
         </div>
       )}
 
-      {/* ── Waiver drawer ── */}
-      {waiverReq && (
-        <WaiverDrawer
-          requirementId={waiverReq.id}
-          requirementLabel={TYPE_LABELS[waiverReq.type]}
-          requirementType={waiverReq.type}
-          requirementStatus={waiverReq.status}
-          scopeType="MEMBER"
-          proposalId={proposalId}
-          memberRef={memberRef}
-          memberName={memberName}
-          role={role}
-          userId={userId}
-          userName={userName}
-          onClose={() => setWaiverReq(null)}
-        />
-      )}
     </div>
   );
 }
