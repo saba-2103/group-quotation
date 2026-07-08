@@ -3,14 +3,12 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
-  ArrowLeft, ChevronRight,
   LayoutDashboard, ClipboardList, Shield, ShieldCheck, ArrowRightLeft, GitFork,
 } from 'lucide-react';
-import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { MemberCockpitTab } from './cockpit-tab';
 import { MemberRequirementsTab } from './requirements-tab';
-import type { MemberRequirementRow } from './requirements-tab';
+import type { MemberRequirementRow, MemberReqStatus } from './requirements-tab';
 import { MemberCoverTab } from './cover-tab';
 import { MemberAssessmentTab } from './assessment-tab';
 import type { MemberAssessmentCase } from './assessment-tab';
@@ -18,6 +16,11 @@ import { MemberCessionTab } from './cession-tab';
 import type { MemberCessionCase } from './cession-tab';
 import { MemberDeviationTab } from './deviation-tab';
 import type { MemberDeviationRecord } from './deviation-tab';
+import { useAssessmentDispositionStore } from '@/stores/assessmentDispositionStore';
+import { useDataFixStore } from '@/stores/dataFixStore';
+import { useMedicalEvidenceStore } from '@/stores/medicalEvidenceStore';
+import { useCessionStore } from '@/stores/cessionStore';
+import { useDeviationStore } from '@/stores/deviationStore';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -93,6 +96,120 @@ const MEMBER_TABS: { key: MemberTab; label: string; icon: React.FC<{ className?:
   { key: 'cession',      label: 'Cession',        icon: ArrowRightLeft   },
   { key: 'deviation',    label: 'Deviation',      icon: GitFork          },
 ];
+
+// ─── Member resolution ───────────────────────────────────────────────────────
+
+/**
+ * Only these requirement types count toward member resolution.
+ * Proposal-scope types (CENSUS_PRICING, PRICING_BYPASS) must never trigger
+ * member resolution — even when closed via a Pricing Bypass (BR-PRP-58).
+ */
+const MEMBER_SCOPE_REQ_TYPES = new Set<string>([
+  'DATA_FIX', 'MEDICAL_EVIDENCE', 'ADDITIONAL_INFO',
+  'CONSENT', 'PAYMENT', 'DOCUMENT_COLLECTION',
+]);
+
+/** Statuses that are treated as "closed" when counting open requirements. */
+const TERMINAL_REQ_STATUSES = new Set<string>([
+  'CLOSED', 'APPROVED', 'WAIVED', 'CANCELLED',
+]);
+
+/**
+ * Derives the effective member route, open-item count, and requirements from
+ * all relevant store states. Implements the complete resolution trigger set:
+ *
+ *  A – Immediate terminals:
+ *       A1 DATA_FIX rounds exhausted (EXHAUSTED) → FAILED
+ *       A2 UW disposition = Declined              → REJECTED
+ *  B – Standard resolution: all member-scope reqs closed + no gates → RESOLVED
+ *  C – Deviation gate: APPROVED_WITH_EXCLUSION blocks until deviation approved
+ *  D – Cession regression: placement failure re-opens assessment until re-decided
+ *  E – CENSUS_PRICING / PRICING_BYPASS (proposal-scope) never trigger member resolve
+ */
+function deriveResolution(
+  raw:          CensusMemberRow,
+  meEntries:    Record<string, { phase: string }>,
+  dataFixOv:    { route: string; openItemsCount: number; repairRoundsUsed: number; classification?: string; premium?: number } | undefined,
+  liveDisp:     { outcome: string } | undefined,
+  cessionItem:  { placementFailed: boolean } | undefined,
+  deviationItem: { status: string } | undefined,
+): Partial<CensusMemberRow> {
+
+  // ── A1: DATA_FIX EXHAUSTED → FAILED (immediate terminal) ─────────────────
+  if (dataFixOv?.route === 'FAILED') {
+    return { route: 'FAILED', openItemsCount: 0, repairRoundsUsed: dataFixOv.repairRoundsUsed };
+  }
+
+  // ── A2: UW DECLINED → REJECTED (immediate terminal) ──────────────────────
+  if (liveDisp?.outcome === 'DECLINED') {
+    return { route: 'REJECTED', openItemsCount: 0 };
+  }
+
+  // ── DATA_FIX FIXED → RESOLVED (store override, short-circuit) ────────────
+  if (dataFixOv?.route === 'RESOLVED') {
+    return {
+      route:            'RESOLVED',
+      openItemsCount:   0,
+      classification:   (dataFixOv.classification ?? raw.classification) as 'STP' | 'NSTP',
+      premium:          dataFixOv.premium ?? raw.premium,
+      repairRoundsUsed: dataFixOv.repairRoundsUsed,
+    };
+  }
+
+  // ── Build effective requirements with ME ROUTED → CLOSED cascade ──────────
+  const effectiveReqs = (raw.memberRequirements ?? []).map(r => {
+    if (r.type === 'MEDICAL_EVIDENCE' && meEntries[r.id]?.phase === 'ROUTED') {
+      return { ...r, status: 'CLOSED' as MemberReqStatus };
+    }
+    return r;
+  });
+
+  // ── E: Count only member-scope requirements (never proposal-scope) ─────────
+  const openMemberReqs = effectiveReqs.filter(
+    r => MEMBER_SCOPE_REQ_TYPES.has(r.type) && !TERMINAL_REQ_STATUSES.has(r.status),
+  );
+
+  // ── C: Deviation gate ─────────────────────────────────────────────────────
+  // APPROVED_WITH_EXCLUSION blocks resolution until deviation is finalised.
+  const hasExclusion      = liveDisp?.outcome === 'APPROVED_WITH_EXCLUSION';
+  const deviationApproved = deviationItem?.status === 'APPROVED';
+  const deviationBlocking = hasExclusion && !deviationApproved;
+
+  // ── D: Cession regression ─────────────────────────────────────────────────
+  // Placement failure re-opens assessment; a new live disposition clears it.
+  const seedPriorFailed = raw.cessionCase?.priorRounds?.at(-1)?.placementFailed ?? false;
+  const cessionFailed   = cessionItem?.placementFailed ?? seedPriorFailed;
+  const cessionReopened = cessionFailed && !liveDisp;
+
+  // ── B: Standard resolution check ─────────────────────────────────────────
+  const allClear = openMemberReqs.length === 0 && !deviationBlocking && !cessionReopened;
+
+  if (!allClear) {
+    const openCount =
+      openMemberReqs.length +
+      (deviationBlocking ? 1 : 0) +
+      (cessionReopened   ? 1 : 0);
+    return {
+      route:              cessionReopened ? 'IN_ASSESSMENT' : raw.route,
+      openItemsCount:     openCount,
+      memberRequirements: effectiveReqs,
+    };
+  }
+
+  // ── All clear: advance to RESOLVED ───────────────────────────────────────
+  const shouldAdvance =
+    raw.route === 'RESOLVED_AT_BASE' ||
+    raw.route === 'IN_ASSESSMENT'    ||
+    raw.route === 'REPAIR'           ||
+    raw.route === 'PENDING';
+  const resolvedRoute: MemberRoute = shouldAdvance ? 'RESOLVED' : raw.route;
+
+  return {
+    route:              resolvedRoute,
+    openItemsCount:     0,
+    memberRequirements: effectiveReqs,
+  };
+}
 
 // ─── Display config ───────────────────────────────────────────────────────────
 
@@ -215,10 +332,38 @@ export default function MemberDetailPage() {
       .finally(() => setLoading(false));
   }, [proposalId]);
 
-  const member = useMemo(
-    () => members.find(m => m.memberRef === memberId),
-    [members, memberId],
-  );
+  // Store reads — all feed into the resolution state machine
+  const memberOverrides     = useDataFixStore((s) => s.memberOverrides);
+  const meEntries           = useMedicalEvidenceStore((s) => s.entries);
+  const assessmentDispositions = useAssessmentDispositionStore((s) => s.dispositions);
+  const cessionItems        = useCessionStore((s) => s.items);
+  const deviationItems      = useDeviationStore((s) => s.items);
+
+  const member = useMemo(() => {
+    const raw = members.find(m => m.memberRef === memberId);
+    if (!raw) return undefined;
+
+    // 1. Merge live disposition from Assessment tab into assessmentCase
+    const liveDisposition = assessmentDispositions[raw.memberRef];
+    const assessmentCase  = liveDisposition && raw.assessmentCase
+      ? { ...raw.assessmentCase, disposition: liveDisposition }
+      : raw.assessmentCase;
+    const withAssessmentMerge = assessmentCase !== raw.assessmentCase
+      ? { ...raw, assessmentCase }
+      : raw;
+
+    // 2. Run comprehensive resolution state machine (rules A–E)
+    const resolution = deriveResolution(
+      withAssessmentMerge,
+      meEntries,
+      memberOverrides[raw.memberRef],
+      liveDisposition,
+      cessionItems[raw.memberRef],
+      deviationItems[raw.memberRef],
+    );
+
+    return { ...withAssessmentMerge, ...resolution };
+  }, [members, memberId, memberOverrides, meEntries, assessmentDispositions, cessionItems, deviationItems]);
 
   const sortedMembers = useMemo(
     () => [...members].sort((a, b) => ROUTE_URGENCY[a.route] - ROUTE_URGENCY[b.route]),
@@ -232,24 +377,6 @@ export default function MemberDetailPage() {
 
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <div className="bg-background shrink-0">
-
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-1 px-5 pt-3 pb-0.5">
-          <Link
-            href={`/policy/proposals/${proposalId}?tab=census`}
-            className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <ArrowLeft className="size-3" />
-            <span className="font-mono">{proposalId}</span>
-          </Link>
-          <ChevronRight className="size-3 text-muted-foreground/40" />
-          <Link
-            href={`/policy/proposals/${proposalId}?tab=census`}
-            className="text-[11px] text-muted-foreground hover:text-foreground transition-colors"
-          >
-            Census
-          </Link>
-        </div>
 
         {/* Title block */}
         <div className="px-5 py-3">
@@ -387,25 +514,33 @@ export default function MemberDetailPage() {
             </div>
           </div>
 
-          {/* Tab content */}
-          <div className="flex-1 min-h-0 overflow-y-auto">
-            {activeTab === 'cockpit' && member && (
-              <MemberCockpitTab member={member} proposalId={proposalId} />
-            )}
-            {activeTab === 'requirements' && member && (
-              <MemberRequirementsTab requirements={member.memberRequirements ?? []} />
-            )}
-            {activeTab === 'cover' && member && (
-              <MemberCoverTab member={member} />
-            )}
-            {activeTab === 'assessment' && member && (
-              <MemberAssessmentTab member={member} />
-            )}
-            {activeTab === 'cession' && member && (
-              <MemberCessionTab member={member} />
-            )}
-            {activeTab === 'deviation' && member && (
-              <MemberDeviationTab member={member} />
+          {/* Tab content — all tabs stay mounted so in-progress state survives tab switches.
+              key=memberId ensures a full remount when navigating to a different member. */}
+          <div className="flex-1 min-h-0 overflow-y-auto" key={memberId}>
+            {member && (
+              <>
+                <div className={activeTab !== 'cockpit' ? 'hidden' : ''}>
+                  <MemberCockpitTab member={member} proposalId={proposalId} />
+                </div>
+                <div className={activeTab !== 'requirements' ? 'hidden' : ''}>
+                  <MemberRequirementsTab
+                    requirements={member.memberRequirements ?? []}
+                    memberBasePremium={member.basePremium}
+                  />
+                </div>
+                <div className={activeTab !== 'cover' ? 'hidden' : ''}>
+                  <MemberCoverTab member={member} />
+                </div>
+                <div className={activeTab !== 'assessment' ? 'hidden' : ''}>
+                  <MemberAssessmentTab member={member} />
+                </div>
+                <div className={activeTab !== 'cession' ? 'hidden' : ''}>
+                  <MemberCessionTab member={member} />
+                </div>
+                <div className={activeTab !== 'deviation' ? 'hidden' : ''}>
+                  <MemberDeviationTab member={member} />
+                </div>
+              </>
             )}
           </div>
 

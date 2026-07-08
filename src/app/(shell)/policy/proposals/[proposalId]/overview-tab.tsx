@@ -63,6 +63,19 @@ export interface ProposalDetailShape {
   requirements: RequirementRow[];
   auditLog: AuditEntry[];
   domain: DomainSummary;
+  completionSummary?: {
+    policyRef: string;
+    totalCensus: number;
+    /** Members who resolved under full cover within the policy. */
+    resolved: number;
+    /** Resolved but at base sum-assured (reduced cover). */
+    resolvedAtBase: number;
+    /** Medically or otherwise rejected. */
+    rejected: number;
+    /** Failed other checks. */
+    failed: number;
+    completedAt: string;
+  };
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -181,9 +194,58 @@ export function OverviewTabSkeleton() {
   );
 }
 
+// ─── Panel: Completion banner ─────────────────────────────────────────────────
+
+type CompletionSummary = NonNullable<ProposalDetailShape['completionSummary']>;
+
+function CompletionBanner({ summary }: { summary: CompletionSummary }) {
+  const stats: Array<{ label: string; value: number; cls: string }> = [
+    { label: 'Total Census',     value: summary.totalCensus,    cls: 'text-foreground' },
+    { label: 'Resolved',         value: summary.resolved,       cls: 'text-emerald-700' },
+    { label: 'Resolved at Base', value: summary.resolvedAtBase, cls: 'text-amber-700'   },
+    { label: 'Rejected',         value: summary.rejected,       cls: 'text-red-700'     },
+    { label: 'Failed',           value: summary.failed,         cls: 'text-red-600'     },
+  ];
+
+  return (
+    <div className="rounded-xl border border-stone-200 bg-stone-50 overflow-hidden">
+      {/* Header row */}
+      <div className="flex items-start gap-3 px-5 py-4 border-b border-stone-200">
+        <div className="size-8 rounded-full bg-stone-200 flex items-center justify-center shrink-0 mt-0.5">
+          <CheckCircle2 className="size-4 text-stone-600" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold text-stone-800">
+            This proposal is complete
+          </p>
+          <p className="text-xs text-stone-600 mt-0.5">
+            Every member has reached a final outcome.
+          </p>
+        </div>
+        {/* Policy reference */}
+        <div className="shrink-0 flex flex-col items-end gap-0.5">
+          <span className="text-[10px] text-stone-500">Resulting policy</span>
+          <span className="font-mono text-xs font-semibold text-stone-700 bg-stone-100 border border-stone-200 px-2 py-0.5 rounded">
+            {summary.policyRef}
+          </span>
+        </div>
+      </div>
+      {/* Breakdown grid */}
+      <div className="grid grid-cols-5 divide-x divide-stone-200">
+        {stats.map(({ label, value, cls }) => (
+          <div key={label} className="px-3 py-3.5 text-center">
+            <p className={cn('text-xl font-bold tabular-nums', cls)}>{value.toLocaleString()}</p>
+            <p className="text-[10px] text-stone-500 mt-0.5 leading-tight">{label}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // ─── Panel: Regression banner ─────────────────────────────────────────────────
 
-function RegressionBanner({
+export function RegressionBanner({
   requirement, onSwitchTab,
 }: {
   requirement: RequirementRow;
@@ -215,15 +277,27 @@ function RegressionBanner({
 
 // ─── Panel: Mint-gate checklist ───────────────────────────────────────────────
 
-function MintGateChecklist({
-  requirements, onSwitchTab,
+// Maps mint-gate typeKey → the tab that owns that work
+const TAB_FOR_TYPE: Record<string, TabKey> = {
+  PROPOSAL_CONFIG:     'config',
+  CENSUS_PRICING:      'census',
+  FUNDS_RECEIPT:       'funds',
+  FUNDS_INITIAL:       'funds',
+  SIGNATORIES:         'parties',
+  DOCUMENT_COLLECTION: 'documents',
+  KYC_VERIFICATION:    'requirements',
+};
+
+export function MintGateChecklist({
+  requirements, onSwitchTab, compact = false,
 }: {
   requirements: RequirementRow[];
   onSwitchTab: (t: TabKey) => void;
+  compact?: boolean;
 }) {
   if (requirements.length === 0) {
     return (
-      <div className="rounded-xl border border-border/40 px-4 py-10 text-center">
+      <div className={cn(compact ? 'px-4 py-8 text-center' : 'rounded-xl border border-border/40 px-4 py-10 text-center')}>
         <p className="text-sm text-muted-foreground">No requirements have been raised yet.</p>
       </div>
     );
@@ -236,6 +310,91 @@ function MintGateChecklist({
 
   const closedCount = requirements.filter((r) => REQ_STATUS[r.status].counts).length;
   const totalCount  = requirements.length;
+  const waivedCount = requirements.filter((r) => r.status === 'WAIVED').length;
+
+  const rows = (
+    <div className="divide-y divide-border/20">
+      {requirements.map((req) => {
+        const cfg          = REQ_STATUS[req.status];
+        const Icon         = cfg.Icon;
+        const isActionable = req.status === 'OPEN' || req.status === 'BLOCKED' || req.status === 'IN_PROGRESS';
+          const destTab      = TAB_FOR_TYPE[req.typeKey] ?? 'requirements';
+
+          return (
+            <div
+              key={req.id}
+              className={cn(
+                'flex items-center gap-3 px-4 py-2.5 transition-colors',
+                isActionable && 'hover:bg-muted/30 cursor-pointer',
+                req.status === 'CANCELLED' && 'opacity-40',
+              )}
+              onClick={isActionable ? () => onSwitchTab(destTab) : undefined}
+              role={isActionable ? 'button' : undefined}
+              tabIndex={isActionable ? 0 : undefined}
+              onKeyDown={isActionable ? (e) => { if (e.key === 'Enter') onSwitchTab(destTab); } : undefined}
+          >
+            <div className="size-7 rounded-full bg-muted/40 flex items-center justify-center shrink-0">
+              <Icon className={cn('size-3.5', cfg.iconCls)} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className={cn(
+                'text-sm font-medium',
+                req.status === 'CANCELLED' ? 'line-through text-muted-foreground' : 'text-foreground',
+              )}>
+                {req.label}
+              </p>
+              {req.status === 'BLOCKED' && req.dependsOn && (
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Blocked on: <span className="font-medium text-foreground">{req.dependsOn}</span>
+                </p>
+              )}
+              {req.hadRegression && req.status !== 'CLOSED' && (
+                <p className="flex items-center gap-1 text-[10px] text-red-600 mt-0.5">
+                  <RotateCcw className="size-2.5" />
+                  Previously closed — reopened
+                </p>
+              )}
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className={cn(
+                'inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium',
+                cfg.chipCls,
+              )}>
+                <Icon className="size-2.5" />
+                {cfg.label}
+              </span>
+              {!compact && (
+                <span className="text-[10px] text-muted-foreground tabular-nums hidden sm:inline">
+                  {relTime(req.lastComputedAt)}
+                </span>
+              )}
+              {isActionable && (
+                <ChevronRight className="size-3.5 text-muted-foreground" />
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  if (compact) {
+    return (
+      <>
+        <div className="px-4 py-2 border-b border-border/20 bg-muted/10 flex items-center justify-between">
+          <span className="text-[10px] text-muted-foreground">
+            Last computed {relTime(latestCompute)}
+          </span>
+          {waivedCount > 0 && (
+            <span className="text-[10px] text-violet-600 font-medium">
+              {waivedCount} waived
+            </span>
+          )}
+        </div>
+        {rows}
+      </>
+    );
+  }
 
   return (
     <div className="rounded-xl border border-border/40 overflow-hidden">
@@ -251,78 +410,17 @@ function MintGateChecklist({
           )}>
             {closedCount}/{totalCount} closed
           </span>
+          {waivedCount > 0 && (
+            <span className="text-[10px] text-violet-600 font-medium">
+              {waivedCount} waived
+            </span>
+          )}
         </div>
         <span className="text-[10px] text-muted-foreground">
           Last computed {relTime(latestCompute)}
         </span>
       </div>
-
-      {/* Rows */}
-      <div className="divide-y divide-border/20">
-        {requirements.map((req) => {
-          const cfg         = REQ_STATUS[req.status];
-          const Icon        = cfg.Icon;
-          const isActionable = req.status === 'OPEN' || req.status === 'BLOCKED' || req.status === 'IN_PROGRESS';
-
-          return (
-            <div
-              key={req.id}
-              className={cn(
-                'flex items-center gap-3 px-4 py-2.5 transition-colors',
-                isActionable && 'hover:bg-muted/30 cursor-pointer',
-                req.status === 'CANCELLED' && 'opacity-40',
-              )}
-              onClick={isActionable ? () => onSwitchTab('requirements') : undefined}
-              role={isActionable ? 'button' : undefined}
-              tabIndex={isActionable ? 0 : undefined}
-              onKeyDown={isActionable ? (e) => { if (e.key === 'Enter') onSwitchTab('requirements'); } : undefined}
-            >
-              {/* Status icon bubble */}
-              <div className="size-7 rounded-full bg-muted/40 flex items-center justify-center shrink-0">
-                <Icon className={cn('size-3.5', cfg.iconCls)} />
-              </div>
-
-              {/* Label + sub-text */}
-              <div className="flex-1 min-w-0">
-                <p className={cn(
-                  'text-sm font-medium',
-                  req.status === 'CANCELLED' ? 'line-through text-muted-foreground' : 'text-foreground',
-                )}>
-                  {req.label}
-                </p>
-                {req.status === 'BLOCKED' && req.dependsOn && (
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Blocked on: <span className="font-medium text-foreground">{req.dependsOn}</span>
-                  </p>
-                )}
-                {req.hadRegression && req.status !== 'CLOSED' && (
-                  <p className="flex items-center gap-1 text-[10px] text-red-600 mt-0.5">
-                    <RotateCcw className="size-2.5" />
-                    Previously closed — reopened
-                  </p>
-                )}
-              </div>
-
-              {/* Status chip + computed time + arrow */}
-              <div className="flex items-center gap-2 shrink-0">
-                <span className={cn(
-                  'inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium',
-                  cfg.chipCls,
-                )}>
-                  <Icon className="size-2.5" />
-                  {cfg.label}
-                </span>
-                <span className="text-[10px] text-muted-foreground tabular-nums hidden sm:inline">
-                  {relTime(req.lastComputedAt)}
-                </span>
-                {isActionable && (
-                  <ChevronRight className="size-3.5 text-muted-foreground" />
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      {rows}
     </div>
   );
 }
@@ -341,8 +439,12 @@ function MemberDrainSection({
   if (!POST_MINT_STATUSES.has(status)) {
     return (
       <div className="rounded-xl border border-border/40 px-4 py-5 flex items-center gap-3 text-sm text-muted-foreground">
-        <Clock className="size-4 shrink-0" />
-        Available once the policy is minted.
+        <Clock className="size-4 shrink-0 opacity-50" />
+        <span>
+          <span className="font-medium text-foreground">Member Drain</span>
+          <span className="mx-1.5 text-border">·</span>
+          Tracks post-issuance member exits. Unlocks after the policy is minted.
+        </span>
       </div>
     );
   }
@@ -406,7 +508,7 @@ function MemberDrainSection({
 // ─── Panel: Domain card grid ──────────────────────────────────────────────────
 
 function DomainCard({
-  icon: Icon, title, primary, secondary, tab, onSwitchTab, accent,
+  icon: Icon, title, primary, secondary, tab, onSwitchTab, accent, readOnly,
 }: {
   icon: React.FC<{ className?: string }>;
   title: string;
@@ -415,15 +517,10 @@ function DomainCard({
   tab: TabKey;
   onSwitchTab: (t: TabKey) => void;
   accent?: boolean;
+  readOnly?: boolean;
 }) {
-  return (
-    <button
-      onClick={() => onSwitchTab(tab)}
-      className={cn(
-        'rounded-xl border text-left flex flex-col gap-1.5 p-4 transition-colors hover:bg-muted/50 group',
-        accent ? 'border-amber-200 bg-amber-50/60' : 'border-border/40 bg-muted/10',
-      )}
-    >
+  const inner = (
+    <>
       <div className="flex items-center gap-2 mb-0.5">
         <div className="size-6 rounded-md bg-muted/70 flex items-center justify-center group-hover:bg-muted transition-colors">
           <Icon className="size-3.5 text-muted-foreground" />
@@ -432,20 +529,45 @@ function DomainCard({
       </div>
       <p className="text-2xl font-bold tabular-nums text-foreground leading-none">{primary}</p>
       <p className="text-xs text-muted-foreground leading-snug">{secondary}</p>
+    </>
+  );
+
+  if (readOnly) {
+    return (
+      <div className={cn(
+        'rounded-xl border text-left flex flex-col gap-1.5 p-4',
+        accent ? 'border-amber-200 bg-amber-50/60' : 'border-border/40 bg-muted/10',
+      )}>
+        {inner}
+      </div>
+    );
+  }
+
+  return (
+    <button
+      onClick={() => onSwitchTab(tab)}
+      className={cn(
+        'rounded-xl border text-left flex flex-col gap-1.5 p-4 transition-colors hover:bg-muted/50 group',
+        accent ? 'border-amber-200 bg-amber-50/60' : 'border-border/40 bg-muted/10',
+      )}
+    >
+      {inner}
     </button>
   );
 }
 
 function DomainCardGrid({
-  domain, requirements, onSwitchTab,
+  domain, requirements, onSwitchTab, readOnly,
 }: {
   domain: DomainSummary;
   requirements: RequirementRow[];
   onSwitchTab: (t: TabKey) => void;
+  readOnly?: boolean;
 }) {
   // Live open count (not cancelled, not counting toward mint)
-  const liveOpen  = requirements.filter((r) => !REQ_STATUS[r.status].counts && r.status !== 'CANCELLED').length;
-  const liveTotal = requirements.filter((r) => r.status !== 'CANCELLED').length;
+  const liveOpen   = requirements.filter((r) => !REQ_STATUS[r.status].counts && r.status !== 'CANCELLED').length;
+  const liveTotal  = requirements.filter((r) => r.status !== 'CANCELLED').length;
+  const liveClosed = liveTotal - liveOpen;
 
   const fundsRaised = domain.funds.billed != null;
   const fundsPrimary   = fundsRaised ? fmtINR(domain.funds.billed!) : 'Not raised';
@@ -460,11 +582,12 @@ function DomainCardGrid({
       <DomainCard
         icon={ClipboardList}
         title="Requirements"
-        primary={`${liveOpen}/${liveTotal}`}
-        secondary={liveOpen === 0 ? 'All requirements met' : `${liveOpen} need attention`}
+        primary={`${liveClosed}/${liveTotal}`}
+        secondary={liveOpen === 0 ? 'All requirements met' : `${liveOpen} still open`}
         tab="requirements"
         onSwitchTab={onSwitchTab}
         accent={liveOpen > 0}
+        readOnly={readOnly}
       />
       <DomainCard
         icon={Users}
@@ -473,6 +596,7 @@ function DomainCardGrid({
         secondary={`of ${domain.census.total.toLocaleString()} rows priced`}
         tab="census"
         onSwitchTab={onSwitchTab}
+        readOnly={readOnly}
       />
       <DomainCard
         icon={CreditCard}
@@ -481,6 +605,7 @@ function DomainCardGrid({
         secondary={fundsSecondary}
         tab="funds"
         onSwitchTab={onSwitchTab}
+        readOnly={readOnly}
       />
       <DomainCard
         icon={FileText}
@@ -493,6 +618,7 @@ function DomainCardGrid({
         }
         tab="documents"
         onSwitchTab={onSwitchTab}
+        readOnly={readOnly}
       />
       <DomainCard
         icon={Users}
@@ -501,6 +627,7 @@ function DomainCardGrid({
         secondary={domain.parties.snapshotFrozen ? 'Snapshot frozen ✓' : 'Snapshot not frozen'}
         tab="parties"
         onSwitchTab={onSwitchTab}
+        readOnly={readOnly}
       />
     </div>
   );
@@ -562,32 +689,37 @@ export function OverviewTab({
   proposal: ProposalDetailShape;
   onSwitchTab: (tab: TabKey) => void;
 }) {
+  const isCompleted = proposal.status === 'COMPLETED';
+
   const regressions = proposal.requirements.filter(
     (r) => r.hadRegression && r.status !== 'CLOSED',
   );
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Regression banners */}
+      {/* Completion banner (COMPLETED only) */}
+      {isCompleted && proposal.completionSummary && (
+        <CompletionBanner summary={proposal.completionSummary} />
+      )}
+
+      {/* Regression banners (won't appear when COMPLETED) */}
       {regressions.map((r) => (
         <RegressionBanner key={r.id} requirement={r} onSwitchTab={onSwitchTab} />
       ))}
-
-      {/* Mint-gate checklist */}
-      <MintGateChecklist requirements={proposal.requirements} onSwitchTab={onSwitchTab} />
-
-      {/* Member drain progress */}
-      <MemberDrainSection
-        memberDrain={proposal.memberDrain}
-        status={proposal.status}
-        isStalled={proposal.memberDrainIsStalled}
-      />
 
       {/* Domain summary cards */}
       <DomainCardGrid
         domain={proposal.domain}
         requirements={proposal.requirements}
         onSwitchTab={onSwitchTab}
+        readOnly={isCompleted}
+      />
+
+      {/* Member drain progress */}
+      <MemberDrainSection
+        memberDrain={proposal.memberDrain}
+        status={proposal.status}
+        isStalled={proposal.memberDrainIsStalled}
       />
 
       {/* Recent audit log */}

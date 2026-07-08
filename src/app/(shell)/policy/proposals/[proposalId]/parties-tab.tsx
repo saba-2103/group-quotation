@@ -3,6 +3,7 @@
 import { Lock, Info, CheckCircle2, AlertCircle, XCircle, Building2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ConfigTabData } from './config-tab';
+import { useProposalConfigStore } from '@/stores/proposalConfigStore';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -19,6 +20,8 @@ interface MphIdentity {
   registeredAddress?: string;
   contactName?: string;
   contactEmail?: string;
+  /** Populated by Party module when sanctionStatus = POTENTIAL */
+  potentialMatches?: { listName: string; matchedName: string; score: number }[];
 }
 
 export interface PartiesTabData {
@@ -181,7 +184,9 @@ function SnapshotNotFrozenBanner() {
 
 // ─── Designated signers section ───────────────────────────────────────────────
 
-function DesignatedSignersSection({ configData }: { configData?: ConfigTabData }) {
+function DesignatedSignersSection({ configData, proposalId }: { configData?: ConfigTabData; proposalId?: string }) {
+  const storeItem = useProposalConfigStore((s) => proposalId ? s.items[proposalId] : undefined);
+
   if (!configData) {
     return (
       <div className="rounded-xl border border-border px-5 py-8 text-center">
@@ -192,8 +197,10 @@ function DesignatedSignersSection({ configData }: { configData?: ConfigTabData }
     );
   }
 
-  const { signers, snapshotFrozen, snapshotFrozenAt, checker } = configData.proposalConfig;
-  const isFrozen = snapshotFrozen;
+  const { snapshotFrozen, snapshotFrozenAt, checker } = configData.proposalConfig;
+  // Prefer live store signers (updated when config form is submitted) over stale API data
+  const signers = storeItem?.signers ?? configData.proposalConfig.signers;
+  const isFrozen = storeItem ? storeItem.status === 'APPROVED' : snapshotFrozen;
 
   // Determine who froze it — checker is the approver in config
   const frozenBy = checker?.name
@@ -313,16 +320,18 @@ export function PartiesTabSkeleton() {
 export function PartiesTab({
   partiesData,
   configData,
+  proposalId,
 }: {
   partiesData?: PartiesTabData;
   configData?: ConfigTabData;
+  proposalId?: string;
 }) {
   if (!partiesData) return <PartiesTabSkeleton />;
 
   return (
     <div className="flex flex-col gap-5">
       <MphIdentityPanel mph={partiesData.mph} />
-      <DesignatedSignersSection configData={configData} />
+      <DesignatedSignersSection configData={configData} proposalId={proposalId} />
     </div>
   );
 }

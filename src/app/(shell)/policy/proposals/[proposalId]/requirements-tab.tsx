@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
   User, Clock, RotateCcw, AlertTriangle, Filter,
   CheckCircle2, XCircle, Loader2, FileText, ShieldCheck,
@@ -8,6 +8,14 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { RequirementRow } from './overview-tab';
+import { useRole } from '@/hooks/useRole';
+import { useWaiverStore, type WaiverRequest } from '@/stores/waiverStore';
+import { WaiverSection, WaiverDrawer } from '@/components/waivers/WaiverSection';
+import type { ConfigTabData } from './config-tab';
+import type { DocumentsTabData } from './documents-tab';
+import type { PartiesTabData } from './parties-tab';
+import { DocCollectionWorkbench } from '@/components/requirements/DocCollectionWorkbench';
+import { PartyVerifWorkbench } from '@/components/requirements/PartyVerifWorkbench';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -79,7 +87,6 @@ const TYPE_LABELS: Record<string, string> = {
   KYC_VERIFICATION:    'KYC & AML Verification',
   DOCUMENT_COLLECTION: 'Document Collection',
   SIGNATORIES:         'Signatories & Consent',
-  POLICY_LOCK:         'Policy Configuration Lock',
 };
 
 function relTime(iso: string): string {
@@ -141,22 +148,33 @@ const ACTIVE_STATUSES = new Set<RequirementStatus>([
   'BLOCKED', 'OPEN', 'IN_PROGRESS', 'EVIDENCE_SUBMITTED', 'APPROVED',
 ]);
 
+const WAIVEABLE_SET = new Set<RequirementStatus>(['OPEN', 'IN_PROGRESS', 'EVIDENCE_SUBMITTED']);
+const OPS_ROLE_SET  = new Set(['OPS', 'SENIOR_OPS', 'OPS_MEMBER', 'MEDICAL_OPS']);
+
 function RequirementCard({
   req,
-  onClick,
+  waiver,
+  canWaive,
+  onDetailClick,
+  onWaiveClick,
 }: {
   req: RequirementRow;
-  onClick: (r: RequirementRow) => void;
+  waiver?: WaiverRequest;
+  canWaive?: boolean;
+  onDetailClick: (r: RequirementRow) => void;
+  onWaiveClick?: (r: RequirementRow) => void;
 }) {
   const isCancelled = req.status === 'CANCELLED';
   const isWaived    = req.status === 'WAIVED';
+  const showFooter  = !isCancelled && !isWaived &&
+    (waiver?.status === 'PENDING' || (canWaive && WAIVEABLE_SET.has(req.status)));
 
   return (
     <div
-      onClick={() => onClick(req)}
+      onClick={() => onDetailClick(req)}
       role="button"
       tabIndex={0}
-      onKeyDown={(e) => { if (e.key === 'Enter') onClick(req); }}
+      onKeyDown={(e) => { if (e.key === 'Enter') onDetailClick(req); }}
       className={cn(
         'relative rounded-lg border border-l-4 cursor-pointer transition-colors',
         'hover:shadow-sm focus:outline-none focus:ring-1 focus:ring-ring',
@@ -187,7 +205,14 @@ function RequirementCard({
               {/* WAIVED: authority-excused distinction */}
               {isWaived && (
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wide bg-violet-100 text-violet-700 border border-violet-200">
-                  <ShieldCheck className="size-2.5" /> Authority-excused
+                  <ShieldCheck className="size-2.5" /> Waived
+                </span>
+              )}
+
+              {/* Waiver-pending badge */}
+              {waiver?.status === 'PENDING' && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wide bg-amber-100 text-amber-800 border border-amber-300">
+                  <Clock className="size-2.5" /> Waiver Requested
                 </span>
               )}
 
@@ -242,6 +267,30 @@ function RequirementCard({
           </div>
         </div>
       </div>
+
+      {/* Waiver footer */}
+      {showFooter && (
+        <div
+          className="px-4 py-2 border-t border-border/20 bg-muted/5 flex items-center justify-between"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <span className="text-[10px] flex items-center gap-1.5 text-violet-700">
+            <ShieldCheck className="size-3 shrink-0" />
+            {waiver?.status === 'PENDING'
+              ? 'Waiver request pending approval'
+              : 'Authority waiver available'}
+          </span>
+          {onWaiveClick && (
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onWaiveClick(req); }}
+              className="text-[10px] font-semibold text-violet-700 hover:text-violet-900 underline underline-offset-2 ml-2"
+            >
+              {waiver?.status === 'PENDING' ? 'Review →' : 'Waive →'}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -252,12 +301,18 @@ function GroupSection({
   label,
   dotCls,
   items,
-  onCardClick,
+  waivers,
+  canWaiveAny,
+  onDetailClick,
+  onWaiveClick,
 }: {
   label: string;
   dotCls: string;
   items: RequirementRow[];
-  onCardClick: (r: RequirementRow) => void;
+  waivers: Record<string, WaiverRequest>;
+  canWaiveAny: boolean;
+  onDetailClick: (r: RequirementRow) => void;
+  onWaiveClick: (r: RequirementRow) => void;
 }) {
   if (items.length === 0) return null;
   return (
@@ -275,7 +330,14 @@ function GroupSection({
       {/* Cards */}
       <div className="flex flex-col gap-2">
         {items.map((req) => (
-          <RequirementCard key={req.id} req={req} onClick={onCardClick} />
+          <RequirementCard
+            key={req.id}
+            req={req}
+            waiver={waivers[req.id]}
+            canWaive={canWaiveAny && WAIVEABLE_SET.has(req.status as RequirementStatus)}
+            onDetailClick={onDetailClick}
+            onWaiveClick={onWaiveClick}
+          />
         ))}
       </div>
     </div>
@@ -286,9 +348,23 @@ function GroupSection({
 
 function RequirementDrawer({
   req,
+  proposalId,
+  role,
+  userId,
+  userName,
+  configData,
+  documentsData,
+  partiesData,
   onClose,
 }: {
   req: RequirementRow | null;
+  proposalId: string;
+  role: string;
+  userId: string;
+  userName: string;
+  configData?: ConfigTabData;
+  documentsData?: DocumentsTabData;
+  partiesData?: PartiesTabData;
   onClose: () => void;
 }) {
   if (!req) return null;
@@ -393,12 +469,72 @@ function RequirementDrawer({
             </div>
           )}
 
-          {/* Workbench placeholder */}
-          <div className="mt-4 px-4 py-5 rounded-xl border border-dashed border-border/60 bg-muted/10 flex flex-col items-center gap-2 text-center">
-            <Filter className="size-5 text-muted-foreground/40" />
-            <p className="text-xs font-medium text-muted-foreground">Full step-by-step workbench</p>
-            <p className="text-[10px] text-muted-foreground/70">Separate build.</p>
-          </div>
+          {/* Workbench — Document Collection */}
+          {req.typeKey === 'DOCUMENT_COLLECTION' && (
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-3">
+                Document Collection
+              </p>
+              <DocCollectionWorkbench
+                requirementId={req.id}
+                scopeType="PROPOSAL"
+                proposalId={proposalId}
+                requiredPack={documentsData?.requiredPack}
+                existingDocs={documentsData?.documents}
+                signers={configData?.proposalConfig.signers}
+                snapshotFrozen={configData?.proposalConfig.snapshotFrozen}
+                effectiveDate={configData?.proposalConfig.fields.effectiveDate}
+                role={role}
+                userId={userId}
+                userName={userName}
+              />
+            </div>
+          )}
+
+          {/* Workbench — KYC / Party Verification */}
+          {req.typeKey === 'KYC_VERIFICATION' && (
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-3">
+                Party Verification
+              </p>
+              <PartyVerifWorkbench
+                requirementId={req.id}
+                proposalId={proposalId}
+                partyData={partiesData?.mph}
+                role={role}
+              />
+            </div>
+          )}
+
+          {/* Workbench placeholder for other types */}
+          {req.typeKey !== 'DOCUMENT_COLLECTION' && req.typeKey !== 'KYC_VERIFICATION' && (
+            <div className="mt-4 px-4 py-5 rounded-xl border border-dashed border-border/60 bg-muted/10 flex flex-col items-center gap-2 text-center">
+              <Filter className="size-5 text-muted-foreground/40" />
+              <p className="text-xs font-medium text-muted-foreground">Full step-by-step workbench</p>
+              <p className="text-[10px] text-muted-foreground/70">Separate build.</p>
+            </div>
+          )}
+
+          {/* Waiver section */}
+          {(req.status !== 'BLOCKED' && req.status !== 'CANCELLED' && req.status !== 'CLOSED') && (
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-3">
+                Authority Waiver
+              </p>
+              <WaiverSection
+                requirementId={req.id}
+                requirementLabel={req.label}
+                requirementType={req.typeKey}
+                requirementStatus={req.status}
+                isMintGating={req.isMintGating}
+                scopeType="PROPOSAL"
+                proposalId={proposalId}
+                role={role}
+                userId={userId}
+                userName={userName}
+              />
+            </div>
+          )}
         </div>
       </div>
     </>
@@ -421,10 +557,37 @@ function AllResolvedBanner() {
 
 // ─── Main export ──────────────────────────────────────────────────────────────
 
-export function RequirementsTab({ requirements }: { requirements: RequirementRow[] }) {
+export function RequirementsTab({
+  requirements,
+  proposalId,
+  configData,
+  documentsData,
+  partiesData,
+}: {
+  requirements: RequirementRow[];
+  proposalId: string;
+  configData?: ConfigTabData;
+  documentsData?: DocumentsTabData;
+  partiesData?: PartiesTabData;
+}) {
   const [selectedReq, setSelectedReq] = useState<RequirementRow | null>(null);
+  const [waiverReq,   setWaiverReq]   = useState<RequirementRow | null>(null);
   const [filterType,  setFilterType]  = useState<string>('ALL');
   const [showTerminal, setShowTerminal] = useState(false);
+
+  const { role, userId, userName } = useRole();
+  const waiverItems = useWaiverStore((s) => s.requests);
+  const waiverByReq = useMemo(() => {
+    const map: Record<string, WaiverRequest> = {};
+    Object.values(waiverItems).forEach((w) => {
+      if (w.proposalId === proposalId && w.scopeType === 'PROPOSAL') {
+        map[w.requirementId] = w;
+      }
+    });
+    return map;
+  }, [waiverItems, proposalId]);
+
+  const canWaiveAny = OPS_ROLE_SET.has(role);
 
   // Terminal statuses (hidden by default — "good" and "void")
   const TERMINAL = new Set<RequirementStatus>(['CLOSED', 'WAIVED', 'CANCELLED']);
@@ -528,7 +691,10 @@ export function RequirementsTab({ requirements }: { requirements: RequirementRow
                 label={group.label}
                 dotCls={group.dotCls}
                 items={items}
-                onCardClick={setSelectedReq}
+                waivers={waiverByReq}
+                canWaiveAny={canWaiveAny}
+                onDetailClick={setSelectedReq}
+                onWaiveClick={setWaiverReq}
               />
             );
           })}
@@ -536,7 +702,34 @@ export function RequirementsTab({ requirements }: { requirements: RequirementRow
       )}
 
       {/* ── Detail drawer ── */}
-      <RequirementDrawer req={selectedReq} onClose={() => setSelectedReq(null)} />
+      <RequirementDrawer
+        req={selectedReq}
+        proposalId={proposalId}
+        role={role}
+        userId={userId}
+        userName={userName}
+        configData={configData}
+        documentsData={documentsData}
+        partiesData={partiesData}
+        onClose={() => setSelectedReq(null)}
+      />
+
+      {/* ── Waiver drawer ── */}
+      {waiverReq && (
+        <WaiverDrawer
+          requirementId={waiverReq.id}
+          requirementLabel={waiverReq.label}
+          requirementType={waiverReq.typeKey}
+          requirementStatus={waiverReq.status}
+          isMintGating={waiverReq.isMintGating}
+          scopeType="PROPOSAL"
+          proposalId={proposalId}
+          role={role}
+          userId={userId}
+          userName={userName}
+          onClose={() => setWaiverReq(null)}
+        />
+      )}
     </div>
   );
 }

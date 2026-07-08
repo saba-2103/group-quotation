@@ -1,40 +1,62 @@
 'use client';
 
-import { Fragment, useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import {
-  FileX, FileCheck2, CheckCircle2,
-  File, Paperclip, X, PlusCircle, PenLine,
-  AlertTriangle, UploadCloud, Info,
+  FileX, CheckCircle2, Clock, XCircle, CircleMinus, AlertTriangle,
+  UploadCloud, File, PenLine, Info, Ban, ThumbsUp, ThumbsDown, Paperclip, Download,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { useRole } from '@/hooks/useRole';
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type RequiredDocStatus = 'MISSING' | 'COLLECTED' | 'APPROVED';
-type DocStatus = 'COLLECTED' | 'APPROVED' | 'REJECTED' | 'SUPERSEDED';
+export type DocApprovalPolicy = 'none' | 'senior_ops';
+export type DocCompletionRule = 'at-least-one' | 'required-set' | 'one-per-entity';
 
-interface RequiredDocItem {
+export type DocRowState =
+  | 'DEFAULT'          // not uploaded — shows Upload + Waive actions
+  | 'WAITING_APPROVAL' // uploaded, pending Senior Ops approval
+  | 'AUTO_APPROVED'    // approval_policy=none → auto-closed on upload
+  | 'APPROVED'         // approved by Senior Ops — closed
+  | 'REJECTED'         // rejected by Senior Ops → back to uploadable
+  | 'WAIVED_PENDING'   // Ops requested waive, awaiting Senior Ops
+  | 'WAIVED';          // waived and closed
+
+// Retained for backward compat with seeded data in existing proposals
+export type RequiredDocStatus = 'MISSING' | 'COLLECTED' | 'APPROVED';
+export type DocStatus = 'COLLECTED' | 'APPROVED' | 'REJECTED' | 'SUPERSEDED';
+
+export interface AttachedDoc {
+  id: string; typeKey: string; typeLabel: string; fileName: string;
+  status: DocStatus; hasWetSignature: boolean;
+  signedOn?: string; attachedAt: string; attachedBy: string;
+}
+
+export interface RequiredDocItem {
   typeKey: string;
   label: string;
   description?: string;
+  /** Backward-compat seed state — used to derive initial DocRowState */
   status: RequiredDocStatus;
-}
-
-interface AttachedDoc {
-  id: string;
-  typeKey: string;
-  typeLabel: string;
-  fileName: string;
-  status: DocStatus;
-  hasWetSignature: boolean;
-  signedOn?: string;
-  attachedAt: string;
-  attachedBy: string;
+  /** Approval workflow. Default: 'senior_ops' */
+  approvalPolicy?: DocApprovalPolicy;
+  /** How many of this type satisfy the row. Default: 'required-set' */
+  completionRule?: DocCompletionRule;
 }
 
 export interface DocumentsTabData {
   requiredPack: RequiredDocItem[];
   documents: AttachedDoc[];
+}
+
+export interface DocSigner {
+  id: string;
+  name: string;
+  role: string;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -45,510 +67,459 @@ function fmtDate(iso: string): string {
   });
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function uid(): string {
   return Math.random().toString(36).slice(2, 9);
 }
 
-// ─── Required pack panel ──────────────────────────────────────────────────────
+// ─── Per-row persisted state ─────────────────────────────────────────────────
 
-const PACK_STATUS_CFG: Record<RequiredDocStatus, {
+interface DocRowRecord {
+  docState: DocRowState;
+  fileName?: string;
+  hasWetSig?: boolean;
+  signedOn?: string;
+  signerName?: string;
+  uploadedAt?: string;
+  rejectReason?: string;
+  rejectedAt?: string;
+  waiveReason?: string;
+}
+
+function deriveInitialRecord(item: RequiredDocItem): DocRowRecord {
+  const policy = item.approvalPolicy ?? 'senior_ops';
+  const docState: DocRowState =
+    item.status === 'MISSING'   ? 'DEFAULT' :
+    item.status === 'COLLECTED' ? (policy === 'none' ? 'AUTO_APPROVED' : 'WAITING_APPROVAL') :
+    /* APPROVED */                'APPROVED';
+  return { docState };
+}
+
+function isRowClosed(state: DocRowState): boolean {
+  return state === 'AUTO_APPROVED' || state === 'APPROVED' || state === 'WAIVED';
+}
+
+// Persists across SPA navigation (tab switches); cleared only on browser reload.
+// Keyed by proposalId so navigating between proposals stays isolated.
+const _docRecordsCache = new Map<string, Record<string, DocRowRecord>>();
+
+// ─── State badge config ───────────────────────────────────────────────────────
+
+const STATE_CFG: Record<DocRowState, {
   icon: React.FC<{ className?: string }>;
   iconCls: string;
   label: string;
-  labelCls: string;
+  badgeCls: string;
+  rowCls: string;
 }> = {
-  MISSING:   { icon: FileX,        iconCls: 'text-red-400',   label: 'Missing',   labelCls: 'text-red-600 font-semibold'  },
-  COLLECTED: { icon: FileCheck2,   iconCls: 'text-amber-500', label: 'Collected', labelCls: 'text-amber-700'              },
-  APPROVED:  { icon: CheckCircle2, iconCls: 'text-green-600', label: 'Approved',  labelCls: 'text-green-700'              },
+  DEFAULT:          { icon: FileX,        iconCls: 'text-muted-foreground/50', label: 'Not uploaded',    badgeCls: 'bg-muted/50 text-muted-foreground border-border/60',          rowCls: '' },
+  WAITING_APPROVAL: { icon: Clock,        iconCls: 'text-amber-500',           label: 'Waiting approval', badgeCls: 'bg-amber-50 text-amber-700 border-amber-200',              rowCls: 'bg-amber-50/30' },
+  AUTO_APPROVED:    { icon: CheckCircle2, iconCls: 'text-emerald-500',         label: 'Auto-approved',   badgeCls: 'bg-emerald-50 text-emerald-700 border-emerald-200',          rowCls: 'bg-emerald-50/20' },
+  APPROVED:         { icon: CheckCircle2, iconCls: 'text-green-600',           label: 'Approved',        badgeCls: 'bg-green-50 text-green-700 border-green-200',               rowCls: 'bg-green-50/20' },
+  REJECTED:         { icon: XCircle,      iconCls: 'text-orange-500',         label: 'Re-upload required', badgeCls: 'bg-orange-50 text-orange-700 border-orange-200',             rowCls: 'bg-orange-50/20' },
+  WAIVED_PENDING:   { icon: Clock,        iconCls: 'text-blue-400',            label: 'Waive pending',   badgeCls: 'bg-blue-50 text-blue-700 border-blue-200',                  rowCls: 'bg-blue-50/20' },
+  WAIVED:           { icon: CircleMinus,  iconCls: 'text-violet-400',          label: 'Waived',          badgeCls: 'bg-violet-50 text-violet-600 border-violet-200',            rowCls: 'bg-violet-50/10' },
 };
 
-function RequiredPackPanel({ pack }: { pack: RequiredDocItem[] }) {
-  const approved  = pack.filter(d => d.status === 'APPROVED').length;
-  const collected = pack.filter(d => d.status === 'COLLECTED').length;
-  const complete  = approved + collected;
-  const total     = pack.length;
-  const pct       = total > 0 ? Math.round((complete / total) * 100) : 0;
-  const allDone   = complete === total;
+// ─── Role checks ─────────────────────────────────────────────────────────────
 
-  return (
-    <div className="rounded-xl border border-border overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between px-5 py-3 border-b border-border bg-muted/30">
-        <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-medium">
-          Required Pack
-        </p>
-        <div className="flex items-center gap-3">
-          <div className="w-20 h-1.5 rounded-full bg-muted overflow-hidden">
-            <div
-              className={cn('h-full rounded-full transition-all', allDone ? 'bg-green-500' : 'bg-amber-400')}
-              style={{ width: `${pct}%` }}
-            />
-          </div>
-          <span className={cn('text-xs font-medium', allDone ? 'text-green-600' : 'text-muted-foreground')}>
-            {complete} of {total}
-          </span>
-        </div>
-      </div>
+const OPS_ROLES      = new Set(['OPS', 'SENIOR_OPS']);
+const APPROVER_ROLES = new Set(['SENIOR_OPS']);
 
-      {/* Items — missing rows come first (sorted by urgency inside the seed, but render in order) */}
-      <ul className="divide-y divide-border/50">
-        {pack.map(item => {
-          const cfg  = PACK_STATUS_CFG[item.status];
-          const Icon = cfg.icon;
-          return (
-            <li
-              key={item.typeKey}
-              className={cn(
-                'flex items-center gap-3 px-5 py-3',
-                item.status === 'MISSING' && 'bg-red-50/40',
-              )}
-            >
-              <Icon className={cn('size-4 shrink-0', cfg.iconCls)} />
-              <div className="flex-1 min-w-0">
-                <span className={cn(
-                  'text-sm',
-                  item.status === 'MISSING' ? 'font-semibold text-foreground' : 'text-foreground/80',
-                )}>
-                  {item.label}
-                </span>
-                {item.description && (
-                  <p className="text-[10px] text-muted-foreground/70 mt-0.5">{item.description}</p>
-                )}
-              </div>
-              <span className={cn('text-xs shrink-0', cfg.labelCls)}>
-                {cfg.label}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
+// ─── DocTypeRow ──────────────────────────────────────────────────────────────
 
-// ─── Doc status chip ──────────────────────────────────────────────────────────
-
-const DOC_STATUS_CFG: Record<DocStatus, { label: string; cls: string }> = {
-  COLLECTED:  { label: 'Collected',  cls: 'bg-blue-50   text-blue-700   border-blue-200'   },
-  APPROVED:   { label: 'Approved',   cls: 'bg-green-50  text-green-700  border-green-200'  },
-  REJECTED:   { label: 'Rejected',   cls: 'bg-red-50    text-red-700    border-red-200'    },
-  SUPERSEDED: { label: 'Superseded', cls: 'bg-violet-50 text-violet-700 border-violet-200' },
-};
-
-// ─── Remove confirmation (inline row) ────────────────────────────────────────
-
-function RemoveConfirmRow({ docName, onConfirm, onCancel }: {
-  docName: string;
-  onConfirm: () => void;
-  onCancel: () => void;
-}) {
-  return (
-    <tr className="bg-amber-50">
-      <td colSpan={7} className="px-5 py-3 border-t border-amber-200">
-        <div className="flex items-start gap-3">
-          <AlertTriangle className="size-4 text-amber-600 shrink-0 mt-0.5" />
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-amber-800">
-              Withdraw <span className="font-semibold">&ldquo;{docName}&rdquo;</span> from this pack?
-            </p>
-            <p className="text-xs text-amber-700 mt-0.5">
-              This marks the document as withdrawn from the proposal pack.
-              The file record is retained for audit.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              onClick={onCancel}
-              className="px-3 py-1.5 text-xs font-medium text-muted-foreground border border-border rounded-md hover:bg-muted/50 transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={onConfirm}
-              className="px-3 py-1.5 text-xs font-medium text-amber-700 bg-amber-100 border border-amber-300 rounded-md hover:bg-amber-200 transition-colors"
-            >
-              Mark as Withdrawn
-            </button>
-          </div>
-        </div>
-      </td>
-    </tr>
-  );
-}
-
-// ─── Withdrawn tombstone row ──────────────────────────────────────────────────
-
-function WithdrawnRow({ doc }: { doc: AttachedDoc }) {
-  return (
-    <tr className="opacity-50">
-      <td className="px-5 py-2.5">
-        <span className="text-sm text-muted-foreground line-through">{doc.typeLabel}</span>
-      </td>
-      <td className="px-4 py-2.5">
-        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <File className="size-3 shrink-0" />
-          <span className="line-through">{doc.fileName}</span>
-        </span>
-      </td>
-      <td className="px-4 py-2.5 text-center">
-        <span className="inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-medium bg-muted/40 text-muted-foreground/60 border-border/40">
-          Withdrawn
-        </span>
-      </td>
-      <td className="px-4 py-2.5 text-center text-muted-foreground/40 text-sm">—</td>
-      <td className="px-4 py-2.5 text-xs text-muted-foreground/40">—</td>
-      <td className="px-5 py-2.5 text-xs text-muted-foreground/40">—</td>
-      <td className="px-4 py-2.5" />
-    </tr>
-  );
-}
-
-// ─── Documents table ──────────────────────────────────────────────────────────
-
-interface DocRow extends AttachedDoc { isRemoved: boolean; }
-
-function DocumentsTable({
-  docs,
-  onRemove,
-  onAttachClick,
+function DocTypeRow({
+  item, record, signers,
+  onUpload, onWaive, onApprove, onReject, onApproveWaive, onRejectWaive,
 }: {
-  docs: DocRow[];
-  onRemove: (id: string) => void;
-  onAttachClick: () => void;
+  item: RequiredDocItem;
+  record: DocRowRecord;
+  signers?: DocSigner[];
+  onUpload: (p: { fileName: string; hasWetSig: boolean; signedOn?: string; signerName?: string }) => void;
+  onWaive:        (reason: string) => void;
+  onApprove:      () => void;
+  onReject:       (reason: string) => void;
+  onApproveWaive: () => void;
+  onRejectWaive:  (reason?: string) => void;
 }) {
-  const [confirmingId, setConfirmingId] = useState<string | null>(null);
-  const activeCount = docs.filter(d => !d.isRemoved).length;
+  const { role } = useRole();
+  const [activeForm, setActiveForm] = useState<'none' | 'upload' | 'waive' | 'reject' | 'reject-waive'>('none');
 
-  return (
-    <div className="rounded-xl border border-border overflow-hidden">
-      {/* Panel header with Attach action */}
-      <div className="flex items-center justify-between px-5 py-3 border-b border-border bg-muted/30">
-        <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-medium">
-          Document Pack
-        </p>
-        <div className="flex items-center gap-3">
-          <span className="text-xs text-muted-foreground">
-            {activeCount} document{activeCount !== 1 ? 's' : ''}
-          </span>
-          <button
-            onClick={onAttachClick}
-            className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium text-primary border border-primary/30 rounded-md hover:bg-primary/5 transition-colors"
-          >
-            <PlusCircle className="size-3" />
-            Attach
-          </button>
-        </div>
-      </div>
-
-      {docs.length === 0 ? (
-        <div className="py-10 flex flex-col items-center gap-2 text-center">
-          <File className="size-6 text-muted-foreground/40" />
-          <p className="text-sm text-muted-foreground">No documents attached yet.</p>
-          <button
-            onClick={onAttachClick}
-            className="mt-1 flex items-center gap-1.5 text-xs text-primary hover:underline"
-          >
-            <Paperclip className="size-3" />
-            Attach the first document
-          </button>
-        </div>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-sm">
-            <thead>
-              <tr className="border-b border-border bg-muted/10">
-                <th className="px-5 py-2.5 text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
-                  Type
-                </th>
-                <th className="px-4 py-2.5 text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
-                  File
-                </th>
-                <th className="px-4 py-2.5 text-center text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
-                  Status
-                </th>
-                <th className="px-4 py-2.5 text-center text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
-                  Wet&nbsp;Sig
-                </th>
-                <th className="px-4 py-2.5 text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
-                  Signed&nbsp;On
-                </th>
-                <th className="px-5 py-2.5 text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
-                  Attached
-                </th>
-                <th className="px-4 py-2.5 w-10" />
-              </tr>
-            </thead>
-            <tbody>
-              {docs.map((doc, i) => {
-                if (doc.isRemoved) {
-                  return (
-                    <Fragment key={doc.id}>
-                      <WithdrawnRow doc={doc} />
-                    </Fragment>
-                  );
-                }
-
-                const sc           = DOC_STATUS_CFG[doc.status];
-                const isConfirming = confirmingId === doc.id;
-
-                return (
-                  <Fragment key={doc.id}>
-                    <tr className={cn(
-                      'border-b border-border/50 last:border-b-0',
-                      i % 2 === 1 && 'bg-muted/5',
-                      isConfirming && 'border-b-0',
-                    )}>
-                      <td className="px-5 py-3 font-medium text-foreground">{doc.typeLabel}</td>
-                      <td className="px-4 py-3">
-                        <span className="flex items-center gap-1.5 text-xs text-foreground/70">
-                          <File className="size-3 text-muted-foreground shrink-0" />
-                          {doc.fileName}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-center">
-                        <span className={cn(
-                          'inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-medium',
-                          sc.cls,
-                        )}>
-                          {sc.label}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-center">
-                        {doc.hasWetSignature ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded">
-                            <PenLine className="size-2.5" />
-                            Wet
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground/40 text-sm">—</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground">
-                        {doc.signedOn
-                          ? fmtDate(doc.signedOn)
-                          : <span className="text-muted-foreground/40">—</span>
-                        }
-                      </td>
-                      <td className="px-5 py-3">
-                        <span className="text-xs text-foreground/70">{fmtDate(doc.attachedAt)}</span>
-                        <p className="text-[10px] text-muted-foreground/60 mt-0.5">{doc.attachedBy}</p>
-                      </td>
-                      <td className="px-4 py-3">
-                        <button
-                          onClick={() => setConfirmingId(isConfirming ? null : doc.id)}
-                          className={cn(
-                            'p-1.5 rounded transition-colors',
-                            isConfirming
-                              ? 'text-amber-600 bg-amber-100'
-                              : 'text-muted-foreground/40 hover:text-muted-foreground hover:bg-muted',
-                          )}
-                          title="Remove from pack"
-                        >
-                          <X className="size-3.5" />
-                        </button>
-                      </td>
-                    </tr>
-
-                    {isConfirming && (
-                      <RemoveConfirmRow
-                        docName={doc.fileName}
-                        onConfirm={() => {
-                          onRemove(doc.id);
-                          setConfirmingId(null);
-                        }}
-                        onCancel={() => setConfirmingId(null)}
-                      />
-                    )}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ─── Attach document drawer ───────────────────────────────────────────────────
-
-function AttachDocumentDrawer({
-  onClose,
-  onAttach,
-  docTypes,
-}: {
-  onClose: () => void;
-  onAttach: (doc: Omit<AttachedDoc, 'id'>) => void;
-  docTypes: { key: string; label: string }[];
-}) {
-  const [selectedType, setSelectedType] = useState('');
-  const [fileName, setFileName]         = useState('');
-  const [hasWetSig, setHasWetSig]       = useState(false);
-  const [signedOn, setSignedOn]         = useState('');
+  // Upload form state
+  const [uploadFile,  setUploadFile]  = useState('');
+  const [hasWetSig,   setHasWetSig]   = useState(false);
+  const [signedOn,    setSignedOn]    = useState('');
+  const [signerName,  setSignerName]  = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const typeLabel  = docTypes.find(t => t.key === selectedType)?.label
-    ?? (selectedType === 'OTHER' ? 'Other' : '');
-  const canSubmit  = selectedType && fileName.trim();
+  // Reason inputs
+  const [waiveReason,  setWaiveReason]  = useState('');
+  const [rejectReason, setRejectReason] = useState('');
 
-  function handleSubmit() {
-    if (!canSubmit) return;
-    onAttach({
-      typeKey:          selectedType,
-      typeLabel:        typeLabel,
-      fileName:         fileName.trim(),
-      status:           'COLLECTED',
-      hasWetSignature:  hasWetSig,
-      signedOn:         hasWetSig && signedOn ? signedOn : undefined,
-      attachedAt:       new Date().toISOString(),
-      attachedBy:       'You',
-    });
-    onClose();
+  const { docState } = record;
+  const cfg  = STATE_CFG[docState];
+  const Icon = cfg.icon;
+  const policy         = item.approvalPolicy ?? 'senior_ops';
+  const completionRule = item.completionRule  ?? 'required-set';
+
+  const canAct     = OPS_ROLES.has(role);
+  const canApprove = APPROVER_ROLES.has(role);
+  const isClosed   = isRowClosed(docState);
+
+  // REJECTED badge label depends on whether a file was previously uploaded:
+  //   - upload rejected → "Re-upload required"
+  //   - waive rejected (never uploaded) → "Upload required"
+  const stateBadgeLabel =
+    docState === 'REJECTED'
+      ? (record.fileName ? 'Re-upload required' : 'Upload required')
+      : cfg.label;
+
+  // Upload button label: "Re-upload" only when a prior file existed
+  const uploadBtnLabel = docState === 'REJECTED' && record.fileName ? 'Re-upload' : 'Upload';
+
+  const approverLabel =
+    policy === 'none'       ? 'No approval required' :
+    /* senior_ops */          'Approver: Senior Ops';
+
+  function closeForm() {
+    setActiveForm('none');
+    setUploadFile(''); setHasWetSig(false); setSignedOn(''); setSignerName('');
+    setWaiveReason(''); setRejectReason('');
   }
 
+  function handleUploadSubmit() {
+    if (!uploadFile.trim()) return;
+    onUpload({ fileName: uploadFile.trim(), hasWetSig, signedOn: hasWetSig ? signedOn : undefined, signerName: hasWetSig ? signerName : undefined });
+    closeForm();
+  }
+  function handleWaiveSubmit()  { if (!waiveReason.trim())  return; onWaive(waiveReason.trim());   closeForm(); }
+  function handleRejectSubmit() { if (!rejectReason.trim()) return; onReject(rejectReason.trim()); closeForm(); }
+  function handleRejectWaiveSubmit() { onRejectWaive(rejectReason.trim() || undefined); closeForm(); }
+
   return (
-    <>
-      <div className="fixed inset-0 bg-black/20 z-40" aria-hidden onClick={onClose} />
-      <div className="fixed right-0 top-0 h-full w-[400px] max-w-[90vw] bg-background border-l border-border shadow-xl z-50 flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-          <div className="flex items-center gap-2">
-            <Paperclip className="size-4 text-muted-foreground" />
-            <span className="text-sm font-semibold text-foreground">Attach Document</span>
+    <div className={cn(
+      'rounded-xl border flex flex-col overflow-hidden transition-colors',
+      docState === 'DEFAULT'          && 'border-border',
+      docState === 'WAITING_APPROVAL' && 'border-amber-200',
+      docState === 'AUTO_APPROVED'    && 'border-emerald-200',
+      docState === 'APPROVED'         && 'border-green-200',
+      docState === 'REJECTED'         && 'border-orange-200',
+      docState === 'WAIVED_PENDING'   && 'border-blue-200',
+      docState === 'WAIVED'           && 'border-violet-200',
+    )}>
+
+      {/* ── Card body ── */}
+      <div className="p-3 flex flex-col gap-2.5 flex-1">
+
+        {/* Top: icon container + status badge */}
+        <div className="flex items-start justify-between gap-2">
+          <div className={cn(
+            'size-8 rounded-lg flex items-center justify-center shrink-0',
+            docState === 'DEFAULT'          && 'bg-muted',
+            docState === 'WAITING_APPROVAL' && 'bg-amber-50',
+            docState === 'AUTO_APPROVED'    && 'bg-emerald-50',
+            docState === 'APPROVED'         && 'bg-green-50',
+            docState === 'REJECTED'         && 'bg-orange-50',
+            docState === 'WAIVED_PENDING'   && 'bg-blue-50',
+            docState === 'WAIVED'           && 'bg-violet-50',
+          )}>
+            <Icon className={cn('size-4', cfg.iconCls)} />
           </div>
-          <button
-            onClick={onClose}
-            className="text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <X className="size-4" />
-          </button>
+          <span className={cn('text-[11px] font-medium px-2 py-0.5 rounded-full border shrink-0', cfg.badgeCls)}>
+            {stateBadgeLabel}
+          </span>
         </div>
 
-        {/* Form body */}
-        <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
+        {/* Doc type name + description */}
+        <div>
+          <p className={cn('text-xs font-semibold leading-snug', isClosed ? 'text-foreground/70' : 'text-foreground')}>
+            {item.label}
+          </p>
+          {item.description && (
+            <p className="text-[10px] text-muted-foreground/70 mt-0.5 leading-relaxed">{item.description}</p>
+          )}
+          {completionRule !== 'required-set' && (
+            <p className="text-[10px] text-muted-foreground/60 italic mt-0.5">
+              {completionRule === 'at-least-one' ? 'At least one' : 'One per entity'}
+            </p>
+          )}
+        </div>
 
-          {/* Document type */}
-          <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-foreground">
-              Document Type <span className="text-red-500">*</span>
-            </label>
-            <select
-              value={selectedType}
-              onChange={e => setSelectedType(e.target.value)}
-              className="w-full text-sm border border-border rounded-lg px-3 py-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
-            >
-              <option value="">— Select type —</option>
-              {docTypes.map(t => (
-                <option key={t.key} value={t.key}>{t.label}</option>
-              ))}
-              <option value="OTHER">Other</option>
-            </select>
+        {/* Uploaded file chip */}
+        {record.fileName && (
+          <div className="flex items-center gap-1.5 bg-muted/40 rounded-md px-2 py-1.5 min-w-0">
+            <File className="size-3 text-muted-foreground/60 shrink-0" />
+            <span className="text-[11px] text-foreground/60 font-mono truncate flex-1 min-w-0">{record.fileName}</span>
+            {record.hasWetSig && (
+              <span className="shrink-0 inline-flex items-center gap-0.5 text-[10px] font-medium text-blue-700 bg-blue-50 border border-blue-200 px-1 py-0 rounded">
+                <PenLine className="size-2.5" /> Wet
+              </span>
+            )}
+            {record.signedOn && (
+              <span className="shrink-0 text-[10px] text-muted-foreground/60">{fmtDate(record.signedOn)}</span>
+            )}
           </div>
+        )}
 
-          {/* File picker */}
-          <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-foreground">
-              File <span className="text-red-500">*</span>
-            </label>
-            <div
-              onClick={() => fileRef.current?.click()}
-              className={cn(
-                'w-full border border-dashed rounded-lg px-4 py-5 flex flex-col items-center gap-2',
-                'cursor-pointer hover:bg-muted/20 transition-colors',
-                fileName ? 'border-primary/40 bg-primary/5' : 'border-border',
-              )}
-            >
-              <UploadCloud className={cn('size-6', fileName ? 'text-primary/60' : 'text-muted-foreground/40')} />
-              {fileName ? (
-                <div className="text-center">
-                  <p className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                    <File className="size-3.5 shrink-0" />
-                    {fileName}
-                  </p>
-                  <p className="text-[10px] text-muted-foreground mt-0.5">Click to change</p>
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground">Click to choose a file</p>
-              )}
-            </div>
-            <input
-              ref={fileRef}
-              type="file"
-              className="hidden"
-              onChange={e => setFileName(e.target.files?.[0]?.name ?? '')}
-            />
+        {/* Rejection reason — shown whenever present */}
+        {record.rejectReason && (
+          <div className="flex items-start gap-1.5 px-2 py-1.5 rounded-lg bg-red-50 border border-red-100">
+            <AlertTriangle className="size-3 text-red-500 shrink-0 mt-0.5" />
+            <p className="text-[10px] text-red-700 leading-relaxed">
+              <span className="font-medium">Rejection reason:</span>{' '}{record.rejectReason}
+            </p>
           </div>
+        )}
 
-          {/* Wet signature toggle */}
-          <div className="flex items-start justify-between gap-4">
+        {/* Waive reason — shown whenever present */}
+        {record.waiveReason && (
+          <div className="flex items-start gap-1.5 px-2 py-1.5 rounded-lg bg-violet-50 border border-violet-100">
+            <Ban className="size-3 text-violet-500 shrink-0 mt-0.5" />
+            <p className="text-[10px] text-violet-700 leading-relaxed">
+              <span className="font-medium">Waiver reason:</span>{' '}{record.waiveReason}
+            </p>
+          </div>
+        )}
+
+        {/* Approver note */}
+        <p className="text-[10px] text-muted-foreground mt-auto">{approverLabel}</p>
+      </div>
+
+      {/* ── Actions footer ── */}
+      {activeForm === 'none' && ((!isClosed && (canAct || canApprove)) || !!record.fileName) && (
+        <div className="border-t border-border/40 px-3 py-2 flex flex-wrap gap-1.5">
+          {canAct && (docState === 'DEFAULT' || docState === 'REJECTED') && (
+            <Button variant="outline" size="xs" onClick={() => setActiveForm('upload')}>
+              <UploadCloud className="size-3" /> {uploadBtnLabel}
+            </Button>
+          )}
+          {canAct && (docState === 'DEFAULT' || docState === 'REJECTED') && (
+            <Button variant="ghost" size="xs" onClick={() => setActiveForm('waive')}>
+              <Ban className="size-3" /> Waive
+            </Button>
+          )}
+          {canApprove && docState === 'WAITING_APPROVAL' && (
+            <>
+              <button onClick={onApprove}
+                className="flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-green-700 border border-green-200 bg-green-50 rounded-md hover:bg-green-100 transition-colors">
+                <ThumbsUp className="size-3" /> Approve
+              </button>
+              <button onClick={() => setActiveForm('reject')}
+                className="flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-red-700 border border-red-200 bg-red-50 rounded-md hover:bg-red-100 transition-colors">
+                <ThumbsDown className="size-3" /> Reject
+              </button>
+            </>
+          )}
+          {canApprove && docState === 'WAIVED_PENDING' && (
+            <>
+              <button onClick={onApproveWaive}
+                className="flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-violet-700 border border-violet-200 bg-violet-50 rounded-md hover:bg-violet-100 transition-colors">
+                <ThumbsUp className="size-3" /> Approve waive
+              </button>
+              <button onClick={() => setActiveForm('reject-waive')}
+                className="flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-red-700 border border-red-200 bg-red-50 rounded-md hover:bg-red-100 transition-colors">
+                <ThumbsDown className="size-3" /> Reject
+              </button>
+            </>
+          )}
+          {record.fileName && (
+            <Button
+              variant="ghost" size="icon-xs"
+              className="ml-auto text-muted-foreground"
+              title={`Download ${record.fileName}`}
+              onClick={() => { /* wire to real URL when available */ }}
+            >
+              <Download className="size-3" />
+            </Button>
+          )}
+        </div>
+      )}
+
+      {/* ── Inline form: Upload ── */}
+      {activeForm === 'upload' && (
+        <div className="border-t border-border/40 px-3 pb-3 pt-2.5 flex flex-col gap-2.5 bg-muted/10">
+          <div className="flex items-center justify-between">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Upload Document</p>
+            <button onClick={closeForm} className="text-[11px] text-muted-foreground hover:text-foreground transition-colors">Cancel</button>
+          </div>
+          <div onClick={() => fileRef.current?.click()}
+            className={cn(
+              'w-full border border-dashed rounded-lg px-3 py-3 flex items-center gap-2.5 cursor-pointer hover:bg-muted/20 transition-colors',
+              uploadFile ? 'border-primary/40 bg-primary/5' : 'border-border',
+            )}>
+            <UploadCloud className={cn('size-4 shrink-0', uploadFile ? 'text-primary/60' : 'text-muted-foreground/40')} />
+            {uploadFile ? (
+              <div>
+                <p className="text-xs font-medium text-foreground flex items-center gap-1.5">
+                  <File className="size-3 shrink-0" />{uploadFile}
+                </p>
+                <p className="text-[10px] text-muted-foreground">Click to change</p>
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">Click to choose a file</p>
+            )}
+          </div>
+          <input ref={fileRef} type="file" className="hidden" onChange={e => setUploadFile(e.target.files?.[0]?.name ?? '')} />
+          <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-medium text-foreground">Wet Signature</p>
-              <p className="text-[10px] text-muted-foreground mt-0.5">
-                Original physical signature is present on this document
-              </p>
+              <p className="text-[10px] text-muted-foreground">Original physical signature present</p>
             </div>
-            <button
-              role="switch"
-              aria-checked={hasWetSig}
-              onClick={() => {
-                setHasWetSig(v => !v);
-                if (hasWetSig) setSignedOn('');
-              }}
+            <button role="switch" aria-checked={hasWetSig}
+              onClick={() => { setHasWetSig(v => !v); if (hasWetSig) { setSignedOn(''); setSignerName(''); } }}
               className={cn(
                 'relative inline-flex shrink-0 h-5 w-9 rounded-full transition-colors focus:outline-none',
                 hasWetSig ? 'bg-blue-500' : 'bg-muted-foreground/30',
-              )}
-            >
+              )}>
               <span className={cn(
                 'pointer-events-none absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform',
                 hasWetSig ? 'translate-x-4' : 'translate-x-0.5',
               )} />
             </button>
           </div>
-
-          {/* Signed on (conditional) */}
           {hasWetSig && (
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-foreground">Signed On</label>
-              <input
-                type="date"
-                value={signedOn}
-                onChange={e => setSignedOn(e.target.value)}
-                className="w-full text-sm border border-border rounded-lg px-3 py-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
-              />
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-medium text-foreground">Signed On</label>
+                <input type="date" value={signedOn} onChange={e => setSignedOn(e.target.value)}
+                  className="text-xs border border-border rounded-md px-2 py-1.5 bg-background focus:outline-none focus:ring-1 focus:ring-ring" />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-medium text-foreground">Signer</label>
+                {signers && signers.length > 0 ? (
+                  <Select value={signerName} onValueChange={setSignerName}>
+                    <SelectTrigger className="h-7 text-xs">
+                      <SelectValue placeholder="— Select signer —" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {signers.map(s => (
+                        <SelectItem key={s.id} value={s.name} className="text-xs">
+                          {s.name} <span className="text-muted-foreground">({s.role})</span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <div className="flex items-center justify-between px-2 py-1.5 rounded-md border border-border/60 bg-muted/30">
+                    <p className="text-[10px] text-muted-foreground">No signers frozen</p>
+                    <a href="?tab=config" className="text-[10px] font-medium text-primary hover:underline shrink-0">Go to config →</a>
+                  </div>
+                )}
+              </div>
             </div>
           )}
-
-          {/* Submit */}
-          <div className="pt-1">
-            <button
-              onClick={handleSubmit}
-              disabled={!canSubmit}
-              className={cn(
-                'w-full flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-colors',
-                canSubmit
-                  ? 'bg-primary text-primary-foreground hover:bg-primary/90'
-                  : 'bg-muted text-muted-foreground cursor-not-allowed',
-              )}
-            >
-              <Paperclip className="size-4" />
-              Attach to Pack
-            </button>
-          </div>
-
-          {/* Stub note */}
-          <div className="px-4 py-3 rounded-xl border border-dashed border-border/60 bg-muted/10 flex flex-col items-center gap-1 text-center">
-            <Info className="size-4 text-muted-foreground/40" />
-            <p className="text-xs font-medium text-muted-foreground">
-              Document collection workbench
-            </p>
-            <p className="text-[10px] text-muted-foreground/60">
-              Multi-step collection, review, and approval workflow — separate build.
-            </p>
-          </div>
+          <button onClick={handleUploadSubmit}
+            disabled={!uploadFile.trim() || (hasWetSig && (!signedOn || !signerName))}
+            className={cn(
+              'w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors',
+              (!uploadFile.trim() || (hasWetSig && (!signedOn || !signerName)))
+                ? 'bg-muted text-muted-foreground cursor-not-allowed'
+                : 'bg-primary text-primary-foreground hover:bg-primary/90',
+            )}>
+            <Paperclip className="size-3" /> Attach &amp; Submit
+          </button>
         </div>
+      )}
+
+      {/* ── Inline form: Waive ── */}
+      {activeForm === 'waive' && (
+        <div className="border-t border-border/40 px-3 pb-3 pt-2.5 flex flex-col gap-2 bg-muted/10">
+          <div className="flex items-center justify-between">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Request Waiver</p>
+            <button onClick={closeForm} className="text-[11px] text-muted-foreground hover:text-foreground transition-colors">Cancel</button>
+          </div>
+          {policy !== 'none' && (
+            <div className="flex items-start gap-2 px-2.5 py-2 rounded-lg bg-blue-50 border border-blue-100">
+              <Info className="size-3.5 text-blue-500 shrink-0 mt-0.5" />
+              <p className="text-[11px] text-blue-700">This waiver request will be routed to Senior Ops for approval.</p>
+            </div>
+          )}
+          <textarea rows={2} value={waiveReason} onChange={e => setWaiveReason(e.target.value)}
+            placeholder="Reason for waiver…"
+            className="text-xs border border-border rounded-md px-2.5 py-2 bg-background resize-none focus:outline-none focus:ring-1 focus:ring-ring" />
+          <button onClick={handleWaiveSubmit} disabled={!waiveReason.trim()}
+            className={cn(
+              'self-start flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors',
+              waiveReason.trim() ? 'bg-foreground/80 text-background hover:bg-foreground/90' : 'bg-muted text-muted-foreground cursor-not-allowed',
+            )}>
+            <Ban className="size-3" /> Request Waiver
+          </button>
+        </div>
+      )}
+
+      {/* ── Inline form: Reject (uploaded doc) ── */}
+      {activeForm === 'reject' && (
+        <div className="border-t border-red-100 px-3 pb-3 pt-2.5 flex flex-col gap-2 bg-red-50/30">
+          <div className="flex items-center justify-between">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-red-700">
+              Rejection Reason <span className="text-red-500">*</span>
+            </p>
+            <button onClick={closeForm} className="text-[11px] text-muted-foreground hover:text-foreground transition-colors">Cancel</button>
+          </div>
+          <textarea rows={2} value={rejectReason} onChange={e => setRejectReason(e.target.value)}
+            placeholder="Reason for rejection — visible to Ops (required)…"
+            className="text-xs border border-red-200 rounded-md px-2.5 py-2 bg-background resize-none focus:outline-none focus:ring-1 focus:ring-ring" />
+          <button onClick={handleRejectSubmit} disabled={!rejectReason.trim()}
+            className={cn(
+              'self-start flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors',
+              rejectReason.trim() ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-muted text-muted-foreground cursor-not-allowed',
+            )}>
+            <ThumbsDown className="size-3" /> Confirm Rejection
+          </button>
+        </div>
+      )}
+
+      {/* ── Inline form: Reject waive ── */}
+      {activeForm === 'reject-waive' && (
+        <div className="border-t border-red-100 px-3 pb-3 pt-2.5 flex flex-col gap-2 bg-red-50/30">
+          <div className="flex items-center justify-between">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-red-700">Reject Waiver Request</p>
+            <button onClick={closeForm} className="text-[11px] text-muted-foreground hover:text-foreground transition-colors">Cancel</button>
+          </div>
+          <textarea rows={2} value={rejectReason} onChange={e => setRejectReason(e.target.value)}
+            placeholder="Optional reason — visible to Ops…"
+            className="text-xs border border-red-200 rounded-md px-2.5 py-2 bg-background resize-none focus:outline-none focus:ring-1 focus:ring-ring" />
+          <button onClick={handleRejectWaiveSubmit}
+            className="self-start flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-red-600 text-white hover:bg-red-700 transition-colors">
+            <ThumbsDown className="size-3" /> Confirm Reject
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Pack header ──────────────────────────────────────────────────────────────
+
+function PackHeader({
+  items,
+  records,
+}: {
+  items: RequiredDocItem[];
+  records: Record<string, DocRowRecord>;
+}) {
+  const closed  = items.filter(i => isRowClosed(records[i.typeKey]?.docState ?? 'DEFAULT')).length;
+  const total   = items.length;
+  const pct     = total > 0 ? Math.round((closed / total) * 100) : 0;
+  const allDone = closed === total;
+
+  return (
+    <div className="flex items-center justify-between">
+      <div className="flex items-center gap-2">
+        <h3 className="text-sm font-semibold text-foreground">Required Documents</h3>
       </div>
-    </>
+      <div className="flex items-center gap-2.5">
+        <div className="w-20 h-1.5 rounded-full bg-muted overflow-hidden">
+          <div
+            className={cn('h-full rounded-full transition-all', allDone ? 'bg-green-500' : 'bg-amber-400')}
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+        <span className={cn('text-xs font-medium', allDone ? 'text-green-600' : 'text-muted-foreground')}>
+          {closed} of {total} closed
+        </span>
+      </div>
+    </div>
   );
 }
 
@@ -565,58 +536,138 @@ export function DocumentsTabSkeleton() {
 
 // ─── Main export ──────────────────────────────────────────────────────────────
 
-export function DocumentsTab({ documentsData }: { documentsData?: DocumentsTabData }) {
-  const [removedIds, setRemovedIds]   = useState<Set<string>>(new Set());
-  const [localDocs, setLocalDocs]     = useState<AttachedDoc[]>([]);
-  const [showAttach, setShowAttach]   = useState(false);
+export function DocumentsTab({
+  documentsData,
+  signers,
+  onPackClosedChange,
+  proposalId,
+}: {
+  documentsData?: DocumentsTabData;
+  signers?: DocSigner[];
+  /** Called whenever the pack's all-closed status changes. Used by the parent to update the DOCUMENT_COLLECTION mint-gate requirement. */
+  onPackClosedChange?: (allClosed: boolean) => void;
+  /** Used to key the SPA-nav persistence cache. */
+  proposalId: string;
+}) {
+  // Initialise from cache so state survives tab switches within the same page session.
+  const [records, setRecords] = useState<Record<string, DocRowRecord>>(
+    () => _docRecordsCache.get(proposalId) ?? {}
+  );
+
+  // Hoist items before early returns so useEffect can run unconditionally
+  const items = documentsData?.requiredPack ?? [];
+
+  const allClosed = items.length > 0 && items.every(i =>
+    isRowClosed((records[i.typeKey] ?? deriveInitialRecord(i)).docState)
+  );
+
+  // Notify parent whenever pack closed-state flips
+  useEffect(() => {
+    if (items.length > 0) onPackClosedChange?.(allClosed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allClosed]);
 
   if (!documentsData) return <DocumentsTabSkeleton />;
 
-  const allDocs: DocRow[] = [
-    ...documentsData.documents.map(d => ({ ...d, isRemoved: removedIds.has(d.id) })),
-    ...localDocs.map(d => ({ ...d, isRemoved: removedIds.has(d.id) })),
-  ];
-
-  // Reflect locally-attached docs in the required pack status
-  const resolvedPack = documentsData.requiredPack.map(item => {
-    const hasLocal = localDocs.some(d => d.typeKey === item.typeKey && !removedIds.has(d.id));
-    if (hasLocal && item.status === 'MISSING') {
-      return { ...item, status: 'COLLECTED' as RequiredDocStatus };
-    }
-    return item;
-  });
-
-  function handleRemove(id: string) {
-    setRemovedIds(prev => new Set([...prev, id]));
+  if (items.length === 0) {
+    return (
+      <div className="flex flex-col items-center gap-2 py-12 text-center">
+        <Info className="size-5 text-muted-foreground/40" />
+        <p className="text-sm text-muted-foreground">No documents required for this proposal.</p>
+      </div>
+    );
   }
 
-  function handleAttach(doc: Omit<AttachedDoc, 'id'>) {
-    setLocalDocs(prev => [...prev, { ...doc, id: `local-${uid()}` }]);
+  function getRecord(typeKey: string, item: RequiredDocItem): DocRowRecord {
+    return records[typeKey] ?? deriveInitialRecord(item);
   }
 
-  const docTypes = documentsData.requiredPack.map(d => ({ key: d.typeKey, label: d.label }));
+  function updateRecord(typeKey: string, patch: Partial<DocRowRecord>) {
+    setRecords(prev => {
+      const next = {
+        ...prev,
+        [typeKey]: { ...(prev[typeKey] ?? deriveInitialRecord(items.find(i => i.typeKey === typeKey)!)), ...patch },
+      };
+      _docRecordsCache.set(proposalId, next);
+      return next;
+    });
+  }
+
+  function handleUpload(
+    item: RequiredDocItem,
+    payload: { fileName: string; hasWetSig: boolean; signedOn?: string; signerName?: string },
+  ) {
+    const policy   = item.approvalPolicy ?? 'senior_ops';
+    const docState: DocRowState = policy === 'none' ? 'AUTO_APPROVED' : 'WAITING_APPROVAL';
+    updateRecord(item.typeKey, {
+      docState,
+      fileName:     payload.fileName,
+      hasWetSig:    payload.hasWetSig,
+      signedOn:     payload.signedOn,
+      signerName:   payload.signerName,
+      uploadedAt:   new Date().toISOString(),
+      rejectReason: undefined,
+      waiveReason:  undefined,
+    });
+  }
+
+  function handleWaive(item: RequiredDocItem, reason: string) {
+    const policy   = item.approvalPolicy ?? 'senior_ops';
+    const docState: DocRowState = policy === 'none' ? 'WAIVED' : 'WAIVED_PENDING';
+    updateRecord(item.typeKey, { docState, waiveReason: reason });
+  }
+
+  function handleApprove(item: RequiredDocItem) {
+    updateRecord(item.typeKey, { docState: 'APPROVED' });
+  }
+
+  function handleReject(item: RequiredDocItem, reason: string) {
+    updateRecord(item.typeKey, {
+      docState:     'REJECTED',
+      rejectReason: reason,
+      rejectedAt:   new Date().toISOString(),
+    });
+  }
+
+  function handleApproveWaive(item: RequiredDocItem) {
+    updateRecord(item.typeKey, { docState: 'WAIVED' });
+  }
+
+  function handleRejectWaive(item: RequiredDocItem, reason?: string) {
+    // Always land in REJECTED (Re-upload required) — never back to DEFAULT.
+    // Keep waiveReason so both messages remain visible for context.
+    // If Senior Ops provided a reject-waive reason, store it as rejectReason.
+    const current = records[item.typeKey] ?? deriveInitialRecord(item);
+    updateRecord(item.typeKey, {
+      docState:     'REJECTED',
+      rejectReason: reason || current.rejectReason,
+      // waiveReason intentionally NOT cleared — kept for audit trail
+    });
+  }
+
+  const recordsSnapshot = Object.fromEntries(
+    items.map(i => [i.typeKey, getRecord(i.typeKey, i)])
+  );
 
   return (
-    <>
-      <div className="flex flex-col gap-5">
-        {/* 1. Required pack checklist — what's missing, shown first */}
-        <RequiredPackPanel pack={resolvedPack} />
-
-        {/* 2 + 3. Documents table with Attach action in header */}
-        <DocumentsTable
-          docs={allDocs}
-          onRemove={handleRemove}
-          onAttachClick={() => setShowAttach(true)}
-        />
+    <div className="flex flex-col gap-4">
+      <PackHeader items={items} records={recordsSnapshot} />
+      <div className="grid grid-cols-3 gap-3">
+        {items.map(item => (
+          <DocTypeRow
+            key={item.typeKey}
+            item={item}
+            record={getRecord(item.typeKey, item)}
+            signers={signers}
+            onUpload={payload  => handleUpload(item, payload)}
+            onWaive={reason    => handleWaive(item, reason)}
+            onApprove={() => handleApprove(item)}
+            onReject={reason   => handleReject(item, reason)}
+            onApproveWaive={() => handleApproveWaive(item)}
+            onRejectWaive={(reason) => handleRejectWaive(item, reason)}
+          />
+        ))}
       </div>
-
-      {showAttach && (
-        <AttachDocumentDrawer
-          onClose={() => setShowAttach(false)}
-          onAttach={handleAttach}
-          docTypes={docTypes}
-        />
-      )}
-    </>
+    </div>
   );
 }

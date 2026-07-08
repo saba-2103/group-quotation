@@ -4117,8 +4117,8 @@ function DocumentsTab() {
             >
               {/* Download button */}
               <div className="absolute top-2 right-2" onClick={(e) => e.stopPropagation()}>
-                <Button size="icon" variant="ghost" className="size-6 rounded-sm">
-                  <Download className="size-3 text-muted-foreground" />
+                <Button size="icon-xs" variant="ghost" className="text-muted-foreground">
+                  <Download className="size-3" />
                 </Button>
               </div>
               <div className="size-8 rounded-lg bg-muted flex items-center justify-center">

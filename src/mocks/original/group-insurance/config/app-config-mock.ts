@@ -29,7 +29,7 @@ export const groupInsuranceAppConfig: AppConfig = {
         url: "/rfqs",
         icon: "FileSearch",
         bottomRail: true,
-        allowedRoles: ["SALES", "UNDERWRITER", "ACTUARY", "ACTUARIAL", "OPS", "ADMIN"],
+        allowedRoles: ["SALES", "UNDERWRITER", "ACTUARY", "ACTUARIAL", "OPS", "SENIOR_OPS", "OPS_MEMBER", "MEDICAL_OPS", "ADMIN"],
         subMenuItems: [
           {
             id: "policy-dashboard",
@@ -44,7 +44,7 @@ export const groupInsuranceAppConfig: AppConfig = {
             url: "/my-desk",
             icon: "MonitorCheck",
             group: "MANAGE",
-            allowedRoles: ["SALES", "UNDERWRITER", "ACTUARY", "ACTUARIAL", "OPS", "ADMIN"],
+            allowedRoles: ["SALES", "UNDERWRITER", "ACTUARY", "ACTUARIAL", "OPS", "SENIOR_OPS", "OPS_MEMBER", "MEDICAL_OPS", "ADMIN"],
           },
           {
             id: "rfqs-list",
@@ -67,7 +67,7 @@ export const groupInsuranceAppConfig: AppConfig = {
             url: "/plan-templates",
             icon: "LayoutTemplate",
             group: "CONFIGURE",
-            allowedRoles: ["SALES", "UNDERWRITER", "ACTUARY", "ACTUARIAL", "OPS", "ADMIN"],
+            allowedRoles: ["SALES", "UNDERWRITER", "ACTUARY", "ACTUARIAL", "OPS", "SENIOR_OPS", "ADMIN"],
           },
           {
             id: "sales-cockpit",
@@ -118,7 +118,7 @@ export const groupInsuranceAppConfig: AppConfig = {
         label: "Policy",
         url: "/policy/dashboard",
         icon: "Shield",
-        allowedRoles: ["SALES", "UNDERWRITER", "ACTUARY", "ACTUARIAL", "OPS", "ADMIN"],
+        allowedRoles: ["SALES", "UNDERWRITER", "ACTUARY", "ACTUARIAL", "OPS", "SENIOR_OPS", "OPS_MEMBER", "MEDICAL_OPS", "ADMIN", "UW_MANAGER"],
         subMenuItems: [
           // ── HOME ──────────────────────────────────────────────────────────
           {
@@ -158,6 +158,14 @@ export const groupInsuranceAppConfig: AppConfig = {
             icon: "Handshake",
             group: "POLICY",
             activePrefix: "/policy/proposals",
+          },
+          {
+            id: "policy2-approvals",
+            label: "Approvals",
+            url: "/policy/approvals",
+            icon: "ShieldCheck",
+            group: "POLICY",
+            allowedRoles: ["SENIOR_OPS", "UW_MANAGER"],
           },
           {
             id: "policy2-issuance",

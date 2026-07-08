@@ -25,8 +25,8 @@ function roleBadgeLabel(role: string, salesLevel: number): string {
   }
   const MAP: Record<string, string> = {
     UNDERWRITER: 'Underwriter',
-    ACTUARY: 'Actuarial',
-    ACTUARIAL: 'Actuarial',
+    ACTUARY: 'Actuary',
+    ACTUARIAL: 'Actuary',
     OPS: 'Operations',
     ADMIN: 'Administrator',
   };

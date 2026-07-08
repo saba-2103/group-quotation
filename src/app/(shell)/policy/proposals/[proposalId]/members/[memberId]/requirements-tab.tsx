@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
   CheckCircle2, XCircle, Loader2, FileText, ShieldCheck,
   Ban, Circle, Clock, AlertTriangle, Filter, ChevronRight,
@@ -8,6 +8,16 @@ import {
   AlertCircle, EyeOff,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useRole } from '@/hooks/useRole';
+import { useParams } from 'next/navigation';
+import { useWaiverStore, type WaiverRequest } from '@/stores/waiverStore';
+import { WaiverSection, WaiverDrawer } from '@/components/waivers/WaiverSection';
+import { DocCollectionWorkbench } from '@/components/requirements/DocCollectionWorkbench';
+import { DataFixWorkbench } from '@/components/requirements/DataFixWorkbench';
+import { MedicalEvidenceWorkbench } from '@/components/requirements/MedicalEvidenceWorkbench';
+import { useDocCollectionStore } from '@/stores/docCollectionStore';
+import { useDataFixStore } from '@/stores/dataFixStore';
+import { useMedicalEvidenceStore } from '@/stores/medicalEvidenceStore';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -33,6 +43,11 @@ export interface MemberRequirementRow {
   df_fieldName?: string;
   df_reason?: 'MISSING' | 'MALFORMED' | 'OUT_OF_RANGE';
   df_blocks?: 'PRICING' | 'CLASSIFICATION' | 'BOTH';
+  df_currentValue?: string;
+  df_repairRoundsUsed?: number;
+  df_repairRoundsMax?: number;
+  /** Computed: set to true when the data-fix store phase reaches EXHAUSTED */
+  df_exhausted?: boolean;
   // MEDICAL_EVIDENCE
   me_kind?: 'MEF' | 'MER' | 'ECG' | 'LAB' | 'TMT' | 'ECHO' | 'XRAY' | 'OTHER';
   me_origin?: 'INITIAL' | 'FURTHER';
@@ -429,26 +444,37 @@ function TypeDetail({ req, canViewFinancial }: { req: MemberRequirementRow; canV
   }
 }
 
+const WAIVEABLE_SET = new Set<MemberReqStatus>(['OPEN', 'IN_PROGRESS', 'EVIDENCE_SUBMITTED']);
+const OPS_ROLE_SET  = new Set(['OPS', 'SENIOR_OPS', 'OPS_MEMBER', 'MEDICAL_OPS']);
+
 // ─── Requirement card ─────────────────────────────────────────────────────────
 
 function MemberRequirementCard({
   req,
   canViewFinancial,
-  onClick,
+  waiver,
+  canWaive,
+  onDetailClick,
+  onWaiveClick,
 }: {
   req: MemberRequirementRow;
   canViewFinancial: boolean;
-  onClick: (r: MemberRequirementRow) => void;
+  waiver?: WaiverRequest;
+  canWaive?: boolean;
+  onDetailClick: (r: MemberRequirementRow) => void;
+  onWaiveClick?: (r: MemberRequirementRow) => void;
 }) {
   const isCancelled = req.status === 'CANCELLED';
   const blocksCfg   = req.df_blocks ? DF_BLOCKS_CFG[req.df_blocks] : null;
+  const showFooter  = !isCancelled && req.status !== 'WAIVED' &&
+    (waiver?.status === 'PENDING' || (canWaive && WAIVEABLE_SET.has(req.status)));
 
   return (
     <div
       role="button"
       tabIndex={0}
-      onClick={() => onClick(req)}
-      onKeyDown={(e) => { if (e.key === 'Enter') onClick(req); }}
+      onClick={() => onDetailClick(req)}
+      onKeyDown={(e) => { if (e.key === 'Enter') onDetailClick(req); }}
       className={cn(
         'rounded-lg border border-l-4 cursor-pointer transition-colors',
         'hover:shadow-sm focus:outline-none focus:ring-1 focus:ring-ring',
@@ -473,6 +499,12 @@ function MemberRequirementCard({
                 <span className={cn('inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded border uppercase tracking-wide', blocksCfg.cls)}>
                   <AlertTriangle className="size-2.5 shrink-0" />
                   {blocksCfg.label}
+                </span>
+              )}
+              {/* Waiver-pending badge */}
+              {waiver?.status === 'PENDING' && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wide bg-amber-100 text-amber-800 border border-amber-300">
+                  <Clock className="size-2.5" /> Waiver Requested
                 </span>
               )}
             </div>
@@ -526,6 +558,40 @@ function MemberRequirementCard({
           </div>
         </div>
       </div>
+
+      {/* DATA_FIX — exhausted hard-stop footer */}
+      {req.df_exhausted && (
+        <div className="px-4 py-2.5 border-t border-red-200 bg-red-50 flex items-center gap-2">
+          <XCircle className="size-3 text-red-600 shrink-0" />
+          <span className="text-[10px] font-semibold text-red-700">
+            Repair attempts exhausted — member has failed and will not proceed.
+          </span>
+        </div>
+      )}
+
+      {/* Waiver footer */}
+      {showFooter && (
+        <div
+          className="px-4 py-2 border-t border-border/20 bg-muted/5 flex items-center justify-between"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <span className="text-[10px] flex items-center gap-1.5 text-violet-700">
+            <ShieldCheck className="size-3 shrink-0" />
+            {waiver?.status === 'PENDING'
+              ? 'Waiver request pending approval'
+              : 'Authority waiver available'}
+          </span>
+          {onWaiveClick && (
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onWaiveClick(req); }}
+              className="text-[10px] font-semibold text-violet-700 hover:text-violet-900 underline underline-offset-2 ml-2"
+            >
+              {waiver?.status === 'PENDING' ? 'Review →' : 'Waive →'}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -533,13 +599,16 @@ function MemberRequirementCard({
 // ─── Group section ────────────────────────────────────────────────────────────
 
 function GroupSection({
-  label, dotCls, items, canViewFinancial, onCardClick,
+  label, dotCls, items, canViewFinancial, waivers, canWaiveAny, onDetailClick, onWaiveClick,
 }: {
   label: string;
   dotCls: string;
   items: MemberRequirementRow[];
   canViewFinancial: boolean;
-  onCardClick: (r: MemberRequirementRow) => void;
+  waivers: Record<string, WaiverRequest>;
+  canWaiveAny: boolean;
+  onDetailClick: (r: MemberRequirementRow) => void;
+  onWaiveClick: (r: MemberRequirementRow) => void;
 }) {
   if (items.length === 0) return null;
   return (
@@ -555,7 +624,10 @@ function GroupSection({
             key={req.id}
             req={req}
             canViewFinancial={canViewFinancial}
-            onClick={onCardClick}
+            waiver={waivers[req.id]}
+            canWaive={canWaiveAny && WAIVEABLE_SET.has(req.status)}
+            onDetailClick={onDetailClick}
+            onWaiveClick={onWaiveClick}
           />
         ))}
       </div>
@@ -563,13 +635,27 @@ function GroupSection({
   );
 }
 
-// ─── Placeholder drawer ───────────────────────────────────────────────────────
+// ─── Workbench / detail drawer ───────────────────────────────────────────────
 
 function WorkbenchDrawer({
   req,
+  proposalId,
+  memberRef,
+  memberName,
+  memberBasePremium,
+  role,
+  userId,
+  userName,
   onClose,
 }: {
   req: MemberRequirementRow | null;
+  proposalId: string;
+  memberRef: string;
+  memberName?: string;
+  memberBasePremium?: number;
+  role: string;
+  userId: string;
+  userName: string;
   onClose: () => void;
 }) {
   if (!req) return null;
@@ -645,12 +731,94 @@ function WorkbenchDrawer({
             </div>
           )}
 
-          {/* Workbench placeholder */}
-          <div className="mt-2 px-4 py-6 rounded-xl border border-dashed border-border/60 bg-muted/10 flex flex-col items-center gap-2 text-center">
-            <Wrench className="size-5 text-muted-foreground/40" />
-            <p className="text-xs font-medium text-muted-foreground">Requirement Workbench</p>
-            <p className="text-[10px] text-muted-foreground/70">Separate build.</p>
-          </div>
+          {/* Workbench — Medical Evidence */}
+          {req.type === 'MEDICAL_EVIDENCE' && (
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-3">
+                Medical Evidence
+              </p>
+              <MedicalEvidenceWorkbench
+                requirementId={req.id}
+                kind={req.me_kind}
+                origin={req.me_origin}
+                initialDispatchStatus={req.me_dispatchStatus}
+                initialDispatchedAt={req.me_dispatchedAt}
+                role={role}
+              />
+            </div>
+          )}
+
+          {/* Workbench — Data Fix */}
+          {req.type === 'DATA_FIX' && (
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-3">
+                Data Fix
+              </p>
+              <DataFixWorkbench
+                requirementId={req.id}
+                memberRef={memberRef}
+                fieldName={req.df_fieldName}
+                reason={req.df_reason}
+                blocks={req.df_blocks}
+                currentValue={req.df_currentValue}
+                repairRoundsUsed={req.df_repairRoundsUsed ?? 0}
+                repairRoundsCap={req.df_repairRoundsMax ?? 3}
+                resultPremium={memberBasePremium}
+                role={role}
+              />
+            </div>
+          )}
+
+          {/* Workbench — Document Collection */}
+          {req.type === 'DOCUMENT_COLLECTION' && (
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-3">
+                Document Collection
+              </p>
+              <DocCollectionWorkbench
+                requirementId={req.id}
+                scopeType="MEMBER"
+                proposalId={proposalId}
+                completionRule={req.dc_completionRule}
+                docType={req.dc_docType}
+                initialDocStatus={req.dc_docStatus}
+                role={role}
+                userId={userId}
+                userName={userName}
+              />
+            </div>
+          )}
+
+          {/* Workbench placeholder for other types */}
+          {req.type !== 'DOCUMENT_COLLECTION' && req.type !== 'DATA_FIX' && req.type !== 'MEDICAL_EVIDENCE' && (
+            <div className="mt-2 px-4 py-6 rounded-xl border border-dashed border-border/60 bg-muted/10 flex flex-col items-center gap-2 text-center">
+              <Wrench className="size-5 text-muted-foreground/40" />
+              <p className="text-xs font-medium text-muted-foreground">Requirement Workbench</p>
+              <p className="text-[10px] text-muted-foreground/70">Separate build.</p>
+            </div>
+          )}
+
+          {/* Waiver section */}
+          {(req.status !== 'BLOCKED' && req.status !== 'CANCELLED' && req.status !== 'CLOSED') && (
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-3">
+                Authority Waiver
+              </p>
+              <WaiverSection
+                requirementId={req.id}
+                requirementLabel={TYPE_LABELS[req.type]}
+                requirementType={req.type}
+                requirementStatus={req.status}
+                scopeType="MEMBER"
+                proposalId={proposalId}
+                memberRef={memberRef}
+                memberName={memberName}
+                role={role}
+                userId={userId}
+                userName={userName}
+              />
+            </div>
+          )}
         </div>
       </div>
     </>
@@ -662,18 +830,68 @@ function WorkbenchDrawer({
 export function MemberRequirementsTab({
   requirements,
   canViewFinancial = false,
+  memberName,
+  memberBasePremium,
 }: {
   requirements: MemberRequirementRow[];
   canViewFinancial?: boolean;
+  memberName?: string;
+  memberBasePremium?: number;
 }) {
   const [selectedReq, setSelectedReq]    = useState<MemberRequirementRow | null>(null);
+  const [waiverReq,   setWaiverReq]      = useState<MemberRequirementRow | null>(null);
   const [filterType,  setFilterType]     = useState<string>('ALL');
   const [showTerminal, setShowTerminal]  = useState(false);
+
+  const { role, userId, userName } = useRole();
+  const params = useParams<{ proposalId: string; memberId: string }>();
+  const proposalId = params.proposalId;
+  const memberRef  = params.memberId;
+
+  const waiverItems = useWaiverStore((s) => s.requests);
+  const waiverByReq = useMemo(() => {
+    const map: Record<string, WaiverRequest> = {};
+    Object.values(waiverItems).forEach((w) => {
+      if (w.memberRef === memberRef && w.scopeType === 'MEMBER') {
+        map[w.requirementId] = w;
+      }
+    });
+    return map;
+  }, [waiverItems, memberRef]);
+
+  const canWaiveAny = OPS_ROLE_SET.has(role);
+
+  // Auto-close DOCUMENT_COLLECTION requirements when uploads satisfy completion rule
+  const docUploads = useDocCollectionStore((s) => s.uploads);
+  // Auto-close / mark-exhausted DATA_FIX requirements based on repair store
+  const dataFixOutcomes = useDataFixStore((s) => s.outcomes);
+  // Auto-close MEDICAL_EVIDENCE requirements when routed to UW
+  const meEntries = useMedicalEvidenceStore((s) => s.entries);
+  const effectiveRequirements = useMemo(() => {
+    return requirements.map((r): MemberRequirementRow => {
+      if (r.type === 'DOCUMENT_COLLECTION') {
+        const uploads = docUploads[r.id] ?? [];
+        if (uploads.length > 0 && (r.dc_completionRule === 'MANDATORY' || r.dc_completionRule === 'CONDITIONAL')) {
+          return { ...r, status: 'CLOSED' };
+        }
+      }
+      if (r.type === 'DATA_FIX') {
+        const outcome = dataFixOutcomes[r.id];
+        if (outcome?.phase === 'FIXED')     return { ...r, status: 'CLOSED' };
+        if (outcome?.phase === 'EXHAUSTED') return { ...r, df_exhausted: true };
+      }
+      if (r.type === 'MEDICAL_EVIDENCE') {
+        const meEntry = meEntries[r.id];
+        if (meEntry?.phase === 'ROUTED') return { ...r, status: 'CLOSED' };
+      }
+      return r;
+    });
+  }, [requirements, docUploads, dataFixOutcomes, meEntries]);
 
   const TERMINAL = new Set<MemberReqStatus>(['CLOSED', 'WAIVED', 'CANCELLED']);
 
   // ── Empty state: clean STP member with no requirements at all ──
-  if (requirements.length === 0) {
+  if (effectiveRequirements.length === 0) {
     return (
       <div className="px-5 py-4">
         <div className="flex items-start gap-3 px-5 py-5 rounded-xl border border-green-200 bg-green-50">
@@ -692,16 +910,16 @@ export function MemberRequirementsTab({
   }
 
   // ── Filter ──
-  const typeKeys = [...new Set(requirements.map((r) => r.type))];
-  const nonVoid  = requirements.filter((r) => r.status !== 'CANCELLED');
+  const typeKeys = [...new Set(effectiveRequirements.map((r) => r.type))];
+  const nonVoid  = effectiveRequirements.filter((r) => r.status !== 'CANCELLED');
   const allClosed = nonVoid.length > 0 && nonVoid.every((r) => r.status === 'CLOSED' || r.status === 'WAIVED');
 
-  const filtered = requirements
+  const filtered = effectiveRequirements
     .filter((r) => showTerminal || !TERMINAL.has(r.status))
     .filter((r) => filterType === 'ALL' || r.type === filterType);
 
   const visibleCount   = filtered.length;
-  const hiddenTerminal = requirements.filter((r) => TERMINAL.has(r.status)).length;
+  const hiddenTerminal = effectiveRequirements.filter((r) => TERMINAL.has(r.status)).length;
 
   return (
     <div className="px-5 py-4 flex flex-col gap-4 max-w-[820px] mx-auto">
@@ -734,7 +952,7 @@ export function MemberRequirementsTab({
         </div>
 
         <span className="text-xs text-muted-foreground">
-          {visibleCount} of {requirements.length} shown
+          {visibleCount} of {effectiveRequirements.length} shown
           {!showTerminal && hiddenTerminal > 0 && (
             <> · <span className="text-muted-foreground/60">{hiddenTerminal} terminal hidden</span></>
           )}
@@ -785,15 +1003,46 @@ export function MemberRequirementsTab({
                 dotCls={group.dotCls}
                 items={items}
                 canViewFinancial={canViewFinancial}
-                onCardClick={setSelectedReq}
+                waivers={waiverByReq}
+                canWaiveAny={canWaiveAny}
+                onDetailClick={setSelectedReq}
+                onWaiveClick={setWaiverReq}
               />
             );
           })}
         </div>
       )}
 
-      {/* ── Workbench drawer ── */}
-      <WorkbenchDrawer req={selectedReq} onClose={() => setSelectedReq(null)} />
+      {/* ── Detail drawer ── */}
+      <WorkbenchDrawer
+        req={selectedReq}
+        proposalId={proposalId}
+        memberRef={memberRef}
+        memberName={memberName}
+        memberBasePremium={memberBasePremium}
+        role={role}
+        userId={userId}
+        userName={userName}
+        onClose={() => setSelectedReq(null)}
+      />
+
+      {/* ── Waiver drawer ── */}
+      {waiverReq && (
+        <WaiverDrawer
+          requirementId={waiverReq.id}
+          requirementLabel={TYPE_LABELS[waiverReq.type]}
+          requirementType={waiverReq.type}
+          requirementStatus={waiverReq.status}
+          scopeType="MEMBER"
+          proposalId={proposalId}
+          memberRef={memberRef}
+          memberName={memberName}
+          role={role}
+          userId={userId}
+          userName={userName}
+          onClose={() => setWaiverReq(null)}
+        />
+      )}
     </div>
   );
 }

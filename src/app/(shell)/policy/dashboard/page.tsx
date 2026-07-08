@@ -24,6 +24,8 @@ export default function DashboardPage() {
     case 'ACTUARIAL':
       return <ActuarialDashboard />;
     case 'OPS':
+    case 'SENIOR_OPS':
+    case 'UW_MANAGER':
       return <OpsDashboard />;
     case 'ADMIN':
       return <AdminDashboard />;

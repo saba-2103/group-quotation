@@ -22,55 +22,57 @@ export interface RouteGuardConfig {
 
 // ─── Route guard map ─────────────────────────────────────────────────────────
 
+const OPS_AND_ABOVE: UserRole[] = ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'SENIOR_OPS', 'OPS_MEMBER', 'MEDICAL_OPS', 'ADMIN', 'UW_MANAGER'];
+
 export const routeGuards: Record<string, RouteGuardConfig> = {
   '/rfqs': {
-    allowedRoles: ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'],
+    allowedRoles: OPS_AND_ABOVE,
   },
   '/rfqs/new': {
     allowedRoles: ['SALES', 'ADMIN'],
   },
   '/rfqs/[rfqId]': {
-    allowedRoles: ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'],
+    allowedRoles: OPS_AND_ABOVE,
   },
   '/rfqs/[rfqId]/key-data': {
-    allowedRoles: ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'],
+    allowedRoles: OPS_AND_ABOVE,
   },
   '/rfqs/[rfqId]/additional-info': {
-    allowedRoles: ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'],
+    allowedRoles: OPS_AND_ABOVE,
   },
   '/rfqs/[rfqId]/subsidiaries': {
-    allowedRoles: ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'],
+    allowedRoles: OPS_AND_ABOVE,
   },
   '/rfqs/[rfqId]/census-workbench': {
-    allowedRoles: ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'],
+    allowedRoles: OPS_AND_ABOVE,
   },
   '/rfqs/[rfqId]/members': {
-    allowedRoles: ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'],
+    allowedRoles: OPS_AND_ABOVE,
   },
   '/rfqs/[rfqId]/headcount': {
-    allowedRoles: ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'],
+    allowedRoles: OPS_AND_ABOVE,
   },
   '/rfqs/[rfqId]/claims-experience': {
-    allowedRoles: ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'],
+    allowedRoles: OPS_AND_ABOVE,
   },
   '/rfqs/[rfqId]/profile': {
-    allowedRoles: ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'],
+    allowedRoles: OPS_AND_ABOVE,
   },
   '/rfqs/[rfqId]/versions': {
-    allowedRoles: ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'],
+    allowedRoles: OPS_AND_ABOVE,
   },
   '/rfqs/[rfqId]/versions/[versionId]/freeze': {
     allowedRoles: ['SALES', 'ADMIN'],
     minSalesLevel: 2,
   },
   '/rfqs/[rfqId]/plans': {
-    allowedRoles: ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'],
+    allowedRoles: OPS_AND_ABOVE,
   },
   '/rfqs/[rfqId]/commercial-rate-card': {
-    allowedRoles: ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'],
+    allowedRoles: OPS_AND_ABOVE,
   },
   '/rfqs/[rfqId]/scenarios': {
-    allowedRoles: ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'],
+    allowedRoles: OPS_AND_ABOVE,
   },
   '/rfqs/[rfqId]/sales-dispatch': {
     allowedRoles: ['SALES', 'ADMIN'],
@@ -81,7 +83,7 @@ export const routeGuards: Record<string, RouteGuardConfig> = {
     minSalesLevel: 1,
   },
   '/rfqs/[rfqId]/negotiation': {
-    allowedRoles: ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'],
+    allowedRoles: OPS_AND_ABOVE,
   },
   '/rfqs/[rfqId]/negotiation/accept': {
     allowedRoles: ['SALES', 'ADMIN'],
@@ -92,41 +94,41 @@ export const routeGuards: Record<string, RouteGuardConfig> = {
     minSalesLevel: 2,
   },
   '/rfqs/[rfqId]/policy-config': {
-    allowedRoles: ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'],
+    allowedRoles: OPS_AND_ABOVE,
   },
   '/rfqs/[rfqId]/policy-details': {
-    allowedRoles: ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'],
+    allowedRoles: OPS_AND_ABOVE,
   },
   '/rfqs/[rfqId]/policy-flags': {
     allowedRoles: ['SALES', 'ADMIN'],
     minSalesLevel: 2,
   },
   '/rfqs/[rfqId]/documents': {
-    allowedRoles: ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'],
+    allowedRoles: OPS_AND_ABOVE,
   },
   '/rfqs/[rfqId]/quote-pack': {
-    allowedRoles: ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'],
+    allowedRoles: OPS_AND_ABOVE,
   },
   '/rfqs/[rfqId]/quote-letter': {
-    allowedRoles: ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'],
+    allowedRoles: OPS_AND_ABOVE,
   },
   '/rfqs/[rfqId]/issuance': {
-    allowedRoles: ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'],
+    allowedRoles: OPS_AND_ABOVE,
   },
   '/rfqs/[rfqId]/final-placement': {
-    allowedRoles: ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'],
+    allowedRoles: OPS_AND_ABOVE,
   },
   '/plan-templates': {
-    allowedRoles: ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'],
+    allowedRoles: OPS_AND_ABOVE,
   },
   '/plan-templates/new': {
     allowedRoles: ['ADMIN'],
   },
   '/products': {
-    allowedRoles: ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'],
+    allowedRoles: OPS_AND_ABOVE,
   },
   '/my-desk': {
-    allowedRoles: ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'],
+    allowedRoles: OPS_AND_ABOVE,
   },
   '/sales-cockpit': {
     allowedRoles: ['SALES', 'ADMIN'],

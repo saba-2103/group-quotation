@@ -176,7 +176,7 @@ export default function RaiseSalesDispatchPage() {
                   {
                     kind: HandoffKind.ACTUARY,
                     icon: Calculator,
-                    title: 'Actuarial',
+                    title: 'Actuary',
                     description: 'Pricing · Rate card · SLA 48h',
                     accent: 'text-violet-600',
                     activeBorder: 'border-violet-300 bg-violet-50/60 ring-1 ring-violet-200',

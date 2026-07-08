@@ -8,12 +8,20 @@ import type { UserRole, SalesLevel } from '@/types/group-pas/roles';
 
 /** True for every role that is employed by the insurer (not an external party). */
 export function isInternalRole(role: UserRole): boolean {
-  return ['SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL', 'OPS', 'ADMIN'].includes(role);
+  return [
+    'SALES', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL',
+    'OPS', 'SENIOR_OPS', 'OPS_MEMBER', 'MEDICAL_OPS',
+    'ADMIN', 'UW_MANAGER',
+  ].includes(role);
 }
 
 /** True for internal roles that are also "sales-facing" (sees deal pipeline). */
 export function isSalesOrAbove(role: UserRole): boolean {
-  return ['SALES', 'ADMIN', 'OPS', 'UNDERWRITER', 'ACTUARY', 'ACTUARIAL'].includes(role);
+  return [
+    'SALES', 'ADMIN',
+    'OPS', 'SENIOR_OPS', 'OPS_MEMBER', 'MEDICAL_OPS',
+    'UNDERWRITER', 'ACTUARY', 'ACTUARIAL',
+  ].includes(role);
 }
 
 // ─── RFQ lifecycle ────────────────────────────────────────────────────────────
@@ -61,14 +69,14 @@ export function canDecideEscalation(role: UserRole, level?: SalesLevel): boolean
 
 // ─── Policy operations ────────────────────────────────────────────────────────
 
-/** Bind / issue the policy: OPS only. */
+/** Bind / issue the policy: OPS or SENIOR_OPS (mint:execute). */
 export function canBind(role: UserRole): boolean {
-  return role === 'OPS';
+  return role === 'OPS' || role === 'SENIOR_OPS';
 }
 
-/** Apply a re-PAS patch (mid-term correction): OPS only. */
+/** Apply a re-PAS patch (mid-term correction): OPS or SENIOR_OPS. */
 export function canRePasPatch(role: UserRole): boolean {
-  return role === 'OPS';
+  return role === 'OPS' || role === 'SENIOR_OPS';
 }
 
 /** Author / publish a plan template: ADMIN, or SALES at level 4 (Supervisor).

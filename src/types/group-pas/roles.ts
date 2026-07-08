@@ -6,9 +6,13 @@
 export type UserRole =
   | 'SALES'
   | 'UNDERWRITER'
+  | 'UW_MANAGER'   // Deviation approvals only — §11.2
   | 'ACTUARY'
   | 'ACTUARIAL'    // alias to ACTUARY used in new Group Quotation module
   | 'OPS'
+  | 'SENIOR_OPS'   // second sign-off tier: approve/waive/mint
+  | 'OPS_MEMBER'   // member/repair scope only
+  | 'MEDICAL_OPS'  // MEDICAL_EVIDENCE requirements only
   | 'ADMIN'
   | 'BROKER'
   | 'MPH'
@@ -18,9 +22,13 @@ export type UserRole =
 export const USER_ROLES: UserRole[] = [
   'SALES',
   'UNDERWRITER',
+  'UW_MANAGER',
   'ACTUARY',
   'ACTUARIAL',
   'OPS',
+  'SENIOR_OPS',
+  'OPS_MEMBER',
+  'MEDICAL_OPS',
   'ADMIN',
   'BROKER',
   'MPH',
@@ -50,8 +58,12 @@ export const ROLE_SWITCHER_PERSONAS: RoleSwitcherPersona[] = [
   { id: 'sales-l4', role: 'SALES', salesLevel: 4, label: 'Sales L4 (Supervisor)', name: 'Sam Supervisor', email: 'sam.l4@ins.com' },
   { id: 'sales-l5', role: 'SALES', salesLevel: 5, label: 'Sales L5 (Head)', name: 'Arjun Head', email: 'arjun.l5@ins.com' },
   { id: 'uw', role: 'UNDERWRITER', label: 'Underwriter', name: 'Jordan Lee', email: 'jordan.lee@ins.com' },
-  { id: 'actuarial', role: 'ACTUARIAL', label: 'Actuarial', name: 'Sam Patel', email: 'sam.patel@ins.com' },
+  { id: 'uw-mgr', role: 'UW_MANAGER', label: 'UW Manager', name: 'Vivek Sharma', email: 'vivek.sharma@ins.com' },
+  { id: 'actuarial', role: 'ACTUARIAL', label: 'Actuary', name: 'Sam Patel', email: 'sam.patel@ins.com' },
   { id: 'ops', role: 'OPS', label: 'Ops', name: 'Riley Ops', email: 'riley.ops@ins.com' },
+  { id: 'senior-ops', role: 'SENIOR_OPS', label: 'Senior Ops', name: 'Priya Mehta', email: 'priya.mehta@ins.com' },
+  { id: 'ops-member', role: 'OPS_MEMBER', label: 'Ops (Member)', name: 'Arjun Sharma', email: 'arjun.sharma@ins.com' },
+  { id: 'medical-ops', role: 'MEDICAL_OPS', label: 'Medical Ops', name: 'Dr. Kavya Reddy', email: 'kavya.reddy@ins.com' },
   { id: 'admin', role: 'ADMIN', label: 'Admin', name: 'Chris Admin', email: 'chris.admin@ins.com' },
 ];
 

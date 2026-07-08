@@ -27,6 +27,21 @@ declare global {
 }
 
 const SEED: ProposalSummary[] = [
+  // ── DEMO PROPOSAL — deliberately seeded for live walk-through ──────────────
+  {
+    proposalId: 'PRO-2026-0142',
+    rfqId: 'rfq-demo-01',
+    versionId: 'v1-demo-01',
+    employerName: 'Meridian Financial Services Pvt. Ltd.',
+    lob: 'GTL',
+    schemeType: 'EMPLOYER_OBLIGATORY',
+    status: 'UNDER_PROCESSING',
+    mintReadiness: { closed: 0, total: 6 },
+    memberDrain: null,
+    slaDate: '2026-08-15T18:00:00Z',
+    owner: 'Riley Ops',
+    createdAt: '2026-07-01T09:00:00Z',
+  },
   {
     proposalId: 'PRO-2026-0131',
     rfqId: 'rfq-d004',

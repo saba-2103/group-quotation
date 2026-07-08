@@ -53,6 +53,12 @@ export const MOCK_USERS: Record<string, AuthUser> = {
     email: 'jordan.lee@ins.com',
     role: 'UNDERWRITER',
   },
+  UW_MANAGER: {
+    id: 'uw-mgr',
+    name: 'Vivek Sharma',
+    email: 'vivek.sharma@ins.com',
+    role: 'UW_MANAGER',
+  },
   ACTUARY: {
     id: 'usr-act-001',
     name: 'Sam Patel',
@@ -70,6 +76,24 @@ export const MOCK_USERS: Record<string, AuthUser> = {
     name: 'Riley Ops',
     email: 'riley.ops@ins.com',
     role: 'OPS',
+  },
+  SENIOR_OPS: {
+    id: 'senior-ops',
+    name: 'Priya Mehta',
+    email: 'priya.mehta@ins.com',
+    role: 'SENIOR_OPS',
+  },
+  OPS_MEMBER: {
+    id: 'ops-member',
+    name: 'Arjun Sharma',
+    email: 'arjun.sharma@ins.com',
+    role: 'OPS_MEMBER',
+  },
+  MEDICAL_OPS: {
+    id: 'medical-ops',
+    name: 'Dr. Kavya Reddy',
+    email: 'kavya.reddy@ins.com',
+    role: 'MEDICAL_OPS',
   },
   ADMIN: {
     id: 'usr-adm-001',

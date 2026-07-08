@@ -6,7 +6,7 @@ import {
   RefreshCw, Search, AlertCircle, AlertTriangle, Clock,
   XCircle, CheckCircle2, FileCheck2, Ban, CircleDot,
   Loader2, ChevronLeft, ChevronRight, ChevronsUpDown,
-  ArrowUp, ArrowDown,
+  ArrowUp, ArrowDown, Archive,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -55,15 +55,15 @@ type StatusConfig = {
 };
 
 const STATUS_CONFIG: Record<ProposalStatus, StatusConfig> = {
-  INITIATED:        { label: 'Initiated',       Icon: CircleDot,    cls: 'bg-blue-50 text-blue-700 border-blue-200' },
-  UNDER_PROCESSING: { label: 'Processing',      Icon: Loader2,      cls: 'bg-blue-50 text-blue-600 border-blue-200' },
-  READY_TO_ISSUE:   { label: 'Ready to Issue',  Icon: CheckCircle2, cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  ISSUED:           { label: 'Issued',          Icon: FileCheck2,   cls: 'bg-teal-50 text-teal-700 border-teal-200' },
-  COMPLETED:        { label: 'Completed',       Icon: CheckCircle2, cls: 'bg-green-50 text-green-700 border-green-200' },
-  WITHDRAWN:        { label: 'Withdrawn',       Icon: XCircle,      cls: 'bg-muted text-muted-foreground border-border' },
-  REJECTED:         { label: 'Rejected',        Icon: XCircle,      cls: 'bg-muted text-muted-foreground border-border' },
-  EXPIRED:          { label: 'Expired',         Icon: AlertTriangle,cls: 'bg-red-50 text-red-700 border-red-200' },
-  CANCELLED:        { label: 'Cancelled',       Icon: Ban,          cls: 'bg-red-50 text-red-700 border-red-200' },
+  INITIATED:        { label: 'Initiated',       Icon: CircleDot,    cls: 'bg-blue-50 text-blue-700 border-blue-200'           },
+  UNDER_PROCESSING: { label: 'Processing',      Icon: Loader2,      cls: 'bg-blue-50 text-blue-600 border-blue-200'           },
+  READY_TO_ISSUE:   { label: 'Ready to Issue',  Icon: CheckCircle2, cls: 'bg-emerald-50 text-emerald-700 border-emerald-200'  },
+  ISSUED:           { label: 'Issued',          Icon: FileCheck2,   cls: 'bg-teal-50 text-teal-700 border-teal-200'            },
+  COMPLETED:        { label: 'Completed',       Icon: Archive,      cls: 'bg-stone-100 text-stone-500 border-stone-200'        },
+  WITHDRAWN:        { label: 'Withdrawn',       Icon: XCircle,      cls: 'bg-muted text-muted-foreground border-border'        },
+  REJECTED:         { label: 'Rejected',        Icon: XCircle,      cls: 'bg-muted text-muted-foreground border-border'        },
+  EXPIRED:          { label: 'Expired',         Icon: AlertTriangle,cls: 'bg-red-50 text-red-700 border-red-200'               },
+  CANCELLED:        { label: 'Cancelled',       Icon: Ban,          cls: 'bg-red-50 text-red-700 border-red-200'               },
 };
 
 const ALL_STATUSES: ProposalStatus[] = [
@@ -84,9 +84,9 @@ function ProposalStatusChip({ status }: { status: ProposalStatus }) {
 // ─── Row-border colour ────────────────────────────────────────────────────────
 
 function rowBorderCls(p: ProposalSummary): string {
-  if (p.status === 'COMPLETED') return 'border-l-green-500';
-  if (TERMINAL_VOID_RED.has(p.status)) return 'border-l-red-400';
-  if (TERMINAL_VOID_GREY.has(p.status)) return 'border-l-zinc-300';
+  if (p.status === 'COMPLETED')              return 'border-l-stone-300';
+  if (TERMINAL_VOID_RED.has(p.status))       return 'border-l-red-400';
+  if (TERMINAL_VOID_GREY.has(p.status))      return 'border-l-zinc-300';
   // In-flight: amber if SLA overdue or ≤48h
   if (p.slaDate && new Date(p.slaDate).getTime() - Date.now() < 48 * 3_600_000) return 'border-l-amber-400';
   return 'border-l-blue-500';

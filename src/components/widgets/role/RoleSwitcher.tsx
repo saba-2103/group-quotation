@@ -4,6 +4,7 @@ import {
   Building2,
   ChevronDown,
   Stethoscope,
+  UserCheck,
   UserCog,
   UserRound,
   Users,
@@ -27,15 +28,18 @@ import { ROLE_SWITCHER_PERSONAS, type RoleSwitcherPersona } from '@/types/group-
 
 function personaIcon(p: RoleSwitcherPersona) {
   switch (p.role) {
-    case 'SALES':       return UserRound;
-    case 'UNDERWRITER': return ShieldCheck;
+    case 'SALES':        return UserRound;
+    case 'UNDERWRITER':  return ShieldCheck;
     case 'ACTUARY':
-    case 'ACTUARIAL':   return TrendingUp;
-    case 'OPS':         return UserCog;
-    case 'ADMIN':       return Wrench;
-    case 'BROKER':      return Users;
-    case 'MPH':         return Building2;
-    default:            return UserRound;
+    case 'ACTUARIAL':    return TrendingUp;
+    case 'OPS':          return UserCog;
+    case 'SENIOR_OPS':   return UserCheck;
+    case 'OPS_MEMBER':   return UserRound;
+    case 'MEDICAL_OPS':  return Stethoscope;
+    case 'ADMIN':        return Wrench;
+    case 'BROKER':       return Users;
+    case 'MPH':          return Building2;
+    default:             return UserRound;
   }
 }
 
@@ -48,14 +52,17 @@ function personaDescription(p: RoleSwitcherPersona): string {
     return 'L5 Head — Full funnel oversight. Decides ladder escalations.';
   }
   switch (p.role) {
-    case 'UNDERWRITER': return 'Reviews referred risks; gives APPROVED / CONDITIONS / DECLINED decisions.';
+    case 'UNDERWRITER':  return 'Reviews referred risks; gives APPROVED / CONDITIONS / DECLINED decisions.';
     case 'ACTUARY':
-    case 'ACTUARIAL':   return 'Prices plans, authors rate cards and clause carve-outs.';
-    case 'OPS':         return 'Document management, census ops, and issuance desk tasks.';
-    case 'ADMIN':       return 'System administration and configuration.';
-    case 'BROKER':      return 'External intermediary — redirected to broker portal.';
-    case 'MPH':         return 'Master Policyholder — redirected to MPH portal.';
-    default:            return p.role;
+    case 'ACTUARIAL':    return 'Prices plans, authors rate cards and clause carve-outs.';
+    case 'OPS':          return 'Proposal-level ops: requirement work, member intake, census, funds. Cannot approve/waive.';
+    case 'SENIOR_OPS':   return 'Second sign-off tier: requirement approve/waive, financial view, census bypass, mint execute.';
+    case 'OPS_MEMBER':   return 'Member/repair scope only: DATA_FIX, CONSENT, PAYMENT, DOCUMENT_COLLECTION. No Funds or Parties access.';
+    case 'MEDICAL_OPS':  return 'Works MEDICAL_EVIDENCE requirements only. My Work pre-filtered to medical type.';
+    case 'ADMIN':        return 'System administration and configuration.';
+    case 'BROKER':       return 'External intermediary — redirected to broker portal.';
+    case 'MPH':          return 'Master Policyholder — redirected to MPH portal.';
+    default:             return p.role;
   }
 }
 
@@ -92,7 +99,7 @@ export function RoleSwitcher() {
           <ChevronDown className="h-4 w-4 opacity-60" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-80">
+      <DropdownMenuContent align="end" className="w-80 max-h-[min(480px,80dvh)] overflow-y-auto">
         <DropdownMenuLabel>Switch active role</DropdownMenuLabel>
         <DropdownMenuSeparator />
 

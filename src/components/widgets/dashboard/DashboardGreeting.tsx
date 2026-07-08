@@ -8,7 +8,7 @@ const ROLE_LABELS: Record<UserRole, string> = {
   SALES:         'Sales',
   UNDERWRITER:   'Underwriter',
   ACTUARY:       'Actuary',
-  ACTUARIAL:     'Actuarial',
+  ACTUARIAL:     'Actuary',
   OPS:           'Ops',
   ADMIN:         'Admin',
   BROKER:        'Broker',

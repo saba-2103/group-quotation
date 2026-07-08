@@ -1,16 +1,20 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
   AlertTriangle, CheckCircle2, Lock, ShieldAlert,
   Building2, Briefcase, Layers, Users, User, Package,
-  X, Info, Clock,
+  X, Info, Clock, XCircle,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useRole } from '@/hooks/useRole';
+import { useShortfallStore } from '@/stores/shortfallStore';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type FundsReqStatus = 'BLOCKED' | 'OPEN' | 'IN_PROGRESS' | 'CLOSED' | 'CANCELLED';
+// CLOSED_EXCEPTION: display-only type — not in API; used when shortfall is approved
+type FundsDisplayStatus = FundsReqStatus | 'CLOSED_EXCEPTION';
 type LegStatus = 'EXPECTED' | 'PARTIAL' | 'REALIZED' | 'WAIVED';
 type LegSource = 'EMPLOYER' | 'MPH' | 'FLOAT' | 'EMPLOYEE' | 'MEMBER_DIRECT' | 'OTHER';
 
@@ -100,12 +104,13 @@ const LEG_STATUS_CFG: Record<LegStatus, { label: string; cls: string }> = {
   WAIVED:   { label: 'Waived',   cls: 'bg-violet-50 text-violet-700 border-violet-200'           },
 };
 
-const REQ_STATUS_CFG: Record<FundsReqStatus, { label: string; cls: string }> = {
-  BLOCKED:     { label: 'Blocked',     cls: 'bg-red-50 text-red-700 border-red-200'              },
-  OPEN:        { label: 'Open',        cls: 'bg-muted text-muted-foreground border-border'       },
-  IN_PROGRESS: { label: 'In Progress', cls: 'bg-amber-50 text-amber-700 border-amber-200'       },
-  CLOSED:      { label: 'Closed',      cls: 'bg-green-50 text-green-700 border-green-200'       },
-  CANCELLED:   { label: 'Cancelled',   cls: 'bg-muted/50 text-muted-foreground/50 border-border/40' },
+const REQ_STATUS_CFG: Record<FundsDisplayStatus, { label: string; cls: string }> = {
+  BLOCKED:          { label: 'Blocked',               cls: 'bg-red-50 text-red-700 border-red-200'              },
+  OPEN:             { label: 'Open',                  cls: 'bg-muted text-muted-foreground border-border'       },
+  IN_PROGRESS:      { label: 'In Progress',           cls: 'bg-amber-50 text-amber-700 border-amber-200'       },
+  CLOSED:           { label: 'Closed',                cls: 'bg-green-50 text-green-700 border-green-200'       },
+  CANCELLED:        { label: 'Cancelled',             cls: 'bg-muted/50 text-muted-foreground/50 border-border/40' },
+  CLOSED_EXCEPTION: { label: 'Closed — Exception',   cls: 'bg-violet-50 text-violet-700 border-violet-200'    },
 };
 
 // ─── Shortfall banner ─────────────────────────────────────────────────────────
@@ -155,10 +160,11 @@ function ShortfallBanner({ shortfall }: {
 
 // ─── Bill summary panel ───────────────────────────────────────────────────────
 
-function BillSummaryPanel({ billedAmount, currency, status }: {
+function BillSummaryPanel({ billedAmount, currency, status, exceptionClose }: {
   billedAmount: number;
   currency: string;
-  status: FundsReqStatus;
+  status: FundsDisplayStatus;
+  exceptionClose?: boolean;
 }) {
   const sc = REQ_STATUS_CFG[status];
   return (
@@ -185,6 +191,11 @@ function BillSummaryPanel({ billedAmount, currency, status }: {
           )}>
             {sc.label}
           </span>
+          {exceptionClose && (
+            <span className="text-[9px] text-violet-600 font-medium">
+              Closed via exception — not a clean close
+            </span>
+          )}
         </div>
       </div>
     </div>
@@ -380,98 +391,345 @@ function SensitiveActionButton({
   );
 }
 
-// ─── Confirmation gate drawer ─────────────────────────────────────────────────
+// ─── Proceed on Shortfall — inline section ───────────────────────────────────
 
-type ConfirmAction = 'PRICING_BYPASS' | 'PROCEED_SHORTFALL';
-
-const CONFIRM_COPY: Record<ConfirmAction, { title: string; desc: string }> = {
-  PRICING_BYPASS: {
-    title: 'Record Pricing Bypass',
-    desc: 'Override the census-computed premium with a manually entered amount. Both a maker and a checker with pricing authority must sign off before this change is applied.',
-  },
-  PROCEED_SHORTFALL: {
-    title: 'Proceed on Shortfall',
-    desc: 'Acknowledge the funding shortfall and authorise issuance to proceed despite the gap. Both a maker and a senior approver must sign off. The acknowledgement is permanently logged in the proposal audit trail.',
-  },
-};
-
-function ConfirmationGateDrawer({
-  action, onClose,
+function ShortfallCheckerControls({
+  requestId,
+  userId,
+  userName,
+  userRole,
 }: {
-  action: ConfirmAction;
-  onClose: () => void;
+  requestId: string;
+  userId: string;
+  userName: string;
+  userRole: string;
 }) {
-  const copy = CONFIRM_COPY[action];
-  return (
-    <>
-      <div className="fixed inset-0 bg-black/20 z-40" aria-hidden onClick={onClose} />
-      <div className="fixed right-0 top-0 h-full w-[420px] max-w-[90vw] bg-background border-l border-border shadow-xl z-50 flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-          <div className="flex items-center gap-2 min-w-0">
-            <ShieldAlert className="size-4 text-amber-600 shrink-0" />
-            <span className="text-sm font-semibold text-foreground truncate">{copy.title}</span>
-            <span className="flex items-center gap-0.5 shrink-0 text-[9px] font-bold uppercase tracking-wide bg-amber-100 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded-sm">
-              <Lock className="size-2.5" />
-              2nd sign-off
-            </span>
-          </div>
-          <button
-            onClick={onClose}
-            className="ml-2 shrink-0 text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <X className="size-4" />
-          </button>
-        </div>
+  const approve = useShortfallStore((s) => s.approve);
+  const reject  = useShortfallStore((s) => s.reject);
+  const [showReject, setShowReject] = useState(false);
+  const [reason,     setReason]     = useState('');
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto px-5 py-5 space-y-4">
-          <p className="text-sm text-muted-foreground leading-relaxed">{copy.desc}</p>
-
-          <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg border border-amber-200 bg-amber-50">
-            <AlertTriangle className="size-3.5 text-amber-600 shrink-0 mt-0.5" />
-            <p className="text-xs text-amber-700">
-              This is a sensitive operation. It requires a secondary sign-off from a senior approver
-              and will be permanently logged in the proposal audit trail.
-            </p>
-          </div>
-
-          <div className="mt-6 px-4 py-8 rounded-xl border border-dashed border-border/60 bg-muted/10 flex flex-col items-center gap-2 text-center">
-            <Lock className="size-5 text-muted-foreground/40" />
-            <p className="text-sm font-medium text-muted-foreground">Confirmation gate</p>
-            <p className="text-xs text-muted-foreground/60">
-              Maker-checker submission flow — separate build.
-            </p>
-          </div>
-        </div>
+  if (!showReject) {
+    return (
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => approve(requestId, { checkerId: userId, checkerName: userName, checkerRole: userRole })}
+          className="flex-1 py-1.5 rounded-md bg-violet-600 text-white text-xs font-semibold hover:bg-violet-700 flex items-center justify-center gap-1.5"
+        >
+          <CheckCircle2 className="size-3" /> Approve — Close Funds Check
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowReject(true)}
+          className="flex-1 py-1.5 rounded-md border border-red-300 text-red-800 bg-red-50 text-xs font-semibold hover:bg-red-100 flex items-center justify-center gap-1.5"
+        >
+          <XCircle className="size-3" /> Reject
+        </button>
       </div>
-    </>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      <textarea
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+        placeholder="Rejection reason (required)…"
+        rows={2}
+        className="w-full rounded-md border border-red-200 bg-background px-2.5 py-1.5 text-xs resize-none outline-none focus:ring-1 focus:ring-red-300"
+      />
+      <div className="flex gap-2">
+        <button
+          type="button"
+          disabled={!reason.trim()}
+          onClick={() => {
+            reject(requestId, { checkerId: userId, checkerName: userName, checkerRole: userRole }, reason.trim());
+            setShowReject(false);
+          }}
+          className="flex-1 py-1.5 rounded-md bg-red-600 text-white text-xs font-semibold disabled:opacity-40 hover:bg-red-700"
+        >
+          Confirm Rejection
+        </button>
+        <button
+          type="button"
+          onClick={() => { setShowReject(false); setReason(''); }}
+          className="px-3 py-1.5 text-xs text-muted-foreground border border-border rounded-md"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
   );
 }
 
-// ─── Action row ───────────────────────────────────────────────────────────────
-
-function ActionRow({ status, hasActiveShortfall, onPricingBypass, onProceedShortfall }: {
-  status: FundsReqStatus;
-  hasActiveShortfall: boolean;
-  onPricingBypass: () => void;
-  onProceedShortfall: () => void;
+function ProceedOnShortfallSection({
+  proposalId,
+  shortfallAmount,
+  receivedAmount,
+}: {
+  proposalId: string;
+  shortfallAmount: number;
+  receivedAmount: number;
 }) {
-  const canBypass    = status === 'OPEN' || status === 'IN_PROGRESS';
-  const canProceedSF = hasActiveShortfall;
+  const { role, userId, userName } = useRole();
 
+  const shortfallRequests = useShortfallStore((s) => s.requests);
+  const submitShortfall   = useShortfallStore((s) => s.submit);
+
+  const sfRequest = useMemo(() => {
+    const all = Object.values(shortfallRequests).filter(r => r.proposalId === proposalId);
+    return all.sort((a, b) => b.requestedAt.localeCompare(a.requestedAt))[0];
+  }, [shortfallRequests, proposalId]);
+
+  const [showForm, setShowForm] = useState(false);
+  const [reason,   setReason]   = useState('');
+
+  const isChecker    = role === 'SENIOR_OPS';
+  const isMaker      = sfRequest?.makerId === userId;
+  const isZeroFunds  = receivedAmount === 0;
+  const canSubmit    = !sfRequest || sfRequest.status === 'REJECTED';
+
+  function handleSubmit() {
+    if (!reason.trim() || isZeroFunds) return;
+    submitShortfall({
+      proposalId,
+      shortfallAmount,
+      receivedAmount,
+      reason: reason.trim(),
+      makerId:   userId,
+      makerName: userName,
+      makerRole: role,
+    });
+    setReason('');
+    setShowForm(false);
+  }
+
+  // ── APPROVED ────────────────────────────────────────────────────────────────
+  if (sfRequest?.status === 'APPROVED') {
+    return (
+      <div className="rounded-xl border border-violet-200 bg-violet-50/40 overflow-hidden">
+        <div className="px-4 py-3 border-b border-violet-200 bg-violet-50 flex items-center gap-2">
+          <ShieldAlert className="size-3.5 text-violet-600 shrink-0" />
+          <p className="text-xs font-semibold text-violet-800 flex-1">
+            Proceed on Shortfall — Approved
+          </p>
+          <span className="inline-flex items-center gap-0.5 text-[9px] font-bold uppercase tracking-wide bg-violet-200 text-violet-800 border border-violet-300 px-1.5 py-0.5 rounded-sm">
+            <Lock className="size-2.5" /> Exception close
+          </span>
+        </div>
+        <div className="px-4 py-3 text-xs space-y-1.5">
+          <p className="text-foreground">
+            Shortfall of <span className="font-semibold font-mono">{fmtINR(shortfallAmount)}</span> authorised.
+            Funds check closed via exception.
+          </p>
+          <p className="text-muted-foreground">
+            Approved by <span className="font-medium">{sfRequest.checkerName}</span>
+            {' '}({sfRequest.checkerRole})
+            {' '}· {relTime(sfRequest.decidedAt!)}
+          </p>
+          <p className="text-[10px] text-muted-foreground/60 italic">
+            Note: This closure is recorded as an exception — it is not identical to a fully-realised clean close.
+            Reason: &ldquo;{sfRequest.reason}&rdquo;
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // ── PENDING ─────────────────────────────────────────────────────────────────
+  if (sfRequest?.status === 'PENDING') {
+    return (
+      <div className="rounded-xl border border-amber-200 bg-amber-50/30 overflow-hidden">
+        <div className="px-4 py-2.5 border-b border-amber-200 flex items-center gap-2">
+          <Clock className="size-3.5 text-amber-600 shrink-0" />
+          <p className="text-xs font-semibold text-amber-800 flex-1">
+            Proceed on Shortfall — Awaiting Sign-off
+          </p>
+          <span className="inline-flex items-center gap-0.5 text-[9px] font-bold uppercase tracking-wide bg-amber-200 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded-sm">
+            <Lock className="size-2.5" /> 2nd sign-off
+          </span>
+        </div>
+        <div className="px-4 py-3 space-y-3">
+          <div className="text-xs space-y-1.5">
+            <p className="text-foreground">
+              Shortfall: <span className="font-mono font-semibold">{fmtINR(sfRequest.shortfallAmount)}</span>
+              {' '}· Received: <span className="font-mono font-semibold">{fmtINR(sfRequest.receivedAmount)}</span>
+            </p>
+            <p className="text-muted-foreground">Reason: &ldquo;{sfRequest.reason}&rdquo;</p>
+            <p className="flex items-center gap-1 text-[10px] text-muted-foreground">
+              <User className="size-2.5 shrink-0" />
+              Requested by {sfRequest.makerName} · {relTime(sfRequest.requestedAt)}
+            </p>
+          </div>
+
+          {isChecker && !isMaker && (
+            <div className="pt-2 border-t border-amber-200">
+              <ShortfallCheckerControls
+                requestId={sfRequest.id}
+                userId={userId}
+                userName={userName}
+                userRole={role}
+              />
+            </div>
+          )}
+          {(!isChecker || isMaker) && (
+            <p className="text-[11px] text-amber-700 italic">
+              {isMaker
+                ? 'You submitted this — a different Senior Ops / Manager must decide.'
+                : 'Awaiting Senior Ops / Manager sign-off.'}
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ── REJECTED ─────────────────────────────────────────────────────────────────
+  if (sfRequest?.status === 'REJECTED') {
+    return (
+      <div className="space-y-2">
+        <div className="rounded-xl border border-red-200 bg-red-50/40 px-4 py-3 text-xs space-y-1">
+          <p className="font-semibold text-red-800">Proceed on Shortfall — Rejected</p>
+          <p className="text-red-700">&ldquo;{sfRequest.rejectionReason}&rdquo;</p>
+          <p className="text-[10px] text-red-600/70">
+            By {sfRequest.checkerName} · {relTime(sfRequest.decidedAt!)}
+          </p>
+        </div>
+        {!showForm && (
+          <button
+            type="button"
+            onClick={() => setShowForm(true)}
+            className="text-xs text-amber-700 underline underline-offset-2 hover:text-amber-900"
+          >
+            Re-submit request
+          </button>
+        )}
+        {showForm && canSubmit && <ShortfallForm {...{ isZeroFunds, shortfallAmount, receivedAmount, reason, setReason, handleSubmit, onCancel: () => setShowForm(false) }} />}
+      </div>
+    );
+  }
+
+  // ── NO REQUEST yet ───────────────────────────────────────────────────────────
+  if (!showForm) {
+    return (
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={() => setShowForm(true)}
+          className={cn(
+            'flex items-center gap-2 px-4 py-2.5 rounded-lg',
+            'border border-amber-300 bg-amber-50/70',
+            'text-sm font-medium text-amber-900',
+            'hover:bg-amber-100/80 transition-colors',
+            'focus:outline-none focus:ring-1 focus:ring-amber-400',
+          )}
+        >
+          <ShieldAlert className="size-4 text-amber-600 shrink-0" />
+          Proceed on Shortfall
+          <span className="ml-0.5 flex items-center gap-0.5 shrink-0 text-[9px] font-bold uppercase tracking-wide bg-amber-200 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded-sm">
+            <Lock className="size-2.5" />
+            2nd sign-off
+          </span>
+        </button>
+      </div>
+    );
+  }
+
+  return <ShortfallForm {...{ isZeroFunds, shortfallAmount, receivedAmount, reason, setReason, handleSubmit, onCancel: () => setShowForm(false) }} />;
+}
+
+// ─── Shortfall form ───────────────────────────────────────────────────────────
+
+function ShortfallForm({
+  isZeroFunds, shortfallAmount, receivedAmount, reason, setReason, handleSubmit, onCancel,
+}: {
+  isZeroFunds: boolean;
+  shortfallAmount: number;
+  receivedAmount: number;
+  reason: string;
+  setReason: (v: string) => void;
+  handleSubmit: () => void;
+  onCancel: () => void;
+}) {
   return (
-    <div className="flex flex-wrap items-center gap-3 pt-1">
-      <SensitiveActionButton
-        label="Record Pricing Bypass"
-        onClick={onPricingBypass}
-        disabled={!canBypass}
-      />
-      <SensitiveActionButton
-        label="Proceed on Shortfall"
-        onClick={onProceedShortfall}
-        disabled={!canProceedSF}
-      />
+    <div className="rounded-xl border border-amber-200 bg-amber-50/30 overflow-hidden">
+      <div className="px-4 py-2.5 border-b border-amber-200 flex items-center gap-2">
+        <ShieldAlert className="size-3.5 text-amber-600 shrink-0" />
+        <span className="text-xs font-semibold text-amber-900 flex-1">Proceed on Shortfall</span>
+        <span className="flex items-center gap-0.5 shrink-0 text-[9px] font-bold uppercase tracking-wide bg-amber-200 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded-sm">
+          <Lock className="size-2.5" /> 2nd sign-off
+        </span>
+      </div>
+      <div className="px-4 py-4 space-y-3">
+        {/* Context figures */}
+        <div className="grid grid-cols-2 gap-3">
+          <div className="px-3 py-2 rounded-lg bg-muted/30 border border-border/40">
+            <p className="text-[10px] text-muted-foreground font-medium">Shortfall</p>
+            <p className="text-sm font-bold text-red-700 tabular-nums">{fmtINR(shortfallAmount)}</p>
+          </div>
+          <div className="px-3 py-2 rounded-lg bg-muted/30 border border-border/40">
+            <p className="text-[10px] text-muted-foreground font-medium">Received so far</p>
+            <p className="text-sm font-bold text-foreground tabular-nums">{fmtINR(receivedAmount)}</p>
+          </div>
+        </div>
+
+        {/* BR-PRP-51 hard gate */}
+        {isZeroFunds ? (
+          <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg border border-red-300 bg-red-50">
+            <AlertTriangle className="size-3.5 text-red-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-xs font-semibold text-red-800">
+                Cannot proceed — no funds have been received yet
+              </p>
+              <p className="text-[10px] text-red-700 mt-0.5">
+                BR-PRP-51: There is no override for a zero-money case. At least some funds
+                must be received before a proceed-on-shortfall can be authorised.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div>
+              <label className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground block mb-1">
+                Reason for proceeding *
+              </label>
+              <textarea
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Explain why proceeding despite the shortfall is acceptable…"
+                rows={3}
+                className="w-full rounded-md border border-input bg-background px-2.5 py-2 text-xs resize-none outline-none focus:ring-1 focus:ring-ring"
+              />
+            </div>
+            <div className="flex items-start gap-1.5 px-2.5 py-2 rounded-md border border-amber-200 bg-amber-50/60">
+              <AlertTriangle className="size-3 text-amber-600 shrink-0 mt-0.5" />
+              <p className="text-[10px] text-amber-700 leading-snug">
+                This is a sensitive operation. Both a maker and a Senior Ops approver must sign off.
+                The authorisation is permanently logged in the proposal audit trail.
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={!reason.trim()}
+                onClick={handleSubmit}
+                className="flex-1 py-2 rounded-lg bg-amber-600 text-white text-xs font-semibold disabled:opacity-40 hover:bg-amber-700 flex items-center justify-center gap-1.5"
+              >
+                <ShieldAlert className="size-3.5" />
+                Submit for Senior Ops Approval
+              </button>
+              <button
+                type="button"
+                onClick={onCancel}
+                className="px-3 py-2 text-xs text-muted-foreground border border-border rounded-lg hover:text-foreground"
+              >
+                Cancel
+              </button>
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }
@@ -534,8 +792,17 @@ export function FundsTabSkeleton() {
 
 // ─── Main export ──────────────────────────────────────────────────────────────
 
-export function FundsTab({ fundsData }: { fundsData?: FundsTabData }) {
-  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
+export function FundsTab({ fundsData, proposalId }: {
+  fundsData?: FundsTabData;
+  proposalId?: string;
+}) {
+  const shortfallRequests = useShortfallStore((s) => s.requests);
+  const shortfallApproved = useMemo(
+    () => Object.values(shortfallRequests).some(
+      r => r.proposalId === (proposalId ?? '') && r.status === 'APPROVED',
+    ),
+    [shortfallRequests, proposalId],
+  );
 
   if (!fundsData || fundsData.requirementStatus === 'BLOCKED') {
     return <FundsBlockedState blockedOn={fundsData?.blockedOn} />;
@@ -545,39 +812,41 @@ export function FundsTab({ fundsData }: { fundsData?: FundsTabData }) {
     return <FundsCancelledState />;
   }
 
-  const hasActiveShortfall = !!fundsData.shortfall && !fundsData.shortfall.ack;
+  const hasActiveShortfall = !!fundsData.shortfall && !fundsData.shortfall.ack && !shortfallApproved;
+  const receivedAmount     = fundsData.reconciliation
+    .filter(e => e.isRealized)
+    .reduce((s, e) => s + e.amount, 0);
+
+  const effectiveStatus: FundsReqStatus = shortfallApproved ? 'CLOSED' : fundsData.requirementStatus;
 
   return (
-    <>
-      <div className="flex flex-col gap-5">
-        {fundsData.shortfall && (
-          <ShortfallBanner shortfall={fundsData.shortfall} />
-        )}
+    <div className="flex flex-col gap-5">
+      {fundsData.shortfall && (
+        <ShortfallBanner shortfall={fundsData.shortfall} />
+      )}
 
-        <BillSummaryPanel
-          billedAmount={fundsData.billedAmount}
-          currency={fundsData.currency}
-          status={fundsData.requirementStatus}
-        />
-
-        <FundingLegsTable legs={fundsData.legs} />
-
-        <ReconciliationPanel entries={fundsData.reconciliation} />
-
-        <ActionRow
-          status={fundsData.requirementStatus}
-          hasActiveShortfall={hasActiveShortfall}
-          onPricingBypass={() => setConfirmAction('PRICING_BYPASS')}
-          onProceedShortfall={() => setConfirmAction('PROCEED_SHORTFALL')}
-        />
-      </div>
-
-      {confirmAction && (
-        <ConfirmationGateDrawer
-          action={confirmAction}
-          onClose={() => setConfirmAction(null)}
+      {/* Proceed on Shortfall inline section */}
+      {(hasActiveShortfall || shortfallApproved || (proposalId && Object.values(shortfallRequests).some(r => r.proposalId === proposalId))) && proposalId && fundsData.shortfall && (
+        <ProceedOnShortfallSection
+          proposalId={proposalId}
+          shortfallAmount={fundsData.shortfall.amount}
+          receivedAmount={receivedAmount}
         />
       )}
-    </>
+
+      <BillSummaryPanel
+        billedAmount={fundsData.billedAmount}
+        currency={fundsData.currency}
+        status={effectiveStatus}
+        exceptionClose={shortfallApproved}
+      />
+
+      <FundingLegsTable legs={fundsData.legs} />
+
+      <ReconciliationPanel entries={fundsData.reconciliation} />
+    </div>
   );
 }
+
+
+

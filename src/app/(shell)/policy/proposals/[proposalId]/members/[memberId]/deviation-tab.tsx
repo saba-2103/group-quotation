@@ -1,11 +1,15 @@
 'use client';
 
+import { useState } from 'react';
 import {
   GitFork, ArrowRight, TrendingUp, TrendingDown, Minus, User, AlertTriangle,
-  CheckCircle2, Clock, FileText, ShieldCheck,
+  CheckCircle2, Clock, FileText, ShieldCheck, X,
 } from 'lucide-react';
 import { useRouter, useParams } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { useRole } from '@/hooks/useRole';
+import { useDeviationStore, type DeviationStoreItem, type DeviationKind as StoreDeviationKind } from '@/stores/deviationStore';
+import type { MemberAssessmentCase } from './assessment-tab';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -48,7 +52,11 @@ export interface MemberDeviationRecord {
 
 export interface DeviationMember {
   memberRef: string;
+  name: string;
   deviationRecord?: MemberDeviationRecord;
+  // Assessment context — used to determine if APPROVED_WITH_EXCLUSION triggered a deviation
+  assessmentCase?: MemberAssessmentCase;
+  excessCover?: number;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -429,26 +437,481 @@ function EndorsementPanel({ record }: { record: MemberDeviationRecord }) {
   );
 }
 
+// ─── Kind options for the registration form ──────────────────────────────────
+
+const KIND_OPTIONS: { value: StoreDeviationKind; label: string }[] = [
+  { value: 'BENEFIT_EXCLUSION',       label: 'Benefit Exclusion' },
+  { value: 'RIDER_REMOVED',           label: 'Rider Removed' },
+  { value: 'SUM_CAPPED',              label: 'Sum Capped' },
+  { value: 'CLAIM_CAUSE_SUPPRESSION', label: 'Claim Cause Suppression' },
+  { value: 'WAITING_PERIOD',          label: 'Waiting Period' },
+  { value: 'DEDUCTIBLE',              label: 'Deductible Applied' },
+  { value: 'COPAY',                   label: 'Co-payment Applied' },
+];
+
+// ─── Helper: build MemberDeviationRecord from a store item ───────────────────
+
+function storeItemToRecord(item: DeviationStoreItem): MemberDeviationRecord {
+  return {
+    deviationRef: item.id,
+    kind: item.kind as DeviationKind,
+    originalValue: item.originalValue,
+    newValue: item.newValue,
+    premiumDelta: item.premiumDelta,
+    premiumDeltaNote: item.premiumDeltaNote,
+    originatorRef: item.originatorRef,
+    originator: { name: item.originatorName, role: item.originatorRole },
+    originatedAt: item.submittedAt,
+    secondaryApprover: item.approverName
+      ? { name: item.approverName, role: item.approverRole ?? 'UW Manager' }
+      : undefined,
+    secondaryApprovedAt: item.approvedAt,
+    endorsementRef: item.endorsementRef,
+    endorsementStage: item.status === 'APPROVED' ? 'STAGED' : 'PENDING',
+  };
+}
+
+// ─── Register Deviation Form ──────────────────────────────────────────────────
+
+function RegisterDeviationForm({
+  ac,
+  memberRef,
+  memberName,
+  proposalId,
+  rejectionReason,
+  onSubmitted,
+}: {
+  ac: MemberAssessmentCase;
+  memberRef: string;
+  memberName: string;
+  proposalId: string;
+  rejectionReason?: string;
+  onSubmitted: () => void;
+}) {
+  const { userId, userName, role } = useRole();
+  const submit = useDeviationStore((s) => s.submit);
+
+  const exclusionBenefits = ac.disposition?.excludedBenefits ?? [];
+  const defaultNewValue = exclusionBenefits.length > 0
+    ? `${exclusionBenefits.join('; ')} excluded from excess cover. Base cover remains unrestricted.`
+    : '';
+
+  const [kind,           setKind]          = useState<StoreDeviationKind>('BENEFIT_EXCLUSION');
+  const [originalValue,  setOriginalValue]  = useState('Full sum insured applicable — no benefit exclusion applied to this member.');
+  const [newValue,       setNewValue]       = useState(defaultNewValue);
+  const [premiumDelta,   setPremiumDelta]   = useState('');
+  const [deltaNote,      setDeltaNote]      = useState('');
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    submit({
+      id: `DEV-${memberRef}-${Date.now().toString(36).toUpperCase()}`,
+      memberRef,
+      memberName,
+      proposalId,
+      kind,
+      originalValue: originalValue.trim(),
+      newValue: newValue.trim(),
+      premiumDelta: premiumDelta.trim() ? parseFloat(premiumDelta) : undefined,
+      premiumDeltaNote: deltaNote.trim() || undefined,
+      originatorId: userId,
+      originatorName: userName,
+      originatorRole: role,
+      originatorRef: ac.caseRef,
+      submittedAt: new Date().toISOString(),
+    });
+    onSubmitted();
+  }
+
+  const isValid = originalValue.trim().length > 0 && newValue.trim().length > 0;
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+      {/* Rejection notice (re-register flow) */}
+      {rejectionReason && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 flex items-start gap-2.5">
+          <AlertTriangle className="size-4 text-red-500 shrink-0 mt-0.5" />
+          <div>
+            <p className="text-xs font-semibold text-red-800">UW Manager rejected this registration</p>
+            <p className="text-xs text-red-700 mt-0.5">{rejectionReason}</p>
+            <p className="text-[10px] text-red-600 mt-1">Review the reason above and re-register with corrections.</p>
+          </div>
+        </div>
+      )}
+
+      {/* Context strip */}
+      <div className="rounded-xl border border-border/40 overflow-hidden">
+        <div className="px-4 py-2.5 border-b border-border/20 bg-muted/20">
+          <h4 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Originating Assessment</h4>
+        </div>
+        <div className="px-4 py-3 flex flex-col gap-1.5 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="text-muted-foreground w-28 shrink-0">Case Reference</span>
+            <span className="font-mono font-medium text-foreground">{ac.caseRef}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-muted-foreground w-28 shrink-0">Decision</span>
+            <span className="font-medium text-amber-700">Approved — with Exclusion</span>
+          </div>
+          {exclusionBenefits.length > 0 && (
+            <div className="flex items-start gap-2">
+              <span className="text-muted-foreground w-28 shrink-0 pt-0.5">Excluded</span>
+              <div className="flex flex-wrap gap-1">
+                {exclusionBenefits.map((b) => (
+                  <span key={b} className="inline-flex px-1.5 py-0.5 rounded border text-[10px] font-medium bg-amber-50 text-amber-800 border-amber-200">{b}</span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Form fields */}
+      <div className="flex flex-col gap-1.5">
+        <label className="text-xs font-medium text-foreground">Deviation Kind</label>
+        <select
+          value={kind}
+          onChange={(e) => setKind(e.target.value as StoreDeviationKind)}
+          className="h-9 rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        >
+          {KIND_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
+        </select>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label className="text-xs font-medium text-foreground">Original Value (before)</label>
+        <textarea
+          rows={2}
+          value={originalValue}
+          onChange={(e) => setOriginalValue(e.target.value)}
+          className="rounded-md border border-input bg-background px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none"
+        />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label className="text-xs font-medium text-foreground">New Value (after exclusion) *</label>
+        <textarea
+          rows={2}
+          value={newValue}
+          onChange={(e) => setNewValue(e.target.value)}
+          className="rounded-md border border-input bg-background px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none"
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div className="flex flex-col gap-1.5">
+          <label className="text-xs font-medium text-foreground">Premium Delta (₹, signed)</label>
+          <input
+            type="number"
+            step="1"
+            value={premiumDelta}
+            onChange={(e) => setPremiumDelta(e.target.value)}
+            placeholder="e.g. 0 or -1200"
+            className="h-8 rounded-md border border-input bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label className="text-xs font-medium text-foreground">Delta Note (optional)</label>
+          <input
+            type="text"
+            value={deltaNote}
+            onChange={(e) => setDeltaNote(e.target.value)}
+            placeholder="e.g. No adjustment — exclusion in lieu of loading"
+            className="h-8 rounded-md border border-input bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          />
+        </div>
+      </div>
+
+      {/* Originator (read-only) */}
+      <div className="rounded-lg border border-border/30 bg-muted/10 px-4 py-3 flex items-center justify-between text-xs">
+        <span className="text-muted-foreground">Originator (you)</span>
+        <span className="font-medium text-foreground">{userName} · {role}</span>
+      </div>
+
+      <div className="flex items-center gap-3 pt-1">
+        <button
+          type="submit"
+          disabled={!isValid}
+          className="inline-flex items-center gap-1.5 h-8 px-4 rounded-md text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none transition-colors"
+        >
+          Submit for UW Manager Sign-off
+        </button>
+        <span className="text-[10px] text-muted-foreground">Routes to the UW Manager approvals worklist.</span>
+      </div>
+    </form>
+  );
+}
+
+// ─── Awaiting sign-off banners ────────────────────────────────────────────────
+
+function AwaitingApprovalBanner() {
+  return (
+    <div className="rounded-xl border border-border/40 px-4 py-5 flex items-center gap-3">
+      <Clock className="size-4 text-blue-400 shrink-0" />
+      <div>
+        <p className="text-sm font-medium text-foreground">Awaiting sign-off from UW Manager</p>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          This deviation has been registered and is pending UW Manager approval before a staged endorsement can be generated.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function AwaitingRegistrationBanner() {
+  return (
+    <div className="rounded-xl border border-border/40 px-4 py-5 flex items-center gap-3">
+      <GitFork className="size-4 text-amber-400 shrink-0" />
+      <div>
+        <p className="text-sm font-medium text-foreground">Deviation pending Ops registration</p>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          A benefit exclusion was recorded on this member. Ops will register the formal deviation before UW Manager sign-off.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ─── UW Manager approval panel ────────────────────────────────────────────────
+
+function UwManagerApprovalPanel({
+  item,
+  onApprove,
+  onReject,
+}: {
+  item: DeviationStoreItem;
+  onApprove: () => void;
+  onReject: (reason: string) => void;
+}) {
+  const router = useRouter();
+  const params = useParams<{ proposalId: string; memberId: string }>();
+  const [showReject, setShowReject] = useState(false);
+  const [rejectReason, setRejectReason] = useState('');
+
+  const record = storeItemToRecord(item);
+
+  return (
+    <div className="flex flex-col gap-4">
+      {/* Summary panels (reuse existing read-only components) */}
+      <KindPanel record={record} />
+      <BeforeAfterPanel record={record} />
+      {item.premiumDelta != null && <PremiumDeltaPanel record={record} />}
+
+      {/* Originator + link back to assessment */}
+      <PanelCard title="Decision Record" badge={<User className="size-3.5 text-muted-foreground/50" />}>
+        <div className="py-2.5 flex items-start justify-between gap-3">
+          <div className="flex flex-col gap-0.5">
+            <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Originator</span>
+            <span className="text-xs font-medium text-foreground">{item.originatorName}</span>
+            <span className="text-[11px] text-muted-foreground">{item.originatorRole}</span>
+          </div>
+          <div className="flex flex-col items-end gap-0.5">
+            <span className="text-[10px] text-muted-foreground">
+              {new Date(item.submittedAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+            </span>
+            <button
+              type="button"
+              onClick={() => router.replace(
+                `/policy/proposals/${params.proposalId}/members/${params.memberId}?tab=assessment`,
+                { scroll: false },
+              )}
+              className="inline-flex items-center gap-1 text-[10px] text-muted-foreground/70 hover:text-foreground underline underline-offset-2"
+            >
+              <ShieldCheck className="size-2.5" />
+              {item.originatorRef} — view assessment decision
+            </button>
+          </div>
+        </div>
+      </PanelCard>
+
+      {/* Actions */}
+      <div className="rounded-xl border border-border/40 p-4 flex flex-col gap-3">
+        <p className="text-xs font-medium text-foreground">UW Manager Sign-off</p>
+        {!showReject ? (
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={onApprove}
+              className="inline-flex items-center gap-1.5 h-8 px-4 rounded-md text-xs font-medium border border-green-300 bg-green-50 text-green-800 hover:bg-green-100 transition-colors"
+            >
+              <CheckCircle2 className="size-3.5" />
+              Approve Deviation
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowReject(true)}
+              className="inline-flex items-center gap-1.5 h-8 px-4 rounded-md text-xs font-medium border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 transition-colors"
+            >
+              Reject
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-medium text-foreground">Rejection Reason (required)</p>
+              <button type="button" onClick={() => setShowReject(false)} className="text-muted-foreground hover:text-foreground transition-colors">
+                <X className="size-3.5" />
+              </button>
+            </div>
+            <textarea
+              rows={3}
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="State the reason for rejecting this deviation registration…"
+              className="rounded-md border border-input bg-background px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none"
+            />
+            <button
+              type="button"
+              disabled={!rejectReason.trim()}
+              onClick={() => onReject(rejectReason)}
+              className="self-start inline-flex items-center h-8 px-4 rounded-md text-xs font-medium border border-red-300 bg-red-50 text-red-800 hover:bg-red-100 disabled:opacity-50 disabled:pointer-events-none transition-colors"
+            >
+              Confirm Rejection
+            </button>
+          </div>
+        )}
+        <p className="text-[10px] text-muted-foreground">
+          Approving generates a staged endorsement reference. Rejecting returns the registration to Ops for correction.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 // ─── Main export ──────────────────────────────────────────────────────────────
 
 export function MemberDeviationTab({ member }: { member: DeviationMember }) {
-  const { deviationRecord } = member;
+  const { memberRef, name, deviationRecord, assessmentCase } = member;
+  const { role, userId, userName } = useRole();
+  const params = useParams<{ proposalId: string; memberId: string }>();
 
-  if (!deviationRecord) {
+  const storeItem    = useDeviationStore((s) => s.getItem(memberRef));
+  const approveItem  = useDeviationStore((s) => s.approve);
+  const rejectItem   = useDeviationStore((s) => s.reject);
+  const reregisterItem = useDeviationStore((s) => s.reregister);
+
+  // Re-register clears the rejected item — triggers a re-render showing the form
+  const [, forceUpdate] = useState(0);
+  function handleReregister() {
+    reregisterItem(memberRef);
+    forceUpdate((n) => n + 1);
+  }
+
+  const proposalId = params.proposalId;
+  const hasExclusion = assessmentCase?.disposition?.outcome === 'APPROVED_WITH_EXCLUSION';
+  const isOps = role === 'OPS' || role === 'OPS_MEMBER';
+  const isUwManager = role === 'UW_MANAGER';
+
+  // ── STATE: Store item exists (highest priority) ───────────────────────────
+  if (storeItem) {
+    if (storeItem.status === 'AWAITING_APPROVAL') {
+      const isOriginator = storeItem.originatorId === userId;
+
+      return (
+        <div className="px-5 py-4 flex flex-col gap-4 max-w-[820px] mx-auto">
+          {isUwManager && !isOriginator ? (
+            <UwManagerApprovalPanel
+              item={storeItem}
+              onApprove={() =>
+                approveItem({ memberRef, approverId: userId, approverName: userName, approverRole: role })
+              }
+              onReject={(reason) =>
+                rejectItem({ memberRef, approverId: userId, approverName: userName, approverRole: role, reason })
+              }
+            />
+          ) : (
+            <AwaitingApprovalBanner />
+          )}
+        </div>
+      );
+    }
+
+    if (storeItem.status === 'APPROVED') {
+      const record = storeItemToRecord(storeItem);
+      return (
+        <div className="px-5 py-4 flex flex-col gap-4 max-w-[820px] mx-auto">
+          <KindPanel         record={record} />
+          <BeforeAfterPanel  record={record} />
+          <PremiumDeltaPanel record={record} />
+          <ActorPanel        record={record} />
+          <EndorsementPanel  record={record} />
+        </div>
+      );
+    }
+
+    if (storeItem.status === 'REJECTED') {
+      if (isOps && assessmentCase) {
+        return (
+          <div className="px-5 py-4 flex flex-col gap-4 max-w-[820px] mx-auto">
+            <RegisterDeviationForm
+              ac={assessmentCase}
+              memberRef={memberRef}
+              memberName={name}
+              proposalId={proposalId}
+              rejectionReason={storeItem.rejectionReason}
+              onSubmitted={() => forceUpdate((n) => n + 1)}
+            />
+          </div>
+        );
+      }
+      return (
+        <div className="px-5 py-4 flex flex-col gap-4 max-w-[820px] mx-auto">
+          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-4 flex items-start gap-2.5">
+            <AlertTriangle className="size-4 text-red-500 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-semibold text-red-800">Registration rejected by UW Manager</p>
+              {storeItem.rejectionReason && (
+                <p className="text-xs text-red-700 mt-0.5">{storeItem.rejectionReason}</p>
+              )}
+              <p className="text-[10px] text-red-600 mt-1">Ops will re-register with corrections.</p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+  }
+
+  // ── STATE: Server-side finalized record ───────────────────────────────────
+  if (deviationRecord) {
     return (
-      <div className="px-5 py-4 max-w-[820px] mx-auto">
-        <NullState />
+      <div className="px-5 py-4 flex flex-col gap-4 max-w-[820px] mx-auto">
+        <KindPanel         record={deviationRecord} />
+        <BeforeAfterPanel  record={deviationRecord} />
+        <PremiumDeltaPanel record={deviationRecord} />
+        <ActorPanel        record={deviationRecord} />
+        <EndorsementPanel  record={deviationRecord} />
       </div>
     );
   }
 
+  // ── STATE: Exclusion exists, no record yet ────────────────────────────────
+  if (hasExclusion && assessmentCase) {
+    if (isOps) {
+      return (
+        <div className="px-5 py-4 flex flex-col gap-4 max-w-[820px] mx-auto">
+          <RegisterDeviationForm
+            ac={assessmentCase}
+            memberRef={memberRef}
+            memberName={name}
+            proposalId={proposalId}
+            onSubmitted={() => forceUpdate((n) => n + 1)}
+          />
+        </div>
+      );
+    }
+    return (
+      <div className="px-5 py-4 max-w-[820px] mx-auto">
+        <AwaitingRegistrationBanner />
+      </div>
+    );
+  }
+
+  // ── STATE: No deviation applicable ───────────────────────────────────────
   return (
-    <div className="px-5 py-4 flex flex-col gap-4 max-w-[820px] mx-auto">
-      <KindPanel         record={deviationRecord} />
-      <BeforeAfterPanel  record={deviationRecord} />
-      <PremiumDeltaPanel record={deviationRecord} />
-      <ActorPanel        record={deviationRecord} />
-      <EndorsementPanel  record={deviationRecord} />
+    <div className="px-5 py-4 max-w-[820px] mx-auto">
+      <NullState />
     </div>
   );
 }

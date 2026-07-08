@@ -1,10 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
   FileText, CheckCircle2, RefreshCw, XCircle, AlertTriangle,
   Lock, Upload, DollarSign, Unlock, Paperclip, FileCheck2,
-  PenLine, Clock, ArrowRight, MessageSquare, Info, ListPlus,
+  PenLine, Clock, ArrowRight, MessageSquare, Info, ListPlus, ShieldCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -29,7 +29,16 @@ export type HistoryEventType =
   | 'PROPOSAL_EXPIRED'
   | 'SHORTFALL_ACKNOWLEDGED'
   | 'STATUS_CHANGED'
-  | 'NOTE_ADDED';
+  | 'NOTE_ADDED'
+  | 'REQUIREMENT_WAIVER_REQUESTED'
+  | 'REQUIREMENT_WAIVER_APPROVED'
+  | 'REQUIREMENT_WAIVER_REJECTED'
+  | 'PRICING_BYPASS_REQUESTED'
+  | 'PRICING_BYPASS_APPROVED'
+  | 'PRICING_BYPASS_REJECTED'
+  | 'PROCEED_ON_SHORTFALL_REQUESTED'
+  | 'PROCEED_ON_SHORTFALL_APPROVED'
+  | 'PROCEED_ON_SHORTFALL_REJECTED';
 
 export interface HistoryEntry {
   id: string;
@@ -71,6 +80,15 @@ const EVENT_CFG: Record<HistoryEventType, {
   SHORTFALL_ACKNOWLEDGED: { label: 'Shortfall Acknowledged', icon: AlertTriangle,iconCls: 'text-amber-500'          },
   STATUS_CHANGED:         { label: 'Status Changed',         icon: RefreshCw,    iconCls: 'text-muted-foreground'   },
   NOTE_ADDED:             { label: 'Note Added',             icon: MessageSquare,iconCls: 'text-muted-foreground'   },
+  REQUIREMENT_WAIVER_REQUESTED:    { label: 'Waiver Requested',        icon: Clock,        iconCls: 'text-amber-500'   },
+  REQUIREMENT_WAIVER_APPROVED:     { label: 'Waiver Approved',         icon: ShieldCheck,  iconCls: 'text-violet-600' },
+  REQUIREMENT_WAIVER_REJECTED:     { label: 'Waiver Rejected',         icon: XCircle,      iconCls: 'text-red-500'    },
+  PRICING_BYPASS_REQUESTED:        { label: 'Pricing Bypass Requested',icon: Clock,        iconCls: 'text-amber-500'  },
+  PRICING_BYPASS_APPROVED:         { label: 'Pricing Bypass Approved', icon: ShieldCheck,  iconCls: 'text-teal-600'   },
+  PRICING_BYPASS_REJECTED:         { label: 'Pricing Bypass Rejected', icon: XCircle,      iconCls: 'text-red-500'    },
+  PROCEED_ON_SHORTFALL_REQUESTED:  { label: 'Shortfall Proceed Reqd',  icon: Clock,        iconCls: 'text-amber-500'  },
+  PROCEED_ON_SHORTFALL_APPROVED:   { label: 'Shortfall Proceed Appvd', icon: ShieldCheck,  iconCls: 'text-violet-600' },
+  PROCEED_ON_SHORTFALL_REJECTED:   { label: 'Shortfall Proceed Rejd',  icon: XCircle,      iconCls: 'text-red-500'    },
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -124,14 +142,29 @@ export function HistoryTabSkeleton() {
 
 const BATCH = 100;
 
-export function HistoryTab({ historyData }: { historyData?: HistoryTabData }) {
+export function HistoryTab({
+  historyData,
+  localEntries,
+}: {
+  historyData?: HistoryTabData;
+  localEntries?: HistoryEntry[];
+}) {
   const [visible, setVisible] = useState(BATCH);
 
-  if (!historyData) return <HistoryTabSkeleton />;
-  if (historyData.entries.length === 0) return <EmptyHistory />;
+  const allEntries = useMemo(() => {
+    const base  = historyData?.entries ?? [];
+    const local = localEntries ?? [];
+    if (local.length === 0) return base;
+    return [...base, ...local].sort(
+      (a, b) => new Date(b.ts).getTime() - new Date(a.ts).getTime(),
+    );
+  }, [historyData?.entries, localEntries]);
 
-  const shown   = historyData.entries.slice(0, visible);
-  const hasMore = visible < historyData.entries.length;
+  if (!historyData && (!localEntries || localEntries.length === 0)) return <HistoryTabSkeleton />;
+  if (allEntries.length === 0) return <EmptyHistory />;
+
+  const shown   = allEntries.slice(0, visible);
+  const hasMore = visible < allEntries.length;
 
   return (
     <div className="rounded-xl border border-border overflow-hidden">
@@ -141,8 +174,8 @@ export function HistoryTab({ historyData }: { historyData?: HistoryTabData }) {
           Activity Log
         </p>
         <span className="text-xs text-muted-foreground">
-          {historyData.entries.length} event{historyData.entries.length !== 1 ? 's' : ''}
-          {historyData.totalCount > historyData.entries.length && (
+          {allEntries.length} event{allEntries.length !== 1 ? 's' : ''}
+          {historyData && historyData.totalCount > historyData.entries.length && (
             <span className="text-muted-foreground/60"> of {historyData.totalCount}</span>
           )}
         </span>
@@ -228,13 +261,13 @@ export function HistoryTab({ historyData }: { historyData?: HistoryTabData }) {
             onClick={() => setVisible(v => v + BATCH)}
             className="text-xs font-medium text-primary hover:underline"
           >
-            Load {Math.min(BATCH, historyData.entries.length - visible)} more events
+            Load {Math.min(BATCH, allEntries.length - visible)} more events
           </button>
         </div>
       ) : (
         <div className="px-5 py-3 border-t border-border/50 bg-muted/10 text-center">
           <p className="text-[10px] text-muted-foreground/50">
-            Showing all {historyData.entries.length} events — append-only log, no events removed.
+            Showing all {allEntries.length} events — append-only log, no events removed.
           </p>
         </div>
       )}

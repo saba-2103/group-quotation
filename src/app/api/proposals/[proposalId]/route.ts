@@ -126,6 +126,9 @@ interface MemberRequirementRow {
   df_fieldName?: string;
   df_reason?: 'MISSING' | 'MALFORMED' | 'OUT_OF_RANGE';
   df_blocks?: 'PRICING' | 'CLASSIFICATION' | 'BOTH';
+  df_currentValue?: string;       // the as-is (possibly malformed) value being fixed
+  df_repairRoundsUsed?: number;   // rounds already consumed before this requirement
+  df_repairRoundsMax?: number;    // cap (default 3, BR-PRP-23)
   // MEDICAL_EVIDENCE
   me_kind?: 'MEF' | 'MER' | 'ECG' | 'LAB' | 'TMT' | 'ECHO' | 'XRAY' | 'OTHER';
   me_origin?: 'INITIAL' | 'FURTHER';
@@ -209,6 +212,8 @@ interface MemberCessionCase {
   openedAt: string;
   closedAt?: string;
   outcome?: CessionOutcome;
+  /** Outcomes from prior placement rounds — used to pre-seed the 'reopened' demo state. */
+  priorRounds?: CessionOutcome[];
 }
 
 type DeviationKind =
@@ -259,6 +264,14 @@ interface CensusMemberRow {
   // Cockpit — Resolution
   repairRoundsUsed?: number;
   repairRoundsMax?: number;
+  // Census-level DATA_FIX repair grid fields (summary of primary DATA_FIX requirement)
+  df_requirementId?: string;
+  df_fieldName?: string;
+  df_reason?: 'MISSING' | 'MALFORMED' | 'OUT_OF_RANGE';
+  df_blocks?: 'PRICING' | 'CLASSIFICATION' | 'BOTH';
+  df_currentValue?: string;
+  df_repairRoundsUsed?: number;
+  df_repairRoundsMax?: number;
   // Cockpit — Open items
   openItems?: { id: string; type: string; label: string }[];
   // Cover tab
@@ -290,6 +303,15 @@ interface CensusTabData {
     routeSummary: { resolved: number; resolvedAtBase: number; repair: number; inAssessment: number; rejected: number; failed: number; pending: number; };
   };
   members: CensusMemberRow[];
+  pricing?: {
+    requirementId: string;
+    totalLives: number;
+    pricedLives: number;
+    gapLives: number;
+    pricedAggregatePremium: number;
+    bufferPct: number;
+    projectedAggregatePremium: number;
+  };
 }
 
 // ─── Funds-tab types ─────────────────────────────────────────────────────────
@@ -328,6 +350,10 @@ type DocStatus = 'COLLECTED' | 'APPROVED' | 'REJECTED' | 'SUPERSEDED';
 interface RequiredDocItem {
   typeKey: string; label: string; description?: string;
   status: RequiredDocStatus;
+  /** Approval workflow for this doc type. Default: 'senior_ops' */
+  approvalPolicy?: 'none' | 'senior_ops';
+  /** Completion rule for this doc type. Default: 'required-set' */
+  completionRule?: 'at-least-one' | 'required-set' | 'one-per-entity';
 }
 
 interface AttachedDoc {
@@ -375,11 +401,59 @@ interface HistoryTabData {
   totalCount: number;
 }
 
+interface QuotePlanTerm {
+  planRef: string;
+  productName: string;
+  sumInsuredBasis: string;
+  sumInsuredValue: string;
+  noEvidenceLimit: string;
+  rateCardRef: string;
+  contentHash: string;
+}
+
+interface CohortBreakdown {
+  label: string;
+  count: number;
+}
+
+interface QuoteSnapshotTabData {
+  quoteId: string;
+  quoteVersionId: string;
+  handoffId: string;
+  decisionBundleHash: string;
+  handoffAt: string;
+  schemeFamily: 'GTL' | 'GCL' | 'GMC' | 'GPA';
+  planTerms: QuotePlanTerm[];
+  mappingRuleRef: string;
+  aggregateLives: number;
+  aggregateByCohort: CohortBreakdown[];
+  censusEffectiveDate: string;
+  minGroupSizeRequired: number;
+  reconcileStatus: 'PASSED' | 'FAILED' | 'PENDING';
+  reconcileCheckedAt: string | null;
+}
+
+interface CompletionSummary {
+  policyRef: string;
+  totalCensus: number;
+  /** Members who resolved under full cover within the policy. */
+  resolved: number;
+  /** Resolved but at base sum-assured (reduced cover). */
+  resolvedAtBase: number;
+  /** Medically or otherwise rejected — did not enter the policy. */
+  rejected: number;
+  /** Failed other requirements — did not enter the policy. */
+  failed: number;
+  completedAt: string;
+}
+
 interface ProposalDetail extends ProposalSummary {
   requirements: RequirementRow[];
   auditLog: AuditEntry[];
   domain: DomainSummary;
   memberDrainIsStalled?: boolean;
+  completionSummary?: CompletionSummary;
+  quoteSnapshotTab?: QuoteSnapshotTabData;
   configTab?: ConfigTabData;
   censusTab?: CensusTabData;
   fundsTab?: FundsTabData;
@@ -400,9 +474,36 @@ type DetailExtra = {
   auditLog: AuditEntry[];
   domain: DomainSummary;
   memberDrainIsStalled?: boolean;
+  completionSummary?: CompletionSummary;
 };
 
 const DETAIL: Record<string, DetailExtra> = {
+  // ── DEMO PROPOSAL ─────────────────────────────────────────────────────────
+  'PRO-2026-0142': {
+    requirements: [
+      { id: 'r0142-1', typeKey: 'PROPOSAL_CONFIG',     label: 'Deal Setup',               status: 'OPEN',        lastComputedAt: '2026-07-01T09:00:00Z', isMintGating: true, assignee: 'Riley Ops',  openedAt: '2026-07-01T09:00:00Z', slaDate: '2026-07-10' },
+      { id: 'r0142-2', typeKey: 'CENSUS_PRICING',      label: 'Census & Pricing',          status: 'IN_PROGRESS', lastComputedAt: '2026-07-02T14:30:00Z', isMintGating: true, assignee: 'Riley Ops',  openedAt: '2026-07-01T09:00:00Z' },
+      { id: 'r0142-3', typeKey: 'DOCUMENT_COLLECTION', label: 'Document Collection',       status: 'OPEN',        lastComputedAt: '2026-07-01T09:00:00Z', isMintGating: true, assignee: 'Riley Ops',  openedAt: '2026-07-01T09:00:00Z', slaDate: '2026-07-18' },
+      { id: 'r0142-4', typeKey: 'KYC_VERIFICATION',    label: 'KYC & AML Verification',    status: 'OPEN',        lastComputedAt: '2026-07-01T09:00:00Z', isMintGating: true, assignee: 'Riley Ops',  openedAt: '2026-07-01T09:00:00Z' },
+      { id: 'r0142-5', typeKey: 'SIGNATORIES',         label: 'Signatories & Consent',     status: 'OPEN',        lastComputedAt: '2026-07-01T09:00:00Z', isMintGating: true,                         openedAt: '2026-07-01T09:00:00Z' },
+      { id: 'r0142-6', typeKey: 'FUNDS_RECEIPT',       label: 'Funds Receipt',             status: 'IN_PROGRESS', lastComputedAt: '2026-07-04T11:00:00Z', isMintGating: true,                         openedAt: '2026-07-03T09:00:00Z' },
+    ],
+    auditLog: [
+      { id: 'a0142-4', eventType: 'REQUIREMENT_OPENED',  actor: 'System',       ts: '2026-07-03T09:00:00Z', note: 'FUNDS_RECEIPT requirement opened — partial initial receipt logged' },
+      { id: 'a0142-3', eventType: 'REQUIREMENT_OPENED',  actor: 'System',       ts: '2026-07-02T14:30:00Z', note: 'Census batch MFS-2026-BATCH-001 processed — 12 members routed; pricing in progress' },
+      { id: 'a0142-2', eventType: 'PROPOSAL_INITIATED',  actor: 'System',       ts: '2026-07-01T09:00:00Z', note: 'Mint-gate requirements raised (6 types)' },
+      { id: 'a0142-1', eventType: 'PROPOSAL_INITIATED',  actor: 'Riley Ops',    ts: '2026-07-01T09:00:00Z', note: 'Proposal PRO-2026-0142 initiated from RFQ-DEMO-01 / V1 (Meridian Financial Services Pvt. Ltd.)' },
+    ],
+    domain: {
+      requirements: { open: 5,  total: 6   },
+      census:        { priced: 9, total: 12  },
+      funds:         { billed: 4_200_000, received: 3_360_000 },
+      documents:     { collected: 0, required: 1 },
+      parties:       { signersDesignated: 0, snapshotFrozen: false },
+    },
+    memberDrainIsStalled: false,
+  },
+
   'PRO-2026-0097': {
     requirements: [
       { id: 'r0097-1', typeKey: 'PROPOSAL_CONFIG',   label: 'Deal Setup',                status: 'CLOSED',      lastComputedAt: '2026-06-25T09:00:00Z', isMintGating: true, assignee: 'Rahul Sharma',  openedAt: '2026-06-22T14:00:00Z' },
@@ -410,7 +511,6 @@ const DETAIL: Record<string, DetailExtra> = {
       { id: 'r0097-3', typeKey: 'KYC_VERIFICATION',  label: 'KYC & AML Verification',     status: 'CLOSED',      lastComputedAt: '2026-06-30T10:00:00Z', isMintGating: true, assignee: 'Anjali Sinha',  openedAt: '2026-06-22T14:00:00Z' },
       { id: 'r0097-4', typeKey: 'FUNDS_RECEIPT',     label: 'Funds Receipt',              status: 'CLOSED',      lastComputedAt: '2026-07-01T14:00:00Z', isMintGating: true,                            openedAt: '2026-06-22T14:00:00Z' },
       { id: 'r0097-5', typeKey: 'SIGNATORIES',       label: 'Signatories & Consent',      status: 'CLOSED',      lastComputedAt: '2026-07-02T11:00:00Z', isMintGating: true, assignee: 'Rahul Sharma',  openedAt: '2026-06-22T14:00:00Z' },
-      { id: 'r0097-6', typeKey: 'POLICY_LOCK',       label: 'Policy Configuration Lock',  status: 'OPEN',        lastComputedAt: '2026-07-06T08:00:00Z', isMintGating: true, assignee: 'Anjali Sinha',  openedAt: '2026-07-04T08:00:00Z', slaDate: '2026-07-09' },
     ],
     auditLog: [
       { id: 'a0097-1', eventType: 'REQUIREMENT_CLOSED',    actor: 'Rahul Sharma',  ts: '2026-07-02T11:00:00Z', note: 'All 3 signatories confirmed and snapshot frozen' },
@@ -420,7 +520,7 @@ const DETAIL: Record<string, DetailExtra> = {
       { id: 'a0097-5', eventType: 'PROPOSAL_INITIATED',    actor: 'Rahul Sharma',  ts: '2026-06-22T14:00:00Z', note: 'Proposal PRO-2026-0097 initiated from RFQ-D001 / V11' },
     ],
     domain: {
-      requirements: { open: 1,   total: 6   },
+      requirements: { open: 0,   total: 5   },
       census:       { priced: 956, total: 956 },
       funds:        { billed: 8283600,  received: 8283600  },
       documents:    { collected: 6, required: 6 },
@@ -434,8 +534,8 @@ const DETAIL: Record<string, DetailExtra> = {
       { id: 'r0118-1', typeKey: 'PROPOSAL_CONFIG',      label: 'Deal Setup',                status: 'CLOSED',      lastComputedAt: '2026-06-22T10:00:00Z', isMintGating: true, assignee: 'Priya Mehta',   openedAt: '2026-06-21T10:00:00Z' },
       { id: 'r0118-2', typeKey: 'CENSUS_PRICING',       label: 'Census & Pricing',           status: 'CLOSED',      lastComputedAt: '2026-06-28T14:00:00Z', isMintGating: true, assignee: 'Deepak Patel',  openedAt: '2026-06-21T10:00:00Z' },
       { id: 'r0118-3', typeKey: 'FUNDS_INITIAL',        label: 'Initial Funds Receipt',      status: 'CLOSED',      lastComputedAt: '2026-07-03T09:00:00Z', isMintGating: true,                            openedAt: '2026-06-21T10:00:00Z' },
-      { id: 'r0118-4', typeKey: 'KYC_VERIFICATION',     label: 'KYC & AML Verification',     status: 'IN_PROGRESS', lastComputedAt: '2026-07-04T11:00:00Z', isMintGating: true, assignee: 'Priya Mehta',   openedAt: '2026-06-21T10:00:00Z', slaDate: '2026-07-05' },
-      { id: 'r0118-5', typeKey: 'DOCUMENT_COLLECTION',  label: 'Document Collection',        status: 'OPEN',        lastComputedAt: '2026-07-05T09:30:00Z', isMintGating: true, assignee: 'Priya Mehta',   openedAt: '2026-07-05T09:30:00Z', slaDate: '2026-07-08', hadRegression: true },
+      { id: 'r0118-4', typeKey: 'KYC_VERIFICATION',     label: 'KYC & AML Verification',     status: 'IN_PROGRESS', lastComputedAt: '2026-07-04T11:00:00Z', isMintGating: true, assignee: 'Riley Ops',     openedAt: '2026-06-21T10:00:00Z', slaDate: '2026-07-05' },
+      { id: 'r0118-5', typeKey: 'DOCUMENT_COLLECTION',  label: 'Document Collection',        status: 'OPEN',        lastComputedAt: '2026-07-05T09:30:00Z', isMintGating: true, assignee: 'Riley Ops',     openedAt: '2026-07-05T09:30:00Z', slaDate: '2026-07-08', hadRegression: true },
       { id: 'r0118-6', typeKey: 'SIGNATORIES',          label: 'Signatories & Consent',      status: 'BLOCKED',     lastComputedAt: '2026-07-05T09:30:00Z', isMintGating: true,                            openedAt: '2026-06-21T10:00:00Z', dependsOn: 'Document Collection' },
     ],
     auditLog: [
@@ -462,17 +562,15 @@ const DETAIL: Record<string, DetailExtra> = {
       { id: 'r0089-3', typeKey: 'KYC_VERIFICATION',  label: 'KYC & AML Verification',     status: 'CLOSED', lastComputedAt: '2026-06-22T09:00:00Z' },
       { id: 'r0089-4', typeKey: 'FUNDS_RECEIPT',     label: 'Funds Receipt',              status: 'CLOSED', lastComputedAt: '2026-07-01T14:00:00Z' },
       { id: 'r0089-5', typeKey: 'SIGNATORIES',       label: 'Signatories & Consent',      status: 'CLOSED', lastComputedAt: '2026-06-28T11:00:00Z' },
-      { id: 'r0089-6', typeKey: 'POLICY_LOCK',       label: 'Policy Configuration Lock',  status: 'CLOSED', lastComputedAt: '2026-07-03T16:00:00Z' },
     ],
     auditLog: [
       { id: 'a0089-1', eventType: 'POLICY_ISSUED',         actor: 'System',        ts: '2026-07-04T10:00:00Z', note: 'Policy GTL-NV-2026-4521 issued and cover activated for 1,350 members' },
-      { id: 'a0089-2', eventType: 'REQUIREMENT_CLOSED',    actor: 'Anjali Sinha',  ts: '2026-07-03T16:00:00Z', note: 'Policy Configuration Lock finalised — all terms locked' },
       { id: 'a0089-3', eventType: 'REQUIREMENT_CLOSED',    actor: 'System',        ts: '2026-07-01T14:00:00Z', note: '₹1.24Cr received in full — RTGS confirmed' },
       { id: 'a0089-4', eventType: 'SIGNATORY_COMPLETED',   actor: 'System',        ts: '2026-06-28T11:00:00Z', note: 'All 4 signatories e-signed — consent snapshot frozen' },
       { id: 'a0089-5', eventType: 'PROPOSAL_INITIATED',    actor: 'Anjali Sinha',  ts: '2026-06-10T09:00:00Z', note: 'Proposal PRO-2026-0089 initiated from RFQ-D010 / V1' },
     ],
     domain: {
-      requirements: { open: 0,    total: 6    },
+      requirements: { open: 0,    total: 5    },
       census:       { priced: 1350, total: 1350 },
       funds:        { billed: 12450000, received: 12450000 },
       documents:    { collected: 7, required: 7 },
@@ -488,23 +586,30 @@ const DETAIL: Record<string, DetailExtra> = {
       { id: 'r0074-3', typeKey: 'KYC_VERIFICATION',  label: 'KYC & AML Verification',     status: 'CLOSED', lastComputedAt: '2026-05-28T10:00:00Z' },
       { id: 'r0074-4', typeKey: 'FUNDS_RECEIPT',     label: 'Funds Receipt',              status: 'CLOSED', lastComputedAt: '2026-06-02T14:00:00Z' },
       { id: 'r0074-5', typeKey: 'SIGNATORIES',       label: 'Signatories & Consent',      status: 'CLOSED', lastComputedAt: '2026-06-05T11:00:00Z' },
-      { id: 'r0074-6', typeKey: 'POLICY_LOCK',       label: 'Policy Configuration Lock',  status: 'CLOSED', lastComputedAt: '2026-06-08T09:00:00Z' },
     ],
     auditLog: [
       { id: 'a0074-1', eventType: 'POLICY_ISSUED',      actor: 'System',       ts: '2026-06-10T09:00:00Z', note: 'Policy GTL-BC-2026-3887 completed — all 520 members resolved' },
-      { id: 'a0074-2', eventType: 'REQUIREMENT_CLOSED', actor: 'Deepak Patel', ts: '2026-06-08T09:00:00Z', note: 'Policy Configuration Lock finalised' },
       { id: 'a0074-3', eventType: 'REQUIREMENT_CLOSED', actor: 'System',       ts: '2026-06-02T14:00:00Z', note: '₹38.8L received in full' },
       { id: 'a0074-4', eventType: 'REQUIREMENT_CLOSED', actor: 'Deepak Patel', ts: '2026-05-25T14:00:00Z', note: 'Census & pricing approved — 520 lives' },
       { id: 'a0074-5', eventType: 'PROPOSAL_INITIATED', actor: 'Deepak Patel', ts: '2026-05-18T09:00:00Z', note: 'Proposal PRO-2026-0074 initiated from RFQ-D011 / V1' },
     ],
     domain: {
-      requirements: { open: 0,   total: 6   },
+      requirements: { open: 0,   total: 5   },
       census:       { priced: 520, total: 520 },
       funds:        { billed: 3875000, received: 3875000 },
       documents:    { collected: 5, required: 5 },
       parties:      { signersDesignated: 2, snapshotFrozen: true },
     },
     memberDrainIsStalled: false,
+    completionSummary: {
+      policyRef:       'GTL-BC-2026-3887',
+      totalCensus:     520,
+      resolved:        495,
+      resolvedAtBase:  15,
+      rejected:        7,
+      failed:          3,
+      completedAt:     '2026-06-10T09:00:00Z',
+    },
   },
 
   'PRO-2026-0053': {
@@ -514,14 +619,13 @@ const DETAIL: Record<string, DetailExtra> = {
       { id: 'r0053-3', typeKey: 'KYC_VERIFICATION',  label: 'KYC & AML Verification',     status: 'CANCELLED', lastComputedAt: '2026-05-20T10:00:00Z' },
       { id: 'r0053-4', typeKey: 'FUNDS_RECEIPT',     label: 'Funds Receipt',              status: 'CANCELLED', lastComputedAt: '2026-05-20T10:00:00Z' },
       { id: 'r0053-5', typeKey: 'SIGNATORIES',       label: 'Signatories & Consent',      status: 'CANCELLED', lastComputedAt: '2026-05-20T10:00:00Z' },
-      { id: 'r0053-6', typeKey: 'POLICY_LOCK',       label: 'Policy Configuration Lock',  status: 'CANCELLED', lastComputedAt: '2026-05-20T10:00:00Z' },
     ],
     auditLog: [
       { id: 'a0053-1', eventType: 'PROPOSAL_WITHDRAWN', actor: 'Priya Mehta',  ts: '2026-05-20T10:00:00Z', note: 'Proposal withdrawn by MPH — client chose competitor pricing' },
       { id: 'a0053-2', eventType: 'REQUIREMENT_CLOSED', actor: 'Deepak Patel', ts: '2026-05-12T14:00:00Z', note: 'Census & pricing approved — 284 lives' },
       { id: 'a0053-3', eventType: 'REQUIREMENT_CLOSED', actor: 'Priya Mehta',  ts: '2026-05-07T09:00:00Z', note: 'Deal setup completed' },
       { id: 'a0053-4', eventType: 'PROPOSAL_INITIATED', actor: 'Priya Mehta',  ts: '2026-05-05T09:00:00Z', note: 'Proposal PRO-2026-0053 initiated from RFQ-D012 / V1' },
-      { id: 'a0053-5', eventType: 'PROPOSAL_INITIATED', actor: 'System',       ts: '2026-05-05T08:00:00Z', note: 'Mint-gate requirements raised (6 types)' },
+      { id: 'a0053-5', eventType: 'PROPOSAL_INITIATED', actor: 'System',       ts: '2026-05-05T08:00:00Z', note: 'Mint-gate requirements raised (5 types)' },
     ],
     domain: {
       requirements: { open: 0,   total: 2   },
@@ -538,15 +642,14 @@ const DETAIL: Record<string, DetailExtra> = {
       { id: 'r0041-2', typeKey: 'CENSUS_PRICING',    label: 'Census & Pricing',           status: 'OPEN',      lastComputedAt: '2026-06-25T18:00:00Z' },
       { id: 'r0041-3', typeKey: 'KYC_VERIFICATION',  label: 'KYC & AML Verification',     status: 'OPEN',      lastComputedAt: '2026-06-25T18:00:00Z' },
       { id: 'r0041-4', typeKey: 'FUNDS_RECEIPT',     label: 'Funds Receipt',              status: 'CANCELLED', lastComputedAt: '2026-06-25T18:00:00Z' },
-      { id: 'r0041-5', typeKey: 'SIGNATORIES',       label: 'Signatories & Consent',      status: 'BLOCKED',   lastComputedAt: '2026-06-25T18:00:00Z', dependsOn: 'Census & Pricing' },
-      { id: 'r0041-6', typeKey: 'POLICY_LOCK',       label: 'Policy Configuration Lock',  status: 'CANCELLED', lastComputedAt: '2026-06-25T18:00:00Z' },
+      { id: 'r0041-5', typeKey: 'SIGNATORIES',       label: 'Signatories & Consent',      status: 'OPEN',      lastComputedAt: '2026-06-25T18:00:00Z' },
     ],
     auditLog: [
       { id: 'a0041-1', eventType: 'PROPOSAL_EXPIRED',   actor: 'System',        ts: '2026-06-25T18:00:00Z', note: 'Proposal expired — SLA deadline reached with outstanding requirements' },
       { id: 'a0041-2', eventType: 'REQUIREMENT_OPENED', actor: 'System',        ts: '2026-05-10T09:00:00Z', note: 'Census & Pricing requirement raised — awaiting actuary run' },
       { id: 'a0041-3', eventType: 'REQUIREMENT_CLOSED', actor: 'Rahul Sharma',  ts: '2026-04-22T09:00:00Z', note: 'Deal setup completed' },
       { id: 'a0041-4', eventType: 'PROPOSAL_INITIATED', actor: 'Rahul Sharma',  ts: '2026-04-20T09:00:00Z', note: 'Proposal PRO-2026-0041 initiated from RFQ-D013 / V1' },
-      { id: 'a0041-5', eventType: 'PROPOSAL_INITIATED', actor: 'System',        ts: '2026-04-20T08:30:00Z', note: 'Mint-gate requirements raised (6 types)' },
+      { id: 'a0041-5', eventType: 'PROPOSAL_INITIATED', actor: 'System',        ts: '2026-04-20T08:30:00Z', note: 'Mint-gate requirements raised (5 types)' },
     ],
     domain: {
       requirements: { open: 3,   total: 4   },
@@ -560,22 +663,21 @@ const DETAIL: Record<string, DetailExtra> = {
   // PRO-2026-0131 — Novus Retail, INITIATED (fresh from quote)
   'PRO-2026-0131': {
     requirements: [
-      { id: 'r0131-1', typeKey: 'PROPOSAL_CONFIG',  label: 'Deal Setup',               status: 'OPEN', lastComputedAt: '2026-07-06T11:30:00Z', isMintGating: true, assignee: 'Priya Mehta', openedAt: '2026-07-06T11:30:00Z', slaDate: '2026-07-10' },
-      { id: 'r0131-2', typeKey: 'CENSUS_PRICING',   label: 'Census & Pricing',          status: 'BLOCKED', lastComputedAt: '2026-07-06T11:30:00Z', isMintGating: true, openedAt: '2026-07-06T11:30:00Z', dependsOn: 'Deal Setup' },
-      { id: 'r0131-3', typeKey: 'KYC_VERIFICATION', label: 'KYC & AML Verification',    status: 'BLOCKED', lastComputedAt: '2026-07-06T11:30:00Z', isMintGating: true, openedAt: '2026-07-06T11:30:00Z', dependsOn: 'Deal Setup' },
+      { id: 'r0131-1', typeKey: 'PROPOSAL_CONFIG',  label: 'Deal Setup',               status: 'OPEN',    lastComputedAt: '2026-07-06T11:30:00Z', isMintGating: true, assignee: 'Riley Ops', openedAt: '2026-07-06T11:30:00Z', slaDate: '2026-07-10' },
+      { id: 'r0131-2', typeKey: 'CENSUS_PRICING',   label: 'Census & Pricing',          status: 'OPEN',    lastComputedAt: '2026-07-06T11:30:00Z', isMintGating: true, openedAt: '2026-07-06T11:30:00Z' },
+      { id: 'r0131-3', typeKey: 'KYC_VERIFICATION', label: 'KYC & AML Verification',    status: 'OPEN',    lastComputedAt: '2026-07-06T11:30:00Z', isMintGating: true, openedAt: '2026-07-06T11:30:00Z' },
       { id: 'r0131-4', typeKey: 'FUNDS_RECEIPT',    label: 'Funds Receipt',             status: 'BLOCKED', lastComputedAt: '2026-07-06T11:30:00Z', isMintGating: true, openedAt: '2026-07-06T11:30:00Z', dependsOn: 'Census & Pricing' },
-      { id: 'r0131-5', typeKey: 'SIGNATORIES',      label: 'Signatories & Consent',     status: 'BLOCKED', lastComputedAt: '2026-07-06T11:30:00Z', isMintGating: true, openedAt: '2026-07-06T11:30:00Z', dependsOn: 'Deal Setup' },
-      { id: 'r0131-6', typeKey: 'POLICY_LOCK',      label: 'Policy Configuration Lock', status: 'BLOCKED', lastComputedAt: '2026-07-06T11:30:00Z', isMintGating: true, openedAt: '2026-07-06T11:30:00Z', dependsOn: 'Deal Setup' },
+      { id: 'r0131-5', typeKey: 'SIGNATORIES',      label: 'Signatories & Consent',     status: 'OPEN',    lastComputedAt: '2026-07-06T11:30:00Z', isMintGating: true, openedAt: '2026-07-06T11:30:00Z' },
     ],
     auditLog: [
-      { id: 'a0131-1', eventType: 'PROPOSAL_INITIATED', actor: 'System',       ts: '2026-07-06T11:30:00Z', note: 'Mint-gate requirements raised (6 types)' },
+      { id: 'a0131-1', eventType: 'PROPOSAL_INITIATED', actor: 'System',       ts: '2026-07-06T11:30:00Z', note: 'Mint-gate requirements raised (5 types)' },
       { id: 'a0131-2', eventType: 'PROPOSAL_INITIATED', actor: 'Priya Mehta',  ts: '2026-07-06T11:30:00Z', note: 'Proposal PRO-2026-0131 initiated from RFQ-D004 / V5' },
     ],
     domain: {
-      requirements: { open: 1, total: 6 },
+      requirements: { open: 4, total: 5 },
       census:        { priced: 0, total: 0 },
       funds:         { billed: null, received: null },
-      documents:     { collected: 0, required: 0 },
+      documents:     { collected: 0, required: 5 },
       parties:       { signersDesignated: 0, snapshotFrozen: false },
     },
   },
@@ -586,7 +688,14 @@ const DETAIL: Record<string, DetailExtra> = {
 // Compact factory helpers
 const rr = (
   typeKey: string, label: string, status: RequiredDocStatus, description?: string,
-): RequiredDocItem => ({ typeKey, label, status, ...(description ? { description } : {}) });
+  approvalPolicy?: 'none' | 'senior_ops',
+  completionRule?: 'at-least-one' | 'required-set' | 'one-per-entity',
+): RequiredDocItem => ({
+  typeKey, label, status,
+  ...(description    ? { description }    : {}),
+  ...(approvalPolicy ? { approvalPolicy } : {}),
+  ...(completionRule ? { completionRule } : {}),
+});
 
 const dd = (
   id: string, typeKey: string, typeLabel: string, fileName: string,
@@ -597,9 +706,291 @@ const dd = (
   attachedAt, attachedBy, ...(signedOn ? { signedOn } : {}),
 });
 
+// ─── Per-proposal quote snapshot seed data ────────────────────────────────────
+
+const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
+  // ── DEMO PROPOSAL ─────────────────────────────────────────────────────────
+  'PRO-2026-0142': {
+    quoteId:             'QUO-2026-DEMO-01',
+    quoteVersionId:      'QVER-2026-DEMO-01-V01',
+    handoffId:           'HO-2026-0142',
+    decisionBundleHash:  'f4e3d2c1b0a9887766554433221100ffeeddccbbaa9988776655443322110000',
+    handoffAt:           '2026-07-01T09:00:00Z',
+    schemeFamily:        'GTL',
+    planTerms: [
+      {
+        planRef:          'PLN-GTL-B',
+        productName:      'Group Term Life – Plan B (Enhanced)',
+        sumInsuredBasis:  'Multiple of CTC',
+        sumInsuredValue:  '4× Annual CTC',
+        noEvidenceLimit:  '₹50,00,000',
+        rateCardRef:      'RC-GTL-2026-0091',
+        contentHash:      'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+      },
+    ],
+    mappingRuleRef:      'MAP-RULE-2026-0142',
+    aggregateLives:      12,
+    aggregateByCohort: [
+      { label: 'Senior Management (Grade A)', count: 3 },
+      { label: 'Management (Grade B)',         count: 5 },
+      { label: 'Staff (Grade C)',              count: 4 },
+    ],
+    censusEffectiveDate:  '2026-08-01',
+    minGroupSizeRequired: 10,
+    reconcileStatus:      'PASSED',
+    reconcileCheckedAt:   '2026-07-01T09:00:45Z',
+  },
+
+  'PRO-2026-0131': {
+    quoteId:             'QUO-2026-D004',
+    quoteVersionId:      'QVER-2026-D004-V05',
+    handoffId:           'HO-2026-0131',
+    decisionBundleHash:  'a3f9c2e1b8d047f65c1109e4882af3d2b7c059e1f4a28b0c3d7e6f1a2b4c5d8e',
+    handoffAt:           '2026-07-06T11:30:00Z',
+    schemeFamily:        'GTL',
+    planTerms: [
+      {
+        planRef:          'PLN-GTL-A',
+        productName:      'Group Term Life – Plan A',
+        sumInsuredBasis:  'Multiple of Salary',
+        sumInsuredValue:  '3× Basic Annual Salary',
+        noEvidenceLimit:  '₹50,00,000',
+        rateCardRef:      'RC-GTL-2026-0091',
+        contentHash:      'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+      },
+      {
+        planRef:          'PLN-GTL-B',
+        productName:      'Group Term Life – Plan B (Enhanced)',
+        sumInsuredBasis:  'Flat Sum Insured',
+        sumInsuredValue:  '₹25,00,000',
+        noEvidenceLimit:  '₹25,00,000',
+        rateCardRef:      'RC-GTL-2026-0092',
+        contentHash:      'da39a3ee5e6b4b0d3255bfef95601890afd80709d9d4f7b54abfeae45b6ede57',
+      },
+    ],
+    mappingRuleRef:         'MAP-RULE-2026-0131',
+    aggregateLives:          1240,
+    aggregateByCohort: [
+      { label: 'Grade A – Senior Management',  count: 82  },
+      { label: 'Grade B – Management',         count: 314 },
+      { label: 'Grade C – Staff',              count: 844 },
+    ],
+    censusEffectiveDate:     '2026-07-01',
+    minGroupSizeRequired:    50,
+    reconcileStatus:         'PASSED',
+    reconcileCheckedAt:      '2026-07-06T11:30:15Z',
+  },
+
+  'PRO-2026-0118': {
+    quoteId:             'QUO-2026-D005',
+    quoteVersionId:      'QVER-2026-D005-V03',
+    handoffId:           'HO-2026-0118',
+    decisionBundleHash:  'b1d2e3f4a5c6078901234567890abcdef1234567890abcdef1234567890abcde',
+    handoffAt:           '2026-07-03T09:15:00Z',
+    schemeFamily:        'GTL',
+    planTerms: [
+      {
+        planRef:          'PLN-GTL-STD',
+        productName:      'Group Term Life – Standard',
+        sumInsuredBasis:  'Multiple of Salary',
+        sumInsuredValue:  '2× CTC',
+        noEvidenceLimit:  '₹40,00,000',
+        rateCardRef:      'RC-GTL-2026-0078',
+        contentHash:      'c4ca4238a0b923820dcc509a6f75849b1e58e8b6f9dbf9c3b6fbb7a6e3c2d1e0',
+      },
+    ],
+    mappingRuleRef:         'MAP-RULE-2026-0118',
+    aggregateLives:          620,
+    aggregateByCohort: [
+      { label: 'Senior Staff', count: 110 },
+      { label: 'Staff',        count: 510 },
+    ],
+    censusEffectiveDate:     '2026-07-01',
+    minGroupSizeRequired:    50,
+    reconcileStatus:         'PASSED',
+    reconcileCheckedAt:      '2026-07-03T09:15:22Z',
+  },
+
+  'PRO-2026-0097': {
+    quoteId:             'QUO-2026-D001',
+    quoteVersionId:      'QVER-2026-D001-V11',
+    handoffId:           'HO-2026-0097',
+    decisionBundleHash:  '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08',
+    handoffAt:           '2026-06-22T14:00:00Z',
+    schemeFamily:        'GTL',
+    planTerms: [
+      {
+        planRef:          'PLN-GTL-A',
+        productName:      'Group Term Life – Plan A',
+        sumInsuredBasis:  'Flat Sum Insured',
+        sumInsuredValue:  '₹50,00,000',
+        noEvidenceLimit:  '₹50,00,000',
+        rateCardRef:      'RC-GTL-2026-0044',
+        contentHash:      '4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb5be774eb45d1f0e5a',
+      },
+      {
+        planRef:          'PLN-GTL-B',
+        productName:      'Group Term Life – Plan B',
+        sumInsuredBasis:  'Multiple of Salary',
+        sumInsuredValue:  '4× Basic Salary',
+        noEvidenceLimit:  '₹75,00,000',
+        rateCardRef:      'RC-GTL-2026-0045',
+        contentHash:      'ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d',
+      },
+    ],
+    mappingRuleRef:         'MAP-RULE-2026-0097',
+    aggregateLives:          956,
+    aggregateByCohort: [
+      { label: 'Executives',    count: 52  },
+      { label: 'Management',    count: 204 },
+      { label: 'Staff',         count: 700 },
+    ],
+    censusEffectiveDate:     '2026-06-15',
+    minGroupSizeRequired:    50,
+    reconcileStatus:         'PASSED',
+    reconcileCheckedAt:      '2026-06-22T14:01:03Z',
+  },
+
+  'PRO-2026-0089': {
+    quoteId:             'QUO-2026-D010',
+    quoteVersionId:      'QVER-2026-D010-V02',
+    handoffId:           'HO-2026-0089',
+    decisionBundleHash:  '2c624232cdd221771294dfbb310acbc8a5ca8c1f7db52d1b9a7f2b2c7e1d0f3a',
+    handoffAt:           '2026-06-18T10:00:00Z',
+    schemeFamily:        'GTL',
+    planTerms: [
+      {
+        planRef:          'PLN-GTL-STD',
+        productName:      'Group Term Life – Standard',
+        sumInsuredBasis:  'Multiple of Salary',
+        sumInsuredValue:  '3× Basic Salary',
+        noEvidenceLimit:  '₹50,00,000',
+        rateCardRef:      'RC-GTL-2026-0031',
+        contentHash:      '19581e27de7ced00ff1ce50b2047e7a567c76b1cbaebabe5ef03f7c3017bb5b7',
+      },
+    ],
+    mappingRuleRef:         'MAP-RULE-2026-0089',
+    aggregateLives:          2100,
+    aggregateByCohort: [
+      { label: 'Senior Management', count: 95   },
+      { label: 'Management',        count: 505  },
+      { label: 'Workers',           count: 1500 },
+    ],
+    censusEffectiveDate:     '2026-06-01',
+    minGroupSizeRequired:    100,
+    reconcileStatus:         'PASSED',
+    reconcileCheckedAt:      '2026-06-18T10:00:45Z',
+  },
+
+  'PRO-2026-0074': {
+    quoteId:             'QUO-2026-D011',
+    quoteVersionId:      'QVER-2026-D011-V01',
+    handoffId:           'HO-2026-0074',
+    decisionBundleHash:  '7d793037a0760186574b0282f2f435e7b9d09b3e4b1c8a5d6f8e7c9b0a1d2e3f',
+    handoffAt:           '2026-06-10T08:30:00Z',
+    schemeFamily:        'GTL',
+    planTerms: [
+      {
+        planRef:          'PLN-GTL-AGRI',
+        productName:      'Group Term Life – Agri Workforce',
+        sumInsuredBasis:  'Flat Sum Insured',
+        sumInsuredValue:  '₹10,00,000',
+        noEvidenceLimit:  '₹10,00,000',
+        rateCardRef:      'RC-GTL-2026-0012',
+        contentHash:      '3f79bb7b435b05321651daefd374cdc681dc06fad02cc37f4b7d47c8ee2d7e54',
+      },
+    ],
+    mappingRuleRef:         'MAP-RULE-2026-0074',
+    aggregateLives:          3450,
+    aggregateByCohort: [
+      { label: 'Senior Staff',  count: 150  },
+      { label: 'Field Workers', count: 3300 },
+    ],
+    censusEffectiveDate:     '2026-05-31',
+    minGroupSizeRequired:    200,
+    reconcileStatus:         'PASSED',
+    reconcileCheckedAt:      '2026-06-10T08:30:55Z',
+  },
+
+  'PRO-2026-0053': {
+    quoteId:             'QUO-2026-D012',
+    quoteVersionId:      'QVER-2026-D012-V04',
+    handoffId:           'HO-2026-0053',
+    decisionBundleHash:  '1a79a4d60de6718e8e5b326e338ae533a1edd286a8a2b4e9b82b1c0c3c4d5e6f',
+    handoffAt:           '2026-05-20T11:00:00Z',
+    schemeFamily:        'GTL',
+    planTerms: [
+      {
+        planRef:          'PLN-GTL-RETAIL',
+        productName:      'Group Term Life – Retail Workforce',
+        sumInsuredBasis:  'Multiple of Salary',
+        sumInsuredValue:  '2× CTC',
+        noEvidenceLimit:  '₹30,00,000',
+        rateCardRef:      'RC-GTL-2026-0008',
+        contentHash:      '2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6',
+      },
+    ],
+    mappingRuleRef:         'MAP-RULE-2026-0053',
+    aggregateLives:          4800,
+    aggregateByCohort: [
+      { label: 'Store Management', count: 600  },
+      { label: 'Floor Staff',      count: 4200 },
+    ],
+    censusEffectiveDate:     '2026-05-01',
+    minGroupSizeRequired:    250,
+    reconcileStatus:         'PASSED',
+    reconcileCheckedAt:      '2026-05-20T11:00:28Z',
+  },
+
+  'PRO-2026-0041': {
+    quoteId:             'QUO-2026-D013',
+    quoteVersionId:      'QVER-2026-D013-V02',
+    handoffId:           'HO-2026-0041',
+    decisionBundleHash:  '8d930f5e5c7a0b1e2f3d4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5',
+    handoffAt:           '2026-05-01T09:00:00Z',
+    schemeFamily:        'GTL',
+    planTerms: [
+      {
+        planRef:          'PLN-GTL-LOG',
+        productName:      'Group Term Life – Logistics',
+        sumInsuredBasis:  'Flat Sum Insured',
+        sumInsuredValue:  '₹15,00,000',
+        noEvidenceLimit:  '₹15,00,000',
+        rateCardRef:      'RC-GTL-2026-0003',
+        contentHash:      'a87ff679a2f3e71d9181a67b7542122c9049c9e77a6d1bfb4a6c9785d0e7f8a9',
+      },
+    ],
+    mappingRuleRef:         'MAP-RULE-2026-0041',
+    aggregateLives:          1880,
+    aggregateByCohort: [
+      { label: 'Management',         count: 180  },
+      { label: 'Drivers & Handlers', count: 1700 },
+    ],
+    censusEffectiveDate:     '2026-04-01',
+    minGroupSizeRequired:    100,
+    reconcileStatus:         'PASSED',
+    reconcileCheckedAt:      '2026-05-01T09:00:18Z',
+  },
+};
+
 // ─── Per-proposal parties tab seed data ───────────────────────────────────────
 
 const DETAIL_PARTIES: Record<string, PartiesTabData> = {
+  // ── DEMO PROPOSAL ─────────────────────────────────────────────────────────
+  'PRO-2026-0142': {
+    mph: {
+      companyName:       'Meridian Financial Services Pvt. Ltd.',
+      cin:               'U67190MH2010PTC210456',
+      partyRef:          'PTY-2026-0058',
+      kycStatus:         'PENDING',
+      sanctionStatus:    'CLEAN',
+      active:            true,
+      registeredAddress: '12th Floor, Maker Chambers IV, Nariman Point, Mumbai – 400 021',
+      contactName:       'Suresh Pillai (Head – HR & Admin)',
+      contactEmail:      'suresh.pillai@meridianfs.in',
+    },
+  },
+
   'PRO-2026-0097': {
     mph: {
       companyName: 'Atlas Infrastructure Ltd.',
@@ -618,7 +1009,7 @@ const DETAIL_PARTIES: Record<string, PartiesTabData> = {
       companyName: 'Vertex Steelworks Pvt. Ltd.',
       cin: 'U27310GJ2003PTC043211',
       partyRef: 'PTY-2026-0041',
-      kycStatus: 'VERIFIED',
+      kycStatus: 'PENDING',
       sanctionStatus: 'CLEAN',
       active: true,
       registeredAddress: 'Plot 14, Industrial Area Phase II, Surat – 395 010',
@@ -674,6 +1065,10 @@ const DETAIL_PARTIES: Record<string, PartiesTabData> = {
       registeredAddress: 'B-12, Solar Park, Gandhinagar – 382 010',
       contactName: 'Kumar Venu (Compliance)',
       contactEmail: 'kumar.venu@sunriseenergy.in',
+      potentialMatches: [
+        { listName: 'OFAC SDN List',       matchedName: 'Sunrise Energy Solutions FZE', score: 73 },
+        { listName: 'UN Consolidated List', matchedName: 'Sunrise Energy Holding Ltd.',   score: 61 },
+      ],
     },
   },
 };
@@ -687,6 +1082,21 @@ const he = (
 ): HistoryEntry => ({ id, ts, event, actor, detail, ...(target ? { target } : {}) });
 
 const DETAIL_HISTORY: Record<string, HistoryTabData> = {
+  // ── DEMO PROPOSAL ─────────────────────────────────────────────────────────
+  'PRO-2026-0142': {
+    totalCount: 8,
+    entries: [
+      he('h0142-8','2026-07-04T11:00:00Z','FUNDS_CONFIRMED',      'Treasury',       'NEFT2026MFS00101 (₹33.6L) matched — initial employer tranche (partial).', 'NEFT2026MFS00101'),
+      he('h0142-7','2026-07-03T14:00:00Z','BILL_RAISED',          'AutoUW Engine',  'Interim bill raised for 9 priced lives — ₹42.0L.'),
+      he('h0142-6','2026-07-02T14:30:00Z','MEMBER_EVALUATED',     'AutoUW Engine',  'Batch processing complete — 3 REPAIR, 6 IN_ASSESSMENT, 3 RESOLVED.'),
+      he('h0142-5','2026-07-02T10:30:00Z','CENSUS_UPLOADED',      'Suresh Pillai',  'Batch MFS-2026-BATCH-001 uploaded (12 rows).', 'MFS-2026-BATCH-001'),
+      he('h0142-4','2026-07-01T09:05:00Z','REQUIREMENT_OPENED',   'System',         'DOCUMENT_COLLECTION requirement opened.',    'DOCUMENT_COLLECTION'),
+      he('h0142-3','2026-07-01T09:04:00Z','REQUIREMENT_OPENED',   'System',         'KYC_VERIFICATION requirement opened.',       'KYC_VERIFICATION'),
+      he('h0142-2','2026-07-01T09:01:00Z','REQUIREMENT_OPENED',   'System',         '6 requirements opened on proposal initiation.'),
+      he('h0142-1','2026-07-01T09:00:00Z','PROPOSAL_OPENED',      'System',         'Proposal received from Meridian Financial Services Pvt. Ltd. and opened for underwriting.'),
+    ],
+  },
+
   // PRO-2026-0118 — Vertex Steelworks, UNDER_PROCESSING
   'PRO-2026-0118': {
     totalCount: 17,
@@ -716,7 +1126,7 @@ const DETAIL_HISTORY: Record<string, HistoryTabData> = {
     totalCount: 19,
     entries: [
       he('h0097-19','2026-07-01T16:30:00Z','STATUS_CHANGED',       'System',       'Status changed: UNDER_PROCESSING → READY_TO_ISSUE.'),
-      he('h0097-18','2026-07-01T16:00:00Z','MINT_GATE_PASSED',     'System',       'All 6 requirements closed — proposal cleared for issuance.'),
+      he('h0097-18','2026-07-01T16:00:00Z','MINT_GATE_PASSED',     'System',       'All 5 requirements closed — proposal cleared for issuance.'),
       he('h0097-17','2026-07-01T15:00:00Z','REQUIREMENT_CLOSED',   'System',       'FUNDS_RECEIPT closed — funding confirmed.',                   'FUNDS_RECEIPT'),
       he('h0097-16','2026-07-01T14:15:00Z','FUNDS_CONFIRMED',      'Treasury',     'NEFT202630005678 (₹7.43L) matched — partial employee batch.', 'NEFT202630005678'),
       he('h0097-15','2026-07-01T10:30:00Z','FUNDS_CONFIRMED',      'Treasury',     'RTGS202630001234 (₹75.0L) matched — employer tranche.',       'RTGS202630001234'),
@@ -732,7 +1142,7 @@ const DETAIL_HISTORY: Record<string, HistoryTabData> = {
       he('h0097-05','2026-06-22T14:00:00Z','CENSUS_UPLOADED',      'Kapil Mehra',  'Batch AI-2026-BATCH-003 uploaded (958 rows).',               'AI-2026-BATCH-003'),
       he('h0097-04','2026-06-22T10:25:00Z','DOCUMENT_COLLECTED',   'Kapil Mehra',  'Atlas_KYC_Director.pdf attached to pack.',                   'KYC'),
       he('h0097-03','2026-06-22T10:00:00Z','DOCUMENT_COLLECTED',   'Kapil Mehra',  'MPF_Atlas_2026.pdf and 5 supporting docs attached to pack.', 'MPF'),
-      he('h0097-02','2026-06-20T09:01:00Z','REQUIREMENT_OPENED',   'System',       '6 requirements opened on proposal initiation.'),
+      he('h0097-02','2026-06-20T09:01:00Z','REQUIREMENT_OPENED',   'System',       '5 requirements opened on proposal initiation.'),
       he('h0097-01','2026-06-20T09:00:00Z','PROPOSAL_OPENED',      'System',       'Proposal received from Atlas Infrastructure Ltd. and opened for underwriting.'),
     ],
   },
@@ -800,6 +1210,19 @@ const DETAIL_HISTORY: Record<string, HistoryTabData> = {
 // ─── Per-proposal documents tab seed data ─────────────────────────────────────
 
 const DETAIL_DOCUMENTS: Record<string, DocumentsTabData> = {
+  // ── DEMO PROPOSAL — nothing uploaded; MPF & Board Res need Senior Ops approval;
+  // Cancelled Cheque is auto-approved (no-approval policy) to demo both flows ────
+  'PRO-2026-0142': {
+    requiredPack: [
+      rr('mpf',     'Master Proposal Form',       'MISSING', 'Signed MPF required before consent can be dispatched', 'senior_ops'),
+      rr('boardres','Board Resolution',            'MISSING', undefined, 'senior_ops'),
+      rr('gst',     'GST Certificate',             'MISSING', undefined, 'senior_ops'),
+      rr('cheque',  'Cancelled Cheque',            'MISSING', 'Bank details verification — auto-approved on upload', 'none'),
+      rr('edl',     'Employee Declaration List',   'MISSING', undefined, 'senior_ops'),
+    ],
+    documents: [],
+  },
+
   // PRO-2026-0097 — ready to issue; all docs present, EDL still COLLECTED (not yet approved)
   'PRO-2026-0097': {
     requiredPack: [
@@ -859,6 +1282,7 @@ const DETAIL_DOCUMENTS: Record<string, DocumentsTabData> = {
     requiredPack: [
       rr('mpf',     'Master Proposal Form',       'APPROVED'),
       rr('boardres','Board Resolution',            'APPROVED'),
+      rr('gst',     'GST Certificate',             'APPROVED'),
       rr('cheque',  'Cancelled Cheque',            'APPROVED'),
       rr('edl',     'Employee Declaration List',   'APPROVED'),
     ],
@@ -899,11 +1323,40 @@ const DETAIL_DOCUMENTS: Record<string, DocumentsTabData> = {
       dd('doc-0053-3','cheque', 'Cancelled Cheque',    'Sunrise_PNB_CC.pdf',    'APPROVED',  false, '2026-04-22T09:15:00Z','Kumar Venu'),
     ],
   },
+
+  // PRO-2026-0131 — new proposal; no documents collected yet
+  'PRO-2026-0131': {
+    requiredPack: [
+      rr('mpf',     'Master Proposal Form',       'MISSING'),
+      rr('boardres','Board Resolution',            'MISSING'),
+      rr('gst',     'GST Certificate',             'MISSING'),
+      rr('cheque',  'Cancelled Cheque',            'MISSING'),
+      rr('edl',     'Employee Declaration List',   'MISSING'),
+    ],
+    documents: [],
+  },
 };
 
 // ─── Per-proposal funds tab seed data ────────────────────────────────────────
 
 const DETAIL_FUNDS: Record<string, FundsTabData> = {
+  // ── DEMO PROPOSAL — bill raised, ~20% short (pre-wired for shortfall demo) ─
+  'PRO-2026-0142': {
+    requirementStatus: 'IN_PROGRESS',
+    billedAmount:      4_200_000,
+    currency:          'INR',
+    legs: [
+      { id: 'leg-0142-1', source: 'EMPLOYER', label: 'Employer Contribution',
+        expectedAmount: 4_200_000, collectedAmount: 3_360_000, status: 'PARTIAL' },
+    ],
+    shortfall: { legId: 'leg-0142-1', legLabel: 'Employer Contribution', amount: 840_000 },
+    reconciliation: [
+      { id: 'rec-0142-1', amount: 3_360_000, utr: 'NEFT2026MFS00101',
+        receivedAt: '2026-07-04T11:00:00Z', isRealized: true,
+        remarks: 'Initial employer tranche — partial receipt (₹8.4L shortfall pending)' },
+    ],
+  },
+
   // PRO-2026-0097 — active (unacknowledged) shortfall on employee leg; IN_PROGRESS
   'PRO-2026-0097': {
     requirementStatus: 'IN_PROGRESS',
@@ -997,6 +1450,307 @@ const m = (
 ): CensusMemberRow => ({ memberRef: ref, name, age, gender, planCode: plan, planLabel, classification: cls, premium, route, openItemsCount: open });
 
 const DETAIL_CENSUS: Record<string, CensusTabData> = {
+  // ── DEMO PROPOSAL — 12 members, every branch pre-positioned ───────────────
+  'PRO-2026-0142': {
+    batch: {
+      batchRef: 'MFS-2026-BATCH-001',
+      uploadedAt: '2026-07-02T10:00:00Z',
+      lastProcessedAt: '2026-07-02T14:30:00Z',
+      rowsLoaded: 12, rowsRejected: 0, rowsPending: 0,
+      processingRatePerMin: 0, isStalled: false,
+      routeSummary: { resolved: 3, resolvedAtBase: 0, repair: 3, inAssessment: 6, rejected: 0, failed: 0, pending: 0 },
+    },
+    pricing: {
+      requirementId:             'r0142-2',
+      totalLives:                12,
+      pricedLives:               9,
+      gapLives:                  3,
+      pricedAggregatePremium:    3_650_000,
+      bufferPct:                 15,
+      projectedAggregatePremium: 4_200_000,
+    },
+    members: [
+      // ── STP: resolved, auto-priced, no action needed ──────────────────────
+      { ...m('DEM-M-001','Priya Nair',     32,'F','GTL-B','Group Term Life – Plan B','STP','RESOLVED',     3200,0),
+        dob:'1994-03-15', contact:'priya.nair@meridianfs.in',
+        relationship:'EMPLOYEE', occupation:'Senior Analyst', location:'Mumbai, Maharashtra',
+        memberCategory:'ACTIVE', memberClass:'Grade C',
+        eligibilityStatus:'ELIGIBLE',
+        schemePremiumType:'SINGLE', basePremium:3200,
+        coverSchemeType:'GTL_FAMILY', requestedCover:4_800_000,
+        noEvidenceLimit:5_000_000, limitGridRef:'GTL-B-GRADE-C-FCL-V2',
+        baseCover:4_800_000,
+        memberRequirements:[] },
+      { ...m('DEM-M-002','Rahul Bose',     28,'M','GTL-B','Group Term Life – Plan B','STP','RESOLVED',     2750,0),
+        dob:'1998-07-22', contact:'rahul.bose@meridianfs.in',
+        relationship:'EMPLOYEE', occupation:'Research Associate', location:'Mumbai, Maharashtra',
+        memberCategory:'ACTIVE', memberClass:'Grade C',
+        eligibilityStatus:'ELIGIBLE',
+        schemePremiumType:'SINGLE', basePremium:2750,
+        coverSchemeType:'GTL_FAMILY', requestedCover:3_600_000,
+        noEvidenceLimit:5_000_000, limitGridRef:'GTL-B-GRADE-C-FCL-V2',
+        baseCover:3_600_000,
+        memberRequirements:[] },
+      { ...m('DEM-M-003','Anita Krishnan', 35,'F','GTL-B','Group Term Life – Plan B','STP','RESOLVED',     3850,0),
+        dob:'1991-11-08', contact:'anita.krishnan@meridianfs.in',
+        relationship:'EMPLOYEE', occupation:'Portfolio Manager', location:'Pune, Maharashtra',
+        memberCategory:'ACTIVE', memberClass:'Grade C',
+        eligibilityStatus:'ELIGIBLE',
+        schemePremiumType:'SINGLE', basePremium:3850,
+        coverSchemeType:'GTL_FAMILY', requestedCover:5_600_000,
+        noEvidenceLimit:5_000_000, limitGridRef:'GTL-B-GRADE-C-FCL-V2',
+        baseCover:5_000_000,
+        memberRequirements:[] },
+
+      // ── REPAIR: Ravi Kumar — Missing DOB, blocks Classification, round 0/3 ─
+      { ...m('DEM-M-004','Ravi Kumar',     41,'M','GTL-B','Group Term Life – Plan B','NSTP','REPAIR',      undefined,1),
+        dob:undefined, contact:'ravi.kumar@meridianfs.in',
+        relationship:'EMPLOYEE', occupation:'Compliance Officer', location:'Mumbai, Maharashtra',
+        memberCategory:'ACTIVE', memberClass:'Grade B',
+        eligibilityStatus:'CONDITIONAL', eligibilityReasonCodes:['DOB_MISSING'],
+        schemePremiumType:'SINGLE',
+        coverSchemeType:'GTL_FAMILY', requestedCover:8_000_000,
+        noEvidenceLimit:5_000_000, limitGridRef:'GTL-B-GRADE-B-FCL-V2',
+        df_requirementId:'mr-m004-1', df_fieldName:'dateOfBirth', df_reason:'MISSING',
+        df_blocks:'CLASSIFICATION', df_currentValue:'', df_repairRoundsUsed:0, df_repairRoundsMax:3,
+        repairRoundsUsed:0, repairRoundsMax:3,
+        openItems:[{ id:'doi1', type:'DATA_FIX', label:'Date of birth missing in census upload' }],
+        memberRequirements:[
+          { id:'mr-m004-1', type:'DATA_FIX', status:'OPEN',
+            openedAt:'2026-07-02T14:10:00Z', lastComputedAt:'2026-07-02T14:10:00Z',
+            assignee:'Arjun Sharma', slaDate:'2026-07-09',
+            df_fieldName:'dateOfBirth', df_reason:'MISSING', df_blocks:'CLASSIFICATION',
+            df_currentValue:'', df_repairRoundsUsed:0, df_repairRoundsMax:3 },
+        ] },
+
+      // ── REPAIR: Sunita Devi — Out-of-Range salary, blocks Pricing, 2/3 rounds ─
+      { ...m('DEM-M-005','Sunita Devi',    38,'F','GTL-B','Group Term Life – Plan B','NSTP','REPAIR',      undefined,1),
+        dob:'1988-04-19', contact:'sunita.devi@meridianfs.in',
+        relationship:'EMPLOYEE', occupation:'Risk Manager', location:'Mumbai, Maharashtra',
+        memberCategory:'ACTIVE', memberClass:'Grade B',
+        eligibilityStatus:'CONDITIONAL', eligibilityReasonCodes:['SALARY_OUT_OF_RANGE'],
+        schemePremiumType:'SINGLE',
+        coverSchemeType:'GTL_FAMILY', requestedCover:10_000_000,
+        noEvidenceLimit:5_000_000, limitGridRef:'GTL-B-GRADE-B-FCL-V2',
+        salary:120_000_000,
+        df_requirementId:'mr-m005-1', df_fieldName:'annualSalary', df_reason:'OUT_OF_RANGE',
+        df_blocks:'PRICING', df_currentValue:'1,20,00,000', df_repairRoundsUsed:2, df_repairRoundsMax:3,
+        repairRoundsUsed:2, repairRoundsMax:3,
+        openItems:[{ id:'doi2', type:'DATA_FIX', label:'Annual salary out of acceptable range — 2 repair rounds used, 1 remaining' }],
+        memberRequirements:[
+          { id:'mr-m005-1', type:'DATA_FIX', status:'OPEN',
+            openedAt:'2026-07-02T14:11:00Z', lastComputedAt:'2026-07-02T14:11:00Z',
+            assignee:'Arjun Sharma', slaDate:'2026-07-09',
+            df_fieldName:'annualSalary', df_reason:'OUT_OF_RANGE',
+            df_blocks:'PRICING', df_currentValue:'120000000', df_repairRoundsUsed:2, df_repairRoundsMax:3 },
+        ] },
+
+      // ── REPAIR: Deepak Verma — Malformed salary, blocks Pricing, round 0/3 ─
+      { ...m('DEM-M-006','Deepak Verma',   44,'M','GTL-B','Group Term Life – Plan B','NSTP','REPAIR',      undefined,1),
+        dob:'1982-09-30', contact:'deepak.verma@meridianfs.in',
+        relationship:'EMPLOYEE', occupation:'Treasury Manager', location:'Mumbai, Maharashtra',
+        memberCategory:'ACTIVE', memberClass:'Grade B',
+        eligibilityStatus:'CONDITIONAL', eligibilityReasonCodes:['SALARY_MALFORMED'],
+        schemePremiumType:'SINGLE',
+        coverSchemeType:'GTL_FAMILY', requestedCover:9_200_000,
+        noEvidenceLimit:5_000_000, limitGridRef:'GTL-B-GRADE-B-FCL-V2',
+        df_requirementId:'mr-m006-1', df_fieldName:'annualSalary', df_reason:'MALFORMED',
+        df_blocks:'PRICING', df_currentValue:'85000/pa', df_repairRoundsUsed:0, df_repairRoundsMax:3,
+        repairRoundsUsed:0, repairRoundsMax:3,
+        openItems:[{ id:'doi3', type:'DATA_FIX', label:'Annual salary format not recognised — value contains non-numeric characters' }],
+        memberRequirements:[
+          { id:'mr-m006-1', type:'DATA_FIX', status:'OPEN',
+            openedAt:'2026-07-02T14:12:00Z', lastComputedAt:'2026-07-02T14:12:00Z',
+            assignee:'Arjun Sharma', slaDate:'2026-07-09',
+            df_fieldName:'annualSalary', df_reason:'MALFORMED',
+            df_blocks:'PRICING', df_currentValue:'85000/pa', df_repairRoundsUsed:0, df_repairRoundsMax:3 },
+        ] },
+
+      // ── IN_ASSESSMENT: Arjun Mehta — ME not yet dispatched (dispatch demo) ─
+      { ...m('DEM-M-007','Arjun Mehta',    52,'M','GTL-B','Group Term Life – Plan B','NSTP','IN_ASSESSMENT',undefined,1),
+        dob:'1974-01-05', contact:'arjun.mehta@meridianfs.in',
+        relationship:'EMPLOYEE', occupation:'Chief Risk Officer', location:'Mumbai, Maharashtra',
+        memberCategory:'ACTIVE', memberClass:'Grade A',
+        eligibilityStatus:'CONDITIONAL', eligibilityReasonCodes:['ABOVE_LIMIT','AGE_BRACKET_50_PLUS'],
+        schemePremiumType:'SPLIT', basePremium:4800,
+        coverSchemeType:'GTL_FAMILY', requestedCover:15_000_000,
+        noEvidenceLimit:5_000_000, limitGridRef:'GTL-B-GRADE-A-FCL-V2',
+        baseCover:5_000_000, excessCover:10_000_000, excessStatus:'REVIEW_EXCESS',
+        openItems:[{ id:'doi4', type:'MEDICAL_EVIDENCE', label:'Medical evidence not yet dispatched — excess cover ₹1 Cr above NEL' }],
+        memberRequirements:[
+          { id:'mr-m007-1', type:'MEDICAL_EVIDENCE', status:'OPEN',
+            openedAt:'2026-07-02T14:15:00Z', lastComputedAt:'2026-07-02T14:15:00Z',
+            assignee:'Dr. Kavya Reddy', slaDate:'2026-07-12',
+            me_kind:'MEF', me_origin:'INITIAL', me_dispatchStatus:'NOT_DISPATCHED' },
+        ],
+        assessmentCase:{
+          caseRef:'AC-DEM-M007-001',
+          openedAt:'2026-07-02T14:20:00Z',
+          triggers:['ABOVE_LIMIT','MEDICAL_AGE'],
+          authorityBand:'L2',
+        } },
+
+      // ── IN_ASSESSMENT: Kavita Rao — ME closed, assessment awaiting (Approve demo) ─
+      { ...m('DEM-M-008','Kavita Rao',     48,'F','GTL-B','Group Term Life – Plan B','NSTP','IN_ASSESSMENT',undefined,0),
+        dob:'1978-06-14', contact:'kavita.rao@meridianfs.in',
+        relationship:'EMPLOYEE', occupation:'Head of Compliance', location:'Mumbai, Maharashtra',
+        memberCategory:'ACTIVE', memberClass:'Grade A',
+        eligibilityStatus:'CONDITIONAL', eligibilityReasonCodes:['ABOVE_LIMIT'],
+        schemePremiumType:'SPLIT', basePremium:3800,
+        coverSchemeType:'GTL_FAMILY', requestedCover:12_000_000,
+        noEvidenceLimit:5_000_000, limitGridRef:'GTL-B-GRADE-A-FCL-V2',
+        baseCover:5_000_000, excessCover:7_000_000, excessStatus:'REVIEW_EXCESS',
+        memberRequirements:[
+          { id:'mr-m008-1', type:'MEDICAL_EVIDENCE', status:'CLOSED',
+            openedAt:'2026-07-02T14:16:00Z', lastComputedAt:'2026-07-05T11:00:00Z',
+            me_kind:'MEF', me_origin:'INITIAL',
+            me_dispatchStatus:'REVIEWED', me_dispatchedAt:'2026-07-03T09:00:00Z' },
+        ],
+        assessmentCase:{
+          caseRef:'AC-DEM-M008-001',
+          openedAt:'2026-07-02T14:20:00Z',
+          triggers:['ABOVE_LIMIT'],
+          authorityBand:'L2',
+        } },
+
+      // ── IN_ASSESSMENT: Sanjay Gupta — ME closed, Approve-with-Exclusion demo ─
+      { ...m('DEM-M-009','Sanjay Gupta',   54,'M','GTL-B','Group Term Life – Plan B','NSTP','IN_ASSESSMENT',undefined,0),
+        dob:'1972-02-28', contact:'sanjay.gupta@meridianfs.in',
+        relationship:'EMPLOYEE', occupation:'Managing Director', location:'Mumbai, Maharashtra',
+        memberCategory:'ACTIVE', memberClass:'Grade A',
+        eligibilityStatus:'CONDITIONAL', eligibilityReasonCodes:['ABOVE_LIMIT','DECLARED_CONDITION'],
+        schemePremiumType:'SPLIT', basePremium:5200,
+        coverSchemeType:'GTL_FAMILY', requestedCover:18_000_000,
+        noEvidenceLimit:5_000_000, limitGridRef:'GTL-B-GRADE-A-FCL-V2',
+        baseCover:5_000_000, excessCover:13_000_000, excessStatus:'REVIEW_EXCESS',
+        memberRequirements:[
+          { id:'mr-m009-1', type:'MEDICAL_EVIDENCE', status:'CLOSED',
+            openedAt:'2026-07-02T14:17:00Z', lastComputedAt:'2026-07-05T12:00:00Z',
+            me_kind:'LAB', me_origin:'INITIAL',
+            me_dispatchStatus:'REVIEWED', me_dispatchedAt:'2026-07-03T09:30:00Z' },
+        ],
+        assessmentCase:{
+          caseRef:'AC-DEM-M009-001',
+          openedAt:'2026-07-02T14:20:00Z',
+          triggers:['ABOVE_LIMIT','DECLARED_CONDITION'],
+          authorityBand:'L2',
+        } },
+
+      // ── IN_ASSESSMENT: Meena Iyer — ME closed, Decline demo ─
+      { ...m('DEM-M-010','Meena Iyer',     46,'F','GTL-B','Group Term Life – Plan B','NSTP','IN_ASSESSMENT',undefined,0),
+        dob:'1980-09-03', contact:'meena.iyer@meridianfs.in',
+        relationship:'EMPLOYEE', occupation:'Chief Financial Officer', location:'Mumbai, Maharashtra',
+        memberCategory:'ACTIVE', memberClass:'Grade A',
+        eligibilityStatus:'CONDITIONAL', eligibilityReasonCodes:['ABOVE_LIMIT','DECLARED_CONDITION'],
+        schemePremiumType:'SPLIT', basePremium:3200,
+        coverSchemeType:'GTL_FAMILY', requestedCover:11_000_000,
+        noEvidenceLimit:5_000_000, limitGridRef:'GTL-B-GRADE-A-FCL-V2',
+        baseCover:5_000_000, excessCover:6_000_000, excessStatus:'REVIEW_EXCESS',
+        memberRequirements:[
+          { id:'mr-m010-1', type:'MEDICAL_EVIDENCE', status:'CLOSED',
+            openedAt:'2026-07-02T14:18:00Z', lastComputedAt:'2026-07-05T13:00:00Z',
+            me_kind:'MER', me_origin:'INITIAL',
+            me_dispatchStatus:'REVIEWED', me_dispatchedAt:'2026-07-03T10:00:00Z' },
+        ],
+        assessmentCase:{
+          caseRef:'AC-DEM-M010-001',
+          openedAt:'2026-07-02T14:20:00Z',
+          triggers:['ABOVE_LIMIT','DECLARED_CONDITION'],
+          authorityBand:'L2',
+        } },
+
+      // ── IN_ASSESSMENT: Vikram Singh — Assessment APPROVED_WITH_LOADING, Cession open ─
+      { ...m('DEM-M-011','Vikram Singh',   50,'M','GTL-B','Group Term Life – Plan B','NSTP','IN_ASSESSMENT',undefined,0),
+        dob:'1976-05-11', contact:'vikram.singh@meridianfs.in',
+        relationship:'EMPLOYEE', occupation:'Chief Operating Officer', location:'Mumbai, Maharashtra',
+        memberCategory:'ACTIVE', memberClass:'Grade A',
+        eligibilityStatus:'CONDITIONAL', eligibilityReasonCodes:['ABOVE_LIMIT','AGE_BRACKET_50_PLUS'],
+        schemePremiumType:'SPLIT', basePremium:5400, loadingPercent:20,
+        loadingBasis:'Cardiovascular risk — age above 50 with family history of CAD',
+        coverSchemeType:'GTL_FAMILY', requestedCover:16_000_000,
+        noEvidenceLimit:5_000_000, limitGridRef:'GTL-B-GRADE-A-FCL-V2',
+        baseCover:5_000_000, excessCover:11_000_000, excessStatus:'EXCESS_BOUND',
+        memberRequirements:[
+          { id:'mr-m011-1', type:'MEDICAL_EVIDENCE', status:'CLOSED',
+            openedAt:'2026-07-02T14:19:00Z', lastComputedAt:'2026-07-04T14:00:00Z',
+            me_kind:'ECG', me_origin:'INITIAL',
+            me_dispatchStatus:'REVIEWED', me_dispatchedAt:'2026-07-03T10:30:00Z' },
+        ],
+        assessmentCase:{
+          caseRef:'AC-DEM-M011-001',
+          openedAt:'2026-07-02T14:20:00Z',
+          closedAt:'2026-07-05T09:00:00Z',
+          triggers:['ABOVE_LIMIT','MEDICAL_AGE'],
+          authorityBand:'REINSURANCE_REFERRAL',
+          disposition:{
+            outcome:'APPROVED_WITH_LOADING',
+            loadingPercent:20,
+            loadingBasis:'Cardiovascular risk — age above 50 with family history of CAD',
+            recordedAt:'2026-07-05T09:00:00Z',
+          },
+          decisionRecord:{
+            recorder:'Priya Mehta', recorderRole:'Senior Ops / Manager',
+            recordedAt:'2026-07-05T09:00:00Z',
+          },
+        },
+        cessionCase:{
+          caseRef:'CC-DEM-M011-001',
+          openedAt:'2026-07-05T09:30:00Z',
+        } },
+
+      // ── IN_ASSESSMENT: Anjali Desai — APPROVED_WITH_LOADING, cession reopened after prior failure ─
+      { ...m('DEM-M-012','Anjali Desai',   49,'F','GTL-B','Group Term Life – Plan B','NSTP','IN_ASSESSMENT',undefined,0),
+        dob:'1977-12-20', contact:'anjali.desai@meridianfs.in',
+        relationship:'EMPLOYEE', occupation:'Chief Executive Officer', location:'Mumbai, Maharashtra',
+        memberCategory:'ACTIVE', memberClass:'Grade A',
+        eligibilityStatus:'CONDITIONAL', eligibilityReasonCodes:['ABOVE_LIMIT','DECLARED_CONDITION'],
+        schemePremiumType:'SPLIT', basePremium:4600, loadingPercent:15,
+        loadingBasis:'Type 2 diabetes — controlled HbA1c; loading on excess cover premium',
+        coverSchemeType:'GTL_FAMILY', requestedCover:20_000_000,
+        noEvidenceLimit:5_000_000, limitGridRef:'GTL-B-GRADE-A-FCL-V2',
+        baseCover:5_000_000, excessCover:15_000_000, excessStatus:'EXCESS_BOUND',
+        memberRequirements:[
+          { id:'mr-m012-1', type:'MEDICAL_EVIDENCE', status:'CLOSED',
+            openedAt:'2026-07-02T14:20:00Z', lastComputedAt:'2026-07-04T15:00:00Z',
+            me_kind:'LAB', me_origin:'INITIAL',
+            me_dispatchStatus:'REVIEWED', me_dispatchedAt:'2026-07-03T11:00:00Z' },
+        ],
+        assessmentCase:{
+          caseRef:'AC-DEM-M012-001',
+          openedAt:'2026-07-02T14:20:00Z',
+          closedAt:'2026-07-05T10:00:00Z',
+          triggers:['ABOVE_LIMIT','DECLARED_CONDITION'],
+          authorityBand:'REINSURANCE_REFERRAL',
+          disposition:{
+            outcome:'APPROVED_WITH_LOADING',
+            loadingPercent:15,
+            loadingBasis:'Type 2 diabetes — controlled HbA1c; loading on excess cover premium',
+            recordedAt:'2026-07-05T10:00:00Z',
+          },
+          decisionRecord:{
+            recorder:'Priya Mehta', recorderRole:'Senior Ops / Manager',
+            recordedAt:'2026-07-05T10:00:00Z',
+          },
+        },
+        cessionCase:{
+          caseRef:'CC-DEM-M012-002',
+          openedAt:'2026-07-06T09:00:00Z',
+          priorRounds:[
+            {
+              mode:'FACULTATIVE',
+              reinsurerRef:'REI-SCL-001',
+              reinsurerName:'Swiss Continental Life Re',
+              placementFailed:true,
+              failureReason:'Reinsurer declined risk — Type 2 diabetes with hospitalisation in the last 24 months exceeds their current faculty appetite.',
+              recordedAt:'2026-07-05T16:30:00Z',
+              recorder:'Arvind Pillai',
+              recorderRole:'Actuary',
+            },
+          ],
+        } },
+    ],
+  },
+
   'PRO-2026-0118': {
     batch: {
       batchRef: 'VS-2026-BATCH-001',
@@ -1047,12 +1801,15 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
         noEvidenceLimit: 2_000_000, limitGridRef: 'GTL-A-GRADE-II-FCL-V3',
         baseCover: 2_000_000, excessCover: 1_000_000, excessStatus: 'REVIEW_EXCESS',
         repairRoundsUsed: 1, repairRoundsMax: 3,
+        df_requirementId: 'mr-m007-1', df_fieldName: 'Salary Amount', df_reason: 'OUT_OF_RANGE', df_blocks: 'PRICING',
+        df_currentValue: '8,20,000', df_repairRoundsUsed: 1, df_repairRoundsMax: 3,
         openItems: [{ id: 'voi3', type: 'DATA_FIX', label: 'Salary figure mismatch — HR record vs census upload' }],
         memberRequirements: [
           { id: 'mr-m007-1', type: 'DATA_FIX', status: 'OPEN',
             openedAt: '2026-06-28T14:07:00Z', lastComputedAt: '2026-07-06T09:00:00Z',
-            assignee: 'Priya Mehta (Data Operations)', slaDate: '2026-07-07',
-            df_fieldName: 'salaryAmount', df_reason: 'OUT_OF_RANGE', df_blocks: 'PRICING' },
+            assignee: 'Arjun Sharma', slaDate: '2026-07-07',
+            df_fieldName: 'salaryAmount', df_reason: 'OUT_OF_RANGE', df_blocks: 'PRICING',
+            df_currentValue: '820000', df_repairRoundsUsed: 1, df_repairRoundsMax: 3 },
         ],
       },
       { ...m('VTX-M-011', 'Suresh Iyer',     52, 'M', 'GTL-A', 'Group Term Life A', 'NSTP', 'IN_ASSESSMENT', undefined, 3),
@@ -1080,6 +1837,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
             me_kind: 'LAB', me_origin: 'FURTHER', me_dispatchStatus: 'NOT_DISPATCHED' },
           { id: 'mr-m011-3', type: 'CONSENT', status: 'BLOCKED',
             openedAt: '2026-07-01T10:05:00Z', lastComputedAt: '2026-07-06T09:00:00Z',
+            assignee: 'Arjun Sharma',
             dependsOn: 'Medical Evidence (HbA1c) — counter-offer terms cannot be set until lab result is reviewed',
             slaDate: '2026-07-12',
             co_consentType: 'COUNTER_OFFER_ACCEPTANCE', co_signer: 'Suresh Iyer' },
@@ -1137,13 +1895,16 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
         noEvidenceLimit: 2_000_000, limitGridRef: 'GTL-A-GRADE-II-FCL-V3',
         baseCover: 2_000_000, excessCover: 1_000_000, excessStatus: 'REVIEW_EXCESS',
         repairRoundsUsed: 2, repairRoundsMax: 3,
+        df_requirementId: 'mr-m015-1', df_fieldName: 'Date of Birth', df_reason: 'MALFORMED', df_blocks: 'BOTH',
+        df_currentValue: '20-11-1979', df_repairRoundsUsed: 2, df_repairRoundsMax: 3,
         openItems: [{ id: 'voi7', type: 'DATA_FIX', label: 'Date of birth differs across census, HR and Aadhaar' }],
         memberRequirements: [
           { id: 'mr-m015-1', type: 'DATA_FIX', status: 'IN_PROGRESS',
             openedAt: '2026-06-28T14:04:00Z', lastComputedAt: '2026-07-06T09:00:00Z',
-            assignee: 'Priya Mehta (Data Operations)', slaDate: '2026-07-07',
+            assignee: 'Arjun Sharma', slaDate: '2026-07-07',
             hadRegression: true,
-            df_fieldName: 'dateOfBirth', df_reason: 'MALFORMED', df_blocks: 'BOTH' },
+            df_fieldName: 'dateOfBirth', df_reason: 'MALFORMED', df_blocks: 'BOTH',
+            df_currentValue: '20-11-1979', df_repairRoundsUsed: 2, df_repairRoundsMax: 3 },
         ],
       },
       { ...m('VTX-M-017', 'Rajesh Reddy',    53, 'M', 'GTL-A', 'Group Term Life A', 'NSTP', 'FAILED',        undefined, 0),
@@ -1299,6 +2060,69 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
           },
         },
       },
+      // VTX-M-023 — Kavita Iyer: APPROVED_WITH_EXCLUSION, deviation pending registration/approval
+      { ...m('VTX-M-023', 'Kavita Iyer', 56, 'F', 'GTL-A', 'Group Term Life A', 'NSTP', 'RESOLVED', 2800, 0),
+        dob: '1970-03-12', contact: 'kavita.iyer@vertexmfg.in', relationship: 'EMPLOYEE', occupation: 'Legal Director',
+        location: 'Ahmedabad, Gujarat', memberCategory: 'ACTIVE', memberClass: 'Grade I',
+        eligibilityStatus: 'CONDITIONAL', eligibilityReasonCodes: ['RESPIRATORY_CONDITION_DECLARED', 'AGE_BRACKET_55_PLUS'],
+        schemePremiumType: 'SPLIT', basePremium: 2800, excessPremium: 2800,
+        coverSchemeType: 'GTL_FAMILY', requestedCover: 5_000_000,
+        noEvidenceLimit: 2_500_000, limitGridRef: 'GTL-A-GRADE-I-FCL-V3',
+        baseCover: 2_500_000, excessCover: 2_500_000, excessStatus: 'EXCESS_BOUND',
+        openItems: [], memberRequirements: [],
+        assessmentCase: {
+          caseRef: 'AC-VTX-M023-001',
+          openedAt: '2026-07-01T09:00:00Z',
+          closedAt: '2026-07-06T10:00:00Z',
+          triggers: ['ABOVE_LIMIT', 'DECLARED_CONDITION'],
+          authorityBand: 'L2',
+          disposition: {
+            outcome: 'APPROVED_WITH_EXCLUSION',
+            excludedBenefits: ['Pre-existing respiratory conditions (chronic asthma)'],
+            producedDeviationRecord: true,
+            recordedAt: '2026-07-06T10:00:00Z',
+          },
+          decisionRecord: {
+            recorder: 'Anita Desai', recorderRole: 'UW Analyst L2',
+            recordedAt: '2026-07-06T10:00:00Z',
+          },
+        },
+      },
+      // VTX-M-024 — Ramesh Sundar: APPROVED_WITH_LOADING, large excess — cession case open, no outcome yet
+      { ...m('VTX-M-024', 'Ramesh Sundar', 62, 'M', 'GTL-A', 'Group Term Life A', 'NSTP', 'RESOLVED', 2800, 0),
+        dob: '1964-03-05', contact: 'ramesh.sundar@vertexmfg.in', relationship: 'EMPLOYEE', occupation: 'Senior Director',
+        location: 'Mumbai, Maharashtra', memberCategory: 'ACTIVE', memberClass: 'Grade I',
+        eligibilityStatus: 'CONDITIONAL', eligibilityReasonCodes: ['ABOVE_LIMIT', 'MEDICAL_AGE', 'DECLARED_CONDITION'],
+        schemePremiumType: 'SPLIT', basePremium: 2800, excessPremium: 3780,
+        coverSchemeType: 'GTL_FAMILY', requestedCover: 7_000_000,
+        noEvidenceLimit: 2_500_000, limitGridRef: 'GTL-A-GRADE-I-FCL-V3',
+        baseCover: 2_500_000, excessCover: 4_500_000, excessStatus: 'EXCESS_BOUND',
+        openItems: [], memberRequirements: [],
+        assessmentCase: {
+          caseRef: 'AC-VTX-M024-001',
+          openedAt: '2026-07-05T09:00:00Z',
+          closedAt: '2026-07-08T14:00:00Z',
+          triggers: ['ABOVE_LIMIT', 'DECLARED_CONDITION', 'MEDICAL_AGE'],
+          authorityBand: 'MANAGER',
+          disposition: {
+            outcome: 'APPROVED_WITH_LOADING',
+            loadingPercent: 35,
+            loadingBasis: 'Type 2 diabetes with controlled glycaemic profile — significant loading applied to excess cover.',
+            recordedAt: '2026-07-08T13:30:00Z',
+          },
+          decisionRecord: {
+            recorder: 'Anita Desai',      recorderRole: 'UW Analyst L2',
+            recordedAt: '2026-07-08T13:30:00Z',
+            secondOfficer: 'Vivek Sharma', secondOfficerRole: 'UW Manager',
+            secondOfficerAt: '2026-07-08T14:00:00Z',
+          },
+        },
+        cessionCase: {
+          caseRef: 'CS-VTX-M024-001',
+          openedAt: '2026-07-08T16:00:00Z',
+          // No closedAt, no outcome — awaiting actuary recording
+        },
+      },
     ],
   },
 
@@ -1314,10 +2138,14 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
     members: [
       // Exceptions
       m('ATL-M-022', 'Harish Menon',    54, 'M', 'GTL-PREM', 'GTL Premium',  'NSTP', 'IN_ASSESSMENT', undefined, 1),
-      m('ATL-M-035', 'Kamala Devi',     57, 'F', 'GTL-PREM', 'GTL Premium',  'NSTP', 'REPAIR',        undefined, 2),
+      { ...m('ATL-M-035', 'Kamala Devi',     57, 'F', 'GTL-PREM', 'GTL Premium',  'NSTP', 'REPAIR',        undefined, 2),
+        df_requirementId: 'df-atl-035', df_fieldName: 'Date of Birth', df_reason: 'MALFORMED' as const, df_blocks: 'BOTH' as const,
+        df_currentValue: '15/09/69', df_repairRoundsUsed: 0, df_repairRoundsMax: 3 },
       m('ATL-M-048', 'Ramakrishnan V',  51, 'M', 'GTL-PREM', 'GTL Premium',  'NSTP', 'IN_ASSESSMENT', undefined, 1),
       m('ATL-M-061', 'Shanta Bai',      60, 'F', 'GTL-PREM', 'GTL Premium',  'NSTP', 'REJECTED',      undefined, 0),
-      m('ATL-M-074', 'Gopal Krishnan',  49, 'M', 'GTL-PREM', 'GTL Premium',  'NSTP', 'REPAIR',        undefined, 1),
+      { ...m('ATL-M-074', 'Gopal Krishnan',  49, 'M', 'GTL-PREM', 'GTL Premium',  'NSTP', 'REPAIR',        undefined, 1),
+        df_requirementId: 'df-atl-074', df_fieldName: 'Salary Amount', df_reason: 'OUT_OF_RANGE' as const, df_blocks: 'PRICING' as const,
+        df_currentValue: '85,00,000', df_repairRoundsUsed: 0, df_repairRoundsMax: 3 },
       m('ATL-M-015', 'Renu Saxena',     44, 'F', 'GTL-STD',  'GTL Standard', 'STP',  'RESOLVED_AT_BASE', 5400, 0),
       m('ATL-M-028', 'Dinesh Sharma',   47, 'M', 'GTL-STD',  'GTL Standard', 'STP',  'RESOLVED_AT_BASE', 5400, 0),
       m('ATL-M-039', 'Pallavi Rao',     39, 'F', 'GTL-STD',  'GTL Standard', 'STP',  'RESOLVED_AT_BASE', 5400, 0),
@@ -1382,11 +2210,77 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
       },
     ],
   },
+
+  // PRO-2026-0041 — Eastwind Logistics: CENSUS_PRICING OPEN, 62 members in REPAIR (pricing gap)
+  'PRO-2026-0041': {
+    batch: {
+      batchRef: 'EWL-2026-BATCH-001',
+      uploadedAt: '2026-05-05T10:00:00Z',
+      lastProcessedAt: '2026-05-05T14:30:00Z',
+      rowsLoaded: 312, rowsRejected: 2, rowsPending: 0,
+      isStalled: false,
+      routeSummary: { resolved: 226, resolvedAtBase: 24, repair: 62, inAssessment: 0, rejected: 5, failed: 1, pending: 0 },
+    },
+    members: [
+      // REPAIR members — these carry the pricing gap (salary / classification DATA_FIX blocks pricing)
+      { ...m('EWL-M-043', 'Arun Pillai',      48, 'M', 'GTL-LOG', 'GTL Logistics', 'NSTP', 'REPAIR', undefined, 1),
+        df_requirementId: 'df-ewl-043', df_fieldName: 'Salary Amount',    df_reason: 'OUT_OF_RANGE',  df_blocks: 'PRICING',        df_currentValue: '42,00,000',  df_repairRoundsUsed: 0, df_repairRoundsMax: 3 },
+      { ...m('EWL-M-071', 'Beena Thomas',     39, 'F', 'GTL-LOG', 'GTL Logistics', 'NSTP', 'REPAIR', undefined, 1),
+        df_requirementId: 'df-ewl-071', df_fieldName: 'Date of Birth',    df_reason: 'MALFORMED',     df_blocks: 'BOTH',            df_currentValue: '12/05/87',   df_repairRoundsUsed: 0, df_repairRoundsMax: 3 },
+      { ...m('EWL-M-088', 'Chetan Borse',     44, 'M', 'GTL-LOG', 'GTL Logistics', 'NSTP', 'REPAIR', undefined, 1),
+        df_requirementId: 'df-ewl-088', df_fieldName: 'Occupation Code',  df_reason: 'MISSING',       df_blocks: 'CLASSIFICATION',  df_currentValue: '',           df_repairRoundsUsed: 0, df_repairRoundsMax: 3 },
+      { ...m('EWL-M-102', 'Devika Nair',      37, 'F', 'GTL-LOG', 'GTL Logistics', 'NSTP', 'REPAIR', undefined, 2),
+        df_requirementId: 'df-ewl-102', df_fieldName: 'Salary Amount',    df_reason: 'OUT_OF_RANGE',  df_blocks: 'PRICING',         df_currentValue: '3,60,000',   df_repairRoundsUsed: 1, df_repairRoundsMax: 3 },
+      { ...m('EWL-M-115', 'Farhan Siddiqui',  51, 'M', 'GTL-LOG', 'GTL Logistics', 'NSTP', 'REPAIR', undefined, 1),
+        df_requirementId: 'df-ewl-115', df_fieldName: 'Plan Code',        df_reason: 'MALFORMED',     df_blocks: 'PRICING',         df_currentValue: 'GTL-LOG-X',  df_repairRoundsUsed: 0, df_repairRoundsMax: 3 },
+      { ...m('EWL-M-129', 'Girija Menon',     42, 'F', 'GTL-LOG', 'GTL Logistics', 'NSTP', 'REPAIR', undefined, 1),
+        df_requirementId: 'df-ewl-129', df_fieldName: 'Sum Assured',      df_reason: 'OUT_OF_RANGE',  df_blocks: 'PRICING',         df_currentValue: '1,25,00,000',df_repairRoundsUsed: 0, df_repairRoundsMax: 3 },
+      // Clean STP — priced
+      m('EWL-M-001', 'Harish Kumar',     34, 'M', 'GTL-DRV', 'GTL Drivers',   'STP',  'RESOLVED', 3200, 0),
+      m('EWL-M-002', 'Indira Devi',      29, 'F', 'GTL-DRV', 'GTL Drivers',   'STP',  'RESOLVED', 3200, 0),
+      m('EWL-M-003', 'Jayesh Patel',     36, 'M', 'GTL-DRV', 'GTL Drivers',   'STP',  'RESOLVED', 3200, 0),
+      m('EWL-M-004', 'Kavita Sharma',    31, 'F', 'GTL-DRV', 'GTL Drivers',   'STP',  'RESOLVED', 3200, 0),
+      m('EWL-M-005', 'Lalith Reddy',     40, 'M', 'GTL-DRV', 'GTL Drivers',   'STP',  'RESOLVED', 3200, 0),
+      m('EWL-M-006', 'Mamta Singh',      33, 'F', 'GTL-DRV', 'GTL Drivers',   'STP',  'RESOLVED_AT_BASE', 2800, 0),
+      m('EWL-M-007', 'Naresh Yadav',     45, 'M', 'GTL-DRV', 'GTL Drivers',   'STP',  'RESOLVED_AT_BASE', 2800, 0),
+    ],
+    pricing: {
+      requirementId: 'r0041-2',
+      totalLives: 312,
+      pricedLives: 250,
+      gapLives: 62,
+      pricedAggregatePremium: 2_450_000,
+      bufferPct: 5,
+      projectedAggregatePremium: 2_572_500,
+    },
+  },
 };
 
 // ─── Per-proposal config tab seed data ───────────────────────────────────────
 
 const DETAIL_CONFIG: Record<string, ConfigTabData> = {
+  // ── DEMO PROPOSAL — config empty (fill live), consent not dispatched ───────
+  'PRO-2026-0142': {
+    proposalConfig: {
+      requirementStatus: 'OPEN',
+      fields: {},
+      signers: [],
+      snapshotFrozen: false,
+    },
+    consent: {
+      requirementStatus: 'OPEN',
+      channel: 'CCM_EMAIL',
+      declarations: [
+        { id: 'd0142-1', label: 'Free-Look Declaration' },
+        { id: 'd0142-2', label: 'Section 45 (IRDA Act)',              statSection: 'Section 45' },
+        { id: 'd0142-3', label: 'Section 41 — Rebate Prohibition',    statSection: 'Section 41' },
+        { id: 'd0142-4', label: 'Benefit Illustration Acknowledgement' },
+        { id: 'd0142-5', label: 'GST Undertaking' },
+      ],
+      esign: null,
+    },
+  },
+
   'PRO-2026-0097': {
     proposalConfig: {
       requirementStatus: 'CLOSED',
@@ -1630,6 +2524,31 @@ const COUNTS_AS_CLOSED = new Set<RequirementStatus>(['CLOSED', 'WAIVED']);
 
 type RouteContext = { params: Promise<{ proposalId: string }> };
 
+export async function PATCH(req: NextRequest, ctx: RouteContext) {
+  const { proposalId } = await ctx.params;
+  const body = await req.json() as { status?: ProposalStatus };
+  if (!body.status) return NextResponse.json({ error: 'status is required' }, { status: 400 });
+
+  const store = getStore();
+  const idx = store.findIndex((p) => p.proposalId === proposalId);
+  if (idx === -1) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+
+  const updated = { ...store[idx], status: body.status } as typeof store[0];
+
+  // When transitioning to ISSUED, initialise memberDrain from the census count so
+  // the Overview member-drain panel shows a real progress bar right away.
+  if (body.status === 'ISSUED' && updated.memberDrain === null) {
+    const censusTotalRaw = DETAIL[proposalId]?.domain?.census?.total;
+    const censusTotal = typeof censusTotalRaw === 'number' ? censusTotalRaw : 0;
+    if (censusTotal > 0) {
+      updated.memberDrain = { resolved: 0, total: censusTotal };
+    }
+  }
+
+  store[idx] = updated;
+  return NextResponse.json(updated);
+}
+
 export async function GET(_req: NextRequest, ctx: RouteContext) {
   const { proposalId } = await ctx.params;
   const store = getStore();
@@ -1656,6 +2575,7 @@ export async function GET(_req: NextRequest, ctx: RouteContext) {
     ...base,
     mintReadiness: liveTotal > 0 ? { closed: liveClosed, total: liveTotal } : base.mintReadiness,
     ...extra,
+    quoteSnapshotTab: DETAIL_SNAPSHOT[proposalId],
     configTab:    DETAIL_CONFIG[proposalId],
     censusTab:    DETAIL_CENSUS[proposalId],
     fundsTab:     DETAIL_FUNDS[proposalId],

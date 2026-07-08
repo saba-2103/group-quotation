@@ -332,7 +332,7 @@ export default function SalesDispatchPage() {
                               : 'bg-orange-50 text-orange-700 border-orange-200'
                           )}>
                             {task.kind === HandoffKind.ACTUARY
-                              ? <><Calculator className="size-3" /> Actuarial</>
+                              ? <><Calculator className="size-3" /> Actuary</>
                               : <><ShieldCheck className="size-3" /> Underwriting</>
                             }
                           </span>

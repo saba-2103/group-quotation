@@ -38,7 +38,7 @@ export function AppContextProvider({
             }
             return res.json() as Promise<AppConfig>;
         },
-        staleTime: Infinity, // Configuration rarely changes during a session
+        staleTime: 0,         // always re-fetch in the background so nav stays fresh after role or config changes
         placeholderData: keepPreviousData, // keep previous role's config visible while new one loads
     });
 
