@@ -1294,11 +1294,11 @@ function useMockStream(batchRef: string | null, _fileName: string | null): Strea
         const pct    = loaded / MOCK_TOTAL;
         if (pct >= 0.60 && pct < 0.62 && !stallHandled.current) {
           stallHandled.current = true;
-          setTimeout(() => setState(s => s ? { ...s, isStalled: false } : s), 3_500);
+          setTimeout(() => setState(s => s ? { ...s, isStalled: false } : s), 800);
           return { ...prev, isStalled: true };
         }
         if (prev.isStalled) return prev;
-        const tick       = 8 + Math.floor(Math.random() * 15);
+        const tick       = 35 + Math.floor(Math.random() * 25);
         const newLoaded  = Math.min(loaded + tick, MOCK_TOTAL);
         const newRej     = prev.rowsRejected < 12 && newLoaded > 60 && Math.random() < 0.04 ? prev.rowsRejected + 1 : prev.rowsRejected;
         const elapsed    = (Date.now() - new Date(prev.startedAt).getTime()) / 60_000 || 0.001;
@@ -1307,7 +1307,7 @@ function useMockStream(batchRef: string | null, _fileName: string | null): Strea
         if (isDone) clearInterval(id);
         return { ...prev, rowsLoaded: newLoaded, rowsRejected: newRej, processingRate: rate, lastUpdatedAt: new Date().toISOString(), isDone };
       });
-    }, 280);
+    }, 100);
     return () => clearInterval(id);
   }, [batchRef]);
 
