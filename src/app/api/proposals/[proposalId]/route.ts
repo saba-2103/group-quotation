@@ -1453,12 +1453,23 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
   // ── DEMO PROPOSAL — 12 members, every branch pre-positioned ───────────────
   'PRO-2026-0142': {
     batch: {
-      batchRef: 'MFS-2026-BATCH-001',
-      uploadedAt: '2026-07-02T10:00:00Z',
+      batchRef:    'MFS-2026-BATCH-001',
+      fileName:    'meridian_census_2026.xlsx',
+      uploadedBy:  'Riley Ops (Meridian FS)',
+      uploadedAt:  '2026-07-02T10:00:00Z',
       lastProcessedAt: '2026-07-02T14:30:00Z',
       rowsLoaded: 12, rowsRejected: 0, rowsPending: 0,
+      repairedCount: 0,
       processingRatePerMin: 0, isStalled: false,
       routeSummary: { resolved: 3, resolvedAtBase: 0, repair: 3, inAssessment: 6, rejected: 0, failed: 0, pending: 0 },
+      qualityIssues: [
+        { code: 'Q-001', severity: 'WARNING', affectedCount: 3, description: 'Annual salary outside accepted band for Grade B — referred to repair queue' },
+        { code: 'Q-002', severity: 'INFO',    affectedCount: 1, description: 'Date of birth not supplied for 1 member — DATA_FIX raised' },
+      ],
+    },
+    fclByPlan: {
+      'GTL-B': 5_000_000,
+      'GTL-A': 7_500_000,
     },
     pricing: {
       requirementId:             'r0142-2',
