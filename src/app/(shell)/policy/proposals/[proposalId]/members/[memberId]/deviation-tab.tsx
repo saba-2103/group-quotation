@@ -810,7 +810,7 @@ export function MemberDeviationTab({ member }: { member: DeviationMember }) {
       const isOriginator = storeItem.originatorId === userId;
 
       return (
-        <div className="px-5 py-4 flex flex-col gap-4 max-w-[820px] mx-auto">
+        <div className="p-5 flex flex-col gap-4 max-w-[820px] mx-auto">
           {isUwManager && !isOriginator ? (
             <UwManagerApprovalPanel
               item={storeItem}
@@ -910,7 +910,7 @@ export function MemberDeviationTab({ member }: { member: DeviationMember }) {
 
   // ── STATE: No deviation applicable ───────────────────────────────────────
   return (
-    <div className="px-5 py-4 max-w-[820px] mx-auto">
+    <div className="p-5 flex flex-col gap-4 max-w-[820px] mx-auto">
       <NullState />
     </div>
   );

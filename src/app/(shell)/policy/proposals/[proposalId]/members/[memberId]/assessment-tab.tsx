@@ -1019,7 +1019,7 @@ export function MemberAssessmentTab({ member }: { member: AssessmentMember }) {
 
   if (!assessmentCase) {
     return (
-      <div className="px-5 py-4 max-w-[820px] mx-auto">
+      <div className="p-5 flex flex-col gap-4 max-w-[820px] mx-auto">
         <NoCaseState route={route} />
       </div>
     );
@@ -1058,7 +1058,7 @@ export function MemberAssessmentTab({ member }: { member: AssessmentMember }) {
   }
 
   return (
-    <div className="px-5 py-4 flex flex-col gap-4 max-w-[820px] mx-auto">
+    <div className="p-5 flex flex-col gap-4 max-w-[820px] mx-auto">
       {/* Case status — reflects live close from local submission */}
       <CaseStatusPanel ac={{ ...assessmentCase, closedAt: effectiveClosedAt }} />
       <TriggersPanel triggers={assessmentCase.triggers} />

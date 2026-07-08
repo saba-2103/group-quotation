@@ -385,7 +385,7 @@ function NoCoverData() {
 
 export function MemberCoverTab({ member }: { member: CoverMember }) {
   return (
-    <div className="px-5 py-4 flex flex-col gap-4 max-w-[820px] mx-auto">
+    <div className="p-5 flex flex-col gap-4 max-w-[820px] mx-auto">
       {!member.coverSchemeType ? (
         <NoCoverData />
       ) : member.coverSchemeType === 'GTL_FAMILY' ? (
