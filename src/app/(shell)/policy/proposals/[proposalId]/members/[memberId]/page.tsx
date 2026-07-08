@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
   LayoutDashboard, ClipboardList, Shield, ShieldCheck, ArrowRightLeft, GitFork,
+  User, Calendar,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { MemberCockpitTab } from './cockpit-tab';
@@ -284,13 +285,9 @@ function CompactMemberCard({
 
 function HeaderSkeleton() {
   return (
-    <div className="animate-pulse space-y-2">
-      <div className="h-7 w-72 bg-muted/50 rounded" />
-      <div className="flex items-center gap-2">
-        <div className="h-4 w-32 bg-muted/40 rounded" />
-        <div className="h-5 w-14 bg-muted/40 rounded" />
-        <div className="h-5 w-20 bg-muted/40 rounded" />
-      </div>
+    <div className="animate-pulse">
+      <div className="h-7 w-56 bg-muted/50 rounded mb-1.5" />
+      <div className="h-4 w-40 bg-muted/40 rounded" />
     </div>
   );
 }
@@ -375,79 +372,97 @@ export default function MemberDetailPage() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
 
-      {/* ── Header ──────────────────────────────────────────────────────── */}
+      {/* ── Header — matches proposal detail page structure ──────────────── */}
       <div className="bg-background shrink-0">
 
         {/* Title block */}
-        <div className="px-5 py-3">
-          {loading ? (
-            <HeaderSkeleton />
-          ) : member ? (
-            <>
-              <h1 className="text-2xl font-semibold tracking-tight text-foreground leading-snug">
-                {member.name}
-                <span className="font-mono text-lg text-muted-foreground font-normal">
-                  {' '}·{' '}{member.memberRef}
-                </span>
-              </h1>
-              <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                <span className="text-xs text-muted-foreground">{member.planLabel}</span>
-                <span className="text-border">·</span>
-                <span className={cn(
-                  'text-[11px] font-medium px-1.5 py-0.5 rounded border',
-                  CLASSIFICATION_CFG[member.classification],
-                )}>
-                  {member.classification}
-                </span>
-                <span className="text-border">·</span>
-                <span className={cn('text-[11px] font-medium px-1.5 py-0.5 rounded border', rc?.cls)}>
-                  {rc?.label}
-                </span>
-                {member.openItemsCount > 0 && (
-                  <>
-                    <span className="text-border">·</span>
-                    <span className="text-xs font-semibold text-red-600">
-                      {member.openItemsCount} open item{member.openItemsCount !== 1 ? 's' : ''}
-                    </span>
-                  </>
-                )}
-              </div>
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Member <span className="font-mono">{memberId}</span> not found in this proposal.
-            </p>
+        <div className="flex items-start gap-2 px-4 py-3">
+          <div className="flex-1 min-w-0">
+            {loading ? (
+              <HeaderSkeleton />
+            ) : member ? (
+              <>
+                <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+                  {employerName}
+                </h1>
+                <p className="text-sm text-muted-foreground mt-0.5">
+                  {member.name}
+                  {' · '}{member.memberRef}
+                  {member.planLabel && <>{' · '}{member.planLabel}</>}
+                </p>
+              </>
+            ) : (
+              <>
+                <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+                  {employerName || proposalId}
+                </h1>
+                <p className="text-sm text-muted-foreground mt-0.5">
+                  Member <span className="font-mono">{memberId}</span> not found.
+                </p>
+              </>
+            )}
+          </div>
+
+          {/* Premium — like proposal’s finalPremiumInclGst */}
+          {!loading && member?.premium != null && (
+            <span className="text-sm font-semibold text-foreground tabular-nums mt-0.5 shrink-0">
+              ₹{member.premium.toLocaleString('en-IN')}
+            </span>
           )}
         </div>
 
-        {/* Governance meta row */}
-        <div className="flex items-center gap-4 px-5 pb-3 text-[11px] text-muted-foreground border-b border-border/40 flex-wrap">
-          {member && (
-            <>
-              <span>
-                {member.gender === 'M' ? 'Male' : member.gender === 'F' ? 'Female' : 'Other'}
-                {', '}{member.age} yrs
-              </span>
-              {member.premium != null && (
-                <>
-                  <span className="text-border">·</span>
-                  <span>
-                    Premium:{' '}
-                    <span className="font-medium text-foreground">
-                      ₹{member.premium.toLocaleString('en-IN')}
-                    </span>
+        {/* Meta row — same structure as proposal detail page */}
+        <div className="flex items-center justify-between px-4 pb-3 gap-4 border-b border-border/40">
+          {/* Left: plan pill + route pill (like Owner + SLA) */}
+          <div className="flex items-center gap-2">
+            {!loading && member && (
+              <>
+                <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
+                  <User className="size-2.5 text-muted-foreground" />
+                  <span className="text-muted-foreground">Plan</span>
+                  <span className="font-medium text-foreground">{member.planLabel}</span>
+                </span>
+                {rc && (
+                  <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
+                    <span className={cn('size-1.5 rounded-full shrink-0', rc.dotCls)} />
+                    <span className="font-medium text-foreground">{rc.label}</span>
                   </span>
-                </>
-              )}
-              <span className="text-border">·</span>
-            </>
-          )}
-          <span className="font-mono text-[10px] text-muted-foreground/70">{proposalId}</span>
-          {employerName && (
-            <>
-              <span className="text-border">·</span>
-              <span className="font-medium text-foreground">{employerName}</span>
-            </>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* Right: requirements progress + gender/age (like Mint readiness + Created date) */}
+          {!loading && member && (
+            <div className="flex items-center gap-5">
+              {(member.memberRequirements?.length ?? 0) > 0 && (() => {
+                const total  = member.memberRequirements!.length;
+                const closed = total - member.openItemsCount;
+                return (
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] text-muted-foreground">Items</span>
+                    <div className="w-20 h-1.5 rounded-full bg-muted overflow-hidden">
+                      <div
+                        className={cn('h-full rounded-full transition-all',
+                          member.openItemsCount === 0 ? 'bg-emerald-500' : 'bg-blue-400',
+                        )}
+                        style={{ width: `${Math.round((closed / total) * 100)}%` }}
+                      />
+                    </div>
+                    <span className="text-[10px] font-medium text-foreground tabular-nums">
+                      {closed}/{total}
+                    </span>
+                  </div>
+                );
+              })()}
+              <div className="flex items-center gap-1">
+                <Calendar className="size-3 text-muted-foreground shrink-0" />
+                <span className="text-[10px] text-muted-foreground">
+                  {member.gender === 'M' ? 'Male' : member.gender === 'F' ? 'Female' : 'Other'},{' '}
+                  {member.age} yrs
+                </span>
+              </div>
+            </div>
           )}
         </div>
       </div>
