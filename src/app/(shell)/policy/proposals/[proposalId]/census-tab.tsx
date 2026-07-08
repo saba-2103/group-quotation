@@ -18,7 +18,7 @@ import { useDataFixStore } from '@/stores/dataFixStore';
 import type { DataFixOutcome } from '@/stores/dataFixStore';
 import { usePricingBypassStore } from '@/stores/pricingBypassStore';
 import { PricingBypassPanel } from '@/components/census/PricingBypassPanel';
-import type { CensusPricingData } from '@/components/census/PricingBypassPanel';
+import type { CensusPricingData, PremiumBifurcation } from '@/components/census/PricingBypassPanel';
 import { useAssessmentDispositionStore } from '@/stores/assessmentDispositionStore';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -527,64 +527,6 @@ function LaneCompletenessStrip({ batch, isLoading }: { batch?: CensusBatch; isLo
             </span>
         }
       </span>
-    </div>
-  );
-}
-
-// ─── Pricing metric strip ─────────────────────────────────────────────────────
-
-function PricingMetricStrip({ pricing, members, isLoading }: {
-  pricing?: CensusPricingData; members: CensusMember[]; isLoading: boolean;
-}) {
-  if (isLoading || !pricing) {
-    return (
-      <div className="rounded-xl border border-border/40 p-4">
-        <Skeleton className="h-3 w-20 mb-3" />
-        <div className="flex gap-6 flex-wrap">
-          {[1,2,3,4,5].map(i => <div key={i} className="space-y-1.5"><Skeleton className="h-3 w-20" /><Skeleton className="h-6 w-16" /></div>)}
-        </div>
-      </div>
-    );
-  }
-  const stpPremium   = members.filter(m => m.classification === 'STP'  && m.premium != null).reduce((s,m)=>s+(m.premium??0),0);
-  const referPremium = members.filter(m => m.route === 'IN_ASSESSMENT' && m.premium != null).reduce((s,m)=>s+(m.premium??0),0);
-  const cols = [
-    { label: 'Total lives',      value: pricing.totalLives.toLocaleString(),           cls: 'text-foreground'  },
-    { label: 'Priced lives',     value: pricing.pricedLives.toLocaleString(),           cls: 'text-foreground'  },
-    { label: 'Pricing gap',      value: pricing.gapLives.toLocaleString() + ' lives',   cls: pricing.gapLives > 0 ? 'text-amber-700' : 'text-green-700' },
-    { label: 'Aggregate premium',value: fmtINR(pricing.pricedAggregatePremium),        cls: 'text-foreground'  },
-    { label: 'Buffer %',         value: `${pricing.bufferPct}%`,                        cls: 'text-blue-700'    },
-  ];
-  return (
-    <div className="rounded-xl border border-border/40 overflow-hidden">
-      <div className="flex flex-wrap items-start gap-x-8 gap-y-4 px-4 py-3">
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-2">Pricing</p>
-          <div className="flex flex-wrap gap-x-6 gap-y-2">
-            {cols.map(({ label, value, cls }) => (
-              <div key={label}>
-                <p className="text-[10px] text-muted-foreground">{label}</p>
-                <p className={cn('text-base font-bold tabular-nums leading-tight', cls)}>{value}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-        {(stpPremium > 0 || referPremium > 0) && (
-          <div className="border-l border-border/30 pl-6">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-2">Premium bifurcation</p>
-            <div className="flex gap-6">
-              <div>
-                <p className="text-[10px] text-muted-foreground flex items-center gap-1"><span className="size-2 rounded-full bg-green-400" />STP (auto-priced)</p>
-                <p className="text-sm font-bold text-green-700 tabular-nums">{fmtINR(stpPremium)}</p>
-              </div>
-              <div>
-                <p className="text-[10px] text-muted-foreground flex items-center gap-1"><span className="size-2 rounded-full bg-blue-400" />Referred to UW</p>
-                <p className="text-sm font-bold text-blue-700 tabular-nums">{fmtINR(referPremium)}</p>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
     </div>
   );
 }
@@ -1473,6 +1415,16 @@ export function CensusTab({ censusData, proposalId }: { censusData?: CensusTabDa
     return [...list].sort((a,b) => ROUTE_URGENCY[a.route] - ROUTE_URGENCY[b.route]);
   }, [activeMembers, exceptionsOnly, search]);
 
+  // Compute per-bucket premium totals for the single consolidated pricing panel
+  const premiumBifurcation = useMemo<PremiumBifurcation>(() => ({
+    stpTotal: activeMembers
+      .filter(m => m.classification === 'STP' && m.route !== 'IN_ASSESSMENT' && m.premium != null)
+      .reduce((s, m) => s + (m.premium ?? 0), 0),
+    referredTotal: activeMembers
+      .filter(m => m.route === 'IN_ASSESSMENT' && m.premium != null)
+      .reduce((s, m) => s + (m.premium ?? 0), 0),
+  }), [activeMembers]);
+
   // ── STATE 1: Empty ─────────────────────────────────────────────────────────
   if (phase === 'empty') {
     return (
@@ -1595,18 +1547,19 @@ export function CensusTab({ censusData, proposalId }: { censusData?: CensusTabDa
       {/* ── 4. Lane-completeness invariant check ─────────────────────────── */}
       <LaneCompletenessStrip batch={batchComplete ? activeBatch : liveBatch} isLoading={isStreaming && !liveBatch} />
 
-      {/* ── 5. Pricing metric strip ───────────────────────────────────────── */}
-      <PricingMetricStrip pricing={censusData?.pricing} members={displayMembers} isLoading={isStreaming} />
-
-      {/* ── 6. Pricing bypass panel (when pricing gap exists) ────────────── */}
-      {batchComplete && censusData?.pricing && (
+      {/* ── 5. Single consolidated Census Pricing panel ─────────────────────── */}
+      {/* One panel, one number: aggregate = evaluated premiums + approved bypass. */}
+      {censusData?.pricing && (
         <PricingBypassPanel
-          pricing={censusData.pricing} proposalId={proposalId ?? ''}
+          pricing={censusData.pricing}
+          proposalId={proposalId ?? ''}
           gapMembers={activeMembers.filter(m => m.route === 'REPAIR').map(m => ({ memberRef: m.memberRef, name: m.name }))}
+          isLoading={isStreaming}
+          bifurcation={premiumBifurcation}
         />
       )}
 
-      {/* ── 7. UW Decisions metric strip ─────────────────────────────────── */}
+      {/* ── 6. UW Decisions metric strip ─────────────────────────────────── */}
       <UwDecisionsStrip members={displayMembers} proposalId={proposalId} isLoading={isStreaming} />
 
       {/* ── 8. Universal search + view toggle ────────────────────────────── */}

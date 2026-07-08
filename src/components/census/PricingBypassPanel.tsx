@@ -6,10 +6,22 @@ import {
   Clock, User, ChevronDown, ChevronRight,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useRole } from '@/hooks/useRole';
 import { usePricingBypassStore } from '@/stores/pricingBypassStore';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
+
+/**
+ * Per-bucket breakdown of evaluated premiums, computed from the live member list
+ * in CensusTab and passed down to keep PricingBypassPanel free of CensusMember imports.
+ */
+export interface PremiumBifurcation {
+  /** Sum of premiums for STP members (RESOLVED / RESOLVED_AT_BASE, classification=STP) */
+  stpTotal: number;
+  /** Sum of premiums for IN_ASSESSMENT members (evaluated or pending UW decision) */
+  referredTotal: number;
+}
 
 export interface CensusPricingData {
   requirementId: string;
@@ -27,6 +39,10 @@ interface PricingBypassPanelProps {
   pricing: CensusPricingData;
   proposalId: string;
   gapMembers: GapMember[];
+  /** Show loading skeleton — used during the streaming phase */
+  isLoading?: boolean;
+  /** Per-bucket premium breakdown from the live roster */
+  bifurcation?: PremiumBifurcation;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -49,14 +65,36 @@ function relTime(iso: string): string {
 
 // ─── Pricing summary strip ────────────────────────────────────────────────────
 
-function PricingSummaryStrip({ pricing, approvedBypassTotal }: {
+function PricingSummaryStrip({ pricing, approvedBypassTotal, isLoading, bifurcation }: {
   pricing: CensusPricingData;
   approvedBypassTotal: number;
+  isLoading?: boolean;
+  bifurcation?: PremiumBifurcation;
 }) {
+  if (isLoading) {
+    return (
+      <div className="rounded-xl border border-border/40 p-4">
+        <Skeleton className="h-3 w-32 mb-3" />
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-4">
+          {[1,2,3,4,5,6].map(i => (
+            <div key={i} className="space-y-1.5">
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="h-6 w-16" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   const effectivePremium    = pricing.pricedAggregatePremium + approvedBypassTotal;
   const effectiveProjected  = effectivePremium * (1 + pricing.bufferPct / 100);
   const effectiveGap        = Math.max(0, pricing.gapLives - (approvedBypassTotal > 0 ? pricing.gapLives : 0));
   const isFullyCovered      = effectiveGap === 0 || approvedBypassTotal > 0;
+
+  const stpTotal       = bifurcation?.stpTotal ?? 0;
+  const referredTotal  = bifurcation?.referredTotal ?? 0;
+  const showBifurcation = stpTotal > 0 || referredTotal > 0 || approvedBypassTotal > 0;
 
   return (
     <div className="rounded-xl border border-border/40 overflow-hidden">
@@ -78,26 +116,54 @@ function PricingSummaryStrip({ pricing, approvedBypassTotal }: {
         )}
       </div>
 
+      {/* Six headline metrics — effectivePremium already includes any approved bypass */}
       <div className="grid grid-cols-3 sm:grid-cols-6 divide-x divide-y sm:divide-y-0 divide-border/30 bg-background">
         {[
-          { label: 'Total lives',          value: pricing.totalLives.toLocaleString('en-IN') },
-          { label: 'Priced',               value: pricing.pricedLives.toLocaleString('en-IN') },
-          { label: 'Gap',                  value: pricing.gapLives.toLocaleString('en-IN'), hi: pricing.gapLives > 0 && !isFullyCovered },
-          { label: 'Priced aggregate',     value: fmtINR(effectivePremium) },
+          { label: 'Total lives',                    value: pricing.totalLives.toLocaleString('en-IN') },
+          { label: 'Priced',                          value: pricing.pricedLives.toLocaleString('en-IN') },
+          { label: 'Gap',                             value: pricing.gapLives.toLocaleString('en-IN'), hi: pricing.gapLives > 0 && !isFullyCovered },
+          { label: 'Priced aggregate',                value: fmtINR(effectivePremium) },
           { label: `Buffer (${pricing.bufferPct}%)`, value: `+${fmtINR(effectivePremium * pricing.bufferPct / 100)}` },
-          { label: 'Projected total',      value: fmtINR(effectiveProjected) },
+          { label: 'Projected total',                 value: fmtINR(effectiveProjected) },
         ].map(({ label, value, hi }) => (
           <div key={label} className="px-3 py-2.5 flex flex-col gap-0.5">
             <p className="text-[10px] text-muted-foreground font-medium">{label}</p>
-            <p className={cn(
-              'text-sm font-semibold tabular-nums',
-              hi ? 'text-amber-700' : 'text-foreground',
-            )}>
-              {value}
-            </p>
+            <p className={cn('text-sm font-semibold tabular-nums', hi ? 'text-amber-700' : 'text-foreground')}>{value}</p>
           </div>
         ))}
       </div>
+
+      {/* Three-bucket premium bifurcation — STP / Referred to UW / Bypassed */}
+      {showBifurcation && (
+        <div className="px-4 py-3 border-t border-border/20 flex flex-wrap items-start gap-x-8 gap-y-3">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground w-full mb-0">Premium bifurcation</p>
+          {stpTotal > 0 && (
+            <div>
+              <p className="text-[10px] text-muted-foreground flex items-center gap-1.5">
+                <span className="size-2 rounded-full bg-green-400" /> STP (auto-priced)
+              </p>
+              <p className="text-sm font-bold text-green-700 tabular-nums">{fmtINR(stpTotal)}</p>
+            </div>
+          )}
+          {referredTotal > 0 && (
+            <div>
+              <p className="text-[10px] text-muted-foreground flex items-center gap-1.5">
+                <span className="size-2 rounded-full bg-blue-400" /> Referred to UW
+              </p>
+              <p className="text-sm font-bold text-blue-700 tabular-nums">{fmtINR(referredTotal)}</p>
+            </div>
+          )}
+          {approvedBypassTotal > 0 && (
+            <div>
+              <p className="text-[10px] text-muted-foreground flex items-center gap-1.5">
+                <span className="size-2 rounded-full bg-violet-400" /> Bypassed (est.)
+              </p>
+              <p className="text-sm font-bold text-violet-700 tabular-nums">{fmtINR(approvedBypassTotal)}</p>
+              <p className="text-[9px] text-muted-foreground/70 mt-0.5">BR-PRP-57 / 58</p>
+            </div>
+          )}
+        </div>
+      )}
 
       {approvedBypassTotal > 0 && (
         <div className="px-4 py-2 bg-teal-50 border-t border-teal-200/60">
@@ -253,6 +319,8 @@ export function PricingBypassPanel({
   pricing,
   proposalId,
   gapMembers,
+  isLoading,
+  bifurcation,
 }: PricingBypassPanelProps) {
   const { role, userId, userName } = useRole();
 
@@ -329,8 +397,13 @@ export function PricingBypassPanel({
 
   return (
     <div className="space-y-3">
-      {/* Always-visible pricing summary */}
-      <PricingSummaryStrip pricing={pricing} approvedBypassTotal={approvedBypassTotal} />
+      {/* Single authoritative pricing summary — effective aggregate = real + bypass */}
+      <PricingSummaryStrip
+        pricing={pricing}
+        approvedBypassTotal={approvedBypassTotal}
+        isLoading={isLoading}
+        bifurcation={bifurcation}
+      />
 
       {/* Nothing more to show if fully covered */}
       {gapCovered && !bypassRequest && null}
