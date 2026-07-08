@@ -593,7 +593,11 @@ export default function ProposalDetailPage() {
             partiesData={proposal.partiesTab}
           />
         )}
-        {activeTab === 'census'       && <CensusTab censusData={proposal.censusTab} proposalId={proposal.proposalId} />}
+        {/* CensusTab stays mounted across tab switches so the ingest stream
+            continues running in the background. CSS-hidden, not unmounted. */}
+        <div className={activeTab !== 'census' ? 'hidden' : ''}>
+          <CensusTab censusData={proposal.censusTab} proposalId={proposal.proposalId} />
+        </div>
         {activeTab === 'funds'        && <FundsTab fundsData={proposal.fundsTab} proposalId={proposal.proposalId} />}
         {activeTab === 'documents'    && (
           <DocumentsTab
