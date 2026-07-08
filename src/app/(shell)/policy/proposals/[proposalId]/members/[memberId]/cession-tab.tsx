@@ -660,7 +660,7 @@ export function MemberCessionTab({ member }: { member: CessionMember }) {
 
   if (!cessionCase) {
     return (
-      <div className="p-5 flex flex-col gap-4 max-w-[820px] mx-auto">
+      <div className="p-5 flex flex-col gap-4 ">
         <NoCaseState />
       </div>
     );
@@ -703,7 +703,7 @@ export function MemberCessionTab({ member }: { member: CessionMember }) {
   };
 
   return (
-    <div className="p-5 flex flex-col gap-4 max-w-[820px] mx-auto">
+    <div className="p-5 flex flex-col gap-4 ">
       <ContextPanel member={member} />
       <CaseStatusPanel cc={displayedCase} />
 

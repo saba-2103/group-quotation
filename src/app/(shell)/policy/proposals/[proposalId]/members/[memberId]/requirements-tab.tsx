@@ -717,7 +717,7 @@ export function MemberRequirementsTab({
   // ── Empty state: clean STP member with no requirements at all ──
   if (effectiveRequirements.length === 0) {
     return (
-      <div className="p-5 flex flex-col gap-4 max-w-[820px] mx-auto">
+      <div className="p-5 flex flex-col gap-4 ">
         <div className="flex items-start gap-3 px-5 py-5 rounded-xl border border-green-200 bg-green-50">
           <Sparkles className="size-5 text-green-600 shrink-0 mt-0.5" />
           <div>
@@ -746,7 +746,7 @@ export function MemberRequirementsTab({
   const hiddenTerminal = effectiveRequirements.filter((r) => TERMINAL.has(r.status)).length;
 
   return (
-    <div className="p-5 flex flex-col gap-4 max-w-[820px] mx-auto">
+    <div className="p-5 flex flex-col gap-4 ">
 
       {/* ── All-resolved banner ── */}
       {allClosed && (

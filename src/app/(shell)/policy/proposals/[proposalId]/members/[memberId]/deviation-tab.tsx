@@ -810,7 +810,7 @@ export function MemberDeviationTab({ member }: { member: DeviationMember }) {
       const isOriginator = storeItem.originatorId === userId;
 
       return (
-        <div className="p-5 flex flex-col gap-4 max-w-[820px] mx-auto">
+        <div className="p-5 flex flex-col gap-4 ">
           {isUwManager && !isOriginator ? (
             <UwManagerApprovalPanel
               item={storeItem}
@@ -831,7 +831,7 @@ export function MemberDeviationTab({ member }: { member: DeviationMember }) {
     if (storeItem.status === 'APPROVED') {
       const record = storeItemToRecord(storeItem);
       return (
-        <div className="px-5 py-4 flex flex-col gap-4 max-w-[820px] mx-auto">
+        <div className="px-5 py-4 flex flex-col gap-4 ">
           <KindPanel         record={record} />
           <BeforeAfterPanel  record={record} />
           <PremiumDeltaPanel record={record} />
@@ -844,7 +844,7 @@ export function MemberDeviationTab({ member }: { member: DeviationMember }) {
     if (storeItem.status === 'REJECTED') {
       if (isOps && assessmentCase) {
         return (
-          <div className="px-5 py-4 flex flex-col gap-4 max-w-[820px] mx-auto">
+          <div className="px-5 py-4 flex flex-col gap-4 ">
             <RegisterDeviationForm
               ac={assessmentCase}
               memberRef={memberRef}
@@ -857,7 +857,7 @@ export function MemberDeviationTab({ member }: { member: DeviationMember }) {
         );
       }
       return (
-        <div className="px-5 py-4 flex flex-col gap-4 max-w-[820px] mx-auto">
+        <div className="px-5 py-4 flex flex-col gap-4 ">
           <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-4 flex items-start gap-2.5">
             <AlertTriangle className="size-4 text-red-500 shrink-0 mt-0.5" />
             <div>
@@ -876,7 +876,7 @@ export function MemberDeviationTab({ member }: { member: DeviationMember }) {
   // ── STATE: Server-side finalized record ───────────────────────────────────
   if (deviationRecord) {
     return (
-      <div className="px-5 py-4 flex flex-col gap-4 max-w-[820px] mx-auto">
+      <div className="px-5 py-4 flex flex-col gap-4 ">
         <KindPanel         record={deviationRecord} />
         <BeforeAfterPanel  record={deviationRecord} />
         <PremiumDeltaPanel record={deviationRecord} />
@@ -890,7 +890,7 @@ export function MemberDeviationTab({ member }: { member: DeviationMember }) {
   if (hasExclusion && assessmentCase) {
     if (isOps) {
       return (
-        <div className="px-5 py-4 flex flex-col gap-4 max-w-[820px] mx-auto">
+        <div className="px-5 py-4 flex flex-col gap-4 ">
           <RegisterDeviationForm
             ac={assessmentCase}
             memberRef={memberRef}
@@ -902,7 +902,7 @@ export function MemberDeviationTab({ member }: { member: DeviationMember }) {
       );
     }
     return (
-      <div className="px-5 py-4 max-w-[820px] mx-auto">
+      <div className="px-5 py-4 ">
         <AwaitingRegistrationBanner />
       </div>
     );
@@ -910,7 +910,7 @@ export function MemberDeviationTab({ member }: { member: DeviationMember }) {
 
   // ── STATE: No deviation applicable ───────────────────────────────────────
   return (
-    <div className="p-5 flex flex-col gap-4 max-w-[820px] mx-auto">
+    <div className="p-5 flex flex-col gap-4 ">
       <NullState />
     </div>
   );

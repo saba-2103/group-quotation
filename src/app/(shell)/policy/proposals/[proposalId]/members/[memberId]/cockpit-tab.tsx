@@ -391,7 +391,7 @@ export function MemberCockpitTab({
   proposalId: string;
 }) {
   return (
-    <div className="p-5 flex flex-col gap-4 max-w-[820px] mx-auto">
+    <div className="p-5 flex flex-col gap-4 ">
       {/* Row 1: Identity — full width */}
       <IdentityPanel member={member} />
 
