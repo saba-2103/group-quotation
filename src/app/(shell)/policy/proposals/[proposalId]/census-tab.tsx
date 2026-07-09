@@ -1570,6 +1570,9 @@ export function CensusTab({ censusData, proposalId }: { censusData?: CensusTabDa
       />
 
       {/* ── 2. Census quality card ────────────────────────────────────────── */}
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-semibold text-foreground">Census Quality</h3>
+      </div>
       <CensusQualityCard batch={batchComplete ? activeBatch : undefined} isLoading={isStreaming} />
 
       {/* ── 3. FCL split proportional bar ────────────────────────────────── */}
