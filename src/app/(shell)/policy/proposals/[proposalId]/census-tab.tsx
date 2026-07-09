@@ -1550,6 +1550,16 @@ export function CensusTab({ censusData, proposalId }: { censusData?: CensusTabDa
   return (
     <div className="flex flex-col gap-4">
 
+      {/* ── Title row ─────────────────────────────────────────────────────── */}
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-semibold text-foreground">Census &amp; Members</h3>
+        {batchComplete && (
+          <span className="text-xs font-medium text-muted-foreground tabular-nums">
+            {totalRosterSz.toLocaleString()} member{totalRosterSz !== 1 ? 's' : ''} ingested
+          </span>
+        )}
+      </div>
+
       {/* ── 1. File header bar ────────────────────────────────────────────── */}
       <FileHeaderBar
         batch={batchComplete ? activeBatch : undefined}
