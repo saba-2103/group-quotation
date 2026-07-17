@@ -8,7 +8,7 @@ import type { AppConfig } from "@shared/types";
  * Policy 2 submenu: Dashboard, Workbench, RFQ2
  */
 export const groupInsuranceAppConfig: AppConfig = {
-  title: "Group PAS",
+  title: "ACME Insurance",
   description: "Group Policy Administration System",
   logo: {
     icon: "Shield",
@@ -173,7 +173,6 @@ export const groupInsuranceAppConfig: AppConfig = {
             url: "/policy/issuance",
             icon: "ShieldCheck",
             group: "POLICY",
-            disabled: true,
           },
           // ── INSIGHTS ──────────────────────────────────────────────────────
           {

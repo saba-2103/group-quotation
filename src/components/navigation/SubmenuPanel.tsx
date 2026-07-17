@@ -22,7 +22,7 @@ export function SubmenuPanel({ parent, pathname, orgName, forceVisible = false, 
     return (
         <aside
             className={cn(
-                "w-60 shrink-0 flex-col bg-sidebar",
+                "w-[200px] shrink-0 flex-col bg-sidebar",
                 forceVisible ? "flex" : "hidden md:flex",
             )}
         >

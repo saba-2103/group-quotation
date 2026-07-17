@@ -6,6 +6,7 @@
 import { NextResponse } from 'next/server';
 
 import { resetMockStore } from '@/lib/api-mock/group-pas/store';
+import { resetProposalsStore } from '@/app/api/proposals/route';
 
 export async function POST(): Promise<NextResponse> {
   if (process.env.GROUP_PAS_BACKEND_URL) {
@@ -21,5 +22,6 @@ export async function POST(): Promise<NextResponse> {
     );
   }
   resetMockStore();
+  resetProposalsStore();
   return NextResponse.json({ ok: true, message: 'Group PAS mock store reset.' });
 }

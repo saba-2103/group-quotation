@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useRef, useImperativeHandle } from 'react';
 import { useRouter } from 'next/navigation';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
@@ -8,11 +8,12 @@ import {
   User, X, ChevronRight, Eye, EyeOff,
   TriangleAlert, Search, Minus, FileText,
   UploadCloud, Download, Plus, AlertCircle,
-  Save, ShieldOff, LayoutGrid, List, RefreshCw,
+  Save, ShieldOff, LayoutGrid, List, RefreshCw, ArrowRight, Lock,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useRole } from '@/hooks/useRole';
 import { useDataFixStore } from '@/stores/dataFixStore';
 import type { DataFixOutcome } from '@/stores/dataFixStore';
@@ -105,6 +106,10 @@ function relTime(iso: string): string {
 function fmtINR(n: number): string {
   if (n >= 10_000_000) return `₹${(n / 10_000_000).toFixed(2)}Cr`;
   if (n >= 100_000)    return `₹${(n / 100_000).toFixed(1)}L`;
+  return `₹${n.toLocaleString('en-IN')}`;
+}
+
+function fmtINRFull(n: number): string {
   return `₹${n.toLocaleString('en-IN')}`;
 }
 
@@ -212,69 +217,230 @@ function OpenItemsBadge({ count }: { count: number }) {
   if (count === 0) return null;
   return (
     <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-semibold border border-red-200">
-      {count} open
+      {count}
     </span>
   );
 }
 
 // ─── Column mapping panel ─────────────────────────────────────────────────────
 
-function ColumnMappingPanel({ fileName, onConfirm, onCancel }: {
-  fileName: string; onConfirm: () => void; onCancel: () => void;
+// Simulated file headers — dob is named "birth_date" so it doesn't auto-match
+const FILE_HEADERS = ['member_ref', 'first_name', 'last_name', 'birth_date', 'gender', 'plan_code', 'sum_assured', 'ctc', 'occupation', 'nominee_name', 'nominee_relation'];
+
+// AI suggestions: canonical key → file header that was fuzzy-matched
+const SUGGESTIONS: Record<string, string> = { dob: 'birth_date' };
+
+// Sentence case: "plan_code" → "Plan code"
+const sentenceCase = (s: string) => { const w = s.replace(/_/g, ' '); return w.charAt(0).toUpperCase() + w.slice(1); };
+// Title case: "plan_code" → "Plan Code"
+const titleCase = (s: string) => s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+
+function ColumnMappingPanel({ fileNames, onConfirm, onCancel, onReadyChange }: {
+  fileNames: string[]; onConfirm: () => void; onCancel: () => void; onReadyChange?: (ready: boolean) => void;
 }) {
-  // Simulate detected header columns — all match in the demo (CSV template matches schema)
-  const rows = SCHEMA_COLS.map(sc => ({ ...sc, detected: sc.key.replace(/_/g, ' '), matched: true }));
-  const allOk = rows.every(r => r.matched || !r.required);
+  const makeInitialMapping = () => Object.fromEntries(
+    SCHEMA_COLS.map(sc => {
+      const exact = FILE_HEADERS.find(h => h === sc.key);
+      return [sc.key, exact ?? SUGGESTIONS[sc.key] ?? ''];
+    })
+  );
+  const makeInitialConfirmed = () => new Set(
+    SCHEMA_COLS.filter(sc => !!FILE_HEADERS.find(h => h === sc.key)).map(sc => sc.key)
+  );
+
+  const [mappings, setMappings] = useState<Record<string, Record<string, string>>>(
+    () => Object.fromEntries(fileNames.map(fn => [fn, makeInitialMapping()]))
+  );
+  const [confirmedKeys, setConfirmedKeys] = useState<Record<string, Set<string>>>(
+    () => Object.fromEntries(fileNames.map(fn => [fn, makeInitialConfirmed()]))
+  );
+  const [selectedFile] = useState(fileNames[0]);
+
+  const mapping   = mappings[selectedFile]      ?? makeInitialMapping();
+  const confirmed = confirmedKeys[selectedFile] ?? makeInitialConfirmed();
+
+  const setMapping = (updater: (prev: Record<string, string>) => Record<string, string>) =>
+    setMappings(prev => ({ ...prev, [selectedFile]: updater(prev[selectedFile] ?? makeInitialMapping()) }));
+  const confirmKey = (key: string) =>
+    setConfirmedKeys(prev => ({ ...prev, [selectedFile]: new Set([...(prev[selectedFile] ?? makeInitialConfirmed()), key]) }));
+
+  // Classify columns
+  const needsConfirm   = SCHEMA_COLS.filter(sc => { const v = mapping[sc.key]; return !!v && v !== '__none__' && !confirmed.has(sc.key); });
+  const autoMapped     = SCHEMA_COLS.filter(sc => { const v = mapping[sc.key]; return !!v && v !== '__none__' && confirmed.has(sc.key); });
+  const unmappedCols   = SCHEMA_COLS.filter(sc => { const v = mapping[sc.key]; return !v || v === '__none__'; });
+  const unmappedReq    = unmappedCols.filter(sc => sc.required);
+  const allReady       = needsConfirm.length === 0 && unmappedReq.length === 0;
+
+  useEffect(() => { onReadyChange?.(allReady); }, [allReady, onReadyChange]);
+
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <h3 className="text-sm font-semibold text-foreground">Column Mapping</h3>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          Confirm that your file&apos;s columns map to the expected census schema before ingest starts.
-        </p>
-      </div>
-      <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/30 border border-border/40">
-        <FileText className="size-4 text-muted-foreground shrink-0" />
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium text-foreground truncate">{fileName}</p>
-          <p className="text-[10px] text-muted-foreground">{rows.length} expected columns · {rows.filter(r=>r.matched).length} matched</p>
-        </div>
-        <span className="ml-auto flex items-center gap-1 text-[10px] font-semibold text-green-700 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full shrink-0">
-          <CheckCircle2 className="size-2.5" /> All matched
-        </span>
-      </div>
-      <div className="rounded-xl border border-border/40 overflow-hidden max-h-72 overflow-y-auto">
-        <table className="w-full text-xs">
-          <thead className="sticky top-0 bg-muted/60 backdrop-blur-sm">
-            <tr className="border-b border-border/30">
-              <th className="px-3 py-2 text-left font-semibold text-muted-foreground">Expected field</th>
-              <th className="px-3 py-2 text-left font-semibold text-muted-foreground">Detected column</th>
-              <th className="px-3 py-2 text-center font-semibold text-muted-foreground w-16">Match</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/10">
-            {rows.map(row => (
-              <tr key={row.key}>
-                <td className="px-3 py-2">
-                  <span className="font-medium text-foreground">{row.label}</span>
-                  {row.required && <span className="ml-1 text-[9px] text-red-500 font-bold">*</span>}
-                </td>
-                <td className="px-3 py-2 font-mono text-muted-foreground">{row.detected}</td>
-                <td className="px-3 py-2 text-center">
-                  <CheckCircle2 className="size-3.5 text-green-600 mx-auto" />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="flex items-center justify-between">
-        <button onClick={onCancel} className="text-xs text-muted-foreground hover:text-foreground transition-colors">
-          Cancel upload
-        </button>
-        <Button size="sm" onClick={onConfirm} className="h-7 text-xs gap-1.5" disabled={!allOk}>
-          <CheckCircle2 className="size-3" /> Confirm &amp; start ingest
+    <div className="flex flex-col gap-5">
+      {/* File bar */}
+      <div className="w-full rounded-xl border border-border/40 px-4 py-3 flex items-center gap-3 bg-muted/20">
+        <FileText className="size-3.5 shrink-0 opacity-50" />
+        <span className="flex-1 min-w-0 text-xs font-medium text-foreground truncate">{selectedFile}</span>
+        <Button size="sm" variant="ghost" className="h-7 text-xs gap-1.5 shrink-0 text-muted-foreground hover:text-foreground"
+          onClick={onCancel}>
+          <RefreshCw className="size-3" /> Replace
         </Button>
+      </div>
+
+      {/* Metric cards */}
+      <div className="grid grid-cols-4 gap-3">
+        <div className="rounded-lg border border-border/60 bg-card px-3 py-2.5">
+          <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Total columns</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">{FILE_HEADERS.length}</p>
+        </div>
+        <div className="rounded-lg border border-border/60 bg-card px-3 py-2.5">
+          <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Auto-mapped</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums text-green-700">{autoMapped.length}</p>
+        </div>
+        <div className="rounded-lg border border-border/60 bg-card px-3 py-2.5">
+          <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Needs confirm</p>
+          <p className={`mt-1 text-2xl font-bold tabular-nums ${needsConfirm.length > 0 ? 'text-amber-600' : 'text-muted-foreground'}`}>{needsConfirm.length}</p>
+        </div>
+        <div className="rounded-lg border border-border/60 bg-card px-3 py-2.5">
+          <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Unmapped</p>
+          <p className={`mt-1 text-2xl font-bold tabular-nums ${unmappedReq.length > 0 ? 'text-red-600' : 'text-muted-foreground'}`}>{unmappedCols.length}</p>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-5">
+        {/* Needs confirmation */}
+        {needsConfirm.length > 0 && (
+          <div>
+            <div className="flex items-center gap-2 mb-2.5">
+              <AlertCircle className="size-3.5 text-amber-500 shrink-0" />
+              <p className="text-[11px] font-medium uppercase tracking-wider text-foreground">Needs confirmation</p>
+              <span className="text-[10px] text-muted-foreground">Suggested mapping. Confirm or override.</span>
+              <span className="ml-auto text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-full shrink-0">{needsConfirm.length}</span>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              {needsConfirm.map(sc => {
+                const val = mapping[sc.key];
+                return (
+                  <div key={sc.key} className="flex items-center gap-3 rounded-lg px-3 py-2.5 border border-amber-200 bg-amber-50/30">
+                    <div className="w-[30%] shrink-0">
+                      <p className="text-xs font-semibold text-foreground truncate">{sc.label}</p>
+                    </div>
+                    <ArrowRight className="size-3.5 text-muted-foreground shrink-0" />
+                    <Select
+                      value={val || '__none__'}
+                      onValueChange={v => setMapping(prev => ({ ...prev, [sc.key]: v }))}
+                    >
+                      <SelectTrigger className="w-52 shrink-0 h-8 text-xs border-amber-300">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__none__">— Not mapped —</SelectItem>
+                        {FILE_HEADERS.map(h => <SelectItem key={h} value={h}>{titleCase(h)}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                    {sc.required && (
+                      <span className="text-[9px] font-bold px-1.5 py-0.5 bg-red-50 text-red-600 border border-red-200 rounded shrink-0">REQUIRED</span>
+                    )}
+                    <Button size="sm" variant="outline"
+                      className="ml-auto h-7 text-[11px] gap-1 border-amber-300 text-amber-700 hover:bg-amber-50"
+                      onClick={() => confirmKey(sc.key)}>
+                      <CheckCircle2 className="size-3" /> Confirm
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Unmapped columns */}
+        {unmappedCols.length > 0 && (
+          <div>
+            <div className="flex items-center gap-2 mb-2.5">
+              <AlertCircle className="size-3.5 text-red-500 shrink-0" />
+              <p className="text-[11px] font-medium uppercase tracking-wider text-foreground">Unmapped columns</p>
+              <span className="ml-auto text-[10px] font-bold text-red-700 bg-red-50 border border-red-200 px-1.5 py-0.5 rounded-full shrink-0">{unmappedCols.length}</span>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              {unmappedCols.map(sc => (
+                <div key={sc.key} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 border ${sc.required ? 'border-red-200 bg-red-50/20' : 'border-border/40 bg-muted/10'}`}>
+                  <div className="w-[30%] shrink-0">
+                    <p className="text-xs font-semibold text-foreground">{sc.label}</p>
+                  </div>
+                  <ArrowRight className="size-3.5 text-muted-foreground shrink-0" />
+                  <Select
+                    value={mapping[sc.key] || '__none__'}
+                    onValueChange={v => {
+                      setMapping(prev => ({ ...prev, [sc.key]: v }));
+                      if (v && v !== '__none__') confirmKey(sc.key);
+                    }}
+                  >
+                    <SelectTrigger className={`w-52 shrink-0 h-8 text-xs ${sc.required ? 'border-red-300' : ''}`}>
+                      <SelectValue placeholder="— pick source column —" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__none__">— pick source column —</SelectItem>
+                      {FILE_HEADERS.map(h => <SelectItem key={h} value={h}>{titleCase(h)}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  {sc.required && (
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 bg-red-50 text-red-600 border border-red-200 rounded shrink-0">REQUIRED</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Auto-mapped */}
+        {autoMapped.length > 0 && (
+          <div>
+            <div className="flex items-center gap-2 mb-2.5">
+              <CheckCircle2 className="size-3.5 text-green-600 shrink-0" />
+              <p className="text-[11px] font-medium uppercase tracking-wider text-foreground">Mapped</p>
+              <span className="text-[10px] text-muted-foreground">Confirmed column mappings.</span>
+              <span className="ml-auto text-[10px] font-bold text-green-700 bg-green-50 border border-green-200 px-1.5 py-0.5 rounded-full shrink-0">{autoMapped.length}</span>
+            </div>
+            <div className="flex flex-col gap-1">
+              {autoMapped.map(sc => {
+                const val = mapping[sc.key];
+                return (
+                  <div key={sc.key} className="flex items-center gap-3 rounded-lg px-3 py-2.5 border border-border/30 bg-background">
+                    <div className="w-[30%] shrink-0">
+                      <p className="text-xs font-semibold text-foreground truncate">{sc.label}</p>
+                    </div>
+                    <ArrowRight className="size-3.5 text-muted-foreground/60 shrink-0" />
+                    <Select
+                      value={val || '__none__'}
+                      onValueChange={v => {
+                        setMapping(prev => ({ ...prev, [sc.key]: v }));
+                        if (!v || v === '__none__') {
+                          setConfirmedKeys(prev => {
+                            const next = new Set(prev[selectedFile] ?? makeInitialConfirmed());
+                            next.delete(sc.key);
+                            return { ...prev, [selectedFile]: next };
+                          });
+                        }
+                      }}
+                    >
+                      <SelectTrigger className="w-52 shrink-0 h-8 text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__none__">— Not mapped —</SelectItem>
+                        {FILE_HEADERS.map(h => <SelectItem key={h} value={h}>{titleCase(h)}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                    {sc.required && (
+                      <span className="text-[9px] font-bold px-1.5 py-0.5 bg-slate-100 text-slate-500 border border-slate-200 rounded shrink-0">REQUIRED</span>
+                    )}
+                    <span className="ml-auto flex items-center gap-1 text-[10px] font-semibold text-green-700 shrink-0">
+                      <CheckCircle2 className="size-3" /> Confirmed
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -314,16 +480,16 @@ function FileHeaderBar({ batch, stream, streamTotal, isLoading, onReplaceUpload 
 
   return (
     <div className="rounded-xl border border-border/40 overflow-hidden">
-      <div className="flex items-start gap-3 px-4 py-3">
-        <div className={cn('size-9 rounded-lg flex items-center justify-center shrink-0',
+      <div className="flex items-start gap-2.5 px-3 py-2.5">
+        <div className={cn('size-8 rounded-lg flex items-center justify-center shrink-0',
           inFlight ? 'bg-blue-50' : 'bg-muted/50')}>
           {inFlight
-            ? <Loader2 className="size-4 text-blue-600 animate-spin" />
-            : <Upload className="size-4 text-muted-foreground" />}
+            ? <Loader2 className="size-3.5 text-blue-600 animate-spin" />
+            : <Upload className="size-3.5 text-muted-foreground" />}
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <p className="text-sm font-semibold text-foreground truncate">{fileName}</p>
+            <p className="text-xs font-semibold text-foreground truncate">{fileName}</p>
             {inFlight && (
               <span className="inline-flex items-center gap-1 text-[10px] font-medium text-blue-600 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded-full">
                 <Loader2 className="size-2.5 animate-spin" /> Ingesting…
@@ -342,14 +508,14 @@ function FileHeaderBar({ batch, stream, streamTotal, isLoading, onReplaceUpload 
             {rejectCt > 0 && <> · <span className="text-red-600 font-semibold tabular-nums">{rejectCt.toLocaleString()} rejected</span></>}
           </p>
         </div>
-        {!inFlight && (
-          <button onClick={onReplaceUpload}
-            className="flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-foreground transition-colors shrink-0"
-            title="Upload replacement batch">
-            <RefreshCw className="size-3.5" /> Replace
-          </button>
-        )}
       </div>
+      {!inFlight && (
+        <div className="flex justify-end px-3 pb-2">
+          <Button variant="ghost" size="sm" className="h-6 gap-1 text-[11px] text-muted-foreground px-2" onClick={onReplaceUpload}>
+            <RefreshCw className="size-3" /> Replace
+          </Button>
+        </div>
+      )}
       {inFlight && stream && (
         <div className="px-4 pb-3 space-y-1">
           <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
@@ -379,33 +545,46 @@ function FileHeaderBar({ batch, stream, streamTotal, isLoading, onReplaceUpload 
 function CensusQualityCard({ batch, isLoading }: { batch?: CensusBatch; isLoading: boolean }) {
   if (isLoading || !batch) {
     return (
-      <div className="rounded-xl border border-border/40 p-4 flex flex-wrap gap-6">
-        {[1,2,3,4].map(i => <div key={i} className="space-y-1.5"><Skeleton className="h-3 w-20" /><Skeleton className="h-5 w-12" /></div>)}
+      <div className="flex flex-col gap-1.5">
+        {[1,2,3,4,5].map(i => <Skeleton key={i} className="h-7 rounded-lg" />)}
       </div>
     );
   }
-  const total     = batch.rowsLoaded + batch.rowsRejected;
-  const repaired  = batch.repairedCount ?? 0;
-  const issues    = batch.qualityIssues ?? [];
-  const metrics   = [
-    { label: 'Total rows',  value: total,              cls: 'text-foreground'  },
-    { label: 'Ingested',    value: batch.rowsLoaded,   cls: 'text-green-700'  },
-    { label: 'Rejected',    value: batch.rowsRejected, cls: batch.rowsRejected > 0 ? 'text-red-600' : 'text-muted-foreground' },
-    { label: 'Repaired',    value: repaired,           cls: repaired > 0 ? 'text-blue-600' : 'text-muted-foreground' },
+  const total      = batch.rowsLoaded + batch.rowsRejected;
+  const repaired   = batch.repairedCount ?? 0;
+  const issues     = batch.qualityIssues ?? [];
+  const errorCount = issues.filter(i => i.severity === 'ERROR').length;
+
+  const rows = [
+    { icon: User,          label: 'Total Rows',     value: total.toLocaleString(),                note: 'in this batch',                                                                         accent: false },
+    { icon: CheckCircle2,  label: 'Ingested',       value: batch.rowsLoaded.toLocaleString(),     note: total > 0 ? `${Math.round((batch.rowsLoaded / total) * 100)}% loaded` : '—',            accent: false },
+    { icon: AlertCircle,   label: 'Rejected',       value: batch.rowsRejected.toLocaleString(),   note: batch.rowsRejected > 0 ? 'need correction' : 'None',                                    accent: batch.rowsRejected > 0 },
+    { icon: RefreshCw,     label: 'Repaired',       value: repaired.toLocaleString(),             note: repaired > 0 ? 'auto-fixed' : 'None',                                                   accent: false },
+    { icon: AlertTriangle, label: 'Quality Issues', value: issues.length.toLocaleString(),        note: issues.length > 0 ? `${errorCount} error${errorCount !== 1 ? 's' : ''}` : 'All clear', accent: issues.length > 0 },
   ];
+
   return (
-    <div className="rounded-xl border border-border/40 overflow-hidden">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 bg-muted/10 border-b border-border/20">
-        <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground shrink-0">Census Quality</p>
-        {metrics.map(({ label, value, cls }) => (
-          <div key={label} className="flex items-center gap-1.5">
-            <span className={cn('text-sm font-bold tabular-nums', cls)}>{value.toLocaleString()}</span>
-            <span className="text-[10px] text-muted-foreground">{label}</span>
+    <div className="flex flex-col gap-1.5">
+      <div className="rounded-xl border border-border/40 overflow-hidden">
+        {rows.map(({ icon: Icon, label, value, note, accent }, idx) => (
+          <div key={label} className={cn(
+            'flex items-center justify-between px-3 py-2 gap-3',
+            idx !== rows.length - 1 && 'border-b border-border/30',
+            accent ? 'bg-amber-50/60' : 'bg-background',
+          )}>
+            <div className="flex items-center gap-2 min-w-0">
+              <Icon className={cn('size-3.5 shrink-0', accent ? 'text-amber-600' : 'text-muted-foreground')} aria-hidden="true" />
+              <span className="text-xs text-muted-foreground truncate">{label}</span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className={cn('text-sm font-bold tabular-nums', accent ? 'text-amber-700' : 'text-foreground')}>{value}</span>
+              <span className="text-[10px] text-muted-foreground">{note}</span>
+            </div>
           </div>
         ))}
       </div>
-      {issues.length > 0 ? (
-        <div className="px-4 py-3 flex flex-col gap-1.5">
+      {issues.length > 0 && (
+        <div className="rounded-xl border border-border/40 px-3 py-2.5 flex flex-col gap-1.5">
           {issues.map(issue => (
             <div key={issue.code} className="flex items-start gap-2">
               <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-[9px] font-bold uppercase shrink-0',
@@ -421,10 +600,6 @@ function CensusQualityCard({ batch, isLoading }: { batch?: CensusBatch; isLoadin
             </div>
           ))}
         </div>
-      ) : (
-        <div className="px-4 py-2 flex items-center gap-1.5 text-[11px] text-green-700">
-          <CheckCircle2 className="size-3 shrink-0" /> No quality issues found
-        </div>
       )}
     </div>
   );
@@ -432,49 +607,69 @@ function CensusQualityCard({ batch, isLoading }: { batch?: CensusBatch; isLoadin
 
 // ─── FCL split bar ────────────────────────────────────────────────────────────
 
-function FclSplitBar({ members, isLoading }: { members: CensusMember[]; isLoading: boolean }) {
+type BucketFilter = 'all' | 'stp' | 'nstp' | 'refer' | 'repair' | 'rejected';
+
+function FclSplitBar({ members, fclByPlan, isLoading, activeFilter, onFilterChange }: {
+  members: CensusMember[];
+  fclByPlan?: Record<string, number>;
+  isLoading: boolean;
+  activeFilter: BucketFilter;
+  onFilterChange: (f: BucketFilter) => void;
+}) {
   if (isLoading) {
     return (
       <div className="space-y-2">
         <Skeleton className="h-3 w-32" />
-        <Skeleton className="h-6 w-full rounded-lg" />
-        <div className="flex gap-4 flex-wrap"><Skeleton className="h-3 w-24" /><Skeleton className="h-3 w-24" /><Skeleton className="h-3 w-24" /></div>
+        <div className="grid grid-cols-3 gap-2"><Skeleton className="h-16 rounded-xl" /><Skeleton className="h-16 rounded-xl" /><Skeleton className="h-16 rounded-xl" /></div>
       </div>
     );
   }
   const total = members.length;
-  if (total === 0) return null;
+
   const stpCt      = members.filter(m => (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && m.classification === 'STP').length;
   const nstpCt     = members.filter(m => (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && m.classification === 'NSTP').length;
   const referCt    = members.filter(m => m.route === 'IN_ASSESSMENT').length;
   const repairCt   = members.filter(m => m.route === 'REPAIR' || m.route === 'PENDING' || m.route === 'FAILED').length;
   const rejectedCt = members.filter(m => m.route === 'REJECTED').length;
 
-  const segs = [
-    { key: 'stp',      label: 'STP / Within FCL',      count: stpCt,      barCls: 'bg-green-400', textCls: 'text-green-700' },
-    { key: 'nstp',     label: 'NSTP (resolved)',        count: nstpCt,     barCls: 'bg-teal-400',  textCls: 'text-teal-700'  },
-    { key: 'refer',    label: 'Refer to UW / Above FCL',count: referCt,    barCls: 'bg-blue-400',  textCls: 'text-blue-700'  },
-    { key: 'repair',   label: 'Repair / Review',        count: repairCt,   barCls: 'bg-amber-400', textCls: 'text-amber-700' },
-    { key: 'rejected', label: 'Rejected',               count: rejectedCt, barCls: 'bg-red-400',   textCls: 'text-red-700'   },
-  ].filter(s => s.count > 0);
+  const cards: { key: BucketFilter; label: string; count: number; textCls: string; activeCls: string }[] = [
+    { key: 'all',      label: 'All',                count: total,      textCls: 'text-foreground',   activeCls: 'border-foreground/60 bg-foreground/5'   },
+    { key: 'stp',      label: 'STP / FCL',          count: stpCt,      textCls: 'text-emerald-700',  activeCls: 'border-emerald-400 bg-emerald-50'        },
+    { key: 'nstp',     label: 'NSTP resolved',      count: nstpCt,     textCls: 'text-teal-700',     activeCls: 'border-teal-400 bg-teal-50'             },
+    { key: 'refer',    label: 'Refer to UW',        count: referCt,    textCls: 'text-orange-700',   activeCls: 'border-orange-400 bg-orange-50'          },
+    { key: 'repair',   label: 'Repair',             count: repairCt,   textCls: 'text-amber-700',    activeCls: 'border-amber-400 bg-amber-50'            },
+    { key: 'rejected', label: 'Rejected',           count: rejectedCt, textCls: 'text-rose-700',     activeCls: 'border-rose-400 bg-rose-50'              },
+  ];
+
+  const fclEntries = fclByPlan ? Object.entries(fclByPlan) : [];
 
   return (
-    <div className="space-y-2">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">FCL Split — {total.toLocaleString()} lives</p>
-      <div className="flex h-6 rounded-lg overflow-hidden gap-px bg-muted/30">
-        {segs.map(s => (
-          <div key={s.key} className={cn('transition-all', s.barCls)} style={{ width: `${(s.count / total) * 100}%` }}
-            title={`${s.label}: ${s.count} (${((s.count/total)*100).toFixed(1)}%)`} />
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-x-5 gap-y-1">
-        {segs.map(s => (
-          <span key={s.key} className={cn('flex items-center gap-1.5 text-[11px] font-medium', s.textCls)}>
-            <span className={cn('size-2 rounded-full', s.barCls)} />
-            <span className="tabular-nums font-bold">{s.count}</span>
-            <span className="font-normal text-muted-foreground">{s.label}</span>
-          </span>
-        ))}
+    <div className="flex flex-col gap-3">
+      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${cards.length}, minmax(0, 1fr))` }}>
+        {cards.map(card => {
+          const isActive = activeFilter === card.key;
+          const pct = total > 0 && card.key !== 'all' ? Math.round((card.count / total) * 100) : null;
+          return (
+            <button
+              key={card.key}
+              onClick={() => onFilterChange(card.key)}
+              className={cn(
+                'flex flex-col items-start px-3 py-2.5 rounded-xl border-2 text-left transition-all',
+                isActive ? 'border-foreground/60 bg-foreground/5' : 'border-border/40 bg-background hover:border-border/70 hover:bg-muted/20',
+              )}
+            >
+              <span className="text-[10px] font-medium text-muted-foreground leading-tight truncate w-full">{card.label}</span>
+              <div className="flex items-end justify-between w-full mt-0.5">
+                <span className={cn('text-lg font-bold tabular-nums leading-none', card.textCls)}>
+                  {card.count}
+                </span>
+                {pct !== null && (
+                  <span className="text-[10px] text-muted-foreground tabular-nums">{pct}%</span>
+                )}
+              </div>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -674,40 +869,41 @@ function VirtualizedRoster({ members, totalRosterSize, proposalId, isLoading }: 
 
   if (members.length === 0) return null;
 
+  const HEADER_H = 40;
+
   return (
-    <div className="rounded-xl border border-border/40 overflow-hidden flex flex-col">
-      {/* Sticky header */}
-      <div className="flex items-center gap-0 bg-muted/40 border-b border-border/30 text-[10px] font-semibold text-muted-foreground overflow-x-auto shrink-0">
-        <div className="px-3 py-2.5 w-24 shrink-0">Ref</div>
-        <div className="px-3 py-2.5 flex-1 min-w-[160px]">Name / Identity</div>
-        <div className="px-3 py-2.5 w-28 shrink-0">Plan</div>
-        <div className="px-3 py-2.5 w-14 shrink-0 text-center">Class</div>
-        <div className="px-3 py-2.5 w-28 shrink-0">Route</div>
-        <div className="px-3 py-2.5 w-28 shrink-0">Excess</div>
-        <div className="px-3 py-2.5 w-20 shrink-0 text-right">Premium</div>
-        <div className="px-3 py-2.5 w-16 shrink-0 text-center">Open</div>
-        <div className="w-6 shrink-0" />
-      </div>
-      {/* Virtual scroll container */}
-      <div ref={parentRef} className="overflow-y-auto overflow-x-auto"
-        style={{ height: Math.min(members.length * ROW_H, 520) }}>
+    <div className="rounded-2xl border border-border/40 bg-background overflow-hidden flex flex-col shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
+      {/* Single container handles both x and y scroll — header is sticky inside it */}
+      <div ref={parentRef} className="overflow-x-auto overflow-y-auto"
+        style={{ height: Math.min(members.length * ROW_H + HEADER_H, 8 * ROW_H + HEADER_H) }}>
+        {/* Sticky header */}
+        <div className="sticky top-0 z-10 flex items-center gap-0 bg-muted border-b border-border/40 text-[11px] font-medium uppercase tracking-wider text-muted-foreground min-w-max">
+          <div className="px-3 py-2.5 flex-1 min-w-[100px]">Name / Identity</div>
+          <div className="px-3 py-2.5 w-16 shrink-0">Plan</div>
+          <div className="px-3 py-2.5 w-12 shrink-0 text-center">Class</div>
+          <div className="px-3 py-2.5 w-28 shrink-0">Route</div>
+          <div className="px-3 py-2.5 w-28 shrink-0">Excess</div>
+          <div className="px-3 py-2.5 w-20 shrink-0 text-right">Premium</div>
+          <div className="px-3 py-2.5 w-14 shrink-0 text-center">Open</div>
+          <div className="w-6 shrink-0" />
+        </div>
+        {/* Virtual rows */}
         <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
           {virtualizer.getVirtualItems().map(vRow => {
             const m = members[vRow.index];
             return (
               <div key={vRow.key} data-index={vRow.index} ref={virtualizer.measureElement}
                 style={{ position: 'absolute', top: 0, left: 0, width: '100%', transform: `translateY(${vRow.start}px)` }}
-                className="flex items-center gap-0 border-b border-border/10 hover:bg-muted/20 cursor-pointer transition-colors group"
+                className="flex items-center gap-0 border-b border-border/40 last:border-b-0 hover:bg-muted/40 cursor-pointer transition-colors group"
                 onClick={() => proposalId && router.push(`/policy/proposals/${proposalId}/members/${m.memberRef}`)}>
-                <div className="px-3 py-2 w-24 shrink-0 font-mono text-[10px] text-muted-foreground">{m.memberRef}</div>
-                <div className="px-3 py-2 flex-1 min-w-[160px] min-w-0">
+                <div className="px-3 py-2 flex-1 min-w-[100px] min-w-0">
                   <p className="text-xs font-medium text-foreground truncate">{m.name}</p>
-                  <p className="text-[10px] text-muted-foreground">{m.gender} · {m.age}y</p>
+                  <p className="text-[10px] text-muted-foreground">{m.memberRef} · {m.gender} · {m.age}y</p>
                 </div>
-                <div className="px-3 py-2 w-28 shrink-0">
+                <div className="px-3 py-2 w-16 shrink-0">
                   <p className="text-xs font-medium text-foreground">{m.planCode}</p>
                 </div>
-                <div className="px-3 py-2 w-14 shrink-0 flex justify-center">
+                <div className="px-3 py-2 w-12 shrink-0 flex justify-center">
                   <ClassificationChip cls={m.classification} />
                 </div>
                 <div className="px-3 py-2 w-28 shrink-0"><RouteChip route={m.route} /></div>
@@ -717,7 +913,7 @@ function VirtualizedRoster({ members, totalRosterSize, proposalId, isLoading }: 
                 <div className="px-3 py-2 w-20 shrink-0 text-right tabular-nums text-xs font-medium text-foreground">
                   {m.premium != null ? fmtINR(m.premium) : <Minus className="size-3 text-muted-foreground/50 ml-auto" />}
                 </div>
-                <div className="px-3 py-2 w-16 shrink-0 flex justify-center"><OpenItemsBadge count={m.openItemsCount} /></div>
+                <div className="px-3 py-2 w-14 shrink-0 flex justify-center"><OpenItemsBadge count={m.openItemsCount} /></div>
                 <div className="w-6 shrink-0 flex justify-center">
                   <ChevronRight className="size-3.5 text-muted-foreground/30 group-hover:text-muted-foreground transition-colors" />
                 </div>
@@ -726,67 +922,127 @@ function VirtualizedRoster({ members, totalRosterSize, proposalId, isLoading }: 
           })}
         </div>
       </div>
-      {members.length < totalRosterSize && (
-        <div className="px-4 py-2 border-t border-border/20 bg-muted/10 text-[10px] text-muted-foreground text-center">
-          Showing {members.length.toLocaleString()} sample members · Full roster: {totalRosterSize.toLocaleString()} (prototype limit)
-        </div>
-      )}
     </div>
   );
 }
 
 // ─── Census dropzone ──────────────────────────────────────────────────────────
 
-function CensusDropzone({ onFile }: { onFile: (f: File) => void }) {
-  const [dragging, setDragging] = useState(false);
+function CensusDropzone({ onFiles, onQueueChange, quoteCensusFile, ref }: { onFiles: (files: File[]) => void; onQueueChange?: (count: number) => void; quoteCensusFile?: { fileName: string; rowCount: number; uploadedAt: string; uploadedBy: string }; ref?: React.Ref<{ open: () => void }> }) {
+  const [dragging, setDragging]           = useState(false);
+  const [selectedSource, setSelectedSource] = useState<'quote' | 'upload'>(quoteCensusFile ? 'quote' : 'upload');
   const inputRef = useRef<HTMLInputElement>(null);
+  useImperativeHandle(ref, () => ({ open: () => inputRef.current?.click() }));
+
+  function pickFile(incoming: FileList | null) {
+    if (!incoming || incoming.length === 0) return;
+    const file = incoming[0];
+    onQueueChange?.(1);
+    onFiles([file]);
+  }
 
   function handleDrop(e: React.DragEvent) {
     e.preventDefault(); setDragging(false);
-    const f = e.dataTransfer.files[0]; if (f) onFile(f);
-  }
-  function downloadTemplate() {
-    const csv = [
-      'member_ref,first_name,last_name,dob,gender,plan_code,sum_assured,annual_salary,occupation,nominee_name,nominee_relation',
-      'M-00001,Aarav,Sharma,1990-04-12,M,GRP-TERM-A,500000,1200000,Software Engineer,Priya Sharma,Spouse',
-    ].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url  = URL.createObjectURL(blob);
-    const a    = document.createElement('a');
-    a.href = url; a.download = 'census_member_template.csv'; a.click();
-    URL.revokeObjectURL(url);
+    pickFile(e.dataTransfer.files);
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div
-        onDragOver={e => { e.preventDefault(); setDragging(true); }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={handleDrop}
-        className={cn(
-          'rounded-xl border-2 border-dashed transition-all duration-150 flex flex-col items-center justify-center gap-3 px-6 py-10 cursor-pointer select-none',
-          dragging ? 'border-primary bg-primary/5 scale-[1.01]' : 'border-border/50 bg-muted/10 hover:border-primary/40 hover:bg-primary/5',
-        )}
-        onClick={() => inputRef.current?.click()}
-        role="button" tabIndex={0}
-        onKeyDown={e => e.key === 'Enter' && inputRef.current?.click()}
-        aria-label="Upload census file">
-        <UploadCloud className={cn('size-8 transition-colors', dragging ? 'text-primary' : 'text-muted-foreground/50')} />
-        <div className="text-center">
-          <p className="text-sm font-medium text-foreground">{dragging ? 'Drop to upload' : 'Upload census'}</p>
-          <p className="text-xs text-muted-foreground mt-0.5">CSV, XLSX or XLS · max 10 MB · one row per member</p>
-          <p className="text-[10px] text-muted-foreground/70 mt-1">
-            This is a fresh per-member upload for this proposal — not the aggregate headcount from quotation
-          </p>
+    <div className="flex flex-col gap-2">
+      {/* Row 1: Quote census file */}
+      {quoteCensusFile && (
+        <div
+          className={cn(
+            'rounded-xl border bg-background px-4 py-3 flex items-center gap-3 cursor-pointer transition-colors',
+            selectedSource === 'quote'
+              ? 'border-primary/50 hover:bg-muted/20'
+              : 'border-border/40 hover:bg-muted/30',
+          )}
+          onClick={() => setSelectedSource('quote')}
+          role="button" tabIndex={0}
+          onKeyDown={e => e.key === 'Enter' && setSelectedSource('quote')}
+        >
+          <div className={cn(
+            'size-4 rounded-full border-2 flex items-center justify-center shrink-0',
+            selectedSource === 'quote' ? 'border-primary' : 'border-muted-foreground/30',
+          )}>
+            {selectedSource === 'quote' && <div className="size-2 rounded-full bg-primary" />}
+          </div>
+          <FileText className="size-4 text-muted-foreground shrink-0" />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-foreground truncate">{quoteCensusFile.fileName}</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">
+              {quoteCensusFile.rowCount.toLocaleString('en-IN')} rows
+              {' · '}{quoteCensusFile.uploadedBy}
+              {' · '}{relTime(quoteCensusFile.uploadedAt)}
+            </p>
+          </div>
+          <Button
+            size="sm" variant="outline"
+            className="h-7 text-xs gap-1.5 shrink-0 text-muted-foreground"
+            onClick={e => e.stopPropagation()}
+          >
+            <Download className="size-3" /> Download
+          </Button>
         </div>
-        <Button size="sm" variant="outline" className="h-7 text-xs pointer-events-none" tabIndex={-1}>Browse files</Button>
-        <input ref={inputRef} type="file" accept=".csv,.xlsx,.xls" className="sr-only"
-          onChange={e => { const f = e.target.files?.[0]; if (f) onFile(f); }} tabIndex={-1} />
-      </div>
-      <button type="button" onClick={downloadTemplate}
-        className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors self-start">
-        <Download className="size-3.5" /> Download member census template (CSV)
-      </button>
+      )}
+
+      {/* Row 2 (when quote file exists): Upload new census as radio row */}
+      {/* Fallback (no quote file): classic dashed dropzone */}
+      {quoteCensusFile ? (
+        <div
+          onDragOver={e => { e.preventDefault(); setDragging(true); }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={handleDrop}
+          onClick={() => inputRef.current?.click()}
+          className={cn(
+            'rounded-xl border bg-background px-4 py-3 flex items-center gap-3 cursor-pointer transition-colors',
+            dragging
+              ? 'border-primary/50 bg-primary/5'
+              : selectedSource === 'upload'
+              ? 'border-primary/50 hover:bg-muted/20'
+              : 'border-border/40 hover:bg-muted/30',
+          )}
+          role="button" tabIndex={0}
+          onKeyDown={e => e.key === 'Enter' && inputRef.current?.click()}
+        >
+          <div className={cn(
+            'size-4 rounded-full border-2 flex items-center justify-center shrink-0',
+            selectedSource === 'upload' ? 'border-primary' : 'border-muted-foreground/30',
+          )}>
+            {selectedSource === 'upload' && <div className="size-2 rounded-full bg-primary" />}
+          </div>
+          <UploadCloud className={cn('size-4 shrink-0', dragging ? 'text-primary/60' : 'text-muted-foreground')} />
+          <div className="flex-1 min-w-0">
+            <p className={cn('text-sm font-medium', selectedSource === 'upload' ? 'text-foreground' : 'text-muted-foreground')}>
+              Upload new census
+            </p>
+            <p className="text-[10px] text-muted-foreground/60 mt-0.5">
+              {dragging ? 'Drop to upload…' : 'Drop a file here or click to browse · .csv, .xlsx, .xls'}
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div
+          onDragOver={e => { e.preventDefault(); setDragging(true); }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={handleDrop}
+          onClick={() => inputRef.current?.click()}
+          className={cn(
+            'rounded-xl border border-dashed border-border/40 bg-muted/10 flex flex-col items-center gap-2 py-14 text-center cursor-pointer transition-all duration-150 select-none',
+            dragging ? 'border-primary/60 bg-primary/5 scale-[1.01]' : 'hover:border-primary/40 hover:bg-primary/5',
+          )}
+          role="button" tabIndex={0}
+          onKeyDown={e => e.key === 'Enter' && inputRef.current?.click()}
+          aria-label="Upload census file"
+        >
+          <UploadCloud className={cn('size-7 transition-colors', dragging ? 'text-primary/40' : 'text-muted-foreground/25')} />
+          <p className="text-sm font-medium text-muted-foreground/60">{dragging ? 'Drop to upload' : 'No census loaded'}</p>
+          <p className="text-[11px] text-muted-foreground/40">Drop a file here or click to browse</p>
+        </div>
+      )}
+
+      <input ref={inputRef} type="file" accept=".csv,.xlsx,.xls" className="sr-only"
+        onChange={e => { pickFile(e.target.files); e.target.value = ''; }} tabIndex={-1} />
     </div>
   );
 }
@@ -955,13 +1211,13 @@ const REPAIR_FILTERS: Array<{ key: RepairFilterKey; label: string }> = [
   { key: 'BLOCKS_CLASS',  label: 'Blocks class.'   },
 ];
 
-function CensusRepairGrid({ members, proposalId, exceptionsOnly, search }: {
+function CensusRepairGrid({ members, proposalId, exceptionsOnly, search, filterKey, onFilterKeyChange }: {
   members: CensusMember[]; proposalId?: string; exceptionsOnly: boolean; search: string;
+  filterKey: RepairFilterKey; onFilterKeyChange: (k: RepairFilterKey) => void;
 }) {
   const [edits,      setEdits]      = useState<Record<string, string>>({});
   const [rowResults, setRowResults] = useState<Record<string, DataFixOutcome>>({});
   const [savingIds,  setSavingIds]  = useState<Set<string>>(new Set());
-  const [filterKey,  setFilterKey]  = useState<RepairFilterKey>('ALL');
   const [reUploadOpen, setReUploadOpen] = useState(false);
   const reUploadRef = useRef<HTMLInputElement>(null);
 
@@ -1039,27 +1295,6 @@ function CensusRepairGrid({ members, proposalId, exceptionsOnly, search }: {
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Filter chips */}
-      <div className="flex flex-wrap items-center gap-2">
-        {REPAIR_FILTERS.map(f => (
-          <button key={f.key} onClick={() => setFilterKey(f.key)}
-            className={cn('flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-medium transition-colors',
-              filterKey === f.key
-                ? 'bg-primary text-primary-foreground border-primary'
-                : 'bg-background text-muted-foreground border-border hover:border-ring/50')}>
-            {f.key !== 'ALL' && <span className="size-1.5 rounded-full bg-current opacity-70" />}{f.label}
-          </button>
-        ))}
-        <div className="ml-auto flex items-center gap-2">
-          <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1.5" onClick={downloadRepairSheet}>
-            <Download className="size-3" /> Download repair sheet
-          </Button>
-          <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1.5" onClick={() => setReUploadOpen(v => !v)}>
-            <Upload className="size-3" /> Re-upload sheet
-          </Button>
-        </div>
-      </div>
-
       {/* Re-upload dropzone (inline, collapsible) */}
       {reUploadOpen && (
         <div className="rounded-xl border border-dashed border-border/60 bg-muted/10 px-4 py-4 flex flex-col gap-2">
@@ -1101,90 +1336,76 @@ function CensusRepairGrid({ members, proposalId, exceptionsOnly, search }: {
         <div className="rounded-xl border border-border/40 px-4 py-8 flex flex-col items-center gap-2 text-muted-foreground">
           <Search className="size-5" />
           <p className="text-sm">No repair rows match the selected filter.</p>
-          <button onClick={() => setFilterKey('ALL')} className="text-xs text-primary hover:underline">Clear filter</button>
+          <button onClick={() => onFilterKeyChange('ALL')} className="text-xs text-primary hover:underline">Clear filter</button>
         </div>
       ) : (
-        <div className="rounded-xl border border-border/40 overflow-hidden">
-          <div className="overflow-x-auto overflow-y-auto max-h-[520px]">
-            <table className="w-full min-w-[920px] text-xs border-collapse">
-              <thead className="sticky top-0 z-20 bg-muted/70 backdrop-blur-sm">
-                <tr className="border-b border-border/30">
-                  <th className="sticky left-0 z-30 px-3 py-2.5 text-left font-semibold text-muted-foreground w-24 bg-muted/70 border-r border-border/20">Ref</th>
-                  <th className="sticky left-24 z-30 px-3 py-2.5 text-left font-semibold text-muted-foreground w-36 bg-muted/70 border-r border-border/20">Member</th>
-                  <th className="px-3 py-2.5 text-left font-semibold text-muted-foreground w-36">Field</th>
-                  <th className="px-3 py-2.5 text-left font-semibold text-muted-foreground w-24">Reason</th>
-                  <th className="px-3 py-2.5 text-left font-semibold text-muted-foreground w-28">Current value</th>
-                  <th className="px-3 py-2.5 text-left font-semibold text-muted-foreground w-44">
-                    Corrected value<span className="ml-1 text-[9px] font-normal text-primary">▶ editable</span>
-                  </th>
-                  <th className="px-3 py-2.5 text-left font-semibold text-muted-foreground w-32">Blocks</th>
-                  <th className="px-3 py-2.5 text-center font-semibold text-muted-foreground w-16">Rounds</th>
-                  <th className="px-3 py-2.5 text-left font-semibold text-muted-foreground w-32">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/10">
-                {repairRows.map(m => {
-                  const reqId   = m.df_requirementId!;
-                  const outcome = dataFixOutcomes[reqId] ?? rowResults[reqId];
-                  const isSaving = savingIds.has(reqId);
-                  const isDone   = outcome?.phase === 'FIXED' || outcome?.phase === 'EXHAUSTED';
-                  const editVal  = edits[reqId] ?? '';
-                  const blocksInfo = m.df_blocks ? BLOCKS_CFG[m.df_blocks] : null;
-                  const roundsUsed = outcome ? outcome.roundsUsed : (m.df_repairRoundsUsed ?? 0);
-                  const roundsCap  = m.df_repairRoundsMax ?? 3;
-                  const isBypassed = bypassApproved && (m.df_blocks === 'PRICING' || m.df_blocks === 'BOTH') && outcome?.phase !== 'FIXED';
-                  const rowBorder  = isBypassed ? 'border-l-2 border-l-violet-500' : blocksInfo?.rowBorder ?? '';
-                  const rowBg      = isBypassed ? 'bg-violet-50/20' : blocksInfo?.rowBg ?? '';
-                  return (
-                    <tr key={m.memberRef} className={cn('group', rowBorder, rowBg)}>
-                      <td className="sticky left-0 z-10 px-3 py-2.5 font-mono text-[10px] text-muted-foreground bg-background/95 border-r border-border/10">{m.memberRef}</td>
-                      <td className="sticky left-24 z-10 px-3 py-2.5 bg-background/95 border-r border-border/10">
-                        <p className="font-medium text-foreground text-xs leading-tight truncate max-w-[128px]">{m.name}</p>
-                        <p className="text-[10px] text-muted-foreground leading-tight">{m.gender} · {m.age}y · {m.planCode}</p>
-                      </td>
-                      <td className="px-3 py-2.5"><p className="font-medium text-foreground leading-tight">{m.df_fieldName ?? '—'}</p></td>
-                      <td className="px-3 py-2.5 text-[10px] text-muted-foreground">{m.df_reason ? REASON_LABELS[m.df_reason] : '—'}</td>
-                      <td className="px-3 py-2.5">
-                        {m.df_currentValue
-                          ? <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-red-50 border border-red-200 text-red-700 font-mono text-[10px]">{m.df_currentValue || <em className="not-italic text-muted-foreground/60">empty</em>}</span>
-                          : <span className="text-[10px] text-muted-foreground/50 italic">—</span>}
-                      </td>
-                      <td className="px-3 py-2.5">
-                        {isDone ? (
-                          <span className="text-[10px] text-muted-foreground/70 font-mono">{outcome?.lastSubmittedValue ?? '—'}</span>
-                        ) : isSaving ? (
-                          <div className="flex items-center gap-1.5 text-[10px] text-blue-600"><Loader2 className="size-3 animate-spin shrink-0" /> Checking…</div>
-                        ) : (
-                          <input type="text" value={editVal}
-                            onChange={e => setEdits(prev => ({ ...prev, [reqId]: e.target.value }))}
-                            placeholder="Type corrected value…"
-                            className={cn('h-7 w-36 rounded border bg-background px-2 text-[11px] focus:outline-none focus:ring-1 focus:ring-ring transition-colors',
-                              editVal.trim() ? 'border-amber-300 bg-amber-50/60 focus:ring-amber-400' : 'border-input hover:border-ring/40')}
-                            aria-label={`Corrected ${m.df_fieldName ?? 'value'} for ${m.memberRef}`} />
-                        )}
-                      </td>
-                      <td className="px-3 py-2.5">
-                        <div className="flex flex-col gap-1">
-                          {blocksInfo && <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium self-start', blocksInfo.cls)}>{blocksInfo.label}</span>}
-                          {isBypassed && <span className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded border text-[9px] font-medium bg-violet-50 text-violet-600 border-violet-200 self-start"><ShieldOff className="size-2 shrink-0" /> bypass</span>}
-                        </div>
-                      </td>
-                      <td className="px-3 py-2.5 text-center">
-                        <span className={cn('tabular-nums font-medium text-xs', roundsUsed >= roundsCap - 1 ? 'text-red-600' : 'text-muted-foreground')}>
-                          {roundsUsed}<span className="text-muted-foreground/50 font-normal">/{roundsCap}</span>
-                        </span>
-                      </td>
-                      <td className="px-3 py-2.5"><RepairRowStatusBadge outcome={outcome} bypassed={isBypassed} /></td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+        <div className="flex flex-col gap-2">
+          {repairRows.map(m => {
+            const reqId   = m.df_requirementId!;
+            const outcome = dataFixOutcomes[reqId] ?? rowResults[reqId];
+            const isSaving = savingIds.has(reqId);
+            const isDone   = outcome?.phase === 'FIXED' || outcome?.phase === 'EXHAUSTED';
+            const editVal  = edits[reqId] ?? '';
+            const blocksInfo = m.df_blocks ? BLOCKS_CFG[m.df_blocks] : null;
+            const roundsUsed = outcome ? outcome.roundsUsed : (m.df_repairRoundsUsed ?? 0);
+            const roundsCap  = m.df_repairRoundsMax ?? 3;
+            const isBypassed = bypassApproved && (m.df_blocks === 'PRICING' || m.df_blocks === 'BOTH') && outcome?.phase !== 'FIXED';
+            return (
+              <div key={m.memberRef} className={cn(
+                'rounded-xl border bg-background px-4 py-3 flex flex-col gap-2.5',
+                isBypassed ? 'border-l-2 border-l-violet-500 border-border/40' : 'border-border/40',
+              )}>
+                {/* Row 1: identity + blocks badge */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-xs font-semibold text-foreground truncate">{m.name}</span>
+                    <span className="font-mono text-[10px] text-muted-foreground shrink-0">{m.memberRef}</span>
+                    <span className="text-[10px] text-muted-foreground shrink-0">{m.gender} · {m.age}y · {m.planCode}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {blocksInfo && (
+                      <>
+                        <span className="text-[10px] text-muted-foreground">Blocks</span>
+                        <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium', blocksInfo.cls)}>{blocksInfo.label}</span>
+                      </>
+                    )}
+                    {isBypassed && <span className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded border text-[9px] font-medium bg-violet-50 text-violet-600 border-violet-200"><ShieldOff className="size-2 shrink-0" /> bypass</span>}
+                  </div>
+                </div>
+
+                {/* Row 2: field + reason + current value → input (inline) */}
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5 text-[11px] shrink-0">
+                    <span className="font-medium text-foreground">{m.df_fieldName ?? '—'}</span>
+                    <span className="text-muted-foreground/40">·</span>
+                    <span className="text-muted-foreground">{m.df_reason ? REASON_LABELS[m.df_reason] : '—'}</span>
+                  </div>
+                  {m.df_currentValue != null && (
+                    <span className="inline-flex items-center px-2 py-1 rounded bg-muted border border-border/60 text-muted-foreground font-mono text-[11px] shrink-0">
+                      {m.df_currentValue || <em className="not-italic text-muted-foreground/50">empty</em>}
+                    </span>
+                  )}
+                  {m.df_currentValue != null && <ArrowRight className="size-3 text-muted-foreground/40 shrink-0" />}
+                  {isDone ? (
+                    <span className="text-[11px] text-muted-foreground font-mono">{outcome?.lastSubmittedValue ?? '—'}</span>
+                  ) : isSaving ? (
+                    <div className="flex items-center gap-1.5 text-[11px] text-blue-600"><Loader2 className="size-3 animate-spin" /> Checking…</div>
+                  ) : (
+                    <input type="text" value={editVal}
+                      onChange={e => setEdits(prev => ({ ...prev, [reqId]: e.target.value }))}
+                      placeholder="Type corrected value…"
+                      className={cn('h-7 flex-1 min-w-0 rounded border bg-background px-2 text-[11px] focus:outline-none focus:ring-1 focus:ring-ring',
+                        editVal.trim() ? 'border-amber-300 bg-amber-50/60 focus:ring-amber-400' : 'border-input hover:border-ring/40')}
+                      aria-label={`Corrected ${m.df_fieldName ?? 'value'} for ${m.memberRef}`} />
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
-      <p className="text-[10px] text-muted-foreground">
-        {repairRows.length} repair row{repairRows.length !== 1 ? 's' : ''} shown · Each row re-evaluates independently on save
+      <p className="text-[10px] text-muted-foreground sr-only">
+        {repairRows.length} repair row{repairRows.length !== 1 ? 's' : ''} shown
       </p>
     </div>
   );
@@ -1341,8 +1562,17 @@ export function CensusTabSkeleton() {
 
 // ─── CensusTab ────────────────────────────────────────────────────────────────
 
-const DEMO_PROPOSAL_ID = 'PRO-2026-0142';
+const DEMO_PROPOSAL_IDS = new Set(['PRO-2026-0142', 'PRO-2026-0131', 'PRO-2026-0147', 'PRO-2026-0158']);
 const _demoCensusPopulated = new Set<string>();
+
+// Module-level cache — survives tab switches and proposal navigation within the session
+type CensusStateCache = {
+  phase: 'empty' | 'column-mapping' | 'streaming' | 'populated';
+  batchRef: string | null;
+  fileName: string | null;
+  fileNames: string[];
+};
+const _censusStateCache = new Map<string, CensusStateCache>();
 
 /**
  * Four-phase state machine:
@@ -1355,7 +1585,12 @@ const _demoCensusPopulated = new Set<string>();
  * Each section accepts isLoading and renders skeletons while data is still arriving.
  * The user watches the same structure fill in — never sees two different UIs.
  */
-export function CensusTab({ censusData, proposalId }: { censusData?: CensusTabData; proposalId?: string }) {
+export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange }: {
+  censusData?: CensusTabData;
+  proposalId?: string;
+  quoteSnapshot?: { quoteCensusFile?: { fileName: string; rowCount: number; uploadedAt: string; uploadedBy: string } };
+  onPhaseChange?: (phase: 'empty' | 'column-mapping' | 'streaming' | 'populated') => void;
+}) {
   const { role } = useRole();
 
   // Underwriter sees UW-only worklist — skip the full state machine
@@ -1365,22 +1600,40 @@ export function CensusTab({ censusData, proposalId }: { censusData?: CensusTabDa
     return <UwCensusView members={mems} totalRosterSize={rSize} proposalId={proposalId} />;
   }
 
-  const isDemoProposal         = proposalId === DEMO_PROPOSAL_ID;
+  const isDemoProposal         = DEMO_PROPOSAL_IDS.has(proposalId ?? '');
   const demoPreviouslyPopulated = isDemoProposal && !!proposalId && _demoCensusPopulated.has(proposalId);
+  const _cached = proposalId ? _censusStateCache.get(proposalId) : undefined;
 
   const [phase,      setPhase]     = useState<'empty' | 'column-mapping' | 'streaming' | 'populated'>(
-    (censusData && !isDemoProposal) ? 'populated'
+    _cached?.phase ??
+    ((censusData && !isDemoProposal) ? 'populated'
       : demoPreviouslyPopulated      ? 'populated'
-      : 'empty',
+      : 'empty'),
   );
-  const [batchRef,   setBatchRef]  = useState<string | null>(null);
-  const [fileName,   setFileName]  = useState<string | null>(null);
+  const [batchRef,   setBatchRef]  = useState<string | null>(_cached?.batchRef ?? null);
+  const [fileName,   setFileName]  = useState<string | null>(_cached?.fileName ?? null);
+  const [fileNames,  setFileNames]  = useState<string[]>(_cached?.fileNames ?? []);
   const [showUpload, setShowUpload]= useState(false);
   const [activeView, setActiveView]= useState<'roster' | 'repair'>('roster');
   const [search,     setSearch]    = useState('');
   const [exceptionsOnly, setExceptionsOnly] = useState(false);
+  const [bucketFilter, setBucketFilter]     = useState<BucketFilter>('all');
+  const [repairFilter, setRepairFilter]     = useState<RepairFilterKey>('ALL');
+  const emptyDropzoneRef = useRef<{ open: () => void }>(null);
+  const [dropzoneQueueCount, setDropzoneQueueCount] = useState(0);
+  const [mappingReady, setMappingReady] = useState(false);
 
-  const stream = useMockStream(batchRef, fileName);
+  // Persist key state to module-level cache so it survives tab/proposal navigation
+  useEffect(() => {
+    if (!proposalId) return;
+    _censusStateCache.set(proposalId, { phase, batchRef, fileName, fileNames });
+  }, [proposalId, phase, batchRef, fileName, fileNames]);
+
+  // Notify parent of phase changes
+  useEffect(() => { onPhaseChange?.(phase); }, [phase, onPhaseChange]);
+
+  // Don't restart the mock stream when already populated (e.g. after tab switch / navigation)
+  const stream = useMockStream(phase === 'populated' ? null : batchRef, fileName);
 
   // Auto-transition streaming → populated once the mock stream finishes
   useEffect(() => {
@@ -1407,13 +1660,24 @@ export function CensusTab({ censusData, proposalId }: { censusData?: CensusTabDa
 
   const filteredRoster = useMemo(() => {
     let list = exceptionsOnly ? activeMembers.filter(isException) : activeMembers;
+    // Bucket filter from card selection
+    if (bucketFilter !== 'all') {
+      list = list.filter(m => {
+        if (bucketFilter === 'stp')      return (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && m.classification === 'STP';
+        if (bucketFilter === 'nstp')     return (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && m.classification === 'NSTP';
+        if (bucketFilter === 'refer')    return m.route === 'IN_ASSESSMENT';
+        if (bucketFilter === 'repair')   return m.route === 'REPAIR' || m.route === 'PENDING' || m.route === 'FAILED';
+        if (bucketFilter === 'rejected') return m.route === 'REJECTED';
+        return true;
+      });
+    }
     if (search.trim()) {
       const q = search.trim().toLowerCase();
       list = list.filter(m => m.name.toLowerCase().includes(q) || m.memberRef.toLowerCase().includes(q) ||
         (m.route.toLowerCase().includes(q)));
     }
     return [...list].sort((a,b) => ROUTE_URGENCY[a.route] - ROUTE_URGENCY[b.route]);
-  }, [activeMembers, exceptionsOnly, search]);
+  }, [activeMembers, exceptionsOnly, search, bucketFilter]);
 
   // Compute per-bucket premium totals for the single consolidated pricing panel
   const premiumBifurcation = useMemo<PremiumBifurcation>(() => ({
@@ -1430,7 +1694,22 @@ export function CensusTab({ censusData, proposalId }: { censusData?: CensusTabDa
   // is fixed (route → RESOLVED via memberOverrides) we add their resultPremium
   // to the aggregate and adjust the priced/gap counts accordingly.
   const livePricing = useMemo<CensusPricingData | undefined>(() => {
-    if (!censusData?.pricing) return undefined;
+    if (!censusData?.pricing) {
+      // Fallback for proposals without seeded pricing: derive from activeMembers
+      if (!batchRef) return undefined;
+      const priced = activeMembers.filter(m => (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && m.premium != null);
+      const gap    = activeMembers.filter(m => m.route === 'IN_ASSESSMENT' || m.route === 'REPAIR' || m.route === 'FAILED');
+      const agg    = priced.reduce((s, m) => s + (m.premium ?? 0), 0);
+      return {
+        requirementId:             'live-estimate',
+        totalLives:                activeMembers.length,
+        pricedLives:               priced.length,
+        gapLives:                  gap.length,
+        pricedAggregatePremium:    agg,
+        bufferPct:                 12,
+        projectedAggregatePremium: Math.round(agg * 1.12),
+      };
+    }
     const base = censusData.pricing;
     const fixedOverrides = Object.values(memberOverrides).filter(ov => ov.route === 'RESOLVED');
     const additionalPricedLives = fixedOverrides.length;
@@ -1444,22 +1723,55 @@ export function CensusTab({ censusData, proposalId }: { censusData?: CensusTabDa
       pricedAggregatePremium:  newAggregate,
       projectedAggregatePremium: newAggregate * (1 + base.bufferPct / 100),
     };
-  }, [censusData?.pricing, memberOverrides]);
+  }, [censusData?.pricing, memberOverrides, batchRef, activeMembers]);
 
   // ── STATE 1: Empty ─────────────────────────────────────────────────────────
   if (phase === 'empty') {
     return (
-      <div className="flex flex-col gap-5">
-        <div>
-          <h3 className="text-sm font-semibold text-foreground">Census Intake</h3>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            No members have been ingested yet. Upload a census file to begin per-member intake for this proposal.
-          </p>
+      <div className="flex flex-col h-full">
+        {/* Fixed header */}
+        <div className="shrink-0 bg-background px-4 pt-4 pb-3 border-b border-border/40 flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-foreground">Census &amp; Members</h3>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="ghost" className="h-7 gap-1.5 text-xs text-muted-foreground" onClick={() => {
+              const csv = [
+                'member_ref,first_name,last_name,dob,gender,plan_code,sum_assured,annual_salary,occupation,nominee_name,nominee_relation',
+                'M-00001,Aarav,Sharma,1990-04-12,M,GRP-TERM-A,500000,1200000,Software Engineer,Priya Sharma,Spouse',
+              ].join('\n');
+              const blob = new Blob([csv], { type: 'text/csv' });
+              const url  = URL.createObjectURL(blob);
+              const a    = document.createElement('a'); a.href = url; a.download = 'census_member_template.csv'; a.click();
+              URL.revokeObjectURL(url);
+            }}>
+              <Download className="size-3.5" /> Download Template
+            </Button>
+            {quoteSnapshot?.quoteCensusFile ? (
+              <Button size="sm" className="h-7 gap-1.5 text-xs" onClick={() => {
+                const f = quoteSnapshot.quoteCensusFile!;
+                setFileNames([f.fileName]);
+                setFileName(f.fileName);
+                setMappingReady(false);
+                setPhase('column-mapping');
+              }}>
+                Proceed
+              </Button>
+            ) : (
+              <Button size="sm" variant="outline" className="h-7 gap-1.5 text-xs" onClick={() => emptyDropzoneRef.current?.open()}>
+                <Upload className="size-3" /> Upload Census File
+              </Button>
+            )}
+          </div>
         </div>
-        <CensusDropzone onFile={f => {
-          setFileName(isDemoProposal ? 'meridian_census_2026.xlsx' : f.name);
-          setPhase('column-mapping');
-        }} />
+        {/* Scrollable content */}
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4">
+          <CensusDropzone ref={emptyDropzoneRef} onQueueChange={setDropzoneQueueCount} quoteCensusFile={quoteSnapshot?.quoteCensusFile} onFiles={files => {
+            const names = files.map(f => f.name);
+            setFileNames(names);
+            setFileName(names[0] ?? 'census_upload.xlsx');
+            setMappingReady(false);
+            setPhase('column-mapping');
+          }} />
+        </div>
       </div>
     );
   }
@@ -1467,17 +1779,41 @@ export function CensusTab({ censusData, proposalId }: { censusData?: CensusTabDa
   // ── STATE 2: Column mapping ────────────────────────────────────────────────
   if (phase === 'column-mapping') {
     return (
-      <ColumnMappingPanel
-        fileName={fileName ?? 'census_upload.xlsx'}
-        onConfirm={() => {
+      <div className="flex flex-col h-full">
+        <div className="shrink-0 bg-background px-4 pt-4 pb-3 border-b border-border/40 flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-foreground">Census Intake</h3>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="ghost" className="h-7 text-xs text-muted-foreground"
+              onClick={() => { setFileName(null); setFileNames([]); setPhase('empty'); }}
+            >
+              Cancel
+            </Button>
+            <Button size="sm" className="h-7 text-xs gap-1.5" disabled={!mappingReady} onClick={() => {
+              const ref = isDemoProposal
+                ? 'MFS-2026-BATCH-001'
+                : `NR-2026-BATCH-${String(Math.floor(Math.random() * 900) + 100)}`;
+              setBatchRef(ref);
+              setPhase('streaming');
+            }}>
+              <CheckCircle2 className="size-3" /> Confirm
+            </Button>
+          </div>
+        </div>
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4">
+        <ColumnMappingPanel
+          fileNames={fileNames.length > 0 ? fileNames : [fileName ?? 'census_upload.xlsx']}
+          onReadyChange={setMappingReady}
+          onConfirm={() => {
           const ref = isDemoProposal
             ? 'MFS-2026-BATCH-001'
             : `NR-2026-BATCH-${String(Math.floor(Math.random() * 900) + 100)}`;
           setBatchRef(ref);
           setPhase('streaming');
         }}
-        onCancel={() => { setFileName(null); setPhase('empty'); }}
-      />
+        onCancel={() => { setFileName(null); setFileNames([]); setPhase('empty'); }}
+        />
+        </div>
+      </div>
     );
   }
 
@@ -1489,7 +1825,7 @@ export function CensusTab({ censusData, proposalId }: { censusData?: CensusTabDa
   const isStreaming = phase === 'streaming' && !!stream && !stream.isDone;
 
   // Scale stream progress for the demo (12 actual members, not MOCK_TOTAL)
-  const streamTotal   = isDemoProposal ? (censusData?.members.length ?? 12) : MOCK_TOTAL;
+  const streamTotal   = censusData?.members?.length ? censusData.members.length : MOCK_TOTAL;
   const streamLoaded  = isDemoProposal && stream
     ? Math.min(streamTotal, Math.round((stream.rowsLoaded / MOCK_TOTAL) * streamTotal))
     : (stream?.rowsLoaded ?? 0);
@@ -1538,9 +1874,12 @@ export function CensusTab({ censusData, proposalId }: { censusData?: CensusTabDa
             <X className="size-4" />
           </button>
         </div>
-        <CensusDropzone onFile={f => {
-          setFileName(isDemoProposal ? 'meridian_census_2026.xlsx' : f.name);
+        <CensusDropzone quoteCensusFile={quoteSnapshot?.quoteCensusFile} onFiles={files => {
+          const names = files.map(f => f.name);
+          setFileNames(names);
+          setFileName(names[0] ?? 'census_upload.xlsx');
           setShowUpload(false);
+          setMappingReady(false);
           setPhase('column-mapping');
         }} />
       </div>
@@ -1548,115 +1887,251 @@ export function CensusTab({ censusData, proposalId }: { censusData?: CensusTabDa
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col h-full">
 
-      {/* ── Title row ─────────────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between">
+      {/* Fixed header — same as empty state */}
+      <div className="shrink-0 bg-background px-4 pt-4 pb-3 border-b border-border/40 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-foreground">Census &amp; Members</h3>
-        {batchComplete && (
-          <span className="text-xs font-medium text-muted-foreground tabular-nums">
-            {totalRosterSz.toLocaleString()} member{totalRosterSz !== 1 ? 's' : ''} ingested
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <FileText className="size-3.5 shrink-0 opacity-50" />
+          <span className="font-medium text-foreground truncate max-w-[200px]">
+            {activeBatch.fileName ?? fileName ?? 'census_upload.xlsx'}
           </span>
-        )}
-      </div>
-
-      {/* ── 1. File header bar ────────────────────────────────────────────── */}
-      <FileHeaderBar
-        batch={batchComplete ? activeBatch : undefined}
-        stream={stream}
-        streamTotal={streamTotal}
-        isLoading={false}
-        onReplaceUpload={() => setShowUpload(true)}
-      />
-
-      {/* ── 2. Census quality card ────────────────────────────────────────── */}
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-foreground">Census Quality</h3>
-      </div>
-      <CensusQualityCard batch={batchComplete ? activeBatch : undefined} isLoading={isStreaming} />
-
-      {/* ── 3. FCL split proportional bar ────────────────────────────────── */}
-      <FclSplitBar members={displayMembers} isLoading={isStreaming && displayMembers.length === 0} />
-
-      {/* ── 4. Lane-completeness invariant check ─────────────────────────── */}
-      <LaneCompletenessStrip batch={batchComplete ? activeBatch : liveBatch} isLoading={isStreaming && !liveBatch} />
-
-      {/* ── 5. Single consolidated Census Pricing panel ─────────────────────── */}
-      {/* One panel, one number: aggregate = evaluated premiums + approved bypass. */}
-      {livePricing && (
-        <PricingBypassPanel
-          pricing={livePricing}
-          proposalId={proposalId ?? ''}
-          gapMembers={activeMembers.filter(m => m.route === 'REPAIR').map(m => ({ memberRef: m.memberRef, name: m.name }))}
-          isLoading={isStreaming}
-          bifurcation={premiumBifurcation}
-        />
-      )}
-
-      {/* ── 6. UW Decisions metric strip ─────────────────────────────────── */}
-      <UwDecisionsStrip members={displayMembers} proposalId={proposalId} isLoading={isStreaming} />
-
-      {/* ── 8. Universal search + view toggle ────────────────────────────── */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[200px] max-w-sm">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
-          <input type="text" placeholder="Find any employee — name, ID, or lane (e.g. 'repair')" value={search}
-            onChange={e => setSearch(e.target.value)}
-            className="h-8 w-full rounded-md border border-input bg-background pl-8 pr-3 text-xs focus:outline-none focus:ring-1 focus:ring-ring" />
-          {search && <button onClick={() => setSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"><X className="size-3" /></button>}
+          <span className="text-border">·</span>
+          <span>
+            {activeBatch.rowsLoaded.toLocaleString('en-IN')} rows
+            {activeBatch.rowsRejected > 0 && <span className="text-red-500"> · {activeBatch.rowsRejected} rej.</span>}
+          </span>
+          <span className="text-border">·</span>
+          <span>{activeBatch.uploadedAt ? (() => {
+            const diff = Math.floor((Date.now() - new Date(activeBatch.uploadedAt).getTime()) / 60000);
+            return diff < 60 ? `${diff}m ago` : diff < 1440 ? `${Math.floor(diff/60)}h ago` : `${Math.floor(diff/1440)}d ago`;
+          })() : 'just now'}</span>
         </div>
-        {/* View tabs: Full Roster | Repair Queue */}
-        <div className="flex items-center rounded-md border border-input overflow-hidden shrink-0" role="group">
-          <button onClick={() => setActiveView('roster')}
-            className={cn('flex items-center gap-1.5 px-2.5 py-1.5 text-xs transition-colors',
-              activeView === 'roster' ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground hover:bg-muted')}>
-            <List className="size-3" /> Full Roster
-          </button>
-          <button onClick={() => setActiveView('repair')}
-            className={cn('flex items-center gap-1.5 px-2.5 py-1.5 text-xs transition-colors border-l border-input',
-              activeView === 'repair' ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground hover:bg-muted')}>
-            <LayoutGrid className="size-3" /> Repair Queue
-            {activeMembers.filter(m => m.df_requirementId).length > 0 && (
-              <span className="ml-1 px-1 rounded-full bg-amber-500 text-white text-[9px] font-bold">
-                {activeMembers.filter(m => m.df_requirementId).length}
-              </span>
+      </div>
+      {/* ── 2-column layout ─────────────────────────────────────────────── */}
+      <div className="flex-1 min-h-0 flex gap-0 overflow-hidden px-4">
+
+        {/* Left: members table */}
+        <div className="flex-1 flex flex-col gap-4 min-w-0 pr-4 py-4 overflow-y-auto border-r border-border/40">
+
+          {/* ── Full member roster title ─────────────────────────────── */}
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm font-semibold text-foreground">Full Member Roster</p>
+            {censusData?.fclByPlan && Object.keys(censusData.fclByPlan).length > 0 && (
+              <div className="flex gap-1.5 flex-wrap justify-end">
+                {Object.entries(censusData.fclByPlan).map(([plan, limit]) => (
+                  <div key={plan} className="inline-flex items-center rounded-lg bg-muted/40 border border-border/40 overflow-hidden text-xs">
+                    <span className="px-2.5 py-1.5">
+                      <span className="text-muted-foreground font-normal">Plan </span>
+                      <span className="font-medium">{plan}</span>
+                    </span>
+                    <div className="w-px bg-border/60 self-stretch" />
+                    <span className="px-2.5 py-1.5 tabular-nums">
+                      <span className="text-muted-foreground font-normal">FCL </span>
+                      <span className="font-semibold">{fmtINR(limit)}</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
             )}
-          </button>
-        </div>
-        {activeView === 'roster' && (
-          <label className="flex items-center gap-2 cursor-pointer select-none ml-auto">
-            <button role="switch" aria-checked={exceptionsOnly} onClick={() => setExceptionsOnly(v => !v)}
-              className={cn('relative inline-flex h-4 w-7 items-center rounded-full transition-colors', exceptionsOnly ? 'bg-primary' : 'bg-input')}>
-              <span className={cn('inline-block size-3 rounded-full bg-white shadow transition-transform', exceptionsOnly ? 'translate-x-3.5' : 'translate-x-0.5')} />
-            </button>
-            <span className="text-xs text-muted-foreground flex items-center gap-1">
-              {exceptionsOnly ? <EyeOff className="size-3" /> : <Eye className="size-3" />}
-              Exceptions only
-            </span>
-          </label>
-        )}
-        <span className="text-xs text-muted-foreground">
-          {activeView === 'roster' ? `${displayMembers.length.toLocaleString()} of ${totalRosterSz.toLocaleString()}` : `${activeMembers.filter(m=>m.df_requirementId).length} repair rows`}
-        </span>
-      </div>
+          </div>
 
-      {/* ── 9. Full roster or repair queue ───────────────────────────────── */}
-      {activeView === 'roster' && (
-        <VirtualizedRoster
-          members={displayMembers}
-          totalRosterSize={totalRosterSz}
-          proposalId={proposalId}
-          isLoading={isStreaming && displayMembers.length === 0}
-        />
-      )}
-      {activeView === 'repair' && (
-        <CensusRepairGrid
-          members={activeMembers}
-          proposalId={proposalId}
-          exceptionsOnly={exceptionsOnly}
-          search={search}
-        />
-      )}
+          {/* ── FCL split bar ────────────────────────────────────────── */}
+          <FclSplitBar members={activeMembers} fclByPlan={censusData?.fclByPlan} isLoading={isStreaming && activeMembers.length === 0} activeFilter={bucketFilter} onFilterChange={setBucketFilter} />
+          {activeMembers.filter(m => m.df_requirementId).length > 0 && (
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-semibold text-foreground">Repair Queue</p>
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="ghost" className="h-7 gap-1.5 text-xs text-muted-foreground">
+                <Download className="size-3.5" /> Download Repair Sheet
+              </Button>
+              <Button size="sm" variant="outline" className="h-7 gap-1.5 text-xs">
+                <Upload className="size-3" /> Upload Repair Sheet
+              </Button>
+            </div>
+          </div>
+          )}
+
+          {/* ── Repair queue stat cards ──────────────────────────────── */}
+          {activeMembers.filter(m => m.df_requirementId).length > 0 && (
+          <div className="rounded-2xl bg-muted/50 p-1.5 flex flex-col gap-2">
+            {/* Filter tabs — ghost style */}
+            {(() => {
+              const base = activeMembers.filter(m => m.df_requirementId);
+              const counts: Record<string, number> = {
+                ALL:            base.length,
+                MISSING:        base.filter(m => m.df_reason === 'MISSING').length,
+                MALFORMED:      base.filter(m => m.df_reason === 'MALFORMED').length,
+                OUT_OF_RANGE:   base.filter(m => m.df_reason === 'OUT_OF_RANGE').length,
+                BLOCKS_PRICING: base.filter(m => m.df_blocks === 'PRICING' || m.df_blocks === 'BOTH').length,
+                BLOCKS_CLASS:   base.filter(m => m.df_blocks === 'CLASSIFICATION' || m.df_blocks === 'BOTH').length,
+              };
+              return (
+                <div className="flex items-center gap-0.5">
+                  {REPAIR_FILTERS.map(f => {
+                    const cnt = counts[f.key] ?? 0;
+                    const isActive = repairFilter === f.key;
+                    const isDisabled = f.key !== 'ALL' && cnt === 0;
+                    return (
+                      <button key={f.key}
+                        onClick={() => !isDisabled && setRepairFilter(f.key)}
+                        disabled={isDisabled}
+                        className={cn(
+                          'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all',
+                          isActive ? 'text-foreground bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground',
+                          isDisabled && 'opacity-40 cursor-not-allowed',
+                        )}>
+                        {f.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })()}
+            {/* Repair rows — filtered by tab above */}
+            <CensusRepairGrid
+              members={activeMembers}
+              proposalId={proposalId}
+              exceptionsOnly={exceptionsOnly}
+              search={search}
+              filterKey={repairFilter}
+              onFilterKeyChange={setRepairFilter}
+            />
+          </div>
+          )}
+
+          {/* ── Search + view toggle ────────────────────────────────────── */}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative flex-1 min-w-[200px] max-w-sm">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+              <input type="text" placeholder="Search by member name or ID" value={search}
+                onChange={e => setSearch(e.target.value)}
+                className="h-8 w-full rounded-md border border-input bg-background pl-8 pr-3 text-xs focus:outline-none focus:ring-1 focus:ring-ring" />
+              {search && <button onClick={() => setSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"><X className="size-3" /></button>}
+            </div>
+            {activeView === 'roster' && (
+              <label className="flex items-center gap-2 cursor-pointer select-none ml-auto">
+                <span className="text-xs text-muted-foreground">Exceptions only</span>
+                <button role="switch" aria-checked={exceptionsOnly} onClick={() => setExceptionsOnly(v => !v)}
+                  className={cn('relative inline-flex h-4 w-7 items-center rounded-full transition-colors', exceptionsOnly ? 'bg-primary' : 'bg-input')}>
+                  <span className={cn('inline-block size-3 rounded-full bg-white shadow transition-transform', exceptionsOnly ? 'translate-x-3.5' : 'translate-x-0.5')} />
+                </button>
+              </label>
+            )}
+          </div>
+
+          {/* ── Roster or repair queue ──────────────────────────────────── */}
+          {activeView === 'roster' && (
+            <VirtualizedRoster
+              members={displayMembers}
+              totalRosterSize={totalRosterSz}
+              proposalId={proposalId}
+              isLoading={isStreaming && displayMembers.length === 0}
+            />
+          )}
+          {activeView === 'repair' && null}
+
+        </div>{/* end left members column */}
+
+        {/* Right: premium */}
+        <div className="w-[30%] shrink-0 flex flex-col gap-4 pl-4 py-4 overflow-y-auto">
+
+          {/* ── Premium breakdown ───────────────────────────────────────── */}
+          {livePricing ? (
+            <div className="rounded-xl border border-border/40 px-4 py-3 flex flex-col gap-3">
+              <h3 className="text-sm font-semibold text-foreground">{livePricing.gapLives === 0 ? 'Final GWP' : 'Provisional GWP'}</h3>
+              {/* Hero */}
+              <div className="flex flex-col gap-1 mb-1">
+                  <span className="text-3xl font-bold tabular-nums text-foreground leading-none">
+                    {fmtINRFull(Math.round(livePricing.pricedAggregatePremium * 1.18))}
+                  </span>
+                  <p className="text-[10px] text-muted-foreground leading-snug mt-0.5">
+                    {livePricing.pricedLives} priced lives · GST @ 18% incl.{livePricing.gapLives > 0 && <> · <span className="text-amber-600">{livePricing.gapLives} gap</span></>}
+                  </p>
+              </div>
+
+              {/* Line items */}
+              <div className="border-t border-border/30 pt-2.5 flex flex-col gap-1.5">
+                {(() => {
+                  const repairRecovered = Object.values(memberOverrides).filter(ov => ov.route === 'RESOLVED').reduce((s, ov) => s + (ov.premium ?? 0), 0);
+                  const reviewApproved  = premiumBifurcation.referredTotal;
+                  const repairCount     = activeMembers.filter(m => m.route === 'REPAIR' || m.route === 'FAILED').length;
+                  const referCount      = activeMembers.filter(m => m.route === 'IN_ASSESSMENT').length;
+                  return (
+                    <>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-muted-foreground">Pricing lane · {livePricing.pricedLives} lives</span>
+                        <span className="text-[11px] tabular-nums font-medium text-foreground">{fmtINRFull(livePricing.pricedAggregatePremium)}</span>
+                      </div>
+                      {(repairCount > 0 || repairRecovered > 0) && (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] text-muted-foreground">Repair recovered · {repairCount} lives</span>
+                          {repairRecovered > 0
+                            ? <span className="text-[11px] tabular-nums font-medium text-foreground">{fmtINRFull(repairRecovered)}</span>
+                            : <span className="text-[11px] tabular-nums text-muted-foreground/50">pending</span>}
+                        </div>
+                      )}
+                      {(referCount > 0 || reviewApproved > 0) && (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] text-muted-foreground">Review approved · {referCount} lives</span>
+                          {reviewApproved > 0
+                            ? <span className="text-[11px] tabular-nums font-medium text-foreground">{fmtINRFull(reviewApproved)}</span>
+                            : <span className="text-[11px] tabular-nums text-muted-foreground/50">pending</span>}
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
+              </div>
+
+              {/* Base + GST */}
+              <div className="border-t border-dashed border-border/40 mt-2 pt-2.5 flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-foreground">Base premium</span>
+                  <span className="text-[11px] tabular-nums font-semibold text-foreground">{fmtINRFull(livePricing.pricedAggregatePremium)}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-muted-foreground">GST @ 18%</span>
+                  <span className="text-[11px] tabular-nums text-muted-foreground">{fmtINRFull(Math.round(livePricing.pricedAggregatePremium * 0.18))}</span>
+                </div>
+              </div>
+
+              {/* Final GWP */}
+              <div className="border-t border-border/30 mt-2 pt-2.5 flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-foreground">Final GWP (invoice amount)</span>
+                <span className="text-sm font-bold tabular-nums text-foreground">{fmtINRFull(Math.round(livePricing.pricedAggregatePremium * 1.18))}</span>
+              </div>
+
+              {/* Raise Invoice */}
+              <div className="border-t border-border/30 mt-2 pt-3 flex flex-col gap-2">
+                <Button variant="outline" className="w-full h-9 text-xs gap-1.5 text-muted-foreground">
+                  <Download className="size-3.5" /> GWP Breakdown (.xlsx)
+                </Button>
+                <Button className="w-full h-9 text-xs gap-1.5">
+                  <FileText className="size-3.5" /> Raise Premium Invoice
+                </Button>
+                {livePricing.gapLives > 0 ? (
+                  <p className="text-[11px] text-center text-amber-600">
+                    {livePricing.gapLives} more {livePricing.gapLives === 1 ? 'life' : 'lives'} yet to be priced
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-center text-green-700 flex items-center justify-center gap-1">
+                    <CheckCircle2 className="size-3" /> All {livePricing.pricedLives} lives priced
+                  </p>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-1.5">
+              <h3 className="text-sm font-semibold text-foreground">Premium</h3>
+              <p className="text-[11px] text-muted-foreground">Available after census is priced.</p>
+            </div>
+          )}
+
+        </div>{/* end right column */}
+
+      </div>{/* end 2-column layout */}
     </div>
   );
 }

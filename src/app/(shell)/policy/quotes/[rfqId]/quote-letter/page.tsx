@@ -41,14 +41,14 @@ const DEFAULT_FIELDS: LetterFields = {
   signatoryName: 'Priya Raghavan',
   signatoryDesignation: 'Head — Group Life Underwriting',
   footerNote: '',
-  companyName: 'Anaira Life Insurance Co. Ltd.',
+  companyName: 'ACME Insurance Co. Ltd.',
   companyAddress: 'Unit 12, Bandra Kurla Complex, Mumbai 400 051',
   companyIrdai: 'IRDAI Reg. No. 142',
   toName: '',
   toAddress: '',
   refNumber: '',
 };
-const INSURER = { name: 'Anaira Life Insurance Co. Ltd.', address: 'Unit 12, Bandra Kurla Complex, Mumbai 400 051', irdai: 'IRDAI Reg. No. 142' };
+const INSURER = { name: 'ACME Insurance Co. Ltd.', address: 'Unit 12, Bandra Kurla Complex, Mumbai 400 051', irdai: 'IRDAI Reg. No. 142' };
 
 function FreezeGatePrompt({ rfqId }: { rfqId: string }) {
   const router = useRouter();

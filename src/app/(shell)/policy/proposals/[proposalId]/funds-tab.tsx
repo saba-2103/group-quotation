@@ -4,11 +4,13 @@ import { useState, useMemo } from 'react';
 import {
   AlertTriangle, CheckCircle2, Lock, ShieldAlert,
   Building2, Briefcase, Layers, Users, User, Package,
-  X, Info, Clock, XCircle,
+  X, Info, Clock, XCircle, Banknote, PlusCircle, ArrowDownLeft,
+  ChevronDown, ChevronUp, Download, FileText,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useRole } from '@/hooks/useRole';
 import { useShortfallStore } from '@/stores/shortfallStore';
+import { Button } from '@/components/ui/button';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -26,6 +28,8 @@ interface FundingLeg {
   collectedAmount: number;
   status: LegStatus;
   transactionRef?: string;
+  /** Gate date for value-date check — money must be received on or before this date to count as realized */
+  valueDateCutoff?: string;
 }
 
 interface ShortfallAck { name: string; role: string; at: string; }
@@ -52,6 +56,8 @@ export interface FundsTabData {
     ack?: ShortfallAck;
   };
   reconciliation: ReconciliationEntry[];
+  laneBreakdown?: { lane: 'STP' | 'NSTP'; label: string; lives: number; premium: number }[];
+  floatBalance?: number;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -115,11 +121,14 @@ const REQ_STATUS_CFG: Record<FundsDisplayStatus, { label: string; cls: string }>
 
 // ─── Shortfall banner ─────────────────────────────────────────────────────────
 
-function ShortfallBanner({ shortfall }: {
+function ShortfallBanner({ shortfall, proposalId, receivedAmount, billedAmount }: {
   shortfall: NonNullable<FundsTabData['shortfall']>;
+  proposalId?: string;
+  receivedAmount?: number;
+  billedAmount?: number;
 }) {
+  // ── RESOLVED: seed-level ack (historical record) ─────────────────────────
   if (shortfall.ack) {
-    // Resolved / acknowledged state — NOT an ongoing alert
     return (
       <div className="flex items-start gap-3 px-4 py-3.5 rounded-xl border border-amber-200 bg-amber-50">
         <CheckCircle2 className="size-4 text-amber-600 shrink-0 mt-0.5" />
@@ -141,19 +150,40 @@ function ShortfallBanner({ shortfall }: {
     );
   }
 
-  // Active / unacknowledged shortfall — needs action
+  // ── PENDING: active shortfall — CTA always visible, no collapse ───────────
   return (
-    <div className="flex items-start gap-3 px-4 py-3.5 rounded-xl border border-red-300 bg-red-50">
-      <AlertTriangle className="size-4 text-red-600 shrink-0 mt-0.5" />
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-red-800">Shortfall Detected</p>
-        <p className="text-xs text-red-700 mt-0.5">
-          <span className="font-medium">{shortfall.legLabel}</span> is short by{' '}
-          <span className="font-mono font-semibold">{fmtINR(shortfall.amount)}</span>.
-          {' '}This proposal cannot proceed to issuance until the gap is collected
-          or a senior approver authorises a shortfall waiver.
-        </p>
+    <div className="flex flex-col gap-3">
+      {/* Stats card */}
+      <div className="rounded-xl bg-background border border-amber-200 overflow-hidden">
+        <div className="flex items-center gap-2 px-4 py-2.5 bg-amber-50 border-b border-amber-200">
+          <AlertTriangle className="size-3.5 text-amber-600 shrink-0" />
+          <p className="text-xs font-semibold text-amber-800 flex-1">Shortfall Detected</p>
+          <span className="text-[10px] font-medium text-amber-700">{shortfall.legLabel}</span>
+        </div>
+        <div className="grid grid-cols-3 divide-x divide-border/40">
+          <div className="px-4 py-4">
+            <p className="text-[10px] text-muted-foreground mb-0.5">Total Premium</p>
+            <p className="text-lg font-bold text-foreground tabular-nums">{billedAmount != null ? fmtINR(billedAmount) : '—'}</p>
+          </div>
+          <div className="px-4 py-4">
+            <p className="text-[10px] text-muted-foreground mb-0.5">Received</p>
+            <p className="text-lg font-bold text-foreground tabular-nums">{receivedAmount != null ? fmtINR(receivedAmount) : '—'}</p>
+          </div>
+          <div className="px-4 py-4">
+            <p className="text-[10px] text-muted-foreground mb-0.5">Shortfall</p>
+            <p className="text-lg font-bold text-amber-700 tabular-nums">{fmtINR(shortfall.amount)}</p>
+          </div>
+        </div>
       </div>
+
+      {/* Proceed on Shortfall — always rendered, not hidden behind a chevron */}
+      {proposalId != null && receivedAmount != null && (
+        <ProceedOnShortfallSection
+          proposalId={proposalId}
+          shortfallAmount={shortfall.amount}
+          receivedAmount={receivedAmount}
+        />
+      )}
     </div>
   );
 }
@@ -208,38 +238,33 @@ function FundingLegsTable({ legs }: { legs: FundingLeg[] }) {
   if (legs.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-border overflow-hidden">
-      <div className="px-5 py-3 border-b border-border bg-muted/30">
-        <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-medium">
-          Funding Legs
-        </p>
-      </div>
+    <div className="rounded-2xl border border-border/40 bg-background overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
       <div className="overflow-x-auto">
         <table className="min-w-full text-sm">
           <thead>
-            <tr className="border-b border-border bg-muted/10">
-              <th className="px-5 py-2.5 text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
+            <tr className="border-b border-border/40 bg-muted/50">
+              <th className="px-4 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                 Source
               </th>
-              <th className="px-4 py-2.5 text-right text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
+              <th className="px-4 py-2 text-right text-[11px] font-medium uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                 Expected
               </th>
-              <th className="px-4 py-2.5 text-right text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
+              <th className="px-4 py-2 text-right text-[11px] font-medium uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                 Collected
               </th>
-              <th className="px-4 py-2.5 text-right text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
+              <th className="px-4 py-2 text-right text-[11px] font-medium uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                 Over&nbsp;/&nbsp;Under
               </th>
-              <th className="px-4 py-2.5 text-center text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
+              <th className="px-4 py-2 text-center text-[11px] font-medium uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                 Status
               </th>
-              <th className="px-5 py-2.5 text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
+              <th className="px-4 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                 Transaction Ref
               </th>
             </tr>
           </thead>
           <tbody>
-            {legs.map((leg, i) => {
+            {legs.map((leg) => {
               const Icon = LEG_ICON[leg.source];
               const sc   = LEG_STATUS_CFG[leg.status];
               const isWaived = leg.status === 'WAIVED';
@@ -250,15 +275,12 @@ function FundingLegsTable({ legs }: { legs: FundingLeg[] }) {
               return (
                 <tr
                   key={leg.id}
-                  className={cn(
-                    'border-b border-border/50 last:border-b-0',
-                    i % 2 === 1 && 'bg-muted/5',
-                  )}
+                  className="border-b border-border/40 last:border-b-0 hover:bg-muted/40 transition-colors"
                 >
-                  <td className="px-5 py-3">
+                  <td className="px-4 py-3 min-h-[60px]">
                     <div className="flex items-center gap-2">
                       <Icon className="size-3.5 text-muted-foreground shrink-0" />
-                      <span className="font-medium text-foreground">{leg.label}</span>
+                      <span className="text-xs font-medium text-foreground">{leg.label}</span>
                     </div>
                   </td>
                   <td className="px-4 py-3 text-right font-mono text-sm text-foreground/80">
@@ -284,7 +306,7 @@ function FundingLegsTable({ legs }: { legs: FundingLeg[] }) {
                       {sc.label}
                     </span>
                   </td>
-                  <td className="px-5 py-3">
+                  <td className="px-4 py-3">
                     {leg.transactionRef
                       ? <span className="font-mono text-xs text-muted-foreground">{leg.transactionRef}</span>
                       : <span className="text-muted-foreground/40">—</span>
@@ -467,10 +489,12 @@ function ProceedOnShortfallSection({
   proposalId,
   shortfallAmount,
   receivedAmount,
+  onClose,
 }: {
   proposalId: string;
   shortfallAmount: number;
   receivedAmount: number;
+  onClose?: () => void;
 }) {
   const { role, userId, userName } = useRole();
 
@@ -482,8 +506,7 @@ function ProceedOnShortfallSection({
     return all.sort((a, b) => b.requestedAt.localeCompare(a.requestedAt))[0];
   }, [shortfallRequests, proposalId]);
 
-  const [showForm, setShowForm] = useState(false);
-  const [reason,   setReason]   = useState('');
+  const [reason, setReason] = useState('');
 
   const isChecker    = role === 'SENIOR_OPS';
   const isMaker      = sfRequest?.makerId === userId;
@@ -502,7 +525,6 @@ function ProceedOnShortfallSection({
       makerRole: role,
     });
     setReason('');
-    setShowForm(false);
   }
 
   // ── APPROVED ────────────────────────────────────────────────────────────────
@@ -596,138 +618,71 @@ function ProceedOnShortfallSection({
             By {sfRequest.checkerName} · {relTime(sfRequest.decidedAt!)}
           </p>
         </div>
-        {!showForm && (
-          <button
-            type="button"
-            onClick={() => setShowForm(true)}
-            className="text-xs text-amber-700 underline underline-offset-2 hover:text-amber-900"
-          >
-            Re-submit request
-          </button>
-        )}
-        {showForm && canSubmit && <ShortfallForm {...{ isZeroFunds, shortfallAmount, receivedAmount, reason, setReason, handleSubmit, onCancel: () => setShowForm(false) }} />}
+        {canSubmit && <ShortfallForm {...{ isZeroFunds, reason, setReason, handleSubmit, onClose }} />}
       </div>
     );
   }
 
   // ── NO REQUEST yet ───────────────────────────────────────────────────────────
-  if (!showForm) {
-    return (
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={() => setShowForm(true)}
-          className={cn(
-            'flex items-center gap-2 px-4 py-2.5 rounded-lg',
-            'border border-amber-300 bg-amber-50/70',
-            'text-sm font-medium text-amber-900',
-            'hover:bg-amber-100/80 transition-colors',
-            'focus:outline-none focus:ring-1 focus:ring-amber-400',
-          )}
-        >
-          <ShieldAlert className="size-4 text-amber-600 shrink-0" />
-          Proceed on Shortfall
-          <span className="ml-0.5 flex items-center gap-0.5 shrink-0 text-[9px] font-bold uppercase tracking-wide bg-amber-200 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded-sm">
-            <Lock className="size-2.5" />
-            2nd sign-off
-          </span>
-        </button>
-      </div>
-    );
-  }
-
-  return <ShortfallForm {...{ isZeroFunds, shortfallAmount, receivedAmount, reason, setReason, handleSubmit, onCancel: () => setShowForm(false) }} />;
+  return <ShortfallForm {...{ isZeroFunds, reason, setReason, handleSubmit, onClose }} />;
 }
 
 // ─── Shortfall form ───────────────────────────────────────────────────────────
 
 function ShortfallForm({
-  isZeroFunds, shortfallAmount, receivedAmount, reason, setReason, handleSubmit, onCancel,
+  isZeroFunds, reason, setReason, handleSubmit, onClose,
 }: {
   isZeroFunds: boolean;
-  shortfallAmount: number;
-  receivedAmount: number;
   reason: string;
   setReason: (v: string) => void;
   handleSubmit: () => void;
-  onCancel: () => void;
+  onClose?: () => void;
 }) {
-  return (
-    <div className="rounded-xl border border-amber-200 bg-amber-50/30 overflow-hidden">
-      <div className="px-4 py-2.5 border-b border-amber-200 flex items-center gap-2">
-        <ShieldAlert className="size-3.5 text-amber-600 shrink-0" />
-        <span className="text-xs font-semibold text-amber-900 flex-1">Proceed on Shortfall</span>
-        <span className="flex items-center gap-0.5 shrink-0 text-[9px] font-bold uppercase tracking-wide bg-amber-200 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded-sm">
-          <Lock className="size-2.5" /> 2nd sign-off
-        </span>
-      </div>
-      <div className="px-4 py-4 space-y-3">
-        {/* Context figures */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="px-3 py-2 rounded-lg bg-muted/30 border border-border/40">
-            <p className="text-[10px] text-muted-foreground font-medium">Shortfall</p>
-            <p className="text-sm font-bold text-red-700 tabular-nums">{fmtINR(shortfallAmount)}</p>
-          </div>
-          <div className="px-3 py-2 rounded-lg bg-muted/30 border border-border/40">
-            <p className="text-[10px] text-muted-foreground font-medium">Received so far</p>
-            <p className="text-sm font-bold text-foreground tabular-nums">{fmtINR(receivedAmount)}</p>
-          </div>
+  if (isZeroFunds) {
+    return (
+      <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg border border-red-300 bg-red-50">
+        <AlertTriangle className="size-3.5 text-red-600 shrink-0 mt-0.5" />
+        <div>
+          <p className="text-xs font-semibold text-red-800">
+            Cannot proceed — no funds have been received yet
+          </p>
+          <p className="text-[10px] text-red-700 mt-0.5">
+            BR-PRP-51: At least some funds must be received before a proceed-on-shortfall can be authorised.
+          </p>
         </div>
+      </div>
+    );
+  }
 
-        {/* BR-PRP-51 hard gate */}
-        {isZeroFunds ? (
-          <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg border border-red-300 bg-red-50">
-            <AlertTriangle className="size-3.5 text-red-600 shrink-0 mt-0.5" />
-            <div>
-              <p className="text-xs font-semibold text-red-800">
-                Cannot proceed — no funds have been received yet
-              </p>
-              <p className="text-[10px] text-red-700 mt-0.5">
-                BR-PRP-51: There is no override for a zero-money case. At least some funds
-                must be received before a proceed-on-shortfall can be authorised.
-              </p>
-            </div>
-          </div>
-        ) : (
-          <>
-            <div>
-              <label className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground block mb-1">
-                Reason for proceeding *
-              </label>
-              <textarea
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder="Explain why proceeding despite the shortfall is acceptable…"
-                rows={3}
-                className="w-full rounded-md border border-input bg-background px-2.5 py-2 text-xs resize-none outline-none focus:ring-1 focus:ring-ring"
-              />
-            </div>
-            <div className="flex items-start gap-1.5 px-2.5 py-2 rounded-md border border-amber-200 bg-amber-50/60">
-              <AlertTriangle className="size-3 text-amber-600 shrink-0 mt-0.5" />
-              <p className="text-[10px] text-amber-700 leading-snug">
-                This is a sensitive operation. Both a maker and a Senior Ops approver must sign off.
-                The authorisation is permanently logged in the proposal audit trail.
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={!reason.trim()}
-                onClick={handleSubmit}
-                className="flex-1 py-2 rounded-lg bg-amber-600 text-white text-xs font-semibold disabled:opacity-40 hover:bg-amber-700 flex items-center justify-center gap-1.5"
-              >
-                <ShieldAlert className="size-3.5" />
-                Submit for Senior Ops Approval
-              </button>
-              <button
-                type="button"
-                onClick={onCancel}
-                className="px-3 py-2 text-xs text-muted-foreground border border-border rounded-lg hover:text-foreground"
-              >
-                Cancel
-              </button>
-            </div>
-          </>
+  return (
+    <div className="space-y-3">
+      <div>
+        <label className="text-xs text-muted-foreground block mb-1.5">Reason</label>
+        <textarea
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder="Explain why proceeding despite the shortfall is acceptable…"
+          rows={3}
+          className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm resize-none outline-none focus:ring-1 focus:ring-ring"
+        />
+      </div>
+      <div className="flex justify-end gap-2">
+        <button
+          type="button"
+          disabled={!reason.trim()}
+          onClick={handleSubmit}
+          className="px-4 py-2 rounded-lg bg-foreground text-background text-xs font-medium disabled:opacity-40 hover:opacity-90"
+        >
+          Submit for Approval
+        </button>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-lg border border-border text-xs font-medium text-muted-foreground hover:text-foreground"
+          >
+            Close
+          </button>
         )}
       </div>
     </div>
@@ -790,11 +745,374 @@ export function FundsTabSkeleton() {
   );
 }
 
+// ─── Premium + Lane breakdown panel ──────────────────────────────────────────
+
+function PremiumLanePanel({ billedAmount, currency, status, exceptionClose, laneBreakdown, receivedAmount }: {
+  billedAmount: number;
+  currency: string;
+  status: FundsDisplayStatus;
+  exceptionClose?: boolean;
+  laneBreakdown?: { lane: 'STP' | 'NSTP'; label: string; lives: number; premium: number }[];
+  receivedAmount?: number;
+}) {
+  const sc         = REQ_STATUS_CFG[status];
+  const basePremium = billedAmount;
+  const gst         = Math.round(basePremium * 0.18);
+  const totalGWP    = basePremium + gst;
+  const totalLives  = laneBreakdown?.reduce((s, l) => s + l.lives, 0) ?? 0;
+
+  return (
+    <div className="rounded-xl border border-border/40 px-4 py-3 flex flex-col gap-3 bg-card">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-semibold text-foreground">Premium Bifurcation</h3>
+        <div className="flex items-center gap-2">
+          {exceptionClose && (
+            <span className="text-[10px] text-violet-600 font-medium">Exception close</span>
+          )}
+          <span className={cn('text-[10px] font-medium px-1.5 py-0.5 rounded border', sc.cls)}>
+            {sc.label}
+          </span>
+        </div>
+      </div>
+
+      {/* Hero */}
+      {billedAmount > 0 && (
+        <div className="flex flex-col gap-1 mb-1">
+          <span className="text-3xl font-bold tabular-nums text-foreground leading-none">
+            {fmtINR(totalGWP)}
+          </span>
+          <p className="text-[10px] text-muted-foreground leading-snug mt-0.5">
+            {totalLives > 0 ? `${totalLives.toLocaleString('en-IN')} lives` : (currency === 'INR' ? 'Indian Rupees' : currency)}
+            {' · GST @ 18% incl.'}
+          </p>
+        </div>
+      )}
+
+      {/* Lane line items */}
+      {laneBreakdown && laneBreakdown.length > 0 && (
+        <div className="border-t border-border/30 pt-2.5 flex flex-col gap-1.5">
+          {laneBreakdown.map((lane, i) => {
+            const pct = billedAmount > 0 ? Math.round((lane.premium / billedAmount) * 100) : 0;
+            return (
+              <div key={lane.lane + i} className="flex items-start justify-between gap-2">
+                <span className="text-[11px] text-muted-foreground flex items-start gap-1.5">
+                  {lane.lane === 'STP'
+                    ? <CheckCircle2 className="size-3 text-green-600 shrink-0 mt-0.5" />
+                    : <Clock className="size-3 text-amber-500 shrink-0 mt-0.5" />
+                  }
+                  <span>{lane.label}<br />{lane.lives.toLocaleString('en-IN')} lives</span>
+                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-[10px] text-muted-foreground tabular-nums">{pct}%</span>
+                  <span className="text-[11px] tabular-nums font-medium text-foreground">{fmtINR(lane.premium)}</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Base + GST breakdown */}
+      {billedAmount > 0 && (
+        <div className="border-t border-dashed border-border/40 mt-1 pt-2.5 flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold text-foreground">Base premium</span>
+            <span className="text-[11px] tabular-nums font-semibold text-foreground">{fmtINR(basePremium)}</span>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] text-muted-foreground">GST @ 18%</span>
+            <span className="text-[11px] tabular-nums text-muted-foreground">{fmtINR(gst)}</span>
+          </div>
+        </div>
+      )}
+
+      {/* Final total */}
+      {billedAmount > 0 && (
+        <div className="border-t border-border/30 mt-1 pt-2.5 flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-foreground">Final GWP (invoice amount)</span>
+          <span className="text-sm font-bold tabular-nums text-foreground">{fmtINR(totalGWP)}</span>
+        </div>
+      )}
+
+      {/* Actions */}
+      {billedAmount > 0 && (
+        <div className="border-t border-border/30 mt-2 pt-3 flex flex-col gap-2">
+          <Button variant="outline" className="w-full h-9 text-xs gap-1.5 text-muted-foreground">
+            <Download className="size-3.5" /> GWP Breakdown (.xlsx)
+          </Button>
+          <Button className="w-full h-9 text-xs gap-1.5">
+            <FileText className="size-3.5" /> Raise Premium Invoice
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Float account card ───────────────────────────────────────────────────────
+
+function FloatAccountCard({
+  floatBalance, billedAmount, receivedAmount, currency, clientName, partyRef, requirementStatus,
+}: {
+  floatBalance: number;
+  billedAmount: number;
+  receivedAmount: number;
+  currency: string;
+  clientName?: string;
+  partyRef?: string;
+  requirementStatus: FundsReqStatus;
+}) {
+  const applied        = Math.min(floatBalance, Math.max(0, billedAmount - receivedAmount));
+  const stillToCollect = Math.max(0, billedAmount - receivedAmount - floatBalance);
+  const isRealized     = requirementStatus === 'CLOSED';
+
+  return (
+    <div className="rounded-2xl overflow-hidden border border-border/40 flex flex-col">
+      {/* Header — same silver gradient + dot grid as VAN card, distinct from plain muted backgrounds */}
+      <div
+        className="px-5 pt-4 pb-3 border-b border-border/40 flex items-start justify-between gap-4 relative overflow-hidden"
+        style={{ background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 40%, #f1f3f5 70%, #dee2e6 100%)' }}
+      >
+        <div className="absolute inset-0" style={{ backgroundImage: 'radial-gradient(circle, rgba(0,0,0,0.04) 1px, transparent 1px)', backgroundSize: '18px 18px' }} />
+        <div className="relative flex flex-col gap-0.5 min-w-0">
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-zinc-500">Float Account</p>
+          {clientName && (
+            <p className="text-sm font-semibold text-zinc-800 truncate">{clientName}</p>
+          )}
+          {partyRef && (
+            <p className="font-mono text-[10px] text-zinc-500">{partyRef}</p>
+          )}
+        </div>
+        <div className="relative flex flex-col items-end shrink-0 gap-2">
+          <div className="text-right">
+            <p className="text-[10px] font-medium text-zinc-500 uppercase tracking-wider mb-0.5">Balance</p>
+            <p className="text-2xl font-bold tracking-tight text-zinc-800 tabular-nums">{fmtINR(floatBalance)}</p>
+          </div>
+          {/* Overall requirement realized badge — distinct from per-transaction matched */}
+          <span className={cn(
+            'inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full border',
+            isRealized
+              ? 'bg-green-50 text-green-700 border-green-200'
+              : 'bg-white/60 text-zinc-500 border-zinc-300',
+          )}>
+            {isRealized ? <CheckCircle2 className="size-2.5" /> : <Clock className="size-2.5" />}
+            Requirement: {isRealized ? 'Realized' : 'Pending'}
+          </span>
+        </div>
+      </div>
+
+      {/* Metrics + action */}
+      <div className="bg-background px-5 py-4 flex items-center gap-0 divide-x divide-border/40">
+        <div className="flex flex-col gap-0.5 pr-5">
+          <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Applied</p>
+          <p className="text-sm font-semibold text-foreground tabular-nums">
+            {applied > 0 ? fmtINR(applied) : '—'}
+          </p>
+          <p className="text-[10px] text-muted-foreground">To this policy</p>
+        </div>
+        <div className="flex flex-col gap-0.5 px-5">
+          <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Still to Collect</p>
+          <p className={cn('text-sm font-semibold tabular-nums', stillToCollect > 0 ? 'text-amber-700' : 'text-green-700')}>
+            {stillToCollect > 0 ? fmtINR(stillToCollect) : '—'}
+          </p>
+          <p className="text-[10px] text-muted-foreground">
+            {stillToCollect > 0 ? 'After float applied' : 'Fully covered'}
+          </p>
+        </div>
+        <div className="flex flex-col gap-2 pl-5 ml-auto">
+          <button
+            type="button"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-background text-xs font-medium text-foreground hover:bg-muted/40 transition-colors whitespace-nowrap"
+          >
+            <PlusCircle className="size-3.5" />
+            Add Balance
+          </button>
+          {stillToCollect > 0 && (
+            <button
+              type="button"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-amber-300 bg-amber-50 text-xs font-medium text-amber-800 hover:bg-amber-100 transition-colors whitespace-nowrap"
+            >
+              <ShieldAlert className="size-3.5 text-amber-600" />
+              Proceed with shortfall of {fmtINR(stillToCollect)}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Funding legs card ────────────────────────────────────────────────────────
+
+function FundingLegsCard({ legs }: { legs: FundingLeg[] }) {
+  if (legs.length === 0) return null;
+
+  const nonWaived      = legs.filter(l => l.status !== 'WAIVED');
+  const totalExpected  = nonWaived.reduce((s, l) => s + l.expectedAmount, 0);
+  const totalCollected = nonWaived.reduce((s, l) => s + l.collectedAmount, 0);
+  const balanceDue     = Math.max(0, totalExpected - totalCollected);
+
+  return (
+    <div className="flex flex-col gap-2">
+      {/* Section header */}
+      <div className="flex items-center justify-between px-0.5">
+        <h3 className="text-sm font-semibold text-foreground">Funding Legs</h3>
+        <span className="text-[10px] text-muted-foreground">
+          Balance due:{' '}
+          <span className={cn('font-semibold tabular-nums', balanceDue > 0 ? 'text-amber-700' : 'text-green-700')}>
+            {balanceDue > 0 ? fmtINR(balanceDue) : '✓ Nil'}
+          </span>
+        </span>
+      </div>
+
+      {/* One card per leg */}
+      {legs.map(leg => {
+        const Icon        = LEG_ICON[leg.source];
+        const sc          = LEG_STATUS_CFG[leg.status];
+        const isWaived    = leg.status === 'WAIVED';
+        const isRealized  = leg.status === 'REALIZED';
+        const pct         = !isWaived && leg.expectedAmount > 0
+          ? Math.min(100, Math.round((leg.collectedAmount / leg.expectedAmount) * 100))
+          : 0;
+        // Blue by default; green when fully realized
+        const barColor    = isRealized ? '#22c55e' : '#4f86f7';
+        const cutoffLabel = leg.valueDateCutoff ? fmtDate(leg.valueDateCutoff) : null;
+        const { text: deltaText, cls: deltaCls } = isWaived
+          ? { text: '—', cls: 'text-muted-foreground' }
+          : fmtDelta(leg.expectedAmount, leg.collectedAmount);
+
+        return (
+          <div key={leg.id} className="rounded-xl border border-border/40 bg-background px-4 py-3.5 flex flex-col gap-2">
+            {/* Label row */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="size-6 rounded-full bg-muted/60 flex items-center justify-center shrink-0">
+                  <Icon className="size-3 text-muted-foreground" />
+                </div>
+                <span className="text-sm font-medium text-foreground truncate">{leg.label}</span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {!isWaived && (
+                  <span className="text-sm font-semibold tabular-nums text-foreground">
+                    {fmtINR(leg.collectedAmount)}
+                  </span>
+                )}
+                <span className={cn(
+                  'inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium',
+                  sc.cls,
+                )}>
+                  {sc.label}
+                </span>
+              </div>
+            </div>
+
+            {/* Meta */}
+            {(leg.transactionRef || cutoffLabel) && (
+              <div className="pl-8 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                {leg.transactionRef && (
+                  <span className="font-mono text-[10px] text-muted-foreground">{leg.transactionRef}</span>
+                )}
+                {cutoffLabel && (
+                  <span className="text-[10px] text-muted-foreground">
+                    Value-date cutoff: <span className="font-medium">{cutoffLabel}</span>
+                    {leg.status === 'REALIZED' && <span className="ml-1 text-green-600 font-medium">✓ within cutoff</span>}
+                    {leg.status === 'PARTIAL'  && <span className="ml-1 text-amber-600 font-medium">⚠ partial</span>}
+                  </span>
+                )}
+              </div>
+            )}
+
+            {/* Progress bar */}
+            {isWaived ? (
+              <div className="pl-8">
+                <span className="text-[10px] text-muted-foreground/60 italic">Waived — no collection required</span>
+              </div>
+            ) : (
+              <div className="pl-8 flex flex-col gap-1">
+                <div className="h-2 rounded-full bg-muted/60 overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{ width: `${pct}%`, backgroundColor: barColor }}
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] text-muted-foreground">{pct}%</span>
+                  <span className={cn('text-[10px] font-medium tabular-nums', deltaCls)}>{deltaText}</span>
+                  <span className="text-[10px] text-muted-foreground tabular-nums">of {fmtINR(leg.expectedAmount)}</span>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ─── Transaction register card ────────────────────────────────────────────────
+
+function TransactionRegisterCard({ reconciliation }: { reconciliation: ReconciliationEntry[] }) {
+  if (reconciliation.length === 0) return null;
+
+  const totalReceived = reconciliation
+    .filter(e => e.isRealized)
+    .reduce((s, e) => s + e.amount, 0);
+
+  return (
+    <div className="flex flex-col gap-2">
+      {/* Section header — same pattern as Funding Legs */}
+      <div className="flex items-center justify-between px-0.5">
+        <h3 className="text-sm font-semibold text-foreground">Float Transaction History</h3>
+        <span className="text-[10px] text-muted-foreground">
+          Received: <span className="font-semibold tabular-nums text-foreground">{fmtINR(totalReceived)}</span>
+        </span>
+      </div>
+
+      <div className="rounded-xl border border-border/40 overflow-hidden">
+      <div className="divide-y divide-border/20">
+        {reconciliation.map(entry => (
+          <div key={entry.id} className="flex items-start gap-3 px-4 py-3 hover:bg-muted/20 transition-colors">
+            <div className="size-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 bg-green-50 border border-green-200">
+              <ArrowDownLeft className="size-3.5 text-green-600" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="font-mono text-xs font-medium text-foreground">{entry.utr}</p>
+              {entry.remarks && (
+                <p className="text-[10px] text-muted-foreground mt-0.5 truncate">{entry.remarks}</p>
+              )}
+            </div>
+            <div className="text-right shrink-0">
+              <p className="text-sm font-semibold tabular-nums text-foreground">{fmtINR(entry.amount)}</p>
+              <p className="text-[10px] text-muted-foreground">{fmtDate(entry.receivedAt)}</p>
+            </div>
+            <span className={cn(
+              'self-start inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded border shrink-0 mt-0.5',
+              entry.isRealized
+                ? 'bg-green-50 text-green-700 border-green-200'
+                : 'bg-amber-50 text-amber-700 border-amber-200',
+            )}>
+              {entry.isRealized
+                ? <CheckCircle2 className="size-2.5" />
+                : <Clock className="size-2.5" />
+              }
+              {entry.isRealized ? 'Matched' : 'Pending'}
+            </span>
+          </div>
+        ))}
+      </div>
+      </div>
+    </div>
+  );
+}
+
 // ─── Main export ──────────────────────────────────────────────────────────────
 
-export function FundsTab({ fundsData, proposalId }: {
+export function FundsTab({ fundsData, proposalId, clientName, partyRef }: {
   fundsData?: FundsTabData;
   proposalId?: string;
+  clientName?: string;
+  partyRef?: string;
 }) {
   const shortfallRequests = useShortfallStore((s) => s.requests);
   const shortfallApproved = useMemo(
@@ -805,48 +1123,89 @@ export function FundsTab({ fundsData, proposalId }: {
   );
 
   if (!fundsData || fundsData.requirementStatus === 'BLOCKED') {
-    return <FundsBlockedState blockedOn={fundsData?.blockedOn} />;
+    return (
+      <div className="px-4 py-4">
+        <FundsBlockedState blockedOn={fundsData?.blockedOn} />
+      </div>
+    );
   }
 
   if (fundsData.requirementStatus === 'CANCELLED') {
-    return <FundsCancelledState />;
+    return (
+      <div className="px-4 py-4">
+        <FundsCancelledState />
+      </div>
+    );
   }
 
-  const hasActiveShortfall = !!fundsData.shortfall && !fundsData.shortfall.ack && !shortfallApproved;
   const receivedAmount     = fundsData.reconciliation
     .filter(e => e.isRealized)
     .reduce((s, e) => s + e.amount, 0);
-
-  const effectiveStatus: FundsReqStatus = shortfallApproved ? 'CLOSED' : fundsData.requirementStatus;
+  const floatBalance       = fundsData.floatBalance ?? 0;
+  const effectiveStatus: FundsDisplayStatus = shortfallApproved ? 'CLOSED_EXCEPTION' : fundsData.requirementStatus;
 
   return (
-    <div className="flex flex-col gap-5">
-      {fundsData.shortfall && (
-        <ShortfallBanner shortfall={fundsData.shortfall} />
-      )}
+    <div className="flex flex-col">
+      {/* Header */}
+      <div className="sticky top-0 z-10 bg-background px-4 pt-4 pb-3 border-b border-border/40 flex items-center justify-between">
+        <h3 className="text-sm font-semibold text-foreground">Payments</h3>
+      </div>
 
-      {/* Proceed on Shortfall inline section */}
-      {(hasActiveShortfall || shortfallApproved || (proposalId && Object.values(shortfallRequests).some(r => r.proposalId === proposalId))) && proposalId && fundsData.shortfall && (
-        <ProceedOnShortfallSection
-          proposalId={proposalId}
-          shortfallAmount={fundsData.shortfall.amount}
-          receivedAmount={receivedAmount}
-        />
-      )}
+      {/* Two-column body — left: account + ledger, right: premium panel */}
+      <div className="flex gap-0 px-4 items-start">
 
-      <BillSummaryPanel
-        billedAmount={fundsData.billedAmount}
-        currency={fundsData.currency}
-        status={effectiveStatus}
-        exceptionClose={shortfallApproved}
-      />
+        {/* Left: full-height content, no internal scroll */}
+        <div className="flex-1 min-w-0 pr-4 py-4 border-r border-border/40 flex flex-col gap-6">
 
-      <FundingLegsTable legs={fundsData.legs} />
+          {/* 1. Float Account Card */}
+          <FloatAccountCard
+            floatBalance={floatBalance}
+            billedAmount={fundsData.billedAmount}
+            receivedAmount={receivedAmount}
+            currency={fundsData.currency}
+            clientName={clientName}
+            partyRef={partyRef}
+            requirementStatus={fundsData.requirementStatus}
+          />
 
-      <ReconciliationPanel entries={fundsData.reconciliation} />
+          {/* 2. Funding Legs card */}
+          {fundsData.legs.length > 0 && (
+            <FundingLegsCard legs={fundsData.legs} />
+          )}
+
+          {/* 3. Shortfall (conditional) — below funding legs */}
+          {fundsData.shortfall && (
+            <ShortfallBanner
+              shortfall={fundsData.shortfall}
+              proposalId={proposalId}
+              receivedAmount={receivedAmount}
+              billedAmount={fundsData.billedAmount}
+            />
+          )}
+
+          {/* 4. Transaction Register — separate box */}
+          {fundsData.reconciliation.length > 0 && (
+            <TransactionRegisterCard reconciliation={fundsData.reconciliation} />
+          )}
+        </div>
+
+        {/* Right: Premium Bifurcation panel — sticky so it stays in view while left column scrolls */}
+        <div className="w-[30%] shrink-0 pl-4 py-4">
+          <div className="sticky top-[57px]">
+          <PremiumLanePanel
+            billedAmount={fundsData.billedAmount}
+            currency={fundsData.currency}
+            status={effectiveStatus}
+            exceptionClose={shortfallApproved}
+            laneBreakdown={fundsData.laneBreakdown}
+            receivedAmount={receivedAmount}
+          />
+          </div>
+        </div>
+
+      </div>
     </div>
   );
 }
-
 
 

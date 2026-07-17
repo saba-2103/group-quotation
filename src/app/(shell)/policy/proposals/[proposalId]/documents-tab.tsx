@@ -273,9 +273,9 @@ function DocTypeRow({
 
         {/* Waive reason — shown whenever present */}
         {record.waiveReason && (
-          <div className="flex items-start gap-1.5 px-2 py-1.5 rounded-lg bg-violet-50 border border-violet-100">
-            <Ban className="size-3 text-violet-500 shrink-0 mt-0.5" />
-            <p className="text-[10px] text-violet-700 leading-relaxed">
+          <div className="flex items-start gap-1.5 px-2 py-1.5 rounded-lg bg-blue-50 border border-blue-100">
+            <Ban className="size-3 text-blue-500 shrink-0 mt-0.5" />
+            <p className="text-[10px] text-blue-700 leading-relaxed">
               <span className="font-medium">Waiver reason:</span>{' '}{record.waiveReason}
             </p>
           </div>
@@ -437,13 +437,15 @@ function DocTypeRow({
           <textarea rows={2} value={waiveReason} onChange={e => setWaiveReason(e.target.value)}
             placeholder="Reason for waiver…"
             className="text-xs border border-border rounded-md px-2.5 py-2 bg-background resize-none focus:outline-none focus:ring-1 focus:ring-ring" />
-          <button onClick={handleWaiveSubmit} disabled={!waiveReason.trim()}
-            className={cn(
-              'self-start flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors',
-              waiveReason.trim() ? 'bg-foreground/80 text-background hover:bg-foreground/90' : 'bg-muted text-muted-foreground cursor-not-allowed',
-            )}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleWaiveSubmit}
+            disabled={!waiveReason.trim()}
+            className="self-start gap-1.5"
+          >
             <Ban className="size-3" /> Request Waiver
-          </button>
+          </Button>
         </div>
       )}
 
@@ -650,23 +652,29 @@ export function DocumentsTab({
   );
 
   return (
-    <div className="flex flex-col gap-4">
-      <PackHeader items={items} records={recordsSnapshot} />
-      <div className="grid grid-cols-3 gap-3">
-        {items.map(item => (
-          <DocTypeRow
-            key={item.typeKey}
-            item={item}
-            record={getRecord(item.typeKey, item)}
-            signers={signers}
-            onUpload={payload  => handleUpload(item, payload)}
-            onWaive={reason    => handleWaive(item, reason)}
-            onApprove={() => handleApprove(item)}
-            onReject={reason   => handleReject(item, reason)}
-            onApproveWaive={() => handleApproveWaive(item)}
-            onRejectWaive={(reason) => handleRejectWaive(item, reason)}
-          />
-        ))}
+    <div className="flex flex-col h-full">
+      {/* Fixed header */}
+      <div className="shrink-0 bg-background px-4 pt-4 pb-3 border-b border-border/40">
+        <PackHeader items={items} records={recordsSnapshot} />
+      </div>
+      {/* Scrollable content */}
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4">
+        <div className="grid grid-cols-3 gap-3">
+          {items.map(item => (
+            <DocTypeRow
+              key={item.typeKey}
+              item={item}
+              record={getRecord(item.typeKey, item)}
+              signers={signers}
+              onUpload={payload  => handleUpload(item, payload)}
+              onWaive={reason    => handleWaive(item, reason)}
+              onApprove={() => handleApprove(item)}
+              onReject={reason   => handleReject(item, reason)}
+              onApproveWaive={() => handleApproveWaive(item)}
+              onRejectWaive={(reason) => handleRejectWaive(item, reason)}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );

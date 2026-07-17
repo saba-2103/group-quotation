@@ -5,7 +5,9 @@ import {
   CheckCircle2, Circle, Clock, Lock, ShieldCheck,
   FileText, Mail, Globe, PenLine, User,
   Plus, Trash2, Send, AlertCircle, XCircle,
+  Calendar, CreditCard, Wrench, Users,
 } from 'lucide-react';
+import { useProposalConfigStore } from '@/stores/proposalConfigStore';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,7 +17,9 @@ import {
   Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { useRole } from '@/hooks/useRole';
-import { useProposalConfigStore } from '@/stores/proposalConfigStore';
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -175,7 +179,7 @@ const REQ_BADGE: Record<RequirementStatus, { label: string; cls: string }> = {
 function ReqStatusBadge({ status }: { status: RequirementStatus }) {
   const { label, cls } = REQ_BADGE[status];
   return (
-    <span className={cn('px-2 py-0.5 rounded-md border text-[11px] font-medium', cls)}>
+    <span className={cn('px-2.5 py-1 rounded-full border text-[10px] font-semibold uppercase tracking-wide', cls)}>
       {label}
     </span>
   );
@@ -183,13 +187,18 @@ function ReqStatusBadge({ status }: { status: RequirementStatus }) {
 
 // ─── Shared primitives ────────────────────────────────────────────────────────
 
-function SectionDivider({ label }: { label: string }) {
+function SectionDivider({ label, icon: Icon }: { label: string; icon?: React.FC<{ className?: string }> }) {
   return (
-    <div className="flex items-center gap-3 pt-2">
-      <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground whitespace-nowrap">
+    <div className="flex items-center gap-2.5 pt-3 pb-0.5">
+      {Icon && (
+        <div className="size-5 rounded-md bg-muted flex items-center justify-center shrink-0">
+          <Icon className="size-3 text-muted-foreground" />
+        </div>
+      )}
+      <span className="text-[11px] font-bold uppercase tracking-widest text-foreground/60 whitespace-nowrap">
         {label}
       </span>
-      <div className="flex-1 border-t border-border/30" />
+      <div className="flex-1 border-t border-border/40" />
     </div>
   );
 }
@@ -224,22 +233,16 @@ function FormSelect({
   disabled?: boolean;
 }) {
   return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      disabled={disabled}
-      className={cn(
-        'w-full h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground',
-        'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-0',
-        'disabled:cursor-not-allowed disabled:opacity-50',
-        !value && 'text-muted-foreground',
-      )}
-    >
-      {placeholder && <option value="">{placeholder}</option>}
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>{o.label}</option>
-      ))}
-    </select>
+    <Select value={value || undefined} onValueChange={onChange} disabled={disabled}>
+      <SelectTrigger className="h-9 text-sm">
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((o) => (
+          <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -269,13 +272,14 @@ function InlineRow({ label, value }: { label: string; value?: React.ReactNode })
 
 /** Maker / checker attribution stamp */
 function ActorTag({ stamp }: { stamp: ActorStamp }) {
+  const initials = stamp.name.split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
   return (
     <span className="flex items-center gap-1.5">
-      <User className="size-3 text-muted-foreground shrink-0" />
+      <div className="size-5 rounded-full bg-muted flex items-center justify-center shrink-0 text-[9px] font-bold text-foreground/60">
+        {initials}
+      </div>
       <span className="font-medium text-foreground">{stamp.name}</span>
-      <span className="text-muted-foreground">({stamp.role})</span>
-      <span className="text-muted-foreground">·</span>
-      <span className="text-muted-foreground tabular-nums">{relTime(stamp.at)}</span>
+      <span className="text-[11px] text-muted-foreground">· {stamp.role} · {relTime(stamp.at)}</span>
     </span>
   );
 }
@@ -290,20 +294,23 @@ function MakerCheckerStrip({
 }) {
   if (!maker && !checker && !awaitingCheckFrom) return null;
   return (
-    <div className="px-4 py-3 border-t border-border/20 bg-muted/10 flex flex-wrap items-center gap-x-6 gap-y-1.5 text-xs">
-      {maker && (
-        <span className="flex items-center gap-2">
-          <span className="text-muted-foreground font-medium uppercase tracking-wide text-[10px]">Maker</span>
+    <div className="rounded-xl border border-border/40 bg-muted/50 px-4 py-3 flex items-center justify-between gap-4 text-xs">
+      {/* Maker — left */}
+      {maker ? (
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground bg-background border border-border/60 px-1.5 py-0.5 rounded shrink-0">Maker</span>
           <ActorTag stamp={maker} />
-        </span>
-      )}
+        </div>
+      ) : <div />}
+
+      {/* Checker — right */}
       {checker ? (
-        <span className="flex items-center gap-2">
-          <span className="text-muted-foreground font-medium uppercase tracking-wide text-[10px]">Checker</span>
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded shrink-0">Checker</span>
           <ActorTag stamp={checker} />
-        </span>
+        </div>
       ) : awaitingCheckFrom ? (
-        <span className="flex items-center gap-1.5 text-amber-600">
+        <span className="flex items-center gap-1.5 text-amber-600 shrink-0">
           <Clock className="size-3 shrink-0" />
           Awaiting sign-off from <span className="font-medium">{awaitingCheckFrom}</span>
         </span>
@@ -340,45 +347,42 @@ function SignersTable({
   locked: boolean;
   onRemove?: (id: string) => void;
 }) {
+  if (signers.length === 0) {
+    return (
+      <div className="flex flex-col items-center gap-2 py-8 rounded-xl border border-dashed border-border/50 bg-muted/10">
+        <Users className="size-5 text-muted-foreground/30" />
+        <p className="text-xs text-muted-foreground">No signers designated yet</p>
+      </div>
+    );
+  }
   return (
-    <div className="rounded-lg border border-border/40 overflow-hidden">
-      <table className="w-full text-xs">
-        <thead>
-          <tr className="bg-muted/30 border-b border-border/30">
-            <th className="px-3 py-2 text-left font-medium text-muted-foreground">Name</th>
-            <th className="px-3 py-2 text-left font-medium text-muted-foreground">Role</th>
-            <th className="px-3 py-2 text-left font-medium text-muted-foreground">Scope</th>
-            <th className="px-3 py-2 text-right font-medium text-muted-foreground">Authority</th>
-            {!locked && onRemove && <th className="px-3 py-2 w-8" />}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border/20">
-          {signers.length === 0 ? (
-            <tr>
-              <td colSpan={locked ? 4 : 5} className="px-3 py-6 text-center text-muted-foreground">
-                No signers designated yet
-              </td>
-            </tr>
-          ) : signers.map((s) => (
-            <tr key={s.id} className="hover:bg-muted/20 transition-colors">
-              <td className="px-3 py-2 font-medium text-foreground">{s.name}</td>
-              <td className="px-3 py-2 text-muted-foreground">{s.role}</td>
-              <td className="px-3 py-2 text-muted-foreground">{s.scope}</td>
-              <td className="px-3 py-2 text-right text-muted-foreground">{s.authorityLimit}</td>
-              {!locked && onRemove && (
-                <td className="px-3 py-2">
-                  <button
-                    onClick={() => onRemove(s.id)}
-                    className="text-muted-foreground hover:text-destructive transition-colors"
-                  >
-                    <Trash2 className="size-3.5" />
-                  </button>
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="flex flex-col gap-2">
+      {signers.map((s) => {
+        const initials = s.name.split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
+        return (
+          <div key={s.id} className="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-border/40 bg-muted/10 hover:bg-muted/20 transition-colors">
+            <div className="size-8 rounded-full bg-muted flex items-center justify-center shrink-0 text-xs font-bold text-foreground/60">
+              {initials}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-foreground leading-tight">{s.name}</p>
+              <p className="text-xs text-muted-foreground">{s.role}</p>
+            </div>
+            <div className="flex flex-col items-end gap-1 shrink-0">
+              <span className="text-[10px] font-medium text-foreground/70 bg-muted px-2 py-0.5 rounded-full">{s.scope}</span>
+              <span className="text-[10px] text-muted-foreground tabular-nums">{s.authorityLimit}</span>
+            </div>
+            {!locked && onRemove && (
+              <button
+                onClick={() => onRemove(s.id)}
+                className="ml-1 p-1 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+              >
+                <Trash2 className="size-3.5" />
+              </button>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -389,16 +393,72 @@ const _dealSetupDraftCache = new Map<string, DealSetupDraft>();
 
 type ConsentDraft = { phase: ConsentPhase; localDecls: DeclarationRecord[]; localEsign: EsignRecord | null };
 const _consentDraftCache = new Map<string, ConsentDraft>();
+const _consentListeners = new Set<() => void>();
 
-// OPEN — full editable form
+function notifyConsentListeners() { _consentListeners.forEach(fn => fn()); }
+
+export function getConsentDraft(proposalId: string): ConsentDraft | undefined {
+  return _consentDraftCache.get(proposalId);
+}
+
+export function useConsentDraft(proposalId: string): ConsentDraft | undefined {
+  const [, rerender] = useState(0);
+  useEffect(() => {
+    const fn = () => rerender(n => n + 1);
+    _consentListeners.add(fn);
+    return () => { _consentListeners.delete(fn); };
+  }, []);
+  return _consentDraftCache.get(proposalId);
+}
+
+// ─── Config submit action registry ───────────────────────────────────────────
+type ConfigSubmitAction = { canSubmit: boolean; doSubmit: () => void } | null;
+const _configSubmitMap = new Map<string, ConfigSubmitAction>();
+const _configSubmitListeners = new Set<() => void>();
+function setConfigSubmitAction(proposalId: string, action: ConfigSubmitAction) {
+  _configSubmitMap.set(proposalId, action);
+  _configSubmitListeners.forEach(fn => fn());
+}
+export function useConfigSubmitAction(proposalId?: string) {
+  const [action, setAction] = useState<ConfigSubmitAction>(
+    () => (proposalId ? (_configSubmitMap.get(proposalId) ?? null) : null)
+  );
+  useEffect(() => {
+    const handler = () => setAction(proposalId ? (_configSubmitMap.get(proposalId) ?? null) : null);
+    _configSubmitListeners.add(handler);
+    return () => { _configSubmitListeners.delete(handler); };
+  }, [proposalId]);
+  return action;
+}
+
+// ─── Config checker action registry ──────────────────────────────────────────
+type ConfigCheckerAction = { onApprove: () => void; onReject: (reason: string) => void } | null;
+const _configCheckerMap = new Map<string, ConfigCheckerAction>();
+const _configCheckerListeners = new Set<() => void>();
+function setConfigCheckerAction(proposalId: string, action: ConfigCheckerAction) {
+  _configCheckerMap.set(proposalId, action);
+  _configCheckerListeners.forEach(fn => fn());
+}
+export function useConfigCheckerAction(proposalId?: string) {
+  const [action, setAction] = useState<ConfigCheckerAction>(
+    () => (proposalId ? (_configCheckerMap.get(proposalId) ?? null) : null)
+  );
+  useEffect(() => {
+    const handler = () => setAction(proposalId ? (_configCheckerMap.get(proposalId) ?? null) : null);
+    _configCheckerListeners.add(handler);
+    return () => { _configCheckerListeners.delete(handler); };
+  }, [proposalId]);
+  return action;
+}
 function DealSetupOpen({
-  initialFields, initialSigners, onSubmit, onDraftChange, rejectionReason,
+  initialFields, initialSigners, onSubmit, onDraftChange, rejectionReason, proposalId,
 }: {
   initialFields: DealConfigFields;
   initialSigners: SignerRecord[];
   onSubmit: (fields: DealConfigFields, signers: SignerRecord[]) => void;
   onDraftChange?: (fields: DealConfigFields, signers: SignerRecord[]) => void;
   rejectionReason?: string;
+  proposalId?: string;
 }) {
   const f = initialFields;
   const sc = f.servicingConfig ?? {};
@@ -492,6 +552,14 @@ function DealSetupOpen({
     );
   }
 
+  // Register submit action for page-level header button
+  useEffect(() => {
+    if (!proposalId) return;
+    setConfigSubmitAction(proposalId, { canSubmit: !!effectiveDate, doSubmit: handleSubmit });
+    return () => setConfigSubmitAction(proposalId, null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [proposalId, effectiveDate]);
+
   return (
     <div className="flex flex-col gap-6">
       {/* Rejection reason from prior checker decision */}
@@ -505,94 +573,242 @@ function DealSetupOpen({
         </div>
       )}
       {/* Policy Dates */}
-      <div className="flex flex-col gap-4">
-        <SectionDivider label="Policy Dates" />
-        <FormField label="Effective Date" required>
-          <Input type="date" value={effectiveDate} onChange={(e) => setEffectiveDate(e.target.value)} className="h-9 text-sm" />
-        </FormField>
-        <FormField label="Original Commencement Date" hint="Leave blank for new policies without a prior commencement date.">
-          <Input type="date" value={origCommencement} onChange={(e) => setOrigCommencement(e.target.value)} disabled={noOrigCommencement} className="h-9 text-sm" />
-          <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer mt-1">
-            <input type="checkbox" checked={noOrigCommencement}
-              onChange={(e) => { setNoOrigCommencement(e.target.checked); if (e.target.checked) setOrigCommencement(''); }}
-              className="rounded border-input" />
-            New policy — no original commencement date
-          </label>
-        </FormField>
+      <div className="rounded-xl border border-border/30 bg-muted/10 px-4 pt-3 pb-4 flex flex-col gap-4">
+        <SectionDivider label="Policy Dates" icon={Calendar} />
+        <div className="grid grid-cols-2 gap-4">
+          <FormField label="Effective Date" required>
+            <Input type="date" value={effectiveDate} onChange={(e) => setEffectiveDate(e.target.value)} className="h-10 text-sm" />
+          </FormField>
+          <FormField label="Policy End Date">
+            <Input
+              type="date"
+              disabled
+              value={effectiveDate ? (() => { const d = new Date(effectiveDate); d.setFullYear(d.getFullYear() + 1); d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10); })() : ''}
+              className="h-10 text-sm bg-muted/30"
+            />
+            <p className="text-[11px] text-muted-foreground mt-1">Auto-calculated: effective date + 1 year.</p>
+          </FormField>
+          <FormField label="Original Commencement Date" hint="Leave blank for new policies without a prior commencement date.">
+            <Input type="date" value={origCommencement} onChange={(e) => setOrigCommencement(e.target.value)} disabled={noOrigCommencement} className="h-10 text-sm" />
+            <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer mt-1">
+              <input type="checkbox" checked={noOrigCommencement}
+                onChange={(e) => { setNoOrigCommencement(e.target.checked); if (e.target.checked) setOrigCommencement(''); }}
+                className="rounded border-input" />
+              New policy — no original commencement date
+            </label>
+          </FormField>
+        </div>
       </div>
 
       {/* Premium & Billing */}
-      <div className="flex flex-col gap-4">
-        <SectionDivider label="Premium & Billing" />
+      <div className="rounded-xl border border-border/30 bg-muted/10 px-4 pt-3 pb-4 flex flex-col gap-5">
+        <SectionDivider label="Premium & Billing" icon={CreditCard} />
         <FormField label="Premium Payment Mode">
-          <FormSelect value={premiumMode} onChange={setPremiumMode} placeholder="Select mode…"
-            options={[{value:'ANNUAL',label:'Annual'},{value:'HALF_YEARLY',label:'Half-Yearly'},{value:'QUARTERLY',label:'Quarterly'},{value:'MONTHLY',label:'Monthly'}]} />
+          <div className="grid grid-cols-4 gap-2">
+            {([
+              {v:'ANNUAL',      l:'Annual',      s:'Yearly'},
+              {v:'HALF_YEARLY', l:'Half-Yearly', s:'2× / yr'},
+              {v:'QUARTERLY',   l:'Quarterly',   s:'4× / yr'},
+              {v:'MONTHLY',     l:'Monthly',     s:'12× / yr'},
+            ] as const).map(({v,l,s}) => (
+              <button key={v} type="button"
+                onClick={() => setPremiumMode(premiumMode === v ? '' : v)}
+                className={cn(
+                  'flex flex-col items-center gap-0.5 rounded-xl border-2 py-2.5 px-1.5 text-center transition-all',
+                  premiumMode === v
+                    ? 'border-foreground/50 bg-muted/60 shadow-sm'
+                    : 'border-border bg-card hover:border-foreground/20 hover:bg-muted/30',
+                )}
+              >
+                <span className="text-xs font-semibold text-foreground">{l}</span>
+                <span className="text-[10px] text-muted-foreground leading-tight">{s}</span>
+              </button>
+            ))}
+          </div>
         </FormField>
         <FormField label="Billing Frequency">
-          <FormSelect value={billingFreq} onChange={setBillingFreq} placeholder="Select frequency…"
-            options={[{value:'ANNUAL',label:'Annual'},{value:'HALF_YEARLY',label:'Half-Yearly'},{value:'QUARTERLY',label:'Quarterly'},{value:'MONTHLY',label:'Monthly'}]} />
+          <div className="grid grid-cols-4 gap-2">
+            {([
+              {v:'ANNUAL',      l:'Annual',      s:'Yearly'},
+              {v:'HALF_YEARLY', l:'Half-Yearly', s:'2× / yr'},
+              {v:'QUARTERLY',   l:'Quarterly',   s:'4× / yr'},
+              {v:'MONTHLY',     l:'Monthly',     s:'12× / yr'},
+            ] as const).map(({v,l,s}) => (
+              <button key={v} type="button"
+                onClick={() => setBillingFreq(billingFreq === v ? '' : v)}
+                className={cn(
+                  'flex flex-col items-center gap-0.5 rounded-xl border-2 py-2.5 px-1.5 text-center transition-all',
+                  billingFreq === v
+                    ? 'border-foreground/50 bg-muted/60 shadow-sm'
+                    : 'border-border bg-card hover:border-foreground/20 hover:bg-muted/30',
+                )}
+              >
+                <span className="text-xs font-semibold text-foreground">{l}</span>
+                <span className="text-[10px] text-muted-foreground leading-tight">{s}</span>
+              </button>
+            ))}
+          </div>
         </FormField>
         <FormField label="Collection Frequency">
-          <FormSelect value={collectionFreq} onChange={setCollectionFreq} placeholder="Select frequency…"
-            options={[{value:'SAME_AS_BILLING',label:'Same as Billing'},{value:'ANNUAL',label:'Annual'},{value:'HALF_YEARLY',label:'Half-Yearly'},{value:'QUARTERLY',label:'Quarterly'},{value:'MONTHLY',label:'Monthly'}]} />
+          <div className="flex flex-wrap gap-2">
+            {([
+              {v:'SAME_AS_BILLING', l:'Same as Billing'},
+              {v:'ANNUAL',          l:'Annual'},
+              {v:'HALF_YEARLY',     l:'Half-Yearly'},
+              {v:'QUARTERLY',       l:'Quarterly'},
+              {v:'MONTHLY',         l:'Monthly'},
+            ] as const).map(({v,l}) => (
+              <button key={v} type="button"
+                onClick={() => setCollectionFreq(collectionFreq === v ? '' : v)}
+                className={cn(
+                  'px-3 py-1.5 rounded-full border-2 text-xs font-medium transition-all',
+                  collectionFreq === v
+                    ? 'border-foreground/50 bg-muted/60 text-foreground shadow-sm'
+                    : 'border-border bg-card hover:border-foreground/20 hover:bg-muted/30 text-muted-foreground',
+                )}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
         </FormField>
       </div>
 
       {/* Communication */}
-      <div className="flex flex-col gap-4">
-        <SectionDivider label="Communication & Delivery" />
+      <div className="rounded-xl border border-border/30 bg-muted/10 px-4 pt-3 pb-4 flex flex-col gap-4">
+        <SectionDivider label="Communication & Delivery" icon={Mail} />
         <FormField label="CCM Preferences">
-          <div className="flex flex-wrap gap-4">
+          <div className="flex flex-wrap gap-2">
             {['EMAIL','PORTAL','SMS','POST'].map((v) => (
-              <label key={v} className="flex items-center gap-1.5 text-sm cursor-pointer">
-                <input type="checkbox" checked={ccmPrefs.includes(v)} onChange={() => toggleCcm(v)} className="rounded border-input" />
+              <button
+                key={v}
+                type="button"
+                onClick={() => toggleCcm(v)}
+                className={cn(
+                  'px-3 py-1.5 rounded-full border text-xs font-medium transition-all',
+                  ccmPrefs.includes(v)
+                    ? 'bg-foreground text-background border-foreground shadow-sm'
+                    : 'bg-background text-muted-foreground border-border/60 hover:border-foreground/30 hover:text-foreground',
+                )}
+              >
                 {v.charAt(0)+v.slice(1).toLowerCase()}
-              </label>
+              </button>
             ))}
           </div>
         </FormField>
         <FormField label="Delivery Preferences">
-          <FormSelect value={deliveryPref} onChange={setDeliveryPref} placeholder="Select preference…"
-            options={[{value:'EMAIL',label:'Email'},{value:'PORTAL',label:'Portal'},{value:'PHYSICAL',label:'Physical'}]} />
+          <div className="grid grid-cols-3 gap-2">
+            {([
+              {v:'EMAIL',    l:'Email',    Icon:Mail   },
+              {v:'PORTAL',   l:'Portal',   Icon:Globe  },
+              {v:'PHYSICAL', l:'Physical', Icon:PenLine},
+            ] as const).map(({v,l,Icon}) => (
+              <button key={v} type="button"
+                onClick={() => setDeliveryPref(deliveryPref === v ? '' : v)}
+                className={cn(
+                  'flex flex-col items-center gap-1.5 rounded-xl border-2 py-3 px-2 text-center transition-all',
+                  deliveryPref === v
+                    ? 'border-foreground/50 bg-muted/60 shadow-sm'
+                    : 'border-border bg-card hover:border-foreground/20 hover:bg-muted/30',
+                )}
+              >
+                <Icon className={cn('size-4', deliveryPref === v ? 'text-foreground' : 'text-muted-foreground')} />
+                <span className="text-xs font-semibold text-foreground">{l}</span>
+              </button>
+            ))}
+          </div>
         </FormField>
       </div>
 
       {/* Underwriting & KYC */}
-      <div className="flex flex-col gap-4">
-        <SectionDivider label="Underwriting & KYC" />
+      <div className="rounded-xl border border-border/30 bg-muted/10 px-4 pt-3 pb-4 flex flex-col gap-4">
+        <SectionDivider label="Underwriting & KYC" icon={ShieldCheck} />
         <FormField label="Beneficiary Nomination Default">
-          <FormSelect value={beneficiaryDefault} onChange={setBeneficiaryDefault} placeholder="Select default…"
-            options={[{value:'EMPLOYER',label:'Employer (Assignee)'},{value:'EMPLOYEE_CHOICE',label:"Employee's Choice"},{value:'NOMINEE_FORM',label:'Nominee Declaration Form'}]} />
+          <div className="flex flex-col gap-2">
+            {([
+              {v:'EMPLOYER',        l:'Employer (Assignee)',      s:'Premium-paying employer assigned as beneficiary'},
+              {v:'EMPLOYEE_CHOICE', l:"Employee's Choice",        s:'Member nominates their own beneficiary'},
+              {v:'NOMINEE_FORM',    l:'Nominee Declaration Form', s:'Formal declaration submitted at inception'},
+            ] as const).map(({v,l,s}) => (
+              <button key={v} type="button"
+                onClick={() => setBeneficiaryDefault(beneficiaryDefault === v ? '' : v)}
+                className={cn(
+                  'flex items-center gap-3 rounded-xl border-2 px-3 py-2.5 text-left transition-all',
+                  beneficiaryDefault === v
+                    ? 'border-foreground/50 bg-muted/60 shadow-sm'
+                    : 'border-border bg-card hover:border-foreground/20 hover:bg-muted/30',
+                )}
+              >
+                <div className={cn(
+                  'size-4 rounded-full border-2 flex items-center justify-center shrink-0',
+                  beneficiaryDefault === v ? 'border-foreground bg-foreground' : 'border-muted-foreground/30 bg-transparent',
+                )}>
+                  {beneficiaryDefault === v && <span className="size-1.5 rounded-full bg-background block" />}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-foreground">{l}</p>
+                  <p className="text-[10px] text-muted-foreground leading-snug mt-0.5">{s}</p>
+                </div>
+              </button>
+            ))}
+          </div>
         </FormField>
         <FormField label="Authorised Waiver Holders" hint="Comma-separated names of individuals authorised to waive specific requirements.">
-          <Input value={waiverHolders} onChange={(e) => setWaiverHolders(e.target.value)} placeholder="e.g. Priya Mehta, Rahul Sharma" className="h-9 text-sm" />
+          <Input value={waiverHolders} onChange={(e) => setWaiverHolders(e.target.value)} placeholder="e.g. Priya Mehta, Rahul Sharma" className="h-10 text-sm" />
         </FormField>
         <FormField label="KYC Responsibility">
-          <div className="flex gap-6">
-            {(['MPH','INSURER'] as const).map((v) => (
-              <label key={v} className="flex items-center gap-2 text-sm cursor-pointer">
-                <input type="radio" name="kycResp" value={v} checked={kycResp === v} onChange={() => setKycResp(v)} className="border-input" />
+          <div className="inline-flex rounded-lg border border-border/50 overflow-hidden w-fit">
+            {(['MPH', 'INSURER'] as const).map((v, i) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => setKycResp(v)}
+                className={cn(
+                  'px-4 py-2 text-xs font-medium transition-all',
+                  i > 0 && 'border-l border-border/50',
+                  kycResp === v
+                    ? 'bg-foreground text-background'
+                    : 'bg-background text-muted-foreground hover:text-foreground hover:bg-muted/50',
+                )}
+              >
                 {v === 'MPH' ? 'MPH (Employer)' : 'Insurer'}
-              </label>
+              </button>
             ))}
           </div>
         </FormField>
       </div>
 
       {/* Servicing Config */}
-      <div className="flex flex-col gap-4">
-        <SectionDivider label="Servicing Config" />
+      <div className="rounded-xl border border-border/30 bg-muted/10 px-4 pt-3 pb-4 flex flex-col gap-4">
+        <SectionDivider label="Servicing Config" icon={Wrench} />
         <div className="grid grid-cols-2 gap-4">
           <FormField label="CD Float (days)">
-            <Input type="number" min={0} value={cdFloat} onChange={(e) => setCdFloat(e.target.value)} placeholder="e.g. 30" className="h-9 text-sm" />
+            <Input type="number" min={0} value={cdFloat} onChange={(e) => setCdFloat(e.target.value)} placeholder="e.g. 30" className="h-10 text-sm" />
           </FormField>
           <FormField label="Grace Period (days)">
-            <Input type="number" min={0} value={gracePeriod} onChange={(e) => setGracePeriod(e.target.value)} placeholder="e.g. 15" className="h-9 text-sm" />
+            <Input type="number" min={0} value={gracePeriod} onChange={(e) => setGracePeriod(e.target.value)} placeholder="e.g. 15" className="h-10 text-sm" />
           </FormField>
         </div>
         <FormField label="Renewal Mode">
-          <FormSelect value={renewal} onChange={setRenewal} placeholder="Select renewal mode…"
-            options={[{value:'AUTO',label:'Automatic'},{value:'MANUAL',label:'Manual'}]} />
+          <div className="grid grid-cols-2 gap-2">
+            {([
+              {v:'AUTO',   l:'Automatic', s:'Auto-renews at year end'},
+              {v:'MANUAL', l:'Manual',    s:'Operator confirms each renewal'},
+            ] as const).map(({v,l,s}) => (
+              <button key={v} type="button"
+                onClick={() => setRenewal(renewal === v ? '' : v)}
+                className={cn(
+                  'flex flex-col items-start gap-0.5 rounded-xl border-2 p-3 text-left transition-all',
+                  renewal === v
+                    ? 'border-foreground/50 bg-muted/60 shadow-sm'
+                    : 'border-border bg-card hover:border-foreground/20 hover:bg-muted/30',
+                )}
+              >
+                <span className="text-xs font-semibold text-foreground">{l}</span>
+                <span className="text-[10px] text-muted-foreground leading-snug">{s}</span>
+              </button>
+            ))}
+          </div>
         </FormField>
         <div className="flex flex-wrap gap-5">
           {[
@@ -600,17 +816,32 @@ function DealSetupOpen({
             {k:'mps',l:'MPS Issuance',s:mpsIssuance,fn:setMpsIssuance},
             {k:'rhl',l:'RHL Issuance',s:rhlIssuance,fn:setRhlIssuance},
           ].map(({k,l,s,fn}) => (
-            <label key={k} className="flex items-center gap-2 text-sm cursor-pointer">
-              <input type="checkbox" checked={s} onChange={(e) => fn(e.target.checked)} className="rounded border-input" />
-              {l}
-            </label>
+            <button
+              key={k}
+              type="button"
+              role="switch"
+              aria-checked={s}
+              onClick={() => fn(!s)}
+              className="flex items-center gap-2.5"
+            >
+              <div className={cn(
+                'relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200',
+                s ? 'bg-foreground' : 'bg-muted-foreground/25',
+              )}>
+                <span className={cn(
+                  'pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200',
+                  s ? 'translate-x-4' : 'translate-x-0',
+                )} />
+              </div>
+              <span className={cn('text-xs font-medium', s ? 'text-foreground' : 'text-muted-foreground')}>{l}</span>
+            </button>
           ))}
         </div>
       </div>
 
       {/* Designated Signers */}
-      <div className="flex flex-col gap-3">
-        <SectionDivider label="Designated Signers" />
+      <div className="rounded-xl border border-border/30 bg-muted/10 px-4 pt-3 pb-4 flex flex-col gap-3">
+        <SectionDivider label="Designated Signers" icon={Users} />
         <div className="flex items-center justify-between">
           <p className="text-xs text-muted-foreground">Add at least one authorised signer before freezing the snapshot.</p>
           {!signerFrozen && !showAddSigner && availableParties.length > 0 && (
@@ -658,16 +889,7 @@ function DealSetupOpen({
         </div>
       </div>
 
-      {/* Sticky action bar */}
-      <div className="sticky bottom-0 -mx-4 bg-background border-t border-border/20 px-4 py-3 flex items-center gap-3 mt-2">
-        <Button size="sm" disabled={!effectiveDate} onClick={handleSubmit} className="h-8 text-xs gap-1.5">
-          Submit for Sign-off
-        </Button>
-        <Button size="sm" variant="ghost" className="h-8 text-xs text-muted-foreground">Save Draft</Button>
-        {!effectiveDate && (
-          <p className="text-[11px] text-muted-foreground ml-1">Effective date is required to submit.</p>
-        )}
-      </div>
+      {/* Sticky action bar removed — button is in the page-level header */}
     </div>
   );
 }
@@ -718,9 +940,20 @@ function DealSetupPending({
 
   const makerId      = storeItem?.makerId ?? section.maker?.id;
   const isChecker    = role === 'SENIOR_OPS';
-  const isSamePerson = !!makerId && makerId === userId;
-  // Case C: has checker role AND is a different person from maker AND there's a pending item
-  const canActAsChecker = isChecker && !isSamePerson && !!proposalId && storeItem?.status === 'AWAITING_CHECK';
+  // Demo: skip same-person SoD guard so role-switching in a single session works
+  const canActAsChecker = isChecker && !!proposalId && storeItem?.status === 'AWAITING_CHECK';
+
+  // Register/deregister checker actions for page-level header buttons
+  useEffect(() => {
+    if (!proposalId) return;
+    if (canActAsChecker) {
+      setConfigCheckerAction(proposalId, { onApprove: handleApprove, onReject: handleReject });
+    } else {
+      setConfigCheckerAction(proposalId, null);
+    }
+    return () => setConfigCheckerAction(proposalId, null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [proposalId, canActAsChecker]);
 
   const f = section.fields;
 
@@ -765,63 +998,7 @@ function DealSetupPending({
         {f.servicingConfig && <ServicingBlock cfg={f.servicingConfig} />}
         {section.signers.length > 0 && <SignersTable signers={section.signers} locked />}
 
-        {/* Approve / Reject actions */}
-        <div className="border-t border-border/20 pt-4">
-          {sodError && (
-            <div className="flex items-center gap-2 px-3 py-2 mb-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
-              <XCircle className="size-3.5 shrink-0" />
-              {sodError}
-            </div>
-          )}
-          {!showRejectForm ? (
-            <div className="flex gap-2">
-              <Button
-                size="sm"
-                className="h-8 text-xs gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white"
-                onClick={handleApprove}
-              >
-                <CheckCircle2 className="size-3.5" /> Approve
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-8 text-xs border-red-300 text-red-700 hover:bg-red-50"
-                onClick={() => { setShowRejectForm(true); setSodError(null); }}
-              >
-                Reject
-              </Button>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <Textarea
-                rows={2}
-                className="text-xs"
-                placeholder="Rejection reason (required — will be shown to the maker)…"
-                value={rejectReason}
-                onChange={(e) => setRejectReason(e.target.value)}
-              />
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-7 text-xs border-red-300 text-red-700 hover:bg-red-50"
-                  disabled={!rejectReason.trim()}
-                  onClick={handleReject}
-                >
-                  Confirm Reject
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-7 text-xs"
-                  onClick={() => { setShowRejectForm(false); setRejectReason(''); }}
-                >
-                  Cancel
-                </Button>
-              </div>
-            </div>
-          )}
-        </div>
+        {/* Approve / Reject actions moved to page-level header */}
       </div>
     );
   }
@@ -829,16 +1006,6 @@ function DealSetupPending({
   // ── Cases A & B: read-only banner (non-checker, or same person as maker) ──
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-center gap-3 px-4 py-3 rounded-lg border border-amber-200 bg-amber-50/60 text-sm">
-        <Clock className="size-4 text-amber-600 shrink-0" />
-        <span className="text-amber-800">
-          Awaiting sign-off from{' '}
-          <strong>Senior Ops / Manager (Proposal)</strong>.
-          {isChecker && isSamePerson
-            ? ' You submitted this — a different Senior Ops user must approve or reject it.'
-            : ' The maker cannot approve their own submission.'}
-        </span>
-      </div>
       <DealSetupReadOnlyFields f={f} />
       {f.servicingConfig && <ServicingBlock cfg={f.servicingConfig} />}
       <SignersTable signers={section.signers} locked={section.snapshotFrozen} />
@@ -849,37 +1016,183 @@ function DealSetupPending({
 // APPROVED / CLOSED — fully frozen
 function DealSetupFrozen({ section }: { section: ProposalConfigSection }) {
   const f = section.fields;
+
   return (
-    <div className="flex flex-col gap-5">
-      {section.snapshotFrozen && (
-        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-green-50/60 border border-green-200 text-xs text-green-700">
-          <Lock className="size-3.5 shrink-0" />
-          Signatory snapshot frozen{section.snapshotFrozenAt ? ` · ${fmtDate(section.snapshotFrozenAt)}` : ''}
+    <div className="flex flex-col gap-8">
+
+      {/* ── Policy Terms ───────────────────────────────────────────────── */}
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-semibold text-foreground">Policy Terms</p>
+        </div>
+        <div className="grid grid-cols-3 gap-3">
+          {f.effectiveDate && (
+            <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
+              <p className="text-[10px] text-muted-foreground">Effective Date</p>
+              <p className="text-sm font-semibold text-foreground">{fmtDate(f.effectiveDate)}</p>
+            </div>
+          )}
+          <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
+            <p className="text-[10px] text-muted-foreground">Original Commencement</p>
+            <p className="text-sm font-semibold text-foreground">
+              {f.originalCommencementDate ? fmtDate(f.originalCommencementDate) : <span className="text-muted-foreground font-normal">New policy</span>}
+            </p>
+          </div>
+          {f.premiumPaymentMode && (
+            <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
+              <p className="text-[10px] text-muted-foreground">Payment Mode</p>
+              <p className="text-sm font-semibold text-foreground">{f.premiumPaymentMode}</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ── Billing & Collection ────────────────────────────────────────── */}
+      {(f.billingFrequency || f.collectionFrequency || f.servicingConfig?.cdFloatDays) && (
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-semibold text-foreground">Billing & Collection</p>
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            {f.billingFrequency && (
+              <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
+                <p className="text-[10px] text-muted-foreground">Billing Frequency</p>
+                <p className="text-sm font-semibold text-foreground">{f.billingFrequency}</p>
+              </div>
+            )}
+            {f.collectionFrequency && (
+              <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
+                <p className="text-[10px] text-muted-foreground">Collection Frequency</p>
+                <p className="text-sm font-semibold text-foreground">{f.collectionFrequency}</p>
+              </div>
+            )}
+            {f.servicingConfig?.cdFloatDays != null && (
+              <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
+                <p className="text-[10px] text-muted-foreground">CD Float</p>
+                <p className="text-sm font-semibold text-foreground">{f.servicingConfig.cdFloatDays} days</p>
+              </div>
+            )}
+          </div>
         </div>
       )}
-      <div>
-        {f.effectiveDate               && <FieldRow label="Effective Date"                value={fmtDate(f.effectiveDate)} />}
-        {f.originalCommencementDate     && <FieldRow label="Original Commencement Date"   value={fmtDate(f.originalCommencementDate)} />}
-        {f.originalCommencementDate === null && (
-          <FieldRow label="Original Commencement Date" value={<span className="text-xs text-muted-foreground">New policy</span>} />
-        )}
-        {f.premiumPaymentMode           && <FieldRow label="Premium Payment Mode"         value={f.premiumPaymentMode} />}
-        {f.billingFrequency             && <FieldRow label="Billing Frequency"             value={f.billingFrequency} />}
-        {f.collectionFrequency          && <FieldRow label="Collection Frequency"          value={f.collectionFrequency} />}
-        {f.ccmPreferences?.length       ? <FieldRow label="CCM Preferences"               value={f.ccmPreferences.join(', ')} /> : null}
-        {f.deliveryPreferences          && <FieldRow label="Delivery Preferences"          value={f.deliveryPreferences} />}
-        {f.beneficiaryNominationDefault && <FieldRow label="Beneficiary Nomination Default" value={f.beneficiaryNominationDefault} />}
-        {f.authorisedWaiverHolders?.length ? <FieldRow label="Authorised Waiver Holders" value={f.authorisedWaiverHolders.join(', ')} /> : null}
-        {f.kycResponsibility && (
-          <FieldRow label="KYC Responsibility" value={
-            <span className={cn('px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide',
-              f.kycResponsibility === 'MPH' ? 'bg-blue-50 text-blue-700' : 'bg-violet-50 text-violet-700')}>
-              {f.kycResponsibility === 'MPH' ? 'MPH (Employer)' : 'Insurer'}
-            </span>} />
-        )}
+
+      {/* ── Compliance & Delivery ───────────────────────────────────────── */}
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-semibold text-foreground">Compliance & Delivery</p>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          {f.kycResponsibility && (
+            <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-1">
+              <p className="text-[10px] text-muted-foreground">KYC Responsibility</p>
+              <span className={cn('self-start px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wide',
+                f.kycResponsibility === 'MPH' ? 'bg-blue-50 text-blue-700' : 'bg-violet-50 text-violet-700')}>
+                {f.kycResponsibility === 'MPH' ? 'MPH (Employer)' : 'Insurer'}
+              </span>
+            </div>
+          )}
+          {f.deliveryPreferences && (
+            <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
+              <p className="text-[10px] text-muted-foreground">Delivery Preferences</p>
+              <p className="text-sm font-semibold text-foreground">{f.deliveryPreferences}</p>
+            </div>
+          )}
+          {f.ccmPreferences?.length ? (
+            <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-1.5">
+              <p className="text-[10px] text-muted-foreground">CCM Preferences</p>
+              <div className="flex flex-wrap gap-1">
+                {f.ccmPreferences.map(p => (
+                  <span key={p} className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-muted/60 border border-border/40 text-foreground/80">{p}</span>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          {f.beneficiaryNominationDefault && (
+            <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
+              <p className="text-[10px] text-muted-foreground">Beneficiary Nomination</p>
+              <p className="text-sm font-semibold text-foreground">{f.beneficiaryNominationDefault}</p>
+            </div>
+          )}
+          {f.authorisedWaiverHolders?.length ? (
+            <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-1.5">
+              <p className="text-[10px] text-muted-foreground">Authorised Waiver Holders</p>
+              <div className="flex flex-wrap gap-1">
+                {f.authorisedWaiverHolders.map(h => (
+                  <span key={h} className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-muted/60 border border-border/40 text-foreground/80">{h}</span>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </div>
       </div>
-      {f.servicingConfig && <ServicingBlock cfg={f.servicingConfig} />}
-      <SignersTable signers={section.signers} locked />
+
+      {/* ── Servicing Config ────────────────────────────────────────────── */}
+      {f.servicingConfig && (
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-semibold text-foreground">Servicing</p>
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            {f.servicingConfig.gracePeriodDays != null && (
+              <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
+                <p className="text-[10px] text-muted-foreground">Grace Period</p>
+                <p className="text-sm font-semibold text-foreground">{f.servicingConfig.gracePeriodDays} days</p>
+              </div>
+            )}
+            {f.servicingConfig.renewal && (
+              <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
+                <p className="text-[10px] text-muted-foreground">Renewal</p>
+                <p className="text-sm font-semibold text-foreground">{f.servicingConfig.renewal}</p>
+              </div>
+            )}
+            <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-1.5">
+              <p className="text-[10px] text-muted-foreground">Issuance</p>
+              <div className="flex flex-wrap gap-1">
+                {f.servicingConfig.coiIssuance && <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-green-50 border border-green-200 text-green-700">COI</span>}
+                {f.servicingConfig.mpsIssuance && <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-green-50 border border-green-200 text-green-700">MPS</span>}
+                {f.servicingConfig.rhlIssuance && <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-green-50 border border-green-200 text-green-700">RHL</span>}
+                {!f.servicingConfig.coiIssuance && !f.servicingConfig.mpsIssuance && !f.servicingConfig.rhlIssuance && (
+                  <span className="text-xs text-muted-foreground">None</span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Signatories ─────────────────────────────────────────────────── */}
+      {section.signers.length > 0 && (
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-semibold text-foreground">Signatories</p>
+            {section.snapshotFrozenAt && (
+              <p className="text-xs text-muted-foreground">Frozen {fmtDate(section.snapshotFrozenAt)}</p>
+            )}
+          </div>
+          <div className="grid grid-cols-4 gap-2">
+            {section.signers.map((signer) => {
+              const initials = signer.name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase();
+              return (
+                <div key={signer.id} className="flex flex-col items-center gap-3 rounded-xl border border-border/40 bg-background p-4 text-center">
+                  <div className="size-12 rounded-full bg-muted flex items-center justify-center">
+                    <span className="text-sm font-semibold text-muted-foreground">{initials}</span>
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-foreground leading-tight">{signer.name}</p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">{signer.role}</p>
+                  </div>
+                  <span className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-muted/60 text-muted-foreground border border-border/40">
+                    {signer.scope}
+                  </span>
+                  <div className="w-full border-t border-border/40 pt-2">
+                    <span className="font-mono text-[11px] font-semibold text-foreground/70">{signer.authorityLimit}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -952,13 +1265,10 @@ function DealSetupSection({
     : initial.checker;
 
   return (
-    <div className="rounded-xl border border-border/40 overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border/20 bg-muted/20">
-        <span className="text-sm font-semibold text-foreground">Deal Setup &amp; Signatories</span>
-        <ReqStatusBadge status={effectiveStatus} />
-      </div>
-      <div className="px-4 py-5">
+    <div>
+      <div>
         {isOpen    && <DealSetupOpen    initialFields={localFields} initialSigners={localSigners} onSubmit={handleSubmit}
+          proposalId={proposalId}
           onDraftChange={(fields, signers) => {
             if (proposalId) _dealSetupDraftCache.set(proposalId, { fields, signers });
           }}
@@ -1052,27 +1362,34 @@ function ConsentOpen({
           Once dispatched, the MPH must accept each declaration before this requirement closes.
         </span>
       </div>
-      <div className="space-y-2">
+      <div className="grid grid-cols-3 gap-3">
         {declarations.map((d) => (
-          <div key={d.id} className="flex items-start gap-3 px-3 py-2.5 rounded-lg border border-border/30 bg-muted/10">
-            <Circle className="size-4 text-muted-foreground/40 shrink-0 mt-0.5" />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-foreground">
-                {d.label}
-                {d.statSection && <span className="ml-2 text-[10px] text-muted-foreground font-normal">{d.statSection}</span>}
-              </p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">Not yet sent</p>
+          <div key={d.id} className="rounded-xl border border-border flex flex-col overflow-hidden">
+            <div className="p-3 flex flex-col gap-2.5 flex-1">
+              {/* Icon + badge row */}
+              <div className="flex items-start justify-between gap-2">
+                <div className="size-8 rounded-lg flex items-center justify-center shrink-0 bg-muted">
+                  <Circle className="size-4 text-muted-foreground/40" />
+                </div>
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full border shrink-0 bg-muted/50 text-muted-foreground border-border/60">
+                  Not yet sent
+                </span>
+              </div>
+              {/* Label + statutory tag */}
+              <div className="flex-1">
+                <p className="text-xs font-semibold leading-snug text-foreground">{d.label}</p>
+                {d.statSection && (
+                  <span className="inline-block mt-1 text-[10px] font-medium text-muted-foreground bg-muted/50 border border-border/40 px-1.5 py-0.5 rounded">
+                    IRDAI
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="border-t border-border/40 px-3 py-2">
+              <p className="text-[10px] text-muted-foreground">Pending dispatch</p>
             </div>
           </div>
         ))}
-      </div>
-      <div className="flex items-center gap-3">
-        <Button size="sm" className="h-8 text-xs gap-1.5" onClick={onDispatch}>
-          <Send className="size-3.5" /> Dispatch for E-Sign
-        </Button>
-        <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-          <ChannelIcon className="size-3" /> via {channelCfg.label}
-        </span>
       </div>
     </div>
   );
@@ -1118,26 +1435,49 @@ function ConsentInProgress({
         </div>
       </div>
 
-      {/* Declaration rows */}
-      <div className="space-y-2">
-        {declarations.map((d) => (
-          <div key={d.id} className={cn('flex items-start gap-3 px-3 py-2.5 rounded-lg border',
-            d.sentAt ? 'border-blue-100 bg-blue-50/30' : 'border-border/30 bg-muted/10')}>
-            {d.sentAt
-              ? <Send className="size-4 text-blue-500 shrink-0 mt-0.5" />
-              : <Circle className="size-4 text-muted-foreground/40 shrink-0 mt-0.5" />
-            }
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-foreground">
-                {d.label}
-                {d.statSection && <span className="ml-2 text-[10px] text-muted-foreground font-normal">{d.statSection}</span>}
-              </p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
-                {d.sentAt ? <>Sent · <span className="tabular-nums">{elapsedSince(d.sentAt)} elapsed</span></> : 'Pending'}
-              </p>
+      {/* Declaration cards */}
+      <div className="grid grid-cols-3 gap-3">
+        {declarations.map((d) => {
+          const isSent = !!d.sentAt;
+          return (
+            <div key={d.id} className={cn(
+              'rounded-xl border flex flex-col overflow-hidden',
+              isSent ? 'border-blue-200' : 'border-border',
+            )}>
+              <div className="p-3 flex flex-col gap-2.5 flex-1">
+                <div className="flex items-start justify-between gap-2">
+                  <div className={cn('size-8 rounded-lg flex items-center justify-center shrink-0', isSent ? 'bg-blue-50' : 'bg-muted')}>
+                    {isSent
+                      ? <Send className="size-4 text-blue-500" />
+                      : <Circle className="size-4 text-muted-foreground/40" />
+                    }
+                  </div>
+                  <span className={cn(
+                    'text-[11px] font-medium px-2 py-0.5 rounded-full border shrink-0',
+                    isSent
+                      ? 'bg-blue-50 text-blue-700 border-blue-200'
+                      : 'bg-muted/50 text-muted-foreground border-border/60',
+                  )}>
+                    {isSent ? 'Sent' : 'Pending'}
+                  </span>
+                </div>
+                <div className="flex-1">
+                  <p className="text-xs font-semibold leading-snug text-foreground">{d.label}</p>
+                  {d.statSection && (
+                    <span className="inline-block mt-1 text-[10px] font-medium text-muted-foreground bg-muted/50 border border-border/40 px-1.5 py-0.5 rounded">
+                      IRDAI
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div className="border-t border-border/40 px-3 py-2">
+                <p className="text-[10px] text-muted-foreground tabular-nums">
+                  {isSent ? <>Sent · {elapsedSince(d.sentAt!)} elapsed</> : 'Awaiting dispatch'}
+                </p>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Record MPH Response — collapsed/expanded */}
@@ -1318,12 +1658,11 @@ function ConsentFailed({
 function ConsentClosed({ section }: { section: ConsentSection }) {
   return (
     <div className="flex flex-col gap-5">
-      <div className="space-y-2">
+      <div className="flex flex-col gap-1">
         {section.declarations.map((d) => {
           const accepted = !!d.acceptedBy;
           return (
-            <div key={d.id} className={cn('flex items-start gap-3 px-3 py-2.5 rounded-lg border',
-              accepted ? 'border-green-200 bg-green-50/40' : 'border-border/40 bg-muted/10')}>
+            <div key={d.id} className="flex items-start gap-3 py-2">
               {accepted
                 ? <CheckCircle2 className="size-4 text-green-600 shrink-0 mt-0.5" />
                 : <Circle       className="size-4 text-muted-foreground shrink-0 mt-0.5" />
@@ -1348,7 +1687,7 @@ function ConsentClosed({ section }: { section: ConsentSection }) {
   );
 }
 
-function ConsentSectionPanel({ section: initial, proposalId }: { section: ConsentSection; proposalId?: string }) {
+export function ConsentSectionPanel({ section: initial, proposalId }: { section: ConsentSection; proposalId?: string }) {
   const channel     = CHANNEL_CFG[initial.channel];
   const ChannelIcon = channel.Icon;
 
@@ -1372,7 +1711,7 @@ function ConsentSectionPanel({ section: initial, proposalId }: { section: Consen
   const cacheRef = useRef({ proposalId, phase, localDecls, localEsign });
   useEffect(() => {
     cacheRef.current = { proposalId, phase, localDecls, localEsign };
-    if (proposalId) _consentDraftCache.set(proposalId, { phase, localDecls, localEsign });
+    if (proposalId) { _consentDraftCache.set(proposalId, { phase, localDecls, localEsign }); notifyConsentListeners(); }
   }, [proposalId, phase, localDecls, localEsign]);
 
   function handleDispatch() {
@@ -1422,18 +1761,20 @@ function ConsentSectionPanel({ section: initial, proposalId }: { section: Consen
     /* OPEN */                          'OPEN';
 
   return (
-    <div className="rounded-xl border border-border/40 overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border/20 bg-muted/20">
-        <div className="flex items-center gap-3">
-          <span className="text-sm font-semibold text-foreground">Declarations &amp; E-Sign</span>
-          <span className="flex items-center gap-1 text-[10px] text-muted-foreground border border-border/40 rounded px-2 py-0.5">
-            <ChannelIcon className="size-2.5" />
-            {channel.label}
-          </span>
-        </div>
-        <ReqStatusBadge status={badgeStatus} />
+    <>
+      {/* Header with contextual action */}
+      <div className="shrink-0 flex items-center justify-between px-4 pt-4 pb-3 border-b border-border/40">
+        <p className="text-sm font-semibold text-foreground">Declarations</p>
+        {phase === 'OPEN' && (
+          <div className="flex items-center gap-2">
+            <Button size="sm" className="h-7 text-xs gap-1.5" onClick={handleDispatch}>
+              <Send className="size-3.5" /> Dispatch for E-Sign
+            </Button>
+          </div>
+        )}
       </div>
-      <div className="px-4 py-5">
+      <div className="flex-1 overflow-y-auto">
+      <div className="px-4 py-4">
         {phase === 'OPEN' && (
           <ConsentOpen declarations={localDecls} channel={initial.channel} onDispatch={handleDispatch} />
         )}
@@ -1459,7 +1800,8 @@ function ConsentSectionPanel({ section: initial, proposalId }: { section: Consen
           />
         )}
       </div>
-    </div>
+      </div>
+    </>
   );
 }
 
@@ -1470,11 +1812,13 @@ export function ConfigTab({
   requirements = [],
   proposalId,
   proposalName,
+  hideHeader,
 }: {
   configData?: ConfigTabData;
   requirements?: RequirementLookup[];
   proposalId?: string;
   proposalName?: string;
+  hideHeader?: boolean;
 }) {
   function reqStatus(typeKey: string): RequirementStatus {
     return requirements.find((r) => r.typeKey === typeKey)?.status ?? 'OPEN';
@@ -1494,10 +1838,29 @@ export function ConfigTab({
     channel:           'CCM_EMAIL',
   };
 
+  const frozenChecker = configSection.checker;
+  const frozenAt = configSection.snapshotFrozenAt;
+  const frozenDateStr = frozenAt
+    ? new Date(frozenAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+    : null;
+
   return (
-    <div className="flex flex-col gap-6">
-      <DealSetupSection    section={configSection} proposalId={proposalId} proposalName={proposalName} />
-      <ConsentSectionPanel section={consentSection} proposalId={proposalId} />
+    <div className="flex flex-col gap-4">
+      {!hideHeader && (
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-semibold text-foreground">Proposal Setup</p>
+        {configSection.snapshotFrozen && (frozenChecker || frozenDateStr) && (
+          <p className="text-xs text-muted-foreground">
+            {frozenChecker && `By ${frozenChecker.name}`}{frozenChecker && frozenDateStr && ' on '}{frozenDateStr}
+          </p>
+        )}
+      </div>
+      )}
+      <div className="flex gap-6 items-start">
+        <div className="flex-1 min-w-0">
+          <DealSetupSection section={configSection} proposalId={proposalId} proposalName={proposalName} />
+        </div>
+      </div>
     </div>
   );
 }

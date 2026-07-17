@@ -1,388 +1,373 @@
 'use client';
 
-import { useState } from 'react';
 import {
-  Lock, ExternalLink, Copy, Check,
-  CheckCircle2, XCircle, Clock,
-  AlertTriangle, ShieldCheck, Hash,
+  Lock, Copy, Check, AlertTriangle, ShieldCheck, ArrowUpRight,
+  Users, IndianRupee, LayoutList, ChevronDown, ChevronRight, MapPin,
 } from 'lucide-react';
+import { useState } from 'react';
 import { cn } from '@/lib/utils';
-
-// ─── Types ────────────────────────────────────────────────────────────────────
 
 export interface QuotePlanTerm {
   planRef: string;
   productName: string;
   sumInsuredBasis: string;
   sumInsuredValue: string;
-  /** Full hash — displayed truncated with copy action. */
   noEvidenceLimit: string;
   rateCardRef: string;
   contentHash: string;
+  productsCovered?: string[];
+  riders?: string[];
+  freeCoverLimitDetail?: string;
+  premiumRate?: string;
+  premiumRateBasis?: string;
+  rateCardTable?: { band: string; rate: number }[];
+  inclusions?: string[];
+  exclusions?: string[];
 }
 
-export interface CohortBreakdown {
-  label: string;
-  count: number;
-}
+export interface CohortBreakdown { label: string; count: number; }
 
 export interface QuoteSnapshotTabData {
   quoteId: string;
   quoteVersionId: string;
   handoffId: string;
-  /** Full hex hash — shown truncated with copy. */
   decisionBundleHash: string;
-  /** ISO timestamp of when the snapshot was pinned at handoff. */
   handoffAt: string;
-
-  /**
-   * Determines the no-evidence-limit label:
-   * GTL-family → "FCL" (Free Cover Limit)
-   * GCL → "NML" (No Medical Limit)
-   * Others → "NEL"
-   */
   schemeFamily: 'GTL' | 'GCL' | 'GMC' | 'GPA';
+  broker?: string;
+  productName?: string;
+  insurer?: string;
+  tpa?: string;
+  productCode?: string;
+  policyPeriod?: { from: string; to: string };
+  freeLookDays?: number;
+  gracePeriodDays?: number;
+  familyDefinition?: string;
+  paymentMode?: string;
+  genderMix?: { malePercent: number; femalePercent: number };
+  ageBandMix?: { band: string; percent: number }[];
+  locationMix?: { city: string; percent: number }[];
   planTerms: QuotePlanTerm[];
-
   mappingRuleRef: string;
-
   aggregateLives: number;
   aggregateByCohort: CohortBreakdown[];
   censusEffectiveDate: string;
-
   minGroupSizeRequired: number;
-
   reconcileStatus: 'PASSED' | 'FAILED' | 'PENDING';
   reconcileCheckedAt: string | null;
+  quotedPremium?: number;
+  quotedPerLifePremium?: number;
+  quotedLives?: number;
+  quoteCensusFile?: { fileName: string; rowCount: number; uploadedAt: string; uploadedBy: string };
 }
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+const NEL_LABEL: Record<QuoteSnapshotTabData['schemeFamily'], string> = { GTL: 'FCL', GCL: 'NML', GMC: 'FCL', GPA: 'FCL' };
 
-const NEL_LABEL: Record<QuoteSnapshotTabData['schemeFamily'], string> = {
-  GTL: 'FCL',
-  GCL: 'NML',
-  GMC: 'FCL',
-  GPA: 'FCL',
-};
-
-const NEL_FULL: Record<QuoteSnapshotTabData['schemeFamily'], string> = {
-  GTL: 'Free Cover Limit (FCL)',
-  GCL: 'No Medical Limit (NML)',
-  GMC: 'Free Cover Limit (FCL)',
-  GPA: 'Free Cover Limit (FCL)',
-};
-
-function fmtDateTime(iso: string): string {
-  return new Date(iso).toLocaleString('en-GB', {
-    day: '2-digit', month: 'short', year: 'numeric',
-    hour: '2-digit', minute: '2-digit', timeZoneName: 'short',
-  });
+function fmtDate(iso: string) {
+  return new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+function fmtINR(n: number) {
+  if (n >= 10_000_000) return `₹${(n / 10_000_000).toFixed(2)}Cr`;
+  if (n >= 100_000) return `₹${(n / 100_000).toFixed(1)}L`;
+  return `₹${n.toLocaleString('en-IN')}`;
 }
 
-function fmtDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', {
-    day: '2-digit', month: 'short', year: 'numeric',
-  });
-}
-
-// ─── Copy button ──────────────────────────────────────────────────────────────
-
-function CopyButton({ value, className }: { value: string; className?: string }) {
-  const [copied, setCopied] = useState(false);
-
-  function handleCopy() {
-    navigator.clipboard.writeText(value).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1_800);
-    });
-  }
-
+function CopyBtn({ value }: { value: string }) {
+  const [c, setC] = useState(false);
   return (
-    <button
-      onClick={handleCopy}
-      className={cn(
-        'inline-flex items-center justify-center rounded p-0.5 transition-colors hover:bg-muted',
-        className,
-      )}
-      aria-label="Copy to clipboard"
-    >
-      {copied
-        ? <Check className="size-3 text-green-600" />
-        : <Copy className="size-3 text-muted-foreground" />
-      }
+    <button onClick={() => { navigator.clipboard.writeText(value).then(() => { setC(true); setTimeout(() => setC(false), 1800); }); }}
+      className="inline-flex items-center justify-center rounded p-0.5 hover:bg-muted">
+      {c ? <Check className="size-3 text-green-600" /> : <Copy className="size-3 text-muted-foreground/50" />}
     </button>
   );
 }
 
-// ─── Section card ─────────────────────────────────────────────────────────────
+function SH({ title }: { title: string }) {
+  return <div className="bg-muted/50 border-b border-border/40 px-4 py-2"><span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70">{title}</span></div>;
+}
 
-function SectionCard({
-  title,
-  subtitle,
-  children,
-}: {
-  title: string;
-  subtitle?: string;
-  children: React.ReactNode;
-}) {
+function MR({ label, value }: { label: string; value?: React.ReactNode }) {
+  if (!value) return null;
   return (
-    <div className="rounded-xl border border-border/40 overflow-hidden">
-      <div className="px-4 py-3 border-b border-border/30 bg-muted/20">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{title}</p>
-        {subtitle && <p className="text-[10px] text-muted-foreground/70 mt-0.5">{subtitle}</p>}
-      </div>
-      <div className="px-4 py-4">{children}</div>
+    <div className="flex items-start justify-between gap-3 py-1.5 border-b border-border/10 last:border-0">
+      <span className="text-[11px] text-muted-foreground shrink-0">{label}</span>
+      <span className="text-[11px] text-foreground text-right font-medium">{value}</span>
     </div>
   );
 }
 
-// ─── Field row ────────────────────────────────────────────────────────────────
-
-function FieldRow({ label, value, mono }: { label: string; value: React.ReactNode; mono?: boolean }) {
+function PlanCard({ pt, nelLabel, index }: { pt: QuotePlanTerm; nelLabel: string; index: number }) {
+  const [open, setOpen] = useState(index === 0);
+  const hasDetail = !!(pt.productsCovered || pt.riders || pt.rateCardTable || pt.inclusions || pt.exclusions);
   return (
-    <div className="flex items-start justify-between gap-3 py-1.5 border-b border-border/20 last:border-0">
-      <span className="text-[11px] text-muted-foreground shrink-0 pt-0.5">{label}</span>
-      <span className={cn('text-xs text-foreground text-right', mono && 'font-mono')}>{value}</span>
+    <div className="rounded-xl border border-border/40 overflow-hidden bg-background">
+      <button onClick={() => setOpen(v => !v)}
+        className="w-full flex items-center gap-3 px-4 py-3 hover:bg-muted/30 transition-colors text-left">
+        <div className="flex-1 min-w-0 grid grid-cols-5 gap-4 items-center">
+          <div className="col-span-2 min-w-0">
+            <p className="text-xs font-semibold text-foreground truncate">{pt.productName}</p>
+            <p className="text-[10px] font-mono text-muted-foreground mt-0.5">{pt.planRef}</p>
+          </div>
+          <div><p className="text-[10px] text-muted-foreground">SI Basis</p><p className="text-xs font-medium text-foreground">{pt.sumInsuredBasis}</p></div>
+          <div><p className="text-[10px] text-muted-foreground">SI Value</p><p className="text-xs font-semibold text-foreground">{pt.sumInsuredValue}</p></div>
+          <div><p className="text-[10px] text-muted-foreground">{nelLabel}</p><p className="text-xs font-semibold text-foreground">{pt.noEvidenceLimit}</p></div>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <ShieldCheck className="size-3.5 text-emerald-500" />
+          {hasDetail && (open ? <ChevronDown className="size-3.5 text-muted-foreground" /> : <ChevronRight className="size-3.5 text-muted-foreground" />)}
+        </div>
+      </button>
+
+      {open && hasDetail && (
+        <div className="border-t border-border/30">
+          <div className="grid grid-cols-2 divide-x divide-border/30">
+            <div>
+              {(pt.premiumRate || pt.rateCardTable) && <>
+                <SH title="Premium" />
+                <div className="px-4 py-3 flex flex-col gap-2">
+                  {pt.premiumRate && (
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-base font-bold text-foreground">{pt.premiumRate}</span>
+                      {pt.premiumRateBasis && <span className="text-[10px] text-muted-foreground">{pt.premiumRateBasis}</span>}
+                    </div>
+                  )}
+                  {pt.rateCardTable && (
+                    <div className="rounded-lg border border-border/30 overflow-hidden">
+                      <div className="grid grid-cols-2 bg-muted/40 border-b border-border/30 px-3 py-1.5">
+                        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Age Band</span>
+                        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground text-right">₹ / life / yr</span>
+                      </div>
+                      {pt.rateCardTable.map(({ band, rate }) => (
+                        <div key={band} className="grid grid-cols-2 px-3 py-1.5 border-b border-border/10 last:border-0 hover:bg-muted/20">
+                          <span className="text-xs text-muted-foreground">{band}</span>
+                          <span className="text-xs font-mono font-semibold text-foreground text-right">{rate.toLocaleString('en-IN')}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>}
+              {(pt.productsCovered || pt.riders || pt.freeCoverLimitDetail) && <>
+                <SH title="Coverage" />
+                <div className="px-4 py-3 flex flex-col gap-2">
+                  {pt.productsCovered && <div>
+                    <p className="text-[10px] font-medium text-muted-foreground mb-1">Products Covered</p>
+                    <div className="flex flex-wrap gap-1">
+                      {pt.productsCovered.map(p => <span key={p} className="text-[10px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">{p}</span>)}
+                    </div>
+                  </div>}
+                  {pt.riders && <div>
+                    <p className="text-[10px] font-medium text-muted-foreground mb-1">Riders</p>
+                    <div className="flex flex-wrap gap-1">
+                      {pt.riders.map(r => <span key={r} className="text-[10px] px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200">{r}</span>)}
+                    </div>
+                  </div>}
+                  {pt.freeCoverLimitDetail && <div className="text-[11px] text-muted-foreground bg-muted/30 px-3 py-2 rounded-lg border border-border/30">{pt.freeCoverLimitDetail}</div>}
+                </div>
+              </>}
+            </div>
+            <div>
+              {pt.inclusions && <>
+                <SH title={`Inclusions (${pt.inclusions.length})`} />
+                <ul className="px-4 py-3 flex flex-col gap-1">
+                  {pt.inclusions.map((item, i) => <li key={i} className="flex items-start gap-2 text-[11px] text-foreground"><span className="mt-1 size-1.5 rounded-full bg-emerald-500 shrink-0" />{item}</li>)}
+                </ul>
+              </>}
+              {pt.exclusions && <>
+                <SH title={`Exclusions (${pt.exclusions.length})`} />
+                <ul className="px-4 py-3 flex flex-col gap-1">
+                  {pt.exclusions.map((item, i) => <li key={i} className="flex items-start gap-2 text-[11px] text-foreground"><span className="mt-1 size-1.5 rounded-full bg-red-400 shrink-0" />{item}</li>)}
+                </ul>
+              </>}
+              <div className="px-4 py-2 border-t border-border/20">
+                <span className="text-[10px] text-muted-foreground">Rate Card: </span>
+                <span className="text-[10px] font-mono text-foreground">{pt.rateCardRef}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-// ─── Main export ──────────────────────────────────────────────────────────────
-
-export function QuoteSnapshotTab({
-  snapshotData,
-  proposalId,
-  onSwitchToRequirements,
-}: {
+export function QuoteSnapshotTab({ snapshotData, proposalId, clientName, onSwitchToRequirements }: {
   snapshotData?: QuoteSnapshotTabData;
   proposalId?: string;
+  clientName?: string;
   onSwitchToRequirements?: () => void;
 }) {
-  // Error state — missing snapshot is a real data problem (BR-PRP-08), not a benign empty.
   if (!snapshotData) {
     return (
-      <div className="rounded-xl border-2 border-destructive/40 bg-destructive/5 px-6 py-10 flex flex-col items-center gap-3 text-center">
-        <AlertTriangle className="size-7 text-destructive" />
+      <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-6 py-10 flex flex-col items-center gap-2 text-center">
+        <AlertTriangle className="size-5 text-destructive" />
         <p className="text-sm font-semibold text-destructive">Quote snapshot missing</p>
-        <p className="text-xs text-muted-foreground max-w-sm">
-          This proposal has no pinned quote snapshot — this should not be possible for a proposal
-          that successfully opened from handoff (BR-PRP-08). This indicates a data integrity issue
-          that must be investigated before processing can continue.
-        </p>
-        <p className="text-[10px] text-muted-foreground/70 font-mono">
-          Proposal: {proposalId ?? '—'}
-        </p>
+        <p className="text-[11px] font-mono text-muted-foreground">{proposalId ?? '—'}</p>
       </div>
     );
   }
 
   const nelLabel = NEL_LABEL[snapshotData.schemeFamily];
-  const nelFull  = NEL_FULL[snapshotData.schemeFamily];
 
   return (
     <div className="flex flex-col gap-4">
 
-      {/* ── Panel 1: Pinned-snapshot banner ──────────────────────────────── */}
-      <div className="rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3.5 flex flex-col gap-2.5">
-        <div className="flex items-start gap-2.5">
-          <Lock className="size-4 text-amber-700 mt-0.5 shrink-0" />
-          <div className="flex-1 min-w-0">
-            <p className="text-xs font-semibold text-amber-900">
-              Quote snapshot pinned at handoff on{' '}
-              <span className="font-mono">{fmtDateTime(snapshotData.handoffAt)}</span>
-              {' '}— locked.
-            </p>
-            <p className="text-[11px] text-amber-800/80 mt-0.5">
-              This is the quote data copied and frozen into this Proposal at the moment of handoff. It
-              cannot be edited here. Any change to plan terms, census aggregates, or pricing must route
-              back through Quotation as a new quote version.
-            </p>
-          </div>
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          {clientName && <span className="text-sm font-semibold text-foreground">{clientName}</span>}
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-medium">
+            <Lock className="size-2.5" /> Captured · {fmtDate(snapshotData.handoffAt)}
+          </span>
         </div>
-        <div className="flex items-center gap-1.5 pl-7">
-          <a
-            href="#"
-            className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-800 underline underline-offset-2 hover:text-amber-900 transition-colors"
-            onClick={(e) => e.preventDefault()}
-            aria-label="Open live quote in Quotation system (external)"
-          >
-            View current quote in Quotation
-            <ExternalLink className="size-3 shrink-0" />
-          </a>
-          <span className="text-[10px] text-amber-700/60">(live record — may have changed since handoff)</span>
+        <a href={`/policy/quotes/${snapshotData.quoteId}`}
+          className="inline-flex items-center gap-1.5 px-2.5 h-7 text-xs font-medium rounded-md border border-border bg-background shadow-xs hover:bg-accent transition-colors">
+          Open Quote <ArrowUpRight className="size-3.5" />
+        </a>
+      </div>
+
+      {/* KPI bar */}
+      <div className="rounded-2xl border border-border/40 bg-background overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+        <div className="grid divide-x divide-border/30" style={{ gridTemplateColumns: 'repeat(4,minmax(0,1fr))' }}>
+          {[
+            { label: 'Total Premium',   value: snapshotData.quotedPremium != null ? fmtINR(snapshotData.quotedPremium) : '—', sub: snapshotData.quotedPerLifePremium != null ? `${fmtINR(snapshotData.quotedPerLifePremium)} / life` : undefined },
+            { label: 'Aggregate Lives', value: snapshotData.aggregateLives.toLocaleString('en-IN'), sub: `as of ${fmtDate(snapshotData.censusEffectiveDate)}` },
+            { label: 'Plans',           value: String(snapshotData.planTerms.length), sub: snapshotData.planTerms.map(p => p.productName).join(' · ') },
+            { label: 'Min Group Size',  value: String(snapshotData.minGroupSizeRequired), sub: 'minimum lives required' },
+          ].map(({ label, value, sub }) => (
+            <div key={label} className="px-5 py-4 flex flex-col gap-1">
+              <span className="text-[10px] uppercase tracking-wide font-medium text-muted-foreground">{label}</span>
+              <span className="text-2xl font-bold tabular-nums text-foreground leading-none">{value}</span>
+              {sub && <span className="text-[10px] text-muted-foreground truncate mt-0.5">{sub}</span>}
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* ── Panel 2: Quote reference ─────────────────────────────────────── */}
-      <SectionCard title="Quote Reference">
-        <div className="flex flex-col">
-          <FieldRow label="Quote ID"         value={snapshotData.quoteId} mono />
-          <FieldRow label="Quote Version ID" value={snapshotData.quoteVersionId} mono />
-          <FieldRow label="Handoff ID"       value={snapshotData.handoffId} mono />
-          <FieldRow
-            label="Decision Bundle Hash"
-            value={
-              <span className="inline-flex items-center gap-1.5">
-                <span className="font-mono text-[10px] text-muted-foreground">
-                  {snapshotData.decisionBundleHash.slice(0, 12)}…
-                </span>
-                <CopyButton value={snapshotData.decisionBundleHash} />
-              </span>
-            }
-          />
+      {/* Policy details + Reference + Profile */}
+      <div className="grid grid-cols-2 gap-4">
+        <div className="rounded-xl border border-border/40 bg-background overflow-hidden">
+          <SH title="Policy Details" />
+          <div className="px-4 py-3">
+            <MR label="Product"       value={snapshotData.productName} />
+            <MR label="Product Code"  value={snapshotData.productCode && <span className="font-mono text-[11px]">{snapshotData.productCode}</span>} />
+            <MR label="Insurer"       value={snapshotData.insurer} />
+            <MR label="TPA"           value={snapshotData.tpa} />
+            <MR label="Broker"        value={snapshotData.broker} />
+            <MR label="Policy Period" value={snapshotData.policyPeriod && `${fmtDate(snapshotData.policyPeriod.from)} → ${fmtDate(snapshotData.policyPeriod.to)}`} />
+            <MR label="Free-Look"     value={snapshotData.freeLookDays != null && `${snapshotData.freeLookDays} days`} />
+            <MR label="Grace Period"  value={snapshotData.gracePeriodDays != null && `${snapshotData.gracePeriodDays} days`} />
+            <MR label="Family Def."   value={snapshotData.familyDefinition} />
+            <MR label="Payment Mode"  value={snapshotData.paymentMode} />
+          </div>
         </div>
-      </SectionCard>
 
-      {/* ── Panel 3: Plans ───────────────────────────────────────────────── */}
-      <SectionCard
-        title="Plan Terms"
-        subtitle={`${snapshotData.planTerms.length} plan${snapshotData.planTerms.length !== 1 ? 's' : ''} · No-evidence limit column labeled as ${nelFull}`}
-      >
-        <div className="overflow-x-auto -mx-1">
-          <table className="w-full min-w-[640px] text-xs">
-            <thead>
-              <tr className="border-b border-border/30">
-                <th className="pb-2 pr-3 text-left text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Plan / Ref</th>
-                <th className="pb-2 pr-3 text-left text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Sum Insured Basis</th>
-                <th className="pb-2 pr-3 text-left text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">SI Value</th>
-                <th className="pb-2 pr-3 text-left text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{nelLabel}</th>
-                <th className="pb-2 pr-3 text-left text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Rate Card</th>
-                <th className="pb-2 text-center text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Hash</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/15">
-              {snapshotData.planTerms.map((pt) => (
-                <tr key={pt.planRef} className="align-top">
-                  <td className="py-2.5 pr-3">
-                    <p className="font-medium text-foreground">{pt.productName}</p>
-                    <p className="text-[10px] font-mono text-muted-foreground mt-0.5">{pt.planRef}</p>
-                  </td>
-                  <td className="py-2.5 pr-3 text-muted-foreground">{pt.sumInsuredBasis}</td>
-                  <td className="py-2.5 pr-3 font-medium text-foreground">{pt.sumInsuredValue}</td>
-                  <td className="py-2.5 pr-3 font-medium text-foreground">{pt.noEvidenceLimit}</td>
-                  <td className="py-2.5 pr-3 font-mono text-[10px] text-muted-foreground">{pt.rateCardRef}</td>
-                  <td className="py-2.5 text-center">
-                    <span
-                      className="inline-flex items-center justify-center"
-                      title={`Integrity hash: ${pt.contentHash}`}
-                    >
-                      <ShieldCheck className="size-3.5 text-emerald-600" />
-                    </span>
-                  </td>
-                </tr>
+        <div className="flex flex-col gap-4">
+          <div className="rounded-xl border border-border/40 bg-background overflow-hidden">
+            <SH title="Reference IDs" />
+            <div className="divide-y divide-border/20">
+              {[
+                { label: 'Quote ID',   value: snapshotData.quoteId },
+                { label: 'Version',    value: snapshotData.quoteVersionId },
+                { label: 'Handoff ID', value: snapshotData.handoffId },
+              ].map(({ label, value }) => (
+                <div key={label} className="flex items-center justify-between px-4 py-2.5 gap-2">
+                  <span className="text-[10px] text-muted-foreground">{label}</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] font-mono font-medium text-foreground">{value}</span>
+                    <CopyBtn value={value} />
+                  </div>
+                </div>
               ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="text-[10px] text-muted-foreground/70 mt-3 flex items-center gap-1">
-          <Hash className="size-3 shrink-0" />
-          Hash indicator confirms plan-term integrity — tied to RECONCILE_QUOTATION validation.
-        </p>
-      </SectionCard>
+            </div>
+          </div>
 
-      {/* ── Panel 4: Member-to-plan mapping ─────────────────────────────── */}
-      <SectionCard title="Member → Plan Mapping">
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] text-muted-foreground shrink-0">Mapping rule:</span>
-            <span className="font-mono text-xs font-medium text-foreground bg-muted/50 px-2 py-0.5 rounded">
+          {(snapshotData.genderMix || snapshotData.ageBandMix) && (
+            <div className="rounded-xl border border-border/40 bg-background overflow-hidden">
+              <SH title="Group Profile" />
+              <div className="px-4 py-3 flex flex-col gap-3">
+                {snapshotData.genderMix && (
+                  <div>
+                    <p className="text-[10px] text-muted-foreground mb-1.5">Gender Mix</p>
+                    <div className="flex h-2 rounded-full overflow-hidden gap-0.5">
+                      <div className="bg-blue-400 rounded-full" style={{ width: `${snapshotData.genderMix.malePercent}%` }} />
+                      <div className="bg-pink-400 rounded-full" style={{ width: `${snapshotData.genderMix.femalePercent}%` }} />
+                    </div>
+                    <div className="flex items-center gap-4 mt-1">
+                      <span className="text-[10px] text-muted-foreground flex items-center gap-1"><span className="size-2 rounded-full bg-blue-400 inline-block" />M {snapshotData.genderMix.malePercent}%</span>
+                      <span className="text-[10px] text-muted-foreground flex items-center gap-1"><span className="size-2 rounded-full bg-pink-400 inline-block" />F {snapshotData.genderMix.femalePercent}%</span>
+                    </div>
+                  </div>
+                )}
+                {snapshotData.ageBandMix && (
+                  <div>
+                    <p className="text-[10px] text-muted-foreground mb-1.5">Age Band Mix</p>
+                    <div className="flex flex-col gap-1">
+                      {snapshotData.ageBandMix.map(({ band, percent }) => (
+                        <div key={band} className="flex items-center gap-2">
+                          <span className="text-[10px] text-muted-foreground w-10 shrink-0">{band}</span>
+                          <div className="flex-1 h-1.5 bg-muted/40 rounded-full overflow-hidden">
+                            <div className="h-full bg-foreground/20 rounded-full" style={{ width: `${percent}%` }} />
+                          </div>
+                          <span className="text-[10px] font-medium text-foreground w-8 text-right">{percent}%</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Location mix */}
+      {snapshotData.locationMix && (
+        <div className="rounded-xl border border-border/40 bg-background overflow-hidden">
+          <SH title="Location Mix" />
+          <div className="px-4 py-3 flex flex-wrap gap-2">
+            {snapshotData.locationMix.map(({ city, percent }) => (
+              <div key={city} className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-border/40 bg-muted/10">
+                <MapPin className="size-3 text-muted-foreground shrink-0" />
+                <span className="text-[11px] text-muted-foreground">{city}</span>
+                <span className="text-xs font-bold tabular-nums text-foreground">{percent}%</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Cohort + Mapping */}
+      <div className="grid grid-cols-2 gap-4">
+        <div className="rounded-xl border border-border/40 bg-background overflow-hidden">
+          <SH title={`Lives by Cohort · ${snapshotData.aggregateLives.toLocaleString('en-IN')} total`} />
+          <div className="px-4 py-3 flex flex-col gap-1.5">
+            {snapshotData.aggregateByCohort.map(({ label, count }) => (
+              <div key={label} className="flex items-center justify-between gap-2">
+                <span className="text-[11px] text-muted-foreground truncate">{label}</span>
+                <span className="text-xs font-bold tabular-nums text-foreground shrink-0">{count.toLocaleString('en-IN')}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="rounded-xl border border-border/40 bg-background overflow-hidden">
+          <SH title="Mapping Rule" />
+          <div className="px-4 py-3">
+            <span className="font-mono text-xs font-semibold text-foreground bg-muted/50 border border-border/40 px-2.5 py-1 rounded-md inline-block">
               {snapshotData.mappingRuleRef}
             </span>
           </div>
-          <p className="text-[11px] text-muted-foreground">
-            This is a rule-engine reference — not a per-member table. The actual outcome of this rule
-            (which member maps to which plan) is resolved during census intake and visible on the{' '}
-            <strong className="font-medium text-foreground">Census &amp; Members</strong> tab.
-          </p>
         </div>
-      </SectionCard>
+      </div>
 
-      {/* ── Panel 5: Aggregate census ────────────────────────────────────── */}
-      <SectionCard
-        title="Aggregate Census · From Quotation"
-        subtitle="Carried in the handoff bundle — distinct from the per-member roster on Census & Members"
-      >
-        <div className="flex flex-col gap-3">
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-bold tabular-nums text-foreground">
-              {snapshotData.aggregateLives.toLocaleString('en-IN')}
-            </span>
-            <span className="text-xs text-muted-foreground">total lives (aggregate)</span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {snapshotData.aggregateByCohort.map(({ label, count }) => (
-              <span
-                key={label}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border/40 bg-muted/20 text-xs"
-              >
-                <span className="text-muted-foreground">{label}</span>
-                <span className="font-semibold text-foreground tabular-nums">{count.toLocaleString('en-IN')}</span>
-              </span>
-            ))}
-          </div>
-          <p className="text-[11px] text-muted-foreground">
-            Effective date: <span className="font-medium text-foreground">{fmtDate(snapshotData.censusEffectiveDate)}</span>
-          </p>
-          <p className="text-[10px] text-muted-foreground/70 italic">
-            Note: the per-member roster on Census &amp; Members is ingested post-handoff and may differ
-            in count from this aggregate — that is expected and not an error.
-          </p>
-        </div>
-      </SectionCard>
-
-      {/* ── Panel 6: Minimum group size ──────────────────────────────────── */}
-      <SectionCard title="Minimum Group Size">
-        <div className="flex flex-col gap-2">
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-bold tabular-nums text-foreground">
-              {snapshotData.minGroupSizeRequired}
-            </span>
-            <span className="text-xs text-muted-foreground">minimum lives required (N)</span>
-          </div>
-          <p className="text-[11px] text-muted-foreground">
-            Passed through to Policy — not enforced as a readiness gate in this Proposal.
-          </p>
-        </div>
-      </SectionCard>
-
-      {/* ── Panel 7: Reconciliation status ──────────────────────────────── */}
-      <div className={cn(
-        'rounded-xl border px-4 py-3.5 flex items-center justify-between gap-4',
-        snapshotData.reconcileStatus === 'PASSED' ? 'border-emerald-200 bg-emerald-50/40' :
-        snapshotData.reconcileStatus === 'FAILED' ? 'border-red-200 bg-red-50/40' :
-        'border-border/40 bg-muted/10',
-      )}>
-        <div className="flex items-center gap-2.5">
-          {snapshotData.reconcileStatus === 'PASSED' && <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />}
-          {snapshotData.reconcileStatus === 'FAILED' && <XCircle className="size-4 text-red-600 shrink-0" />}
-          {snapshotData.reconcileStatus === 'PENDING' && <Clock className="size-4 text-muted-foreground shrink-0" />}
-          <div>
-            <p className="text-xs font-medium text-foreground">
-              RECONCILE_QUOTATION:{' '}
-              <span className={cn(
-                'font-semibold',
-                snapshotData.reconcileStatus === 'PASSED' ? 'text-emerald-700' :
-                snapshotData.reconcileStatus === 'FAILED' ? 'text-red-700' :
-                'text-muted-foreground',
-              )}>
-                {snapshotData.reconcileStatus}
-              </span>
-            </p>
-            {snapshotData.reconcileCheckedAt && (
-              <p className="text-[10px] text-muted-foreground mt-0.5">
-                Checked {fmtDateTime(snapshotData.reconcileCheckedAt)}
-              </p>
-            )}
-          </div>
-        </div>
-        {snapshotData.reconcileStatus === 'FAILED' && onSwitchToRequirements && (
-          <button
-            onClick={onSwitchToRequirements}
-            className="text-[11px] font-medium text-red-700 underline underline-offset-2 hover:text-red-900 transition-colors shrink-0"
-          >
-            See Requirements →
-          </button>
-        )}
+      {/* Plan Terms (expandable) */}
+      <div className="flex flex-col gap-2">
+        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70">
+          Plan Terms · {snapshotData.planTerms.length} plan{snapshotData.planTerms.length !== 1 ? 's' : ''} · {nelLabel}
+        </span>
+        {snapshotData.planTerms.map((pt, i) => (
+          <PlanCard key={pt.planRef} pt={pt} nelLabel={nelLabel} index={i} />
+        ))}
       </div>
 
     </div>

@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
   EllipsisVertical, ArrowLeft, Clock, User, Calendar,
   CheckCircle2, AlertTriangle, XCircle, FileCheck2, Ban,
-  CircleDot, Loader2, ChevronRight, Zap,
+  CircleDot, Loader2, ChevronRight, Zap, Lock, ArrowUpRight, BookOpen,
+  Bookmark, LayoutDashboard, Settings2, Users, CreditCard,
+  FileText, Building2, History, Receipt, Send, AlertCircle,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -13,10 +15,11 @@ import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
   DropdownMenuItem, DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
-import { OverviewTab, OverviewTabSkeleton, MintGateChecklist } from './overview-tab';
+import { OverviewTab, OverviewTabSkeleton } from './overview-tab';
 import type { RequirementRow, AuditEntry, DomainSummary } from './overview-tab';
-import { ConfigTab } from './config-tab';
-import type { ConfigTabData } from './config-tab';
+
+import { ConfigTab, ConsentSectionPanel, useConfigSubmitAction, useConfigCheckerAction, useConsentDraft } from './config-tab';
+import type { ConfigTabData, ConsentSection } from './config-tab';
 import { RequirementsTab } from './requirements-tab';
 import { CensusTab } from './census-tab';
 import type { CensusTabData } from './census-tab';
@@ -24,12 +27,14 @@ import { FundsTab } from './funds-tab';
 import type { FundsTabData } from './funds-tab';
 import { DocumentsTab } from './documents-tab';
 import type { DocumentsTabData } from './documents-tab';
-import { PartiesTab } from './parties-tab';
+import { PartiesTab, PartyEmailPreview, useLinkedParty } from './parties-tab';
 import type { PartiesTabData } from './parties-tab';
 import { HistoryTab } from './history-tab';
 import type { HistoryTabData } from './history-tab';
+import { InvoicePreview, InvoiceEditingCol } from './invoice-tab';
 import { QuoteSnapshotTab } from './quote-snapshot-tab';
 import type { QuoteSnapshotTabData } from './quote-snapshot-tab';
+import { MasterPolicyTab } from './master-policy-tab';
 import { useProposalConfigStore } from '@/stores/proposalConfigStore';
 import { useWaiverStore } from '@/stores/waiverStore';
 import { useDocCollectionStore } from '@/stores/docCollectionStore';
@@ -37,6 +42,7 @@ import { usePartyVerifStore } from '@/stores/partyVerifStore';
 import { usePricingBypassStore } from '@/stores/pricingBypassStore';
 import { useShortfallStore } from '@/stores/shortfallStore';
 import { useMintStore } from '@/stores/mintStore';
+
 import type { HistoryEntry, HistoryEventType } from './history-tab';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -144,22 +150,69 @@ type TabKey =
   | 'snapshot'
   | 'overview'
   | 'config'
+  | 'declarations'
   | 'requirements'
   | 'census'
   | 'funds'
   | 'documents'
   | 'parties'
-  | 'history';
+  | 'history'
+  | 'invoice'
+  | 'policy';
 
-const TABS: { key: TabKey; label: string }[] = [
-  { key: 'snapshot',      label: 'Quote Snapshot' },
-  { key: 'overview',      label: 'Overview' },
-  { key: 'config',        label: 'Proposal Config' },
-  { key: 'census',        label: 'Census & Members' },
-  { key: 'funds',         label: 'Funds' },
-  { key: 'documents',     label: 'Documents' },
-  { key: 'parties',       label: 'Parties & Signers' },
-  { key: 'history',       label: 'History' },
+const TABS: { key: TabKey; label: string; icon: React.FC<{ className?: string }>; description?: string }[] = [
+  { key: 'snapshot',     label: 'Quote Snapshot',  icon: Bookmark        },
+  { key: 'overview',     label: 'Overview',         icon: LayoutDashboard },
+  { key: 'config',       label: 'Proposal Setup',   icon: Settings2,      description: 'Deal config & signatories' },
+  { key: 'census',       label: 'Census & Members', icon: Users,          description: 'Upload & price members'    },
+  { key: 'funds',        label: 'Payments',         icon: CreditCard,     description: 'Funds & payments'          },
+  { key: 'documents',    label: 'Documents',        icon: FileText,       description: 'Collect required docs'     },
+  { key: 'parties',      label: 'Party Details',    icon: Building2,      description: 'KYC, VAN & parties'        },
+  { key: 'history',      label: 'History',          icon: History         },
+  { key: 'invoice',      label: 'Invoice',          icon: Receipt,        description: 'Billing & premium'         },
+  { key: 'policy',       label: 'Master Policy',    icon: BookOpen,       description: 'Policy terms & readiness'  },
+];
+
+// Maps each tab to the requirement typeKey(s) that represent its milestone status
+const TAB_REQ_KEYS: Partial<Record<TabKey, string[]>> = {
+  config:    ['PROPOSAL_CONFIG'],
+  census:    ['CENSUS_PRICING'],
+  funds:     ['FUNDS_RECEIPT'],
+  documents: ['DOCUMENT_COLLECTION'],
+  parties:       ['SIGNATORIES', 'KYC_VERIFICATION'],
+};
+
+type MilestoneStatus = 'COMPLETED' | 'IN_PROGRESS' | 'LOCKED' | 'NOT_STARTED';
+
+function deriveMilestone(reqs: RequirementRow[], keys: string[]): MilestoneStatus {
+  const matching = reqs.filter((r) => keys.includes(r.typeKey));
+  if (matching.length === 0) return 'NOT_STARTED';
+  if (matching.every((r) => r.status === 'CLOSED' || r.status === 'WAIVED')) return 'COMPLETED';
+  if (matching.some((r) => r.status === 'BLOCKED')) return 'LOCKED';
+  if (matching.some((r) => r.status === 'IN_PROGRESS' || r.status === 'CLOSED' || r.status === 'WAIVED')) return 'IN_PROGRESS';
+  return 'NOT_STARTED';
+}
+
+function MilestoneIndicator({ status }: { status: MilestoneStatus | null }) {
+  if (!status) return null;
+  if (status === 'COMPLETED')  return <CheckCircle2 className="size-3 shrink-0 text-emerald-500" />;
+  if (status === 'IN_PROGRESS') return <Clock className="size-3 shrink-0 text-amber-500" />;
+  if (status === 'LOCKED') return <Lock className="size-2.5 shrink-0 text-muted-foreground/40" />;
+  return <svg className="size-3 shrink-0 text-muted-foreground/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="3 3" strokeLinecap="round"><circle cx="12" cy="12" r="9" /></svg>;
+}
+
+const MILESTONE_ICON_CLS: Record<MilestoneStatus, string> = {
+  COMPLETED:   'bg-emerald-100 text-emerald-600',
+  IN_PROGRESS: 'bg-amber-100 text-amber-600',
+  NOT_STARTED: 'bg-muted/60 text-muted-foreground',
+  LOCKED:      'bg-muted/30 text-muted-foreground/40',
+};
+const MILESTONE_ICON_ACTIVE = 'bg-foreground text-background';
+
+const TAB_GROUPS: { label: string; keys: TabKey[] }[] = [
+  { label: 'Dashboard', keys: ['overview', 'snapshot', 'invoice'] },
+  { label: 'Workflow',  keys: ['parties', 'config', 'census', 'funds', 'documents', 'policy'] },
+  { label: 'Others',   keys: ['history'] },
 ];
 
 const VALID_TABS = new Set<string>(TABS.map((t) => t.key));
@@ -186,6 +239,12 @@ export default function ProposalDetailPage() {
   // Default to 'overview' regardless of tab order — Quote Snapshot is first visually
   // but Overview / Readiness is the intended landing tab.
   const activeTab: TabKey = VALID_TABS.has(tabParam) ? (tabParam as TabKey) : 'overview';
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  // Reset scroll to top on every tab switch
+  useEffect(() => {
+    scrollContainerRef.current?.scrollTo({ top: 0 });
+  }, [activeTab]);
 
   function setTab(tab: TabKey) {
     const p = new URLSearchParams(searchParams.toString());
@@ -196,11 +255,22 @@ export default function ProposalDetailPage() {
   const [proposal, setProposal] = useState<ProposalSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showVanEmail, setShowVanEmail] = useState(false);
 
   // Subscribe to the proposal config store to merge approval status into requirements
   const configStoreItem = useProposalConfigStore((s) =>
     proposal ? s.items[proposal.proposalId] : undefined
   );
+  // Config form submit action — exposed for the Proposal Setup header button
+  const configSubmitAction = useConfigSubmitAction(proposal?.proposalId);
+  // Checker approve/reject actions — exposed for the Proposal Setup header
+  const configCheckerAction = useConfigCheckerAction(proposal?.proposalId);
+  const [rejectReason, setRejectReason] = useState('');
+  const [showRejectInput, setShowRejectInput] = useState(false);
+  // Consent/declarations draft — drives the Declarations tab milestone
+  const consentDraft = useConsentDraft(proposal?.proposalId ?? '');
+  // Party link cache — persists across tab switches, used for nav milestone + tab data
+  const cachedLinkedParty = useLinkedParty(proposal?.proposalId);
   // Subscribe to waiver store — merge APPROVED waivers into requirements
   const waiverItems = useWaiverStore((s) => s.requests);
   const waiverHistoryEvents = useWaiverStore((s) => s.historyEvents);
@@ -218,7 +288,11 @@ export default function ProposalDetailPage() {
   const shortfallHistory  = useShortfallStore((s) => s.historyEvents);
   // Subscribe to mint store — for button state + rejection banner
   const mintRequest = useMintStore((s) => s.getByProposal(proposalId));
+  // Census phase — drives milestone override
+  const [censusPhase, setCensusPhase] = useState<'empty' | 'column-mapping' | 'streaming' | 'populated'>('empty');
 
+  function handleGoToPayments() { setTab('funds'); }
+  function handleGoToCensus()   { setTab('census'); }
   const censusPricingClosed = useMemo(
     () => Object.values(pricingBypassRequests).some(
       r => r.proposalId === proposalId && r.status === 'APPROVED',
@@ -231,6 +305,7 @@ export default function ProposalDetailPage() {
     ),
     [shortfallRequests, proposalId],
   );
+
   const requirements = useMemo(() => {
     if (!proposal) return [];
     const raw = proposal.requirements ?? [];
@@ -410,11 +485,21 @@ export default function ProposalDetailPage() {
               {(proposal.status === 'READY_TO_ISSUE') && proposal.status !== 'ISSUED' && proposal.status !== 'COMPLETED' && (
                 <Button
                   size="sm"
-                  className="h-8 text-xs gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white"
+                  className="h-8 text-xs gap-1.5"
                   onClick={() => router.push(`/policy/proposals/${proposalId}/mint`)}
                 >
                   <Zap className="size-3.5" />
                   {mintRequest?.status === 'PENDING' ? 'Mint Pending…' : 'Mint & Handoff'}
+                </Button>
+              )}
+              {(proposal.status === 'INITIATED' || proposal.status === 'UNDER_PROCESSING') && (
+                <Button
+                  size="sm"
+                  className="h-8 text-xs gap-1.5"
+                  disabled
+                >
+                  <Zap className="size-3.5" />
+                  Mint & Handoff
                 </Button>
               )}
               {/* Quiet completion badge replaces the CTA area for settled proposals */}
@@ -424,10 +509,16 @@ export default function ProposalDetailPage() {
                   {proposal.completionSummary?.policyRef ?? 'Completed'}
                 </span>
               )}
-              {proposal.finalPremiumInclGst != null && (
-                <span className="text-sm font-semibold text-foreground tabular-nums">
-                  {fmtINR(proposal.finalPremiumInclGst)}
-                </span>
+              {(proposal.status === 'ISSUED' || proposal.status === 'COMPLETED') && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="h-8 text-xs gap-1.5"
+                  onClick={() => router.push('/policy/issuance')}
+                >
+                  Go to Issuance
+                  <ArrowUpRight className="size-3.5" />
+                </Button>
               )}
               {/* More menu */}
               <DropdownMenu>
@@ -476,23 +567,38 @@ export default function ProposalDetailPage() {
                 <span className={cn('font-medium', sla.cls)}>{sla.text}</span>
               </span>
             )}
+
           </div>
 
           {/* Right: mint readiness + created date */}
           <div className="flex items-center gap-5">
             {/* Mint readiness pill */}
-            <div className="flex items-center gap-2">
+            <button
+              type="button"
+              className="flex items-center gap-2 rounded-md px-1.5 py-0.5 hover:bg-muted/60 transition-colors"
+              onClick={() => {
+                setTab('overview');
+                setTimeout(() => {
+                  document.getElementById('requirements-section')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }, 80);
+              }}
+            >
               <span className="text-[10px] text-muted-foreground">Mint</span>
-              <div className="w-20 h-1.5 rounded-full bg-muted overflow-hidden">
-                <div
-                  className={cn('h-full rounded-full transition-all', mintPct === 100 ? 'bg-emerald-500' : 'bg-blue-400')}
-                  style={{ width: `${mintPct}%` }}
-                />
+              <div className="flex items-center gap-0.5">
+                {Array.from({ length: proposal.mintReadiness.total }).map((_, i) => (
+                  <div
+                    key={i}
+                    className={cn('w-3 h-1.5 rounded-sm transition-all', i < proposal.mintReadiness.closed
+                      ? (mintPct === 100 ? 'bg-emerald-500' : 'bg-blue-400')
+                      : 'bg-muted'
+                    )}
+                  />
+                ))}
               </div>
               <span className="text-[10px] font-medium text-foreground tabular-nums">
                 {proposal.mintReadiness.closed}/{proposal.mintReadiness.total}
               </span>
-            </div>
+            </button>
 
             <div className="flex items-center gap-1">
               <Calendar className="size-3 text-muted-foreground shrink-0" />
@@ -503,34 +609,254 @@ export default function ProposalDetailPage() {
         </div>
       </div>
 
-      {/* ── Tab bar + content + persistent right column ────────────────── */}
+      {/* ── Left nav + content ─────────────────────────────────────────── */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
 
-        {/* Left: tab bar + scrollable content */}
+        {/* Fixed left milestone nav */}
+        <div className="shrink-0 w-[240px] border-r border-border/40 flex flex-col overflow-y-auto scrollbar-none px-3 py-4">
+          {TAB_GROUPS.map(({ label: groupLabel, keys }) => {
+            const groupTabs = keys.map((k) => TABS.find((t) => t.key === k)!);
+            return (
+              <div key={groupLabel} className="flex flex-col mb-1">
+                <p className="px-3 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60 select-none">
+                  {groupLabel}
+                </p>
+                {groupTabs.map(({ key, label, icon: Icon, description }) => {
+                  const reqKeys = TAB_REQ_KEYS[key];
+                  const derivedMilestone: MilestoneStatus | null = reqKeys
+                    ? deriveMilestone(requirements, reqKeys)
+                    : key === 'snapshot' ? 'COMPLETED' : null;
+                  // Party link via cache overrides milestone for parties tab
+                  const milestone: MilestoneStatus | null =
+                    key === 'parties' && cachedLinkedParty && (derivedMilestone === 'NOT_STARTED' || derivedMilestone === null)
+                      ? 'IN_PROGRESS'
+                    : key === 'declarations' && consentDraft
+                      ? (consentDraft.phase === 'CLOSED' || consentDraft.phase === 'SIGNED' ? 'COMPLETED'
+                        : consentDraft.phase === 'PENDING' ? 'IN_PROGRESS'
+                        : derivedMilestone)
+                    : key === 'census' && censusPhase !== 'empty'
+                      ? (censusPhase === 'populated' && derivedMilestone === 'COMPLETED' ? 'COMPLETED' : 'IN_PROGRESS')
+                      : derivedMilestone;
+                  const isActive = activeTab === key;
+                  const isLocked = milestone === 'LOCKED';
+                  const isWorkflow = groupLabel === 'Workflow';
+                  return (
+                    <button
+                      key={key}
+                      onClick={() => setTab(key)}
+                      className={cn(
+                        'relative flex items-center gap-2 px-3 py-2 rounded-sm text-xs transition-colors text-left w-full',
+                        isActive
+                          ? 'text-foreground font-medium bg-border'
+                          : isLocked
+                          ? 'text-foreground/30 hover:bg-sidebar-accent hover:text-foreground/50'
+                          : 'text-foreground/60 hover:bg-sidebar-accent hover:text-foreground',
+                      )}
+                    >
+                      {/* Active indicator removed */}
+                      {isWorkflow ? (
+                        /* Icon circle — color-coded by milestone status */
+                        <span className={cn(
+                          'size-6 rounded-full flex items-center justify-center shrink-0 transition-colors',
+                          isActive
+                            ? MILESTONE_ICON_ACTIVE
+                            : milestone
+                            ? MILESTONE_ICON_CLS[milestone]
+                            : 'bg-muted/60 text-muted-foreground',
+                        )}>
+                          <Icon className="size-3 shrink-0" aria-hidden />
+                        </span>
+                      ) : (
+                        <Icon className="size-4 shrink-0" aria-hidden />
+                      )}
+                      {isWorkflow && description ? (
+                        <span className="flex-1 min-w-0 flex flex-col gap-0">
+                          <span className="truncate leading-tight">{label}</span>
+                          <span className="truncate text-[10px] text-muted-foreground leading-tight font-normal">{description}</span>
+                        </span>
+                      ) : (
+                        <span className="flex-1 truncate">{label}</span>
+                      )}
+                      {isWorkflow && <MilestoneIndicator status={milestone} />}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Content */}
         <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
 
-          {/* Tab bar */}
-          <div className="shrink-0 px-4 pt-3 pb-2 border-b border-border/40">
-            <div className="flex items-center gap-1 bg-muted rounded-lg p-1 overflow-x-auto scrollbar-none">
-              {TABS.map(({ key, label }) => (
-                <button
-                  key={key}
-                  onClick={() => setTab(key)}
-                  className={cn(
-                    'px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all',
-                    activeTab === key
-                      ? 'bg-background shadow-sm text-foreground'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
           {/* Tab content */}
-          <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4">
+          {activeTab === 'parties' ? (
+            <div className="flex flex-1 min-h-0 overflow-hidden">
+              <div className="flex flex-col min-h-0" style={{ flex: showVanEmail ? '0 0 60%' : '1 1 100%', width: showVanEmail ? '60%' : '100%' }}>
+                <PartiesTab
+                  partiesData={proposal.partiesTab}
+                  configData={proposal.configTab}
+                  proposalId={proposal.proposalId}
+                  employerName={proposal.employerName}
+                  quoteSnapshot={proposal.quoteSnapshotTab ? {
+                    quoteId: proposal.quoteSnapshotTab.quoteId,
+                    quoteVersionId: proposal.quoteSnapshotTab.quoteVersionId,
+                    handoffAt: proposal.quoteSnapshotTab.handoffAt,
+                  } : undefined}
+                  onShowVanEmail={() => setShowVanEmail(true)}
+                  kycRequirementId={requirements.find(r => r.typeKey === 'KYC_VERIFICATION')?.id}
+                />
+              </div>
+              {proposal.partiesTab?.van && showVanEmail && (
+                <div className="shrink-0 border-l border-border/40 bg-muted/5 overflow-hidden flex flex-col" style={{ flex: '0 0 40%', width: '40%' }}>
+                  <PartyEmailPreview mph={proposal.partiesTab.mph} van={proposal.partiesTab.van} onClose={() => setShowVanEmail(false)} />
+                </div>
+              )}
+            </div>
+          ) : activeTab === 'invoice' ? (
+            <div className="flex flex-1 min-h-0 overflow-hidden">
+              <InvoiceEditingCol
+                proposalId={proposal.proposalId}
+                partyLinked={!!proposal.partiesTab || !!cachedLinkedParty}
+                quoteSnapshot={proposal.quoteSnapshotTab ? {
+                  quoteId:        proposal.quoteSnapshotTab.quoteId,
+                  quoteVersionId: proposal.quoteSnapshotTab.quoteVersionId,
+                  quotedPremium:  proposal.quoteSnapshotTab.quotedPremium,
+                  quotedLives:    proposal.quoteSnapshotTab.quotedLives ?? proposal.quoteSnapshotTab.aggregateLives,
+                } : undefined}
+                census={proposal.domain?.census?.priced ? {
+                  priced: proposal.domain.census.priced,
+                  total:  proposal.domain.census.total,
+                } : undefined}
+                billedAmount={proposal.fundsTab?.billedAmount}
+                receivedAmount={proposal.fundsTab?.legs
+                  ?.filter((l: { status: string }) => l.status === 'REALIZED' || l.status === 'PARTIAL')
+                  ?.reduce((s: number, l: { collectedAmount?: number }) => s + (l.collectedAmount ?? 0), 0)}
+                onGoToParties={() => setTab('parties')}
+                onGoToCensus={() => setTab('census')}
+              />
+              <InvoicePreview
+                proposalId={proposal.proposalId}
+                employerName={proposal.employerName}
+                premium={proposal.finalPremiumInclGst}
+                inceptionDate={proposal.createdAt}
+                mph={proposal.partiesTab?.mph ? {
+                  companyName:       proposal.partiesTab.mph.companyName,
+                  gstin:             proposal.partiesTab.mph.gstin,
+                  pan:               proposal.partiesTab.mph.pan,
+                  registeredAddress: proposal.partiesTab.mph.registeredAddress,
+                } : undefined}
+                van={proposal.partiesTab?.van ? {
+                  primary: {
+                    bankName:         proposal.partiesTab.van.primary.bankName,
+                    accountName:      proposal.partiesTab.van.primary.accountName,
+                    virtualAccountNo: proposal.partiesTab.van.primary.virtualAccountNo,
+                    ifsc:             proposal.partiesTab.van.primary.ifsc,
+                  },
+                } : undefined}
+              />
+            </div>
+          ) : activeTab === 'funds' ? (
+            <div className="flex-1 min-h-0 overflow-y-auto">
+              <FundsTab
+                fundsData={proposal.fundsTab}
+                proposalId={proposal.proposalId}
+                clientName={proposal.partiesTab?.mph?.companyName ?? proposal.employerName}
+                partyRef={proposal.partiesTab?.mph?.partyRef}
+              />
+            </div>
+          ) : activeTab === 'history' ? (
+            <HistoryTab historyData={proposal.historyTab} localEntries={localHistoryEntries} />
+          ) : activeTab === 'policy' ? (
+            <MasterPolicyTab
+              proposalId={proposal.proposalId}
+              employerName={proposal.employerName}
+              status={proposal.status}
+              schemeType={proposal.schemeType}
+              lob={proposal.lob}
+              mintReadiness={proposal.mintReadiness}
+              requirements={requirements}
+              configTab={proposal.configTab}
+              fundsTab={proposal.fundsTab}
+              documentsTab={proposal.documentsTab}
+              partiesTab={proposal.partiesTab}
+              quoteSnapshotTab={proposal.quoteSnapshotTab as any}
+              census={proposal.domain?.census}
+              censusTab={proposal.censusTab}
+              completionSummary={proposal.completionSummary ? {
+                policyRef: proposal.completionSummary.policyRef,
+                completedAt: proposal.completionSummary.completedAt,
+              } : undefined}
+            />
+          ) : activeTab === 'config' ? (
+            <div className="flex flex-1 min-h-0 overflow-hidden">
+              <div className="flex flex-col flex-1 min-h-0">
+                {/* Fixed header */}
+                <div className="shrink-0 bg-background px-4 pt-4 pb-3 border-b border-border/40 flex items-center justify-between">
+                  <p className="text-sm font-semibold text-foreground">Proposal Setup</p>
+                  {/* State-aware right slot */}
+                  {configStoreItem?.status === 'APPROVED' ? (
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border bg-green-50 text-green-700 border-green-200">
+                      <CheckCircle2 className="size-3" /> Approved
+                    </span>
+                  ) : configCheckerAction ? (
+                    <div className="flex items-center gap-2">
+                      {showRejectInput ? (
+                        <>
+                          <input
+                            autoFocus
+                            type="text"
+                            value={rejectReason}
+                            onChange={e => setRejectReason(e.target.value)}
+                            placeholder="Rejection reason…"
+                            className="h-7 text-xs rounded-md border border-input bg-background px-2 focus:outline-none focus:ring-1 focus:ring-ring w-52"
+                          />
+                          <Button size="sm" variant="outline" className="h-7 text-xs border-red-300 text-red-700 hover:bg-red-50" disabled={!rejectReason.trim()}
+                            onClick={() => { configCheckerAction.onReject(rejectReason); setShowRejectInput(false); setRejectReason(''); }}>
+                            Confirm Reject
+                          </Button>
+                          <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => { setShowRejectInput(false); setRejectReason(''); }}>
+                            Cancel
+                          </Button>
+                        </>
+                      ) : (
+                        <>
+                          <Button size="sm" className="h-7 text-xs gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white" onClick={configCheckerAction.onApprove}>
+                            <CheckCircle2 className="size-3.5" /> Approve
+                          </Button>
+                          <Button size="sm" variant="outline" className="h-7 text-xs border-red-300 text-red-700 hover:bg-red-50" onClick={() => setShowRejectInput(true)}>
+                            Reject
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  ) : configStoreItem?.status === 'AWAITING_CHECK' ? (
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border bg-amber-50 text-amber-700 border-amber-200">
+                      <Clock className="size-3" /> Awaiting Sign-off
+                    </span>
+                  ) : configSubmitAction ? (
+                    <Button size="sm" disabled={!configSubmitAction.canSubmit} onClick={configSubmitAction.doSubmit} className="h-7 text-xs gap-1.5">
+                      <Send className="size-3.5" /> Submit for Sign-off
+                    </Button>
+                  ) : proposal.configTab?.proposalConfig.snapshotFrozen ? (
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border bg-green-50 text-green-700 border-green-200">
+                      <Lock className="size-3" />
+                      Snapshot frozen{proposal.configTab.proposalConfig.snapshotFrozenAt
+                        ? ` · ${new Date(proposal.configTab.proposalConfig.snapshotFrozenAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`
+                        : ''}
+                    </span>
+                  ) : null}
+                </div>
+                {/* Scrollable content */}
+                <div ref={scrollContainerRef} className="flex-1 min-h-0 overflow-y-auto px-4 py-4">
+                  <ConfigTab configData={proposal.configTab} requirements={requirements} proposalId={proposal.proposalId} proposalName={proposal.employerName} hideHeader />
+                </div>
+              </div>
+            </div>
+          ) : (
+          <>
+          {/* Shared scroll container — hidden when census is active */}
+          <div ref={scrollContainerRef} className={`flex-1 min-h-0 overflow-y-auto px-4 py-4${activeTab === 'census' ? ' hidden' : ''}`}>
         {activeTab === 'overview'     && (
           <>
             {/* Mint rejection banner — shown when last mint request was rejected */}
@@ -563,16 +889,40 @@ export default function ProposalDetailPage() {
               memberDrainIsStalled: proposal.memberDrainIsStalled,
               requirements:        requirements,
               auditLog:            proposal.auditLog ?? [],
-              domain:              proposal.domain ?? {
-                requirements: { open: 0, total: 0 },
-                census:       { priced: 0, total: 0 },
-                funds:        { billed: null, received: null },
-                documents:    { collected: 0, required: 0 },
-                parties:      { signersDesignated: 0, snapshotFrozen: false },
+              domain: {
+                ...(proposal.domain ?? {
+                  requirements: { open: 0, total: 0 },
+                  census:       { priced: 0, total: 0 },
+                  funds:        { billed: null, received: null },
+                  documents:    { collected: 0, required: 0 },
+                  parties:      { signersDesignated: 0, snapshotFrozen: false },
+                }),
+                funds: {
+                  billed:       proposal.domain?.funds.billed  ?? null,
+                  received:     proposal.domain?.funds.received ?? null,
+                  floatBalance: proposal.fundsTab?.floatBalance,
+                },
+                deal: {
+                  schemeFamily:  proposal.quoteSnapshotTab?.schemeFamily ?? '—',
+                  planCount:     proposal.quoteSnapshotTab?.planTerms.length ?? 0,
+                  configLocked:  proposal.configTab?.proposalConfig.snapshotFrozen ?? false,
+                  consentSigned: proposal.configTab?.consent.esign?.status === 'SIGNED',
+                },
               },
               completionSummary: proposal.completionSummary,
+              quoteId: proposal.quoteSnapshotTab?.quoteId,
+              quoteSnapshot: proposal.quoteSnapshotTab ? {
+                versionId:     proposal.quoteSnapshotTab.quoteVersionId,
+                lives:         proposal.quoteSnapshotTab.aggregateLives,
+                planCount:     proposal.quoteSnapshotTab.planTerms.length,
+                quotedPremium: proposal.quoteSnapshotTab.quotedPremium,
+              } : undefined,
+              documentsTab: proposal.documentsTab,
             }}
             onSwitchTab={setTab}
+            onEntryPaymentFirst={handleGoToPayments}
+            onEntryCensusFirst={handleGoToCensus}
+
           />
           </>
         )}
@@ -580,10 +930,10 @@ export default function ProposalDetailPage() {
           <QuoteSnapshotTab
             snapshotData={proposal.quoteSnapshotTab}
             proposalId={proposal.proposalId}
+            clientName={proposal.partiesTab?.mph?.companyName}
             onSwitchToRequirements={() => setTab('requirements')}
           />
         )}
-        {activeTab === 'config'       && <ConfigTab configData={proposal.configTab} requirements={requirements} proposalId={proposal.proposalId} proposalName={proposal.employerName} />}
         {activeTab === 'requirements' && (
           <RequirementsTab
             requirements={requirements}
@@ -595,10 +945,6 @@ export default function ProposalDetailPage() {
         )}
         {/* CensusTab stays mounted across tab switches so the ingest stream
             continues running in the background. CSS-hidden, not unmounted. */}
-        <div className={activeTab !== 'census' ? 'hidden' : ''}>
-          <CensusTab censusData={proposal.censusTab} proposalId={proposal.proposalId} />
-        </div>
-        {activeTab === 'funds'        && <FundsTab fundsData={proposal.fundsTab} proposalId={proposal.proposalId} />}
         {activeTab === 'documents'    && (
           <DocumentsTab
             documentsData={proposal.documentsTab}
@@ -611,32 +957,16 @@ export default function ProposalDetailPage() {
             onPackClosedChange={setLocalDocsAllClosed}
           />
         )}
-        {activeTab === 'parties'      && <PartiesTab partiesData={proposal.partiesTab} configData={proposal.configTab} proposalId={proposal.proposalId} />}
-        {activeTab === 'history'      && <HistoryTab historyData={proposal.historyTab} localEntries={localHistoryEntries} />}
-          </div>{/* end tab content */}
+        {activeTab === 'parties'      && <PartiesTab partiesData={proposal.partiesTab} configData={proposal.configTab} proposalId={proposal.proposalId} employerName={proposal.employerName} quoteSnapshot={proposal.quoteSnapshotTab ? { quoteId: proposal.quoteSnapshotTab.quoteId, quoteVersionId: proposal.quoteSnapshotTab.quoteVersionId, handoffAt: proposal.quoteSnapshotTab.handoffAt } : undefined} onGoToConfig={() => setTab('config')} kycRequirementId={requirements.find(r => r.typeKey === 'KYC_VERIFICATION')?.id} />}
+          </div>
+          {/* Census — stays mounted, own fixed-header layout, CSS-hidden when not active */}
+          <div className={`flex-1 min-h-0 flex flex-col${activeTab !== 'census' ? ' hidden' : ''}`}>
+            <CensusTab censusData={proposal.censusTab} proposalId={proposal.proposalId} quoteSnapshot={proposal.quoteSnapshotTab ? { quoteCensusFile: (proposal.quoteSnapshotTab as { quoteCensusFile?: { fileName: string; rowCount: number; uploadedAt: string; uploadedBy: string } }).quoteCensusFile } : undefined} onPhaseChange={setCensusPhase} />
+          </div>
+          </>
+          )}{/* end tab content */}
         </div>{/* end left column */}
 
-        {/* Right: Mint-gate readiness — always visible */}
-        <div className="w-72 shrink-0 border-l border-border/40 flex flex-col overflow-hidden">
-          <div className="flex items-center justify-between px-4 h-[46px] shrink-0 border-b border-border/40">
-            <span className="text-sm font-semibold text-foreground">Mint-gate</span>
-            <span className={cn(
-              'text-xs px-2 py-0.5 rounded-full font-medium',
-              proposal.mintReadiness.closed === proposal.mintReadiness.total
-                ? 'bg-green-100 text-green-700'
-                : 'bg-muted text-muted-foreground',
-            )}>
-              {proposal.mintReadiness.closed}/{proposal.mintReadiness.total}
-            </span>
-          </div>
-          <div className="flex-1 overflow-y-auto">
-            <MintGateChecklist
-              requirements={requirements}
-              onSwitchTab={setTab}
-              compact
-            />
-          </div>
-        </div>
 
       </div>
     </div>

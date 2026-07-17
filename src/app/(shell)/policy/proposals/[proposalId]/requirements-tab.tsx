@@ -80,10 +80,10 @@ const GROUPS: {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const TYPE_LABELS: Record<string, string> = {
-  PROPOSAL_CONFIG:     'Deal Setup',
+  PROPOSAL_CONFIG:     'Proposal Setup',
   CENSUS_PRICING:      'Census & Pricing',
   FUNDS_INITIAL:       'Initial Funds Receipt',
-  FUNDS_RECEIPT:       'Funds Receipt',
+  FUNDS_RECEIPT:       'Funds Realized',
   KYC_VERIFICATION:    'KYC & AML Verification',
   DOCUMENT_COLLECTION: 'Document Collection',
   SIGNATORIES:         'Signatories & Consent',
@@ -176,121 +176,60 @@ function RequirementCard({
       tabIndex={0}
       onKeyDown={(e) => { if (e.key === 'Enter') onDetailClick(req); }}
       className={cn(
-        'relative rounded-lg border border-l-4 cursor-pointer transition-colors',
-        'hover:shadow-sm focus:outline-none focus:ring-1 focus:ring-ring',
-        STATUS_BORDER_L[req.status],
-        STATUS_BG[req.status],
+        'rounded-lg border border-border/40 bg-background cursor-pointer transition-all flex flex-col',
+        'hover:border-border hover:shadow-sm focus:outline-none focus:ring-1 focus:ring-ring',
         isCancelled && 'opacity-50',
       )}
     >
-      <div className="px-4 py-3">
-        {/* ── Row 1: title + tags ── */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-2 mb-1">
-              <span className={cn(
-                'text-sm font-semibold',
-                isCancelled ? 'text-muted-foreground' : 'text-foreground',
-              )}>
-                {req.label}
-              </span>
+      <div className="flex flex-col gap-2 px-3 py-3 flex-1">
+        {/* Status dot + label */}
+        <div className="flex items-start gap-2">
+          <span className={cn('size-1.5 rounded-full shrink-0 mt-1.5', STATUS_BORDER_L[req.status].replace('border-l-', 'bg-'))} />
+          <span className={cn('text-sm font-medium leading-snug', isCancelled ? 'text-muted-foreground line-through' : 'text-foreground')}>
+            {req.label}
+          </span>
+        </div>
 
-              {/* Mint-gating tag: only show when still active */}
-              {req.isMintGating && ACTIVE_STATUSES.has(req.status) && (
-                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide bg-amber-100 text-amber-800 border border-amber-300">
-                  Mint-gating
-                </span>
-              )}
+        {/* Tags */}
+        <div className="flex flex-wrap gap-1 pl-3.5">
+          {req.isMintGating && ACTIVE_STATUSES.has(req.status) && (
+            <span className="text-[9px] font-bold uppercase tracking-wide text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">Mint-gating</span>
+          )}
+          {isWaived && (
+            <span className="text-[9px] font-semibold uppercase tracking-wide text-violet-700 bg-violet-50 border border-violet-200 px-1.5 py-0.5 rounded">Waived</span>
+          )}
+          {waiver?.status === 'PENDING' && (
+            <span className="text-[9px] font-semibold uppercase tracking-wide text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">Waiver Pending</span>
+          )}
+          {req.hadRegression && req.status !== 'CLOSED' && (
+            <span className="flex items-center gap-1 text-[9px] text-red-600"><RotateCcw className="size-2.5" />Reopened</span>
+          )}
+          {req.status === 'BLOCKED' && req.dependsOn && (
+            <span className="flex items-center gap-1 text-[9px] text-red-600"><Link2Off className="size-2.5" />Waiting: {req.dependsOn}</span>
+          )}
+        </div>
 
-              {/* WAIVED: authority-excused distinction */}
-              {isWaived && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wide bg-violet-100 text-violet-700 border border-violet-200">
-                  <ShieldCheck className="size-2.5" /> Waived
-                </span>
-              )}
-
-              {/* Waiver-pending badge */}
-              {waiver?.status === 'PENDING' && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wide bg-amber-100 text-amber-800 border border-amber-300">
-                  <Clock className="size-2.5" /> Waiver Requested
-                </span>
-              )}
-
-              {/* CANCELLED: not-applicable distinction */}
-              {isCancelled && (
-                <span className="text-[10px] text-muted-foreground italic">Not applicable for this scheme</span>
-              )}
-            </div>
-
-            {/* ── BLOCKED dependency ── */}
-            {req.status === 'BLOCKED' && req.dependsOn && (
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5">
-                <Link2Off className="size-3 text-red-500 shrink-0" />
-                Waiting on:{' '}
-                <span className="font-medium text-foreground">{req.dependsOn}</span>
-              </p>
+        {/* Footer: meta + SLA */}
+        <div className="flex items-center justify-between gap-2 mt-auto pl-3.5">
+          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground min-w-0">
+            {req.assignee ? (
+              <span className="flex items-center gap-1 truncate"><User className="size-2.5 shrink-0" />{req.assignee}</span>
+            ) : (
+              <span className="italic">Unassigned</span>
             )}
-
-            {/* ── Regression indicator ── */}
-            {req.hadRegression && req.status !== 'CLOSED' && (
-              <p className="flex items-center gap-1 text-[10px] text-red-600 mt-0.5">
-                <RotateCcw className="size-2.5 shrink-0" /> Previously closed — reopened
-              </p>
-            )}
-
-            {/* ── Meta row ── */}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1.5 text-[11px] text-muted-foreground">
-              {req.assignee ? (
-                <span className="flex items-center gap-1">
-                  <User className="size-3 shrink-0" />
-                  {req.assignee}
-                </span>
-              ) : (
-                <span className="italic">Unassigned</span>
-              )}
-              {req.openedAt && (
-                <>
-                  <span>·</span>
-                  <span>Opened {relTime(req.openedAt)}</span>
-                </>
-              )}
-            </div>
+            {req.openedAt && <span className="shrink-0">· {relTime(req.openedAt)}</span>}
           </div>
-
-          {/* ── Right column: status chip + SLA ── */}
-          <div className="flex flex-col items-end gap-1.5 shrink-0 mt-0.5">
-            <StatusChip status={req.status} />
-            {req.slaDate && ACTIVE_STATUSES.has(req.status) && (
-              <SlaChip slaDate={req.slaDate} />
+          <div className="flex items-center gap-1.5 shrink-0">
+            {req.slaDate && ACTIVE_STATUSES.has(req.status) && <SlaChip slaDate={req.slaDate} />}
+            {showFooter && onWaiveClick && (
+              <button type="button" onClick={(e) => { e.stopPropagation(); onWaiveClick(req); }}
+                className="text-[9px] font-semibold text-violet-700 hover:text-violet-900 underline underline-offset-2">
+                {waiver?.status === 'PENDING' ? 'Review' : 'Waive'}
+              </button>
             )}
-            <ChevronRight className="size-3.5 text-muted-foreground/40 mt-0.5" />
           </div>
         </div>
       </div>
-
-      {/* Waiver footer */}
-      {showFooter && (
-        <div
-          className="px-4 py-2 border-t border-border/20 bg-muted/5 flex items-center justify-between"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <span className="text-[10px] flex items-center gap-1.5 text-violet-700">
-            <ShieldCheck className="size-3 shrink-0" />
-            {waiver?.status === 'PENDING'
-              ? 'Waiver request pending approval'
-              : 'Authority waiver available'}
-          </span>
-          {onWaiveClick && (
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); onWaiveClick(req); }}
-              className="text-[10px] font-semibold text-violet-700 hover:text-violet-900 underline underline-offset-2 ml-2"
-            >
-              {waiver?.status === 'PENDING' ? 'Review →' : 'Waive →'}
-            </button>
-          )}
-        </div>
-      )}
     </div>
   );
 }
@@ -574,6 +513,7 @@ export function RequirementsTab({
   const [waiverReq,   setWaiverReq]   = useState<RequirementRow | null>(null);
   const [filterType,  setFilterType]  = useState<string>('ALL');
   const [showTerminal, setShowTerminal] = useState(false);
+  const [activeGroup, setActiveGroup] = useState<string | null>(null);
 
   const { role, userId, userName } = useRole();
   const waiverItems = useWaiverStore((s) => s.requests);
@@ -588,116 +528,111 @@ export function RequirementsTab({
   }, [waiverItems, proposalId]);
 
   const canWaiveAny = OPS_ROLE_SET.has(role);
-
-  // Terminal statuses (hidden by default — "good" and "void")
   const TERMINAL = new Set<RequirementStatus>(['CLOSED', 'WAIVED', 'CANCELLED']);
-
-  // All non-void resolved?
   const nonVoid       = requirements.filter((r) => r.status !== 'CANCELLED');
   const allResolved   = nonVoid.length > 0 && nonVoid.every((r) => r.status === 'CLOSED' || r.status === 'WAIVED');
 
-  // Unique type keys for filter dropdown
+  // Build per-group counts for the metric strip
+  const groupCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    GROUPS.forEach((g) => {
+      counts[g.key] = requirements.filter((r) => (g.statuses as string[]).includes(r.status)).length;
+    });
+    return counts;
+  }, [requirements]);
+
+  // Visible groups — non-terminal always shown, terminal only if they have items
+  const visibleGroups = GROUPS.filter((g) => !g.terminal || groupCounts[g.key] > 0);
+
+  // Resolve selected group — default to first non-terminal group that has items
+  const resolvedActiveGroup = activeGroup ?? visibleGroups.find((g) => !g.terminal && groupCounts[g.key] > 0)?.key ?? visibleGroups[0]?.key ?? null;
+
+  const activeGroupDef = GROUPS.find((g) => g.key === resolvedActiveGroup);
+  const activeItems = resolvedActiveGroup
+    ? requirements.filter((r) => activeGroupDef && (activeGroupDef.statuses as string[]).includes(r.status))
+        .filter((r) => filterType === 'ALL' || r.typeKey === filterType)
+    : [];
+
   const typeKeys = [...new Set(requirements.map((r) => r.typeKey))];
-
-  // Filtered set (type filter + show-terminal gate)
-  const filtered = requirements
-    .filter((r) => showTerminal || !TERMINAL.has(r.status))
-    .filter((r) => filterType === 'ALL' || r.typeKey === filterType);
-
-  const visibleCount  = filtered.length;
-  const hiddenTerminal = requirements.filter((r) => TERMINAL.has(r.status)).length;
 
   return (
     <div className="flex flex-col gap-4">
-      {/* ── All-resolved banner ── */}
       {allResolved && <AllResolvedBanner />}
 
-      {/* ── Filter bar ── */}
-      <div className="flex items-center gap-3 flex-wrap">
-        {/* Type filter */}
-        <div className="flex items-center gap-1.5">
-          <Filter className="size-3.5 text-muted-foreground shrink-0" />
-          <select
-            value={filterType}
-            onChange={(e) => setFilterType(e.target.value)}
-            className="h-8 text-xs rounded-md border border-input bg-background px-2.5 focus:outline-none focus:ring-1 focus:ring-ring text-foreground"
-          >
-            <option value="ALL">All types</option>
-            {typeKeys.map((k) => (
-              <option key={k} value={k}>{TYPE_LABELS[k] ?? k}</option>
-            ))}
-          </select>
-        </div>
-
-        {/* Count */}
-        <span className="text-xs text-muted-foreground">
-          {visibleCount} of {requirements.length} shown
-          {!showTerminal && hiddenTerminal > 0 && (
-            <> · <span className="text-muted-foreground/60">{hiddenTerminal} terminal hidden</span></>
-          )}
-        </span>
-
-        {/* Show terminal toggle */}
-        <label className="flex items-center gap-2 cursor-pointer ml-auto select-none">
-          <button
-            role="switch"
-            aria-checked={showTerminal}
-            onClick={() => setShowTerminal((v) => !v)}
-            className={cn(
-              'relative inline-flex h-4 w-7 items-center rounded-full transition-colors focus:outline-none focus:ring-1 focus:ring-ring',
-              showTerminal ? 'bg-primary' : 'bg-input',
-            )}
-          >
-            <span
+      {/* ── Metric strip ── */}
+      <div className="flex items-stretch gap-2 flex-wrap">
+        {visibleGroups.map((group) => {
+          const count = groupCounts[group.key];
+          const isActive = resolvedActiveGroup === group.key;
+          return (
+            <button
+              key={group.key}
+              onClick={() => setActiveGroup(group.key)}
               className={cn(
-                'inline-block size-3 rounded-full bg-white shadow transition-transform',
-                showTerminal ? 'translate-x-3.5' : 'translate-x-0.5',
+                'flex items-center gap-2 px-3 py-2 rounded-lg border text-left transition-all',
+                isActive
+                  ? 'bg-background border-border shadow-sm'
+                  : 'bg-muted/30 border-border/40 hover:bg-muted/60',
               )}
-            />
-          </button>
-          <span className="text-xs text-muted-foreground">Show resolved &amp; void</span>
-        </label>
+            >
+              <span className={cn('size-2 rounded-full shrink-0', group.dotCls)} />
+              <span className={cn('text-xs font-medium', isActive ? 'text-foreground' : 'text-muted-foreground')}>
+                {group.label}
+              </span>
+              <span className={cn(
+                'text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded-full min-w-[18px] text-center',
+                isActive ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground',
+              )}>
+                {count}
+              </span>
+            </button>
+          );
+        })}
+        {/* Type filter — right-aligned */}
+        {typeKeys.length > 1 && (
+          <div className="ml-auto flex items-center gap-1.5">
+            <Filter className="size-3.5 text-muted-foreground shrink-0" />
+            <select
+              value={filterType}
+              onChange={(e) => setFilterType(e.target.value)}
+              className="h-8 text-xs rounded-md border border-input bg-background px-2.5 focus:outline-none focus:ring-1 focus:ring-ring text-foreground"
+            >
+              <option value="ALL">All types</option>
+              {typeKeys.map((k) => (
+                <option key={k} value={k}>{TYPE_LABELS[k] ?? k}</option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
-      {/* ── Empty state (after filter) ── */}
-      {visibleCount === 0 && (
-        <div className="rounded-xl border border-border/40 px-4 py-12 flex flex-col items-center gap-2 text-muted-foreground">
-          <CheckCircle2 className="size-6 text-green-500" />
+      {/* ── Content for active group ── */}
+      {activeItems.length === 0 ? (
+        <div className="rounded-xl border border-border/40 px-4 py-10 flex flex-col items-center gap-2 text-muted-foreground">
+          <CheckCircle2 className="size-5 text-green-500" />
           <p className="text-sm font-medium">
-            {requirements.length === 0
-              ? 'No requirements have been raised yet.'
+            {groupCounts[resolvedActiveGroup ?? ''] === 0
+              ? `No ${activeGroupDef?.label.toLowerCase() ?? ''} requirements.`
               : 'No requirements match the current filter.'}
           </p>
           {filterType !== 'ALL' && (
-            <button
-              onClick={() => setFilterType('ALL')}
-              className="text-xs text-primary hover:underline mt-1"
-            >
+            <button onClick={() => setFilterType('ALL')} className="text-xs text-primary hover:underline mt-1">
               Clear filter
             </button>
           )}
         </div>
-      )}
-
-      {/* ── Grouped cards ── */}
-      {visibleCount > 0 && (
-        <div className="flex flex-col gap-5">
-          {GROUPS.map((group) => {
-            if (group.terminal && !showTerminal) return null;
-            const items = filtered.filter((r) => (group.statuses as string[]).includes(r.status));
-            return (
-              <GroupSection
-                key={group.key}
-                label={group.label}
-                dotCls={group.dotCls}
-                items={items}
-                waivers={waiverByReq}
-                canWaiveAny={canWaiveAny}
-                onDetailClick={setSelectedReq}
-                onWaiveClick={setWaiverReq}
-              />
-            );
-          })}
+      ) : (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {activeItems.map((req) => (
+            <RequirementCard
+              key={req.id}
+              req={req}
+              waiver={waiverByReq[req.id]}
+              canWaiveAny={canWaiveAny}
+              onDetailClick={setSelectedReq}
+              onWaiveClick={setWaiverReq}
+            />
+          ))}
         </div>
       )}
 

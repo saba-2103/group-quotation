@@ -22,6 +22,8 @@ interface PartyVerifStoreState {
    */
   recheck: (requirementId: string, current: PartyStatus) => PartyStatus;
   getEffective: (requirementId: string, fallback: PartyStatus) => PartyStatus;
+  /** Directly set the effective status for a requirement (demo toggle). */
+  setOverride: (requirementId: string, status: PartyStatus) => void;
 }
 
 export const usePartyVerifStore = create<PartyVerifStoreState>((set, get) => ({
@@ -43,5 +45,9 @@ export const usePartyVerifStore = create<PartyVerifStoreState>((set, get) => ({
   getEffective: (requirementId, fallback) => {
     const override = get().overrides[requirementId];
     return override ?? fallback;
+  },
+
+  setOverride: (requirementId, status) => {
+    set((s) => ({ overrides: { ...s.overrides, [requirementId]: status } }));
   },
 }));

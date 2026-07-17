@@ -12,6 +12,10 @@ import type { LocalUpload } from '@/stores/docCollectionStore';
 import type { RequiredDocItem, AttachedDoc } from '@/app/(shell)/policy/proposals/[proposalId]/documents-tab';
 import type { SignerRecord } from '@/app/(shell)/policy/proposals/[proposalId]/config-tab';
 
+// Stable fallback so the Zustand selector never returns a new reference when
+// there are no uploads for a given requirement (avoids getSnapshot loop).
+const EMPTY_UPLOADS: LocalUpload[] = [];
+
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 export interface DocCollectionWorkbenchProps {
@@ -391,7 +395,7 @@ export function DocCollectionWorkbench({
   role, userId, userName,
   onComplete,
 }: DocCollectionWorkbenchProps) {
-  const localUploads    = useDocCollectionStore((s) => s.getUploads(requirementId));
+  const localUploads    = useDocCollectionStore((s) => s.uploads[requirementId] ?? EMPTY_UPLOADS);
   const removeUpload    = useDocCollectionStore((s) => s.remove);
 
   const [showForm,        setShowForm]       = useState(false);

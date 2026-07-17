@@ -106,7 +106,7 @@ export const useShortfallStore = create<ShortfallStoreState>(
         ts:         now,
         event:      'PROCEED_ON_SHORTFALL_REQUESTED',
         actor:      data.makerName,
-        target:     'Funds Receipt',
+        target:     'Funds Realized',
         detail:     `Proceed on shortfall requested — shortfall ${fmtINR(data.shortfallAmount)}, received ${fmtINR(data.receivedAmount)}. Reason: "${data.reason}"`,
         proposalId: data.proposalId,
       };
@@ -150,7 +150,7 @@ export const useShortfallStore = create<ShortfallStoreState>(
           ts:         now,
           event:      'PROCEED_ON_SHORTFALL_APPROVED',
           actor:      checkerName,
-          target:     'Funds Receipt',
+          target:     'Funds Realized',
           detail:     `Proceed on shortfall approved by ${checkerName} (${checkerRole}). Shortfall of ${fmtINR(req.shortfallAmount)} authorised. Funds check closed via exception (BR-PRP-51).`,
           proposalId: req.proposalId,
         };
@@ -184,7 +184,7 @@ export const useShortfallStore = create<ShortfallStoreState>(
           ts:         now,
           event:      'PROCEED_ON_SHORTFALL_REJECTED',
           actor:      checkerName,
-          target:     'Funds Receipt',
+          target:     'Funds Realized',
           detail:     `Proceed on shortfall rejected by ${checkerName} — "${reason}". Shortfall remains open.`,
           proposalId: req.proposalId,
         };
