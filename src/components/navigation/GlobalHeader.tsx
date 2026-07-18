@@ -81,13 +81,13 @@ export function GlobalHeader() {
                     </div>
                 )}
                 <RoleSwitcher />
-                <Button variant="ghost" size="icon-sm" aria-label="Component library" title="Component library" onClick={() => router.push('/dev/components')}>
+                <Button variant="ghost" size="icon-sm" aria-label="Component library" title="Component library" disabled onClick={() => router.push('/dev/components')}>
                     <LayoutGrid className="size-4" />
                 </Button>
-                <Button variant="ghost" size="icon-sm" aria-label="API Inspector" onClick={() => setApiInspectorOpen(true)}>
+                <Button variant="ghost" size="icon-sm" aria-label="API Inspector" disabled onClick={() => setApiInspectorOpen(true)}>
                     <Database className="size-4" />
                 </Button>
-                <Button variant="ghost" size="icon-sm" aria-label="Notifications">
+                <Button variant="ghost" size="icon-sm" aria-label="Notifications" disabled>
                     <BellDot className="size-4" />
                 </Button>
             </div>

@@ -1915,30 +1915,7 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
         {/* Left: members table */}
         <div className="flex-1 flex flex-col gap-4 min-w-0 pr-4 py-4 overflow-y-auto border-r border-border/40">
 
-          {/* ── Full member roster title ─────────────────────────────── */}
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm font-semibold text-foreground">Full Member Roster</p>
-            {censusData?.fclByPlan && Object.keys(censusData.fclByPlan).length > 0 && (
-              <div className="flex gap-1.5 flex-wrap justify-end">
-                {Object.entries(censusData.fclByPlan).map(([plan, limit]) => (
-                  <div key={plan} className="inline-flex items-center rounded-lg bg-muted/40 border border-border/40 overflow-hidden text-xs">
-                    <span className="px-2.5 py-1.5">
-                      <span className="text-muted-foreground font-normal">Plan </span>
-                      <span className="font-medium">{plan}</span>
-                    </span>
-                    <div className="w-px bg-border/60 self-stretch" />
-                    <span className="px-2.5 py-1.5 tabular-nums">
-                      <span className="text-muted-foreground font-normal">FCL </span>
-                      <span className="font-semibold">{fmtINR(limit)}</span>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* ── FCL split bar ────────────────────────────────────────── */}
-          <FclSplitBar members={activeMembers} fclByPlan={censusData?.fclByPlan} isLoading={isStreaming && activeMembers.length === 0} activeFilter={bucketFilter} onFilterChange={setBucketFilter} />
+          {/* ── Repair Queue (moved to top) ──────────────────────────── */}
           {activeMembers.filter(m => m.df_requirementId).length > 0 && (
           <div className="flex items-center justify-between">
             <p className="text-sm font-semibold text-foreground">Repair Queue</p>
@@ -2000,6 +1977,31 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
             />
           </div>
           )}
+
+          {/* ── Full member roster title ─────────────────────────────── */}
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm font-semibold text-foreground">Full Member Roster</p>
+            {censusData?.fclByPlan && Object.keys(censusData.fclByPlan).length > 0 && (
+              <div className="flex gap-1.5 flex-wrap justify-end">
+                {Object.entries(censusData.fclByPlan).map(([plan, limit]) => (
+                  <div key={plan} className="inline-flex items-center rounded-lg bg-muted/40 border border-border/40 overflow-hidden text-xs">
+                    <span className="px-2.5 py-1.5">
+                      <span className="text-muted-foreground font-normal">Plan </span>
+                      <span className="font-medium">{plan}</span>
+                    </span>
+                    <div className="w-px bg-border/60 self-stretch" />
+                    <span className="px-2.5 py-1.5 tabular-nums">
+                      <span className="text-muted-foreground font-normal">FCL </span>
+                      <span className="font-semibold">{fmtINR(limit)}</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* ── FCL split bar ────────────────────────────────────────── */}
+          <FclSplitBar members={activeMembers} fclByPlan={censusData?.fclByPlan} isLoading={isStreaming && activeMembers.length === 0} activeFilter={bucketFilter} onFilterChange={setBucketFilter} />
 
           {/* ── Search + view toggle ────────────────────────────────────── */}
           <div className="flex flex-wrap items-center gap-3">
