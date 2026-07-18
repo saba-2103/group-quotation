@@ -80,11 +80,22 @@ export function Breadcrumb({ employerName }: BreadcrumbProps) {
   // Strip leading slash, split on '/', filter empties
   const segments = pathname.replace(/^\//, '').split('/').filter(Boolean);
 
-  const crumbs: Crumb[] = segments.map((seg, idx) => {
-    const href = '/' + segments.slice(0, idx + 1).join('/');
-    const label = segmentLabel(seg, seg.startsWith('rfq-') ? employerName : undefined);
-    return { label, href, current: idx === segments.length - 1 };
-  });
+  const crumbs: Crumb[] = segments
+    .filter((seg, idx) => {
+      // Hide the 'members' segment when it sits between a proposal ID and a member ID
+      // e.g. /policy/proposals/PRO-xxx/members/ATL-M-yyy → skip 'members'
+      // But keep it when it IS the final segment (the Members list page)
+      if (seg === 'members' && idx < segments.length - 1 && segments[idx - 1]?.startsWith('PRO-')) {
+        return false;
+      }
+      return true;
+    })
+    .map((seg, idx, filtered) => {
+      const origIdx = segments.indexOf(seg);
+      const href = '/' + segments.slice(0, origIdx + 1).join('/');
+      const label = segmentLabel(seg, seg.startsWith('rfq-') ? employerName : undefined);
+      return { label, href, current: idx === filtered.length - 1 };
+    });
 
   if (crumbs.length === 0) return null;
 

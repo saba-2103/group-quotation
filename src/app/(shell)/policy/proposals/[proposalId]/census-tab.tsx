@@ -609,7 +609,7 @@ function CensusQualityCard({ batch, isLoading }: { batch?: CensusBatch; isLoadin
 
 type BucketFilter = 'all' | 'stp' | 'nstp' | 'refer' | 'repair' | 'rejected';
 
-function FclSplitBar({ members, fclByPlan, isLoading, activeFilter, onFilterChange }: {
+export function FclSplitBar({ members, fclByPlan, isLoading, activeFilter, onFilterChange }: {
   members: CensusMember[];
   fclByPlan?: Record<string, number>;
   isLoading: boolean;
@@ -827,7 +827,7 @@ function UwDecisionsStrip({ members, proposalId, isLoading }: {
 
 // ─── Virtualized roster ───────────────────────────────────────────────────────
 
-function VirtualizedRoster({ members, totalRosterSize, proposalId, isLoading }: {
+export function VirtualizedRoster({ members, totalRosterSize, proposalId, isLoading }: {
   members: CensusMember[]; totalRosterSize: number;
   proposalId?: string; isLoading?: boolean;
 }) {

@@ -68,6 +68,12 @@ function buildCrumbs(
     const crumbs: Crumb[] = [];
     const lastIdx = segments.length - 1;
     segments.forEach((seg, i) => {
+        // Skip the 'members' segment when it sits between a proposal ID and a member ref
+        // e.g. /policy/proposals/PRO-xxx/members/ATL-M-yyy → hide 'members'
+        // Keep it when it IS the last segment (the Members list page)
+        if (seg === 'members' && i < lastIdx && segments[i - 1]?.startsWith('PRO-')) {
+            return;
+        }
         const path = "/" + segments.slice(0, i + 1).join("/");
         const label = storeLabels[seg] ?? findNavLabel(path, items) ?? formatSegment(seg);
         const href = storeHrefs[seg] ?? resolveNavHref(path, items);

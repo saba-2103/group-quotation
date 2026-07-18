@@ -56,6 +56,7 @@ interface DispositionContext {
 
 export interface CessionMember {
   memberRef: string;
+  route?: string;
   excessCover?: number;
   excessPremium?: number;
   assessmentCase?: {
@@ -158,15 +159,19 @@ function KVRow({ label, value, mono }: {
 
 // ─── No-case null state ───────────────────────────────────────────────────────
 
-function NoCaseState() {
+function NoCaseState({ route }: { route?: string }) {
+  const msg = route === 'RESOLVED' || route === 'RESOLVED_AT_BASE'
+    ? 'This member resolved within the retention limit — no reinsurance cession was required.'
+    : route === 'REJECTED'
+    ? 'Member was declined by underwriting — cession is not applicable.'
+    : route === 'REPAIR'
+    ? 'Member is in data repair — cession cannot be initiated until the member is evaluated.'
+    : 'Cession is only triggered when a member\'s excess cover breaches the reinsurance retention limit.';
   return (
     <div className="rounded-xl border border-border/40 px-4 py-14 flex flex-col items-center gap-2 text-muted-foreground">
       <ArrowRightLeft className="size-7 text-muted-foreground/25" />
       <p className="text-sm font-medium mt-1">No cession case for this member</p>
-      <p className="text-xs text-center max-w-sm text-muted-foreground/80">
-        Cession is only triggered when a member's excess cover breaches the reinsurance
-        retention limit. This member's excess is within the retention threshold.
-      </p>
+      <p className="text-xs text-center max-w-sm text-muted-foreground/80">{msg}</p>
     </div>
   );
 }
@@ -661,7 +666,7 @@ export function MemberCessionTab({ member }: { member: CessionMember }) {
   if (!cessionCase) {
     return (
       <div className="p-5 flex flex-col gap-4 ">
-        <NoCaseState />
+        <NoCaseState route={member.route} />
       </div>
     );
   }

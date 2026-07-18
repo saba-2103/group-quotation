@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
   LayoutDashboard, ClipboardList, Shield, ShieldCheck, ArrowRightLeft, GitFork,
-  User, Calendar,
+  User, Calendar, Clock,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { MemberCockpitTab } from './cockpit-tab';
@@ -251,31 +251,33 @@ function CompactMemberCard({
     <button
       onClick={onClick}
       className={cn(
-        'w-full text-left rounded-lg border px-3 py-2.5 transition-all',
+        'relative flex items-start gap-2 px-3 py-2 rounded-sm text-xs transition-colors text-left w-full',
         isActive
-          ? 'border-border bg-background shadow-sm'
-          : 'border-transparent hover:border-border/50 hover:bg-muted/30',
+          ? 'text-foreground font-medium bg-border'
+          : 'text-foreground/60 hover:bg-sidebar-accent hover:text-foreground',
       )}
     >
-      <div className="flex items-center gap-2 min-w-0">
-        <span className={cn('size-2 rounded-full shrink-0', rc.dotCls)} />
-        <span className="text-sm font-medium text-foreground truncate">{member.name}</span>
-        {member.classification === 'NSTP' && (
-          <span className="shrink-0 text-[9px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1 py-0.5 rounded uppercase">
-            NSTP
-          </span>
-        )}
-      </div>
-      <div className="flex items-center gap-1.5 mt-0.5 pl-[14px]">
-        <span className="font-mono text-[10px] text-muted-foreground">{member.memberRef}</span>
-        {member.openItemsCount > 0 && (
-          <>
-            <span className="text-muted-foreground/30 text-[10px]">·</span>
-            <span className="text-[10px] font-semibold text-red-600">
-              {member.openItemsCount} item{member.openItemsCount !== 1 ? 's' : ''}
+      <span className={cn('size-2 rounded-full shrink-0 mt-1', rc.dotCls)} />
+      <div className="flex-1 min-w-0 flex flex-col gap-0">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span className="text-xs font-medium text-foreground truncate leading-tight">{member.name}</span>
+          {member.classification === 'NSTP' && (
+            <span className="shrink-0 text-[9px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1 py-0.5 rounded uppercase leading-none">
+              NSTP
             </span>
-          </>
-        )}
+          )}
+        </div>
+        <div className="flex items-center gap-1.5 mt-0.5">
+          <span className="font-mono text-[10px] text-muted-foreground leading-tight">{member.memberRef}</span>
+          {member.openItemsCount > 0 && (
+            <>
+              <span className="text-muted-foreground/30 text-[10px]">·</span>
+              <span className="text-[10px] font-semibold text-red-600">
+                {member.openItemsCount} item{member.openItemsCount !== 1 ? 's' : ''}
+              </span>
+            </>
+          )}
+        </div>
       </div>
     </button>
   );
@@ -291,6 +293,10 @@ function HeaderSkeleton() {
     </div>
   );
 }
+
+// ─── Module-level scroll position cache (survives component remounts) ─────────
+// Keyed by proposalId so different proposals don't share the same position.
+const _listScrollCache: Record<string, number> = {};
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
@@ -316,6 +322,12 @@ export default function MemberDetailPage() {
   // Data
   const [members, setMembers]           = useState<CensusMemberRow[]>([]);
   const [employerName, setEmployerName] = useState('');
+  const [proposalMeta, setProposalMeta] = useState<{
+    proposalId: string; lob?: string; rfqId?: string;
+    owner?: string; slaDate?: string;
+    mintReadiness: { closed: number; total: number };
+    createdAt?: string;
+  } | null>(null);
   const [loading, setLoading]           = useState(true);
 
   useEffect(() => {
@@ -325,6 +337,15 @@ export default function MemberDetailPage() {
       .then(data => {
         setMembers(data.censusTab?.members ?? []);
         setEmployerName(data.employerName ?? '');
+        setProposalMeta({
+          proposalId: data.proposalId,
+          lob:        data.lob,
+          rfqId:      data.rfqId,
+          owner:      data.owner,
+          slaDate:    data.slaDate,
+          mintReadiness: data.mintReadiness ?? { closed: 0, total: 0 },
+          createdAt:  data.createdAt,
+        });
       })
       .finally(() => setLoading(false));
   }, [proposalId]);
@@ -369,107 +390,128 @@ export default function MemberDetailPage() {
 
   const rc = member ? ROUTE_CFG[member.route] : null;
 
+  // Preserve left-panel scroll position across member navigations (even remounts)
+  const listScrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = listScrollRef.current;
+    if (!el) return;
+    el.scrollTop = _listScrollCache[proposalId] ?? 0;
+  }, [memberId, proposalId]);
+
+  // SLA helper — mirrors proposal detail page
+  function fmtSlaShort(iso: string) {
+    const diff = Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000);
+    if (diff < 0)  return { text: `${Math.abs(diff)}d overdue`, cls: 'text-red-600' };
+    if (diff === 0) return { text: 'Due today',                 cls: 'text-amber-600' };
+    if (diff <= 3)  return { text: `${diff}d left`,             cls: 'text-amber-600' };
+    return { text: `${diff}d left`, cls: 'text-muted-foreground' };
+  }
+  function fmtDate(iso?: string) {
+    if (!iso) return '';
+    return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' });
+  }
+  const sla      = proposalMeta?.slaDate ? fmtSlaShort(proposalMeta.slaDate) : null;
+  const mintPct  = proposalMeta ? Math.round((proposalMeta.mintReadiness.closed / Math.max(proposalMeta.mintReadiness.total, 1)) * 100) : 0;
+
   return (
     <div className="flex flex-col h-full overflow-hidden">
 
-      {/* ── Header — matches proposal detail page structure ──────────────── */}
+      {/* ── Header — identical to proposal detail page ────────────────── */}
       <div className="bg-background shrink-0">
 
-        {/* Title block */}
+        {/* Title block — employer name + proposal ID, same as proposal page */}
         <div className="flex items-start gap-2 px-4 py-3">
           <div className="flex-1 min-w-0">
             {loading ? (
               <HeaderSkeleton />
-            ) : member ? (
-              <>
-                <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-                  {member.name}
-                  <span className="text-lg font-normal text-muted-foreground ml-2">
-                    {member.memberRef}
-                  </span>
-                </h1>
-                <p className="text-sm text-muted-foreground mt-0.5">
-                  {employerName}
-                  {member.planLabel && <>{' · '}{member.planLabel}</>}
-                </p>
-              </>
             ) : (
               <>
                 <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-                  {employerName || proposalId}
+                  {employerName}
                 </h1>
                 <p className="text-sm text-muted-foreground mt-0.5">
-                  Member <span className="font-mono">{memberId}</span> not found.
+                  {proposalMeta?.proposalId ?? proposalId}
+                  {proposalMeta?.lob && <>{' · '}{proposalMeta.lob}</>}
+                  {proposalMeta?.rfqId && <>{' · '}Linked to{' '}<span className="font-medium text-foreground">{proposalMeta.rfqId.toUpperCase()}</span></>}
                 </p>
               </>
             )}
           </div>
 
-          {/* Premium — like proposal’s finalPremiumInclGst */}
-          {!loading && member?.premium != null && (
-            <span className="text-sm font-semibold text-foreground tabular-nums mt-0.5 shrink-0">
-              ₹{member.premium.toLocaleString('en-IN')}
-            </span>
+          {/* Right: member status + premium */}
+          {!loading && member && rc && (
+            <div className="flex flex-col items-end gap-1.5 shrink-0 mt-0.5">
+              <span className={cn(
+                'inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg border',
+                rc.dotCls === 'bg-green-500'  ? 'bg-green-50 text-green-700 border-green-200' :
+                rc.dotCls === 'bg-red-500'    ? 'bg-red-50 text-red-700 border-red-200' :
+                rc.dotCls === 'bg-amber-500'  ? 'bg-amber-50 text-amber-700 border-amber-200' :
+                rc.dotCls === 'bg-blue-500'   ? 'bg-blue-50 text-blue-700 border-blue-200' :
+                'bg-muted text-muted-foreground border-border/40',
+              )}>
+                <span className={cn('size-1.5 rounded-full shrink-0', rc.dotCls)} />
+                {rc.label}
+              </span>
+              {member.premium != null && (
+                <span className="text-sm font-semibold text-foreground tabular-nums">
+                  ₹{member.premium.toLocaleString('en-IN')}
+                </span>
+              )}
+            </div>
           )}
         </div>
 
-        {/* Meta row — same structure as proposal detail page */}
+        {/* Meta row — owner, SLA, mint readiness, created date — same as proposal page */}
         <div className="flex items-center justify-between px-4 pb-3 gap-4 border-b border-border/40">
-          {/* Left: plan pill + route pill (like Owner + SLA) */}
           <div className="flex items-center gap-2">
-            {!loading && member && (
-              <>
-                <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
-                  <User className="size-2.5 text-muted-foreground" />
-                  <span className="text-muted-foreground">Plan</span>
-                  <span className="font-medium text-foreground">{member.planLabel}</span>
-                </span>
-                {rc && (
-                  <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
-                    <span className={cn('size-1.5 rounded-full shrink-0', rc.dotCls)} />
-                    <span className="font-medium text-foreground">{rc.label}</span>
-                  </span>
-                )}
-              </>
+            {proposalMeta?.owner && (
+              <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
+                <User className="size-2.5 text-muted-foreground" />
+                <span className="text-muted-foreground">Owner</span>
+                <span className="font-medium text-foreground">{proposalMeta.owner}</span>
+              </span>
+            )}
+            {sla && (
+              <span className={cn(
+                'inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border',
+                sla.cls === 'text-red-600'   ? 'border-red-200 bg-red-50' :
+                sla.cls === 'text-amber-600' ? 'border-amber-200 bg-amber-50' :
+                'border-border/40',
+              )}>
+                <Clock className={cn('size-2.5', sla.cls)} />
+                <span className={cn('font-medium', sla.cls)}>{sla.text}</span>
+              </span>
             )}
           </div>
 
-          {/* Right: requirements progress + gender/age (like Mint readiness + Created date) */}
-          {!loading && member && (
+          {proposalMeta && (
             <div className="flex items-center gap-5">
-              {(member.memberRequirements?.length ?? 0) > 0 && (() => {
-                const total  = member.memberRequirements!.length;
-                const closed = total - member.openItemsCount;
-                return (
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] text-muted-foreground">Items</span>
-                    <div className="w-20 h-1.5 rounded-full bg-muted overflow-hidden">
-                      <div
-                        className={cn('h-full rounded-full transition-all',
-                          member.openItemsCount === 0 ? 'bg-emerald-500' : 'bg-blue-400',
-                        )}
-                        style={{ width: `${Math.round((closed / total) * 100)}%` }}
-                      />
-                    </div>
-                    <span className="text-[10px] font-medium text-foreground tabular-nums">
-                      {closed}/{total}
-                    </span>
-                  </div>
-                );
-              })()}
+              <div className="flex items-center gap-2 rounded-md px-1.5 py-0.5">
+                <span className="text-[10px] text-muted-foreground">Mint</span>
+                <div className="flex items-center gap-0.5">
+                  {Array.from({ length: proposalMeta.mintReadiness.total }).map((_, i) => (
+                    <div key={i} className={cn('w-3 h-1.5 rounded-sm transition-all',
+                      i < proposalMeta.mintReadiness.closed
+                        ? (mintPct === 100 ? 'bg-emerald-500' : 'bg-blue-400')
+                        : 'bg-muted',
+                    )} />
+                  ))}
+                </div>
+                <span className="text-[10px] font-medium text-foreground tabular-nums">
+                  {proposalMeta.mintReadiness.closed}/{proposalMeta.mintReadiness.total}
+                </span>
+              </div>
               <div className="flex items-center gap-1">
                 <Calendar className="size-3 text-muted-foreground shrink-0" />
-                <span className="text-[10px] text-muted-foreground">
-                  {member.gender === 'M' ? 'Male' : member.gender === 'F' ? 'Female' : 'Other'},{' '}
-                  {member.age} yrs
-                </span>
+                <span className="text-[10px] text-muted-foreground">Created</span>
+                <span className="text-[10px] font-medium text-foreground">{fmtDate(proposalMeta.createdAt)}</span>
               </div>
             </div>
           )}
         </div>
       </div>
 
-      {/* ── Body: left member list + right tabs ─────────────────────────── */}
+            {/* ── Body: left member list + right tabs ─────────────────────────── */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
 
         {/* Left: member switcher */}
@@ -481,7 +523,11 @@ export default function MemberDetailPage() {
             )}
           </div>
 
-          <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-1">
+          <div
+            ref={listScrollRef}
+            className="flex-1 overflow-y-auto p-3 flex flex-col gap-1"
+            onScroll={e => { _listScrollCache[proposalId] = e.currentTarget.scrollTop; }}
+          >
             {loading ? (
               [...Array(6)].map((_, i) => (
                 <div key={i} className="h-[52px] rounded-lg bg-muted/40 animate-pulse" />
@@ -499,6 +545,7 @@ export default function MemberDetailPage() {
                   onClick={() =>
                     router.push(
                       `/policy/proposals/${proposalId}/members/${m.memberRef}?tab=${activeTab}`,
+                      { scroll: false },
                     )
                   }
                 />
@@ -513,21 +560,37 @@ export default function MemberDetailPage() {
           {/* Tab bar — pill style, matching proposal detail page pattern */}
           <div className="shrink-0 px-4 pt-3 pb-2 border-b border-border/40">
             <div className="flex items-center gap-1 bg-muted rounded-lg p-1 overflow-x-auto scrollbar-none">
-              {MEMBER_TABS.map(({ key, label }) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setActiveTab(key)}
-                  className={cn(
-                    'px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all',
-                    activeTab === key
-                      ? 'bg-background shadow-sm text-foreground'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
+              {MEMBER_TABS.map(({ key, label }) => {
+                // Determine if this tab has relevant data for the current member
+                const hasData = !member ? true : (() => {
+                  if (key === 'assessment') return !!member.assessmentCase;
+                  if (key === 'cession')    return !!member.cessionCase;
+                  if (key === 'deviation')  return !!member.deviationRecord;
+                  if (key === 'cover')      return !!member.coverSchemeType;
+                  if (key === 'requirements') return (member.memberRequirements?.length ?? 0) > 0 || member.openItemsCount > 0;
+                  return true;
+                })();
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setActiveTab(key)}
+                    className={cn(
+                      'relative px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all',
+                      activeTab === key
+                        ? 'bg-background shadow-sm text-foreground'
+                        : hasData
+                        ? 'text-muted-foreground hover:text-foreground'
+                        : 'text-muted-foreground/40 hover:text-muted-foreground/70',
+                    )}
+                  >
+                    {label}
+                    {hasData && key !== 'cockpit' && (
+                      <span className="absolute top-1 right-1 size-1.5 rounded-full bg-blue-400" />
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>
 

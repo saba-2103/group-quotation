@@ -4,7 +4,7 @@ import { useState } from 'react';
 import {
   CheckCircle2, Clock, XCircle, ShieldCheck, ShieldAlert, ShieldX,
   Building2, FileText, Users, CreditCard, Lock, AlertTriangle,
-  BookOpen, Hash, Calendar, Zap, CircleCheck, Download, ChevronDown, ChevronUp, Search,
+  BookOpen, Hash, Calendar, Zap, CircleCheck, Download, ChevronDown, ChevronUp, Search, ChevronRight,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -62,6 +62,8 @@ export interface MasterPolicyTabProps {
   census?: DomainCensus;
   completionSummary?: { policyRef: string; completedAt: string };
   censusTab?: CensusTabData;
+  onGoToCensus?: () => void;
+  onGoToMembers?: () => void;
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -108,12 +110,17 @@ function Field({ label, value, wide }: { label: string; value: React.ReactNode; 
 
 type UwFilter = 'all' | 'pending' | 'uw-done' | 'above-fcl' | 'medical' | 'add-info' | 'ex-review';
 
-function UWReviewSection({ censusTab }: { censusTab: CensusTabData }) {
+function UWReviewSection({ censusTab, censusReady, status, onGoToCensus, onGoToMembers }: {
+  censusTab?: CensusTabData;
+  censusReady: boolean;
+  status: string;
+  onGoToCensus?: () => void;
+  onGoToMembers?: () => void;
+}) {
   const [search, setSearch]             = useState('');
   const [activeFilter, setActiveFilter] = useState<UwFilter>('all');
 
-  const nstp = censusTab.members.filter(m => m.classification === 'NSTP');
-  if (nstp.length === 0) return null;
+  const nstp = (censusReady ? (censusTab?.members ?? []) : []).filter(m => m.classification === 'NSTP');
 
   const uwDoneCount     = nstp.filter(m => m.uwDisposition != null).length;
   const pendingCount    = nstp.filter(m => m.route === 'IN_ASSESSMENT').length;
@@ -150,15 +157,38 @@ function UWReviewSection({ censusTab }: { censusTab: CensusTabData }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm font-semibold text-foreground">UW Review</p>
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-semibold text-foreground">UW Review</p>
+        {(() => {
+          const isIssued = status === 'ISSUED' || status === 'COMPLETED';
+          if (isIssued) return (
+            <button type="button" onClick={onGoToMembers}
+              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+              View members <ChevronRight className="size-3.5" />
+            </button>
+          );
+          if (censusReady) return (
+            <button type="button" onClick={onGoToCensus}
+              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+              View census <ChevronRight className="size-3.5" />
+            </button>
+          );
+          return (
+            <button type="button" onClick={onGoToCensus}
+              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+              Upload census <ChevronRight className="size-3.5" />
+            </button>
+          );
+        })()}
+      </div>
 
       {/* Metric strip */}
       <div className="grid grid-cols-4 gap-2">
         {[
-          { label: 'Referred Lives',  value: nstp.length.toString(),                         cls: 'text-foreground' },
-          { label: 'Completed by UW', value: `${uwDoneCount} / ${nstp.length}`,              cls: uwDoneCount > 0 ? 'text-green-700' : 'text-foreground' },
-          { label: 'Pending with UW', value: pendingCount.toString(),                         cls: pendingCount > 0 ? 'text-amber-700' : 'text-muted-foreground' },
-          { label: 'Medicals Pending', value: medPendingCount.toString(),                     cls: medPendingCount > 0 ? 'text-orange-700' : 'text-muted-foreground' },
+          { label: 'Referred Lives',  value: censusReady ? nstp.length.toString() : '—',                              cls: 'text-foreground' },
+          { label: 'Completed by UW', value: censusReady ? `${uwDoneCount} / ${nstp.length}` : '—',                  cls: censusReady && uwDoneCount > 0 ? 'text-green-700' : 'text-foreground' },
+          { label: 'Pending with UW', value: censusReady ? pendingCount.toString() : '—',                             cls: censusReady && pendingCount > 0 ? 'text-amber-700' : 'text-muted-foreground' },
+          { label: 'Medicals Pending', value: censusReady ? medPendingCount.toString() : '—',                         cls: censusReady && medPendingCount > 0 ? 'text-orange-700' : 'text-muted-foreground' },
         ].map(({ label, value, cls }) => (
           <div key={label} className="rounded-lg border border-border/40 bg-background px-3 py-2.5">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground leading-tight mb-0.5">{label}</p>
@@ -167,8 +197,8 @@ function UWReviewSection({ censusTab }: { censusTab: CensusTabData }) {
         ))}
       </div>
 
-      {/* Filter tabs + search + member list */}
-      <div className="rounded-2xl bg-muted/50 p-1.5 flex flex-col gap-2">
+      {/* Filter tabs + search + member list — only when census is priced */}
+      {censusReady && nstp.length > 0 && <div className="rounded-2xl bg-muted/50 p-1.5 flex flex-col gap-2">
         {/* Tab strip */}
         <div className="flex items-center gap-0.5 flex-wrap">
           {filterTabs.map(tab => (
@@ -268,7 +298,7 @@ function UWReviewSection({ censusTab }: { censusTab: CensusTabData }) {
             );
           })}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }
@@ -707,6 +737,7 @@ export function MasterPolicyTab({
   proposalId, employerName, status, schemeType, lob, mintReadiness,
   requirements, configTab, fundsTab, documentsTab, partiesTab,
   quoteSnapshotTab, census, completionSummary, censusTab,
+  onGoToCensus, onGoToMembers,
 }: MasterPolicyTabProps) {
   const mph    = partiesTab?.mph;
   const config = configTab?.proposalConfig;
@@ -764,7 +795,13 @@ export function MasterPolicyTab({
         />
 
         {/* ── UW Review ─────────────────────────────────────────────────── */}
-        {censusTab && <UWReviewSection censusTab={censusTab} />}
+        <UWReviewSection
+          censusTab={censusTab}
+          censusReady={requirements.some(r => r.typeKey === 'CENSUS_PRICING' && (r.status === 'CLOSED' || r.status === 'WAIVED'))}
+          status={status}
+          onGoToCensus={onGoToCensus}
+          onGoToMembers={onGoToMembers}
+        />
 
         </div>{/* end left column */}
 

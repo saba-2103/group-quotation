@@ -103,14 +103,14 @@ function ClientSearchPanel({ proposalId, employerName, quoteSnapshot, onLinked, 
             {/* Full MPH-style preview card */}
             <div className="rounded-xl border border-border/40 overflow-hidden bg-background">
               <div className="px-5 pt-4 pb-4">
-                <div className="flex items-start justify-between gap-3 mb-3">
-                  <div>
+                <div className="mb-3">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <h2 className="text-lg font-bold text-foreground leading-tight tracking-tight">{pending.companyName}</h2>
-                    <p className="flex items-center gap-1.5 mt-0.5 font-mono text-xs text-muted-foreground">
-                      <Hash className="size-3 shrink-0" />{pending.cin}
-                    </p>
+                    <span className="shrink-0 font-mono text-[10px] font-semibold text-foreground/70 bg-muted border border-border px-2 py-0.5 rounded-md">{pending.partyRef}</span>
                   </div>
-                  <span className="shrink-0 font-mono text-[10px] text-muted-foreground/60 bg-muted/40 border border-border/40 px-2 py-0.5 rounded-full">{pending.partyRef}</span>
+                  <p className="flex items-center gap-1.5 mt-0.5 font-mono text-xs text-muted-foreground">
+                    <Hash className="size-3 shrink-0" />{pending.cin}
+                  </p>
                 </div>
                 <div className="flex items-center gap-2 mt-4 flex-wrap">
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border bg-amber-50 text-amber-700 border-amber-200">
@@ -342,7 +342,7 @@ const SANCTION_ICON: Record<SanctionStatus, React.FC<{ className?: string }>> = 
   CONFIRMED: ShieldX,
 };
 
-function MphIdentityPanel({ mph, configData, proposalId, kycRequirementId }: { mph: MphIdentity; configData?: ConfigTabData; proposalId?: string; kycRequirementId?: string }) {
+function MphIdentityPanel({ mph, configData, proposalId, kycRequirementId, proposalStatus }: { mph: MphIdentity; configData?: ConfigTabData; proposalId?: string; kycRequirementId?: string; proposalStatus?: string }) {
   const setOverride = usePartyVerifStore((s) => s.setOverride);
 
   // Seed from store so state survives tab switches (store persists until reload)
@@ -386,19 +386,30 @@ function MphIdentityPanel({ mph, configData, proposalId, kycRequirementId }: { m
 
       {/* ── Name + status row ── */}
       <div className="px-5 pt-4 pb-4">
-        <div className="flex items-start justify-between gap-3 mb-3">
+        <div className="mb-3 flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-foreground leading-tight tracking-tight">
-              {mph.companyName}
-            </h2>
-            <p className="flex items-center gap-1.5 mt-0.5 font-mono text-xs text-muted-foreground">
-              <Hash className="size-3 shrink-0" />
-              {mph.cin}
-            </p>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-lg font-bold text-foreground leading-tight tracking-tight">
+                {mph.companyName}
+              </h2>
+              {mph.partyRef && (
+                <span className="shrink-0 font-mono text-[10px] font-semibold text-foreground/70 bg-muted border border-border px-2 py-0.5 rounded-md">
+                  {mph.partyRef}
+                </span>
+              )}
+            </div>
+            {mph.cin && (
+              <p className="flex items-center gap-1.5 mt-0.5 font-mono text-xs text-muted-foreground">
+                <Hash className="size-3 shrink-0" />
+                {mph.cin}
+              </p>
+            )}
           </div>
-          <span className="shrink-0 font-mono text-[10px] text-muted-foreground/60 bg-muted/40 border border-border/40 px-2 py-0.5 rounded-full">
-            {mph.partyRef}
-          </span>
+          {/* Profile badge — top right */}
+          {proposalStatus === 'INITIATED' && proposalId !== 'PRO-2026-0147'
+            ? <span className="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border bg-muted text-muted-foreground border-border/60"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>Profile · Not completed</span>
+            : <span className="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border bg-green-50 text-green-700 border-green-200"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>Profile · Completed</span>
+          }
         </div>
 
         {/* ── Compliance badges ── */}
@@ -915,6 +926,7 @@ export function PartiesTab({
   onShowVanEmail,
   onGoToConfig,
   kycRequirementId,
+  proposalStatus,
 }: {
   partiesData?: PartiesTabData;
   configData?: ConfigTabData;
@@ -924,6 +936,7 @@ export function PartiesTab({
   onShowVanEmail?: () => void;
   onGoToConfig?: () => void;
   kycRequirementId?: string;
+  proposalStatus?: string;
 }) {
   const [linkedParty,  setLinkedPartyState] = useState<PartyEntry | null>(
     () => (proposalId ? (_partyLinkCache.get(proposalId) ?? null) : null)
@@ -935,8 +948,9 @@ export function PartiesTab({
     if (proposalId) setPartyLink(proposalId, party);
   }
 
-  // Build synthetic PartiesTabData from a linked registry entry
-  const effectiveParties: PartiesTabData | undefined = linkedParty
+  // Build effective party data — always defined
+  // Priority: linked registry entry > partiesData from API > synthetic fallback from quote/employer
+  const effectiveParties: PartiesTabData = linkedParty
     ? {
         mph: {
           companyName:       linkedParty.companyName,
@@ -964,34 +978,17 @@ export function PartiesTab({
           },
         },
       }
-    : partiesData;
-
-  if (!effectiveParties) {
-    return (
-      <div className="flex flex-col h-full">
-        {/* Fixed header — outside scroll */}
-        <div className="shrink-0 bg-background px-4 pt-4 pb-3 border-b border-border/40 flex items-center justify-between">
-          <p className="text-sm font-semibold text-foreground">Party Details</p>
-          {pendingParty ? (
-            <div className="flex items-center gap-2">
-              <Button size="sm" variant="ghost" className="h-7 text-xs text-muted-foreground" onClick={() => setPendingParty(null)}>
-                Cancel
-              </Button>
-              <Button size="sm" className="h-7 text-xs gap-1.5" onClick={() => { setLinkedParty(pendingParty); setPendingParty(null); }}>
-                <CheckCircle2 className="size-3.5" /> Confirm Link
-              </Button>
-            </div>
-          ) : (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full border border-border/50 text-[10px] font-medium text-muted-foreground bg-muted/40">Not linked</span>
-          )}
-        </div>
-        {/* Scrollable content */}
-        <div className="flex-1 min-h-0 overflow-y-auto">
-          <ClientSearchPanel proposalId={proposalId} employerName={employerName} quoteSnapshot={quoteSnapshot} onLinked={setLinkedParty} pending={pendingParty} setPending={setPendingParty} />
-        </div>
-      </div>
-    );
-  }
+    : partiesData ?? {
+        // Synthetic fallback — party name from quote, profile not yet filled
+        mph: {
+          companyName:    employerName ?? (quoteSnapshot ? 'Client from Quote' : 'Unknown Employer'),
+          cin:            '',
+          partyRef:       '',
+          kycStatus:      'PENDING' as const,
+          sanctionStatus: 'CLEAN'   as const,
+          active:         true,
+        },
+      };
 
   return (
     <div className="flex flex-col h-full">
@@ -1007,8 +1004,8 @@ export function PartiesTab({
         <div className="flex flex-col gap-5">
           {/* Party identity + signers */}
           <div className="flex flex-col gap-5">
-            <MphIdentityPanel mph={effectiveParties.mph} configData={configData} proposalId={proposalId} kycRequirementId={kycRequirementId} />
-            {configData && <DesignatedSignersSection configData={configData} proposalId={proposalId} onGoToConfig={onGoToConfig} />}
+            <MphIdentityPanel mph={effectiveParties.mph} configData={configData} proposalId={proposalId} kycRequirementId={kycRequirementId} proposalStatus={proposalStatus} />
+            
           </div>
           {/* VAN details — full width below */}
           {effectiveParties.van && <VanDetailsPanel van={effectiveParties.van} onShowVanEmail={onShowVanEmail} />}

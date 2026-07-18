@@ -35,6 +35,7 @@ import { InvoicePreview, InvoiceEditingCol } from './invoice-tab';
 import { QuoteSnapshotTab } from './quote-snapshot-tab';
 import type { QuoteSnapshotTabData } from './quote-snapshot-tab';
 import { MasterPolicyTab } from './master-policy-tab';
+import { MembersTab } from './members-tab';
 import { useProposalConfigStore } from '@/stores/proposalConfigStore';
 import { useWaiverStore } from '@/stores/waiverStore';
 import { useDocCollectionStore } from '@/stores/docCollectionStore';
@@ -158,7 +159,8 @@ type TabKey =
   | 'parties'
   | 'history'
   | 'invoice'
-  | 'policy';
+  | 'policy'
+  | 'members';
 
 const TABS: { key: TabKey; label: string; icon: React.FC<{ className?: string }>; description?: string }[] = [
   { key: 'snapshot',     label: 'Quote Snapshot',  icon: Bookmark        },
@@ -171,6 +173,7 @@ const TABS: { key: TabKey; label: string; icon: React.FC<{ className?: string }>
   { key: 'history',      label: 'History',          icon: History         },
   { key: 'invoice',      label: 'Invoice',          icon: Receipt,        description: 'Billing & premium'         },
   { key: 'policy',       label: 'Master Policy',    icon: BookOpen,       description: 'Policy terms & readiness'  },
+  { key: 'members',      label: 'Members',           icon: Users,          description: 'Member roster & status'    },
 ];
 
 // Maps each tab to the requirement typeKey(s) that represent its milestone status
@@ -179,7 +182,7 @@ const TAB_REQ_KEYS: Partial<Record<TabKey, string[]>> = {
   census:    ['CENSUS_PRICING'],
   funds:     ['FUNDS_RECEIPT'],
   documents: ['DOCUMENT_COLLECTION'],
-  parties:       ['SIGNATORIES', 'KYC_VERIFICATION'],
+  parties:       [],
 };
 
 type MilestoneStatus = 'COMPLETED' | 'IN_PROGRESS' | 'LOCKED' | 'NOT_STARTED';
@@ -210,9 +213,10 @@ const MILESTONE_ICON_CLS: Record<MilestoneStatus, string> = {
 const MILESTONE_ICON_ACTIVE = 'bg-foreground text-background';
 
 const TAB_GROUPS: { label: string; keys: TabKey[] }[] = [
-  { label: 'Dashboard', keys: ['overview', 'snapshot', 'invoice'] },
-  { label: 'Workflow',  keys: ['parties', 'config', 'census', 'funds', 'documents', 'policy'] },
-  { label: 'Others',   keys: ['history'] },
+  { label: 'Dashboard',  keys: ['overview', 'snapshot', 'invoice'] },
+  { label: 'Workflow',   keys: ['parties', 'config', 'census', 'funds', 'documents'] },
+  { label: 'Issuance',   keys: ['policy', 'members'] },
+  { label: 'Others',     keys: ['history'] },
 ];
 
 const VALID_TABS = new Set<string>(TABS.map((t) => t.key));
@@ -626,10 +630,20 @@ export default function ProposalDetailPage() {
                   const derivedMilestone: MilestoneStatus | null = reqKeys
                     ? deriveMilestone(requirements, reqKeys)
                     : key === 'snapshot' ? 'COMPLETED' : null;
-                  // Party link via cache overrides milestone for parties tab
+                  // Parties milestone: KYC + sanction gate COMPLETED; profile completeness gates IN_PROGRESS
+                  // Uses partyVerifStore overrides so it stays in sync with the badge toggles
                   const milestone: MilestoneStatus | null =
-                    key === 'parties' && cachedLinkedParty && (derivedMilestone === 'NOT_STARTED' || derivedMilestone === null)
-                      ? 'IN_PROGRESS'
+                    key === 'parties'
+                      ? (() => {
+                          const profileComplete = proposal.status !== 'INITIATED' || proposal.proposalId === 'PRO-2026-0147';
+                          const kycReqId   = proposal.requirements?.find(r => r.typeKey === 'KYC_VERIFICATION')?.id;
+                          const override   = kycReqId ? partyOverrides[kycReqId] : undefined;
+                          const kycOk      = (override?.kycStatus      ?? proposal.partiesTab?.mph.kycStatus)      === 'VERIFIED';
+                          const sanctionOk = (override?.sanctionStatus ?? proposal.partiesTab?.mph.sanctionStatus) === 'CLEAN';
+                          if (kycOk && sanctionOk) return 'COMPLETED';
+                          if (kycOk || sanctionOk || profileComplete) return 'IN_PROGRESS';
+                          return 'NOT_STARTED';
+                        })()
                     : key === 'declarations' && consentDraft
                       ? (consentDraft.phase === 'CLOSED' || consentDraft.phase === 'SIGNED' ? 'COMPLETED'
                         : consentDraft.phase === 'PENDING' ? 'IN_PROGRESS'
@@ -639,7 +653,7 @@ export default function ProposalDetailPage() {
                       : derivedMilestone;
                   const isActive = activeTab === key;
                   const isLocked = milestone === 'LOCKED';
-                  const isWorkflow = groupLabel === 'Workflow';
+                  const isWorkflow = groupLabel === 'Workflow' || groupLabel === 'Issuance';
                   return (
                     <button
                       key={key}
@@ -787,6 +801,15 @@ export default function ProposalDetailPage() {
                 policyRef: proposal.completionSummary.policyRef,
                 completedAt: proposal.completionSummary.completedAt,
               } : undefined}
+              onGoToCensus={() => setTab('census')}
+              onGoToMembers={() => setTab('members')}
+            />
+          ) : activeTab === 'members' ? (
+            <MembersTab
+              censusTab={proposal.censusTab}
+              proposalId={proposal.proposalId}
+              onGoToCensus={() => setTab('census')}
+              censusReady={requirements.some(r => r.typeKey === 'CENSUS_PRICING' && (r.status === 'CLOSED' || r.status === 'WAIVED'))}
             />
           ) : activeTab === 'config' ? (
             <div className="flex flex-1 min-h-0 overflow-hidden">
@@ -957,7 +980,7 @@ export default function ProposalDetailPage() {
             onPackClosedChange={setLocalDocsAllClosed}
           />
         )}
-        {activeTab === 'parties'      && <PartiesTab partiesData={proposal.partiesTab} configData={proposal.configTab} proposalId={proposal.proposalId} employerName={proposal.employerName} quoteSnapshot={proposal.quoteSnapshotTab ? { quoteId: proposal.quoteSnapshotTab.quoteId, quoteVersionId: proposal.quoteSnapshotTab.quoteVersionId, handoffAt: proposal.quoteSnapshotTab.handoffAt } : undefined} onGoToConfig={() => setTab('config')} kycRequirementId={requirements.find(r => r.typeKey === 'KYC_VERIFICATION')?.id} />}
+        {activeTab === 'parties'      && <PartiesTab partiesData={proposal.partiesTab} configData={proposal.configTab} proposalId={proposal.proposalId} employerName={proposal.employerName} quoteSnapshot={proposal.quoteSnapshotTab ? { quoteId: proposal.quoteSnapshotTab.quoteId, quoteVersionId: proposal.quoteSnapshotTab.quoteVersionId, handoffAt: proposal.quoteSnapshotTab.handoffAt } : undefined} onGoToConfig={() => setTab('config')} kycRequirementId={requirements.find(r => r.typeKey === 'KYC_VERIFICATION')?.id} proposalStatus={proposal.status} />}
           </div>
           {/* Census — stays mounted, own fixed-header layout, CSS-hidden when not active */}
           <div className={`flex-1 min-h-0 flex flex-col${activeTab !== 'census' ? ' hidden' : ''}`}>
