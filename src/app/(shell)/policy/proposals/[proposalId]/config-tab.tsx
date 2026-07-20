@@ -189,16 +189,9 @@ function ReqStatusBadge({ status }: { status: RequirementStatus }) {
 
 function SectionDivider({ label, icon: Icon }: { label: string; icon?: React.FC<{ className?: string }> }) {
   return (
-    <div className="flex items-center gap-2.5 pt-3 pb-0.5">
-      {Icon && (
-        <div className="size-5 rounded-md bg-muted flex items-center justify-center shrink-0">
-          <Icon className="size-3 text-muted-foreground" />
-        </div>
-      )}
-      <span className="text-[11px] font-bold uppercase tracking-widest text-foreground/60 whitespace-nowrap">
-        {label}
-      </span>
-      <div className="flex-1 border-t border-border/40" />
+    <div className="flex items-center gap-2">
+      {Icon && <Icon className="size-3.5 text-muted-foreground shrink-0" />}
+      <p className="text-sm font-semibold text-foreground">{label}</p>
     </div>
   );
 }
@@ -426,6 +419,7 @@ export function useConfigSubmitAction(proposalId?: string) {
   useEffect(() => {
     const handler = () => setAction(proposalId ? (_configSubmitMap.get(proposalId) ?? null) : null);
     _configSubmitListeners.add(handler);
+    handler();
     return () => { _configSubmitListeners.delete(handler); };
   }, [proposalId]);
   return action;
@@ -446,9 +440,52 @@ export function useConfigCheckerAction(proposalId?: string) {
   useEffect(() => {
     const handler = () => setAction(proposalId ? (_configCheckerMap.get(proposalId) ?? null) : null);
     _configCheckerListeners.add(handler);
+    handler();
     return () => { _configCheckerListeners.delete(handler); };
   }, [proposalId]);
   return action;
+}
+
+// ─── Config summary state registry ───────────────────────────────────────────
+export interface ConfigSummaryState {
+  effectiveDate: string;
+  premiumMode: string;
+  billingFreq: string;
+  collectionFreq: string;
+  ccmPrefs: string[];
+  deliveryPref: string;
+  kycResp: string;
+  renewal: string;
+  coiIssuance: boolean;
+  mpsIssuance: boolean;
+  rhlIssuance: boolean;
+  beneficiaryDefault: string;
+  gracePeriod: string;
+  cdFloat: string;
+}
+const _configSummaryMap = new Map<string, ConfigSummaryState>();
+const _configSummaryListeners = new Set<() => void>();
+function setConfigSummaryState(proposalId: string, state: ConfigSummaryState) {
+  _configSummaryMap.set(proposalId, state);
+  _configSummaryListeners.forEach(fn => fn());
+}
+export function useConfigSummaryState(proposalId?: string) {
+  const [state, setState] = useState<ConfigSummaryState | undefined>(
+    () => (proposalId ? _configSummaryMap.get(proposalId) : undefined)
+  );
+  useEffect(() => {
+    let live = true;
+    const handler = () => {
+      if (live) setState(proposalId ? _configSummaryMap.get(proposalId) : undefined);
+    };
+    _configSummaryListeners.add(handler);
+    handler(); // pick up any state already set before this listener registered
+    return () => {
+      live = false;
+      _configSummaryListeners.delete(handler);
+    };
+  }, [proposalId]);
+  return state;
 }
 function DealSetupOpen({
   initialFields, initialSigners, onSubmit, onDraftChange, rejectionReason, proposalId,
@@ -560,8 +597,22 @@ function DealSetupOpen({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [proposalId, effectiveDate]);
 
+  // Push live state to summary registry on every field change
+  useEffect(() => {
+    if (!proposalId) return;
+    setConfigSummaryState(proposalId, {
+      effectiveDate, premiumMode, billingFreq, collectionFreq,
+      ccmPrefs, deliveryPref, kycResp, renewal,
+      coiIssuance, mpsIssuance, rhlIssuance,
+      beneficiaryDefault, gracePeriod, cdFloat,
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [proposalId, effectiveDate, premiumMode, billingFreq, collectionFreq,
+      ccmPrefs, deliveryPref, kycResp, renewal, coiIssuance, mpsIssuance, rhlIssuance,
+      beneficiaryDefault, gracePeriod, cdFloat]);
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {/* Rejection reason from prior checker decision */}
       {rejectionReason && (
         <div className="flex items-start gap-2.5 px-4 py-3 rounded-lg border border-red-200 bg-red-50/50">
@@ -573,9 +624,10 @@ function DealSetupOpen({
         </div>
       )}
       {/* Policy Dates */}
-      <div className="rounded-xl border border-border/30 bg-muted/10 px-4 pt-3 pb-4 flex flex-col gap-4">
-        <SectionDivider label="Policy Dates" icon={Calendar} />
-        <div className="grid grid-cols-2 gap-4">
+      <div className="flex flex-col gap-3">
+      <SectionDivider label="Policy Dates" icon={Calendar}/>
+      <div className="rounded-xl border border-border/40 bg-background px-4 py-4 flex flex-col gap-4">
+        <div className="grid grid-cols-3 gap-4">
           <FormField label="Effective Date" required>
             <Input type="date" value={effectiveDate} onChange={(e) => setEffectiveDate(e.target.value)} className="h-10 text-sm" />
           </FormField>
@@ -599,10 +651,12 @@ function DealSetupOpen({
           </FormField>
         </div>
       </div>
+      </div>
 
       {/* Premium & Billing */}
-      <div className="rounded-xl border border-border/30 bg-muted/10 px-4 pt-3 pb-4 flex flex-col gap-5">
-        <SectionDivider label="Premium & Billing" icon={CreditCard} />
+      <div className="flex flex-col gap-3">
+      <SectionDivider label="Premium & Billing" icon={CreditCard}/>
+      <div className="rounded-xl border border-border/40 bg-background px-4 py-4 flex flex-col gap-5">
         <FormField label="Premium Payment Mode">
           <div className="grid grid-cols-4 gap-2">
             {([
@@ -673,10 +727,12 @@ function DealSetupOpen({
           </div>
         </FormField>
       </div>
+      </div>
 
       {/* Communication */}
-      <div className="rounded-xl border border-border/30 bg-muted/10 px-4 pt-3 pb-4 flex flex-col gap-4">
-        <SectionDivider label="Communication & Delivery" icon={Mail} />
+      <div className="flex flex-col gap-3">
+      <SectionDivider label="Communication & Delivery" icon={Mail}/>
+      <div className="rounded-xl border border-border/40 bg-background px-4 py-4 flex flex-col gap-4">
         <FormField label="CCM Preferences">
           <div className="flex flex-wrap gap-2">
             {['EMAIL','PORTAL','SMS','POST'].map((v) => (
@@ -719,10 +775,12 @@ function DealSetupOpen({
           </div>
         </FormField>
       </div>
+      </div>
 
       {/* Underwriting & KYC */}
-      <div className="rounded-xl border border-border/30 bg-muted/10 px-4 pt-3 pb-4 flex flex-col gap-4">
-        <SectionDivider label="Underwriting & KYC" icon={ShieldCheck} />
+      <div className="flex flex-col gap-3">
+      <SectionDivider label="Underwriting & KYC" icon={ShieldCheck}/>
+      <div className="rounded-xl border border-border/40 bg-background px-4 py-4 flex flex-col gap-4">
         <FormField label="Beneficiary Nomination Default">
           <div className="flex flex-col gap-2">
             {([
@@ -777,10 +835,12 @@ function DealSetupOpen({
           </div>
         </FormField>
       </div>
+      </div>
 
       {/* Servicing Config */}
-      <div className="rounded-xl border border-border/30 bg-muted/10 px-4 pt-3 pb-4 flex flex-col gap-4">
-        <SectionDivider label="Servicing Config" icon={Wrench} />
+      <div className="flex flex-col gap-3">
+      <SectionDivider label="Servicing Config" icon={Wrench}/>
+      <div className="rounded-xl border border-border/40 bg-background px-4 py-4 flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-4">
           <FormField label="CD Float (days)">
             <Input type="number" min={0} value={cdFloat} onChange={(e) => setCdFloat(e.target.value)} placeholder="e.g. 30" className="h-10 text-sm" />
@@ -838,58 +898,215 @@ function DealSetupOpen({
           ))}
         </div>
       </div>
-
-      {/* Designated Signers */}
-      <div className="rounded-xl border border-border/30 bg-muted/10 px-4 pt-3 pb-4 flex flex-col gap-3">
-        <SectionDivider label="Designated Signers" icon={Users} />
-        <div className="flex items-center justify-between">
-          <p className="text-xs text-muted-foreground">Add at least one authorised signer before freezing the snapshot.</p>
-          {!signerFrozen && !showAddSigner && availableParties.length > 0 && (
-            <Button size="sm" variant="outline" className="h-7 text-xs gap-1.5" onClick={() => setShowAddSigner(true)}>
-              <Plus className="size-3" /> Add Signer
-            </Button>
-          )}
-        </div>
-        <SignersTable signers={signers} locked={signerFrozen} onRemove={signerFrozen ? undefined : (id) => setSigners((p) => p.filter((s) => s.id !== id))} />
-        {showAddSigner && (
-          <div className="rounded-lg border border-border/40 bg-muted/20 px-4 py-3 flex flex-col gap-3">
-            <p className="text-xs font-medium text-foreground">Select a party to designate</p>
-            <FormSelect value={selectedParty} onChange={setSelectedParty} placeholder="Choose from authority register…"
-              options={availableParties.map((p) => ({ value: p.id, label: `${p.name} — ${p.role}` }))} />
-            <div className="flex gap-2">
-              <Button size="sm" className="h-7 text-xs" disabled={!selectedParty} onClick={addSigner}>Add</Button>
-              <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => { setShowAddSigner(false); setSelectedParty(''); }}>Cancel</Button>
-            </div>
-          </div>
-        )}
-        <div className="flex items-center gap-3 pt-1">
-          {signerFrozen ? (
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <ShieldCheck className="size-3.5 text-green-600" />
-              Signatory snapshot frozen
-            </div>
-          ) : (
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span>
-                    <Button size="sm" variant="outline" disabled={signers.length === 0} onClick={() => setSignerFrozen(true)} className="h-8 text-xs gap-1.5">
-                      <Lock className="size-3.5" /> Freeze Signatory Snapshot
-                    </Button>
-                  </span>
-                </TooltipTrigger>
-                {signers.length === 0 && (
-                  <TooltipContent side="right" className="text-xs max-w-[200px]">
-                    Designate at least one signer before freezing the snapshot.
-                  </TooltipContent>
-                )}
-              </Tooltip>
-            </TooltipProvider>
-          )}
-        </div>
       </div>
 
       {/* Sticky action bar removed — button is in the page-level header */}
+    </div>
+  );
+}
+
+// ─── Exported summary panel (rendered at page level beside the scroll container)
+export function ConfigSummaryPanel({ proposalId, proposalName }: { proposalId?: string; proposalName?: string }) {
+  const s = useConfigSummaryState(proposalId);
+  if (!s) return null;
+  const { effectiveDate, premiumMode, billingFreq, collectionFreq,
+          ccmPrefs, deliveryPref, kycResp, renewal,
+          coiIssuance, mpsIssuance, rhlIssuance,
+          beneficiaryDefault, gracePeriod, cdFloat } = s;
+  // All 8 required fields must be set for green
+  const allComplete = !!(effectiveDate && premiumMode && billingFreq && deliveryPref &&
+                         kycResp && renewal && beneficiaryDefault && gracePeriod);
+  // Partial: at least one of the 8 is set
+  const anyFilled   = !!(effectiveDate || premiumMode || billingFreq || deliveryPref ||
+                         kycResp || renewal || beneficiaryDefault || gracePeriod);
+
+  // Helpers
+  const hasName = !!(proposalName && proposalName.trim());
+  const initials = hasName
+    ? proposalName!.trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()
+    : null;
+  const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  const endDate = effectiveDate
+    ? (() => { const d = new Date(effectiveDate); d.setFullYear(d.getFullYear() + 1); d.setDate(d.getDate() - 1); return fmt(d.toISOString()); })()
+    : null;
+  const fmtMode = (v: string) => v.replace(/_/g, ' ').toLowerCase().replace(/^\w/, c => c.toUpperCase());
+
+  // Premium mode colour
+  const modeClr =
+    premiumMode === 'ANNUAL'      ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+    premiumMode === 'HALF_YEARLY' ? 'bg-blue-50 text-blue-700 border-blue-200' :
+    premiumMode === 'QUARTERLY'   ? 'bg-amber-50 text-amber-700 border-amber-200' :
+    premiumMode === 'MONTHLY'     ? 'bg-violet-50 text-violet-700 border-violet-200' :
+    'bg-muted text-muted-foreground border-border';
+
+  // Delivery colour
+  const delivClr =
+    deliveryPref === 'EMAIL'      ? 'bg-blue-50 text-blue-700 border-blue-200' :
+    deliveryPref === 'PORTAL'     ? 'bg-teal-50 text-teal-700 border-teal-200' :
+    deliveryPref === 'PHYSICAL'   ? 'bg-amber-50 text-amber-700 border-amber-200' :
+    'bg-muted text-muted-foreground border-border';
+
+  return (
+    <div className="w-72 shrink-0 border-l border-border/40 bg-muted/5 overflow-y-auto px-4 py-4">
+      <div className={cn(
+        'rounded-2xl border bg-card shadow-md overflow-hidden transition-colors duration-500',
+        allComplete ? 'border-emerald-600/30' : anyFilled ? 'border-amber-400/40' : 'border-border/70',
+      )}>
+
+        {/* ── Header: client name ──────────────────────────────── */}
+        <div className={cn(
+          'px-5 pt-5 pb-4 bg-gradient-to-b transition-colors duration-500',
+          allComplete ? 'from-emerald-50/70 to-transparent' : anyFilled ? 'from-amber-50/50 to-transparent' : 'from-muted/40 to-transparent',
+        )}>
+          <div className="flex items-start gap-3">
+            <div className={cn(
+              'flex items-center justify-center rounded-xl size-10 text-sm font-bold shrink-0 transition-colors',
+              hasName ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground/40',
+            )}>
+              {hasName ? initials : (
+                <svg xmlns="http://www.w3.org/2000/svg" className="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                  <path d="M10 12h4M10 8h4M14 21v-3a2 2 0 0 0-4 0v3M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" />
+                </svg>
+              )}
+            </div>
+            <div className="min-w-0 flex-1 pt-0.5">
+              {hasName ? (
+                <h2 className="text-base font-bold leading-tight text-foreground break-words">{proposalName}</h2>
+              ) : (
+                <h2 className="text-base font-bold leading-tight text-muted-foreground/30 italic select-none">Client name</h2>
+              )}
+              {proposalId && (
+                <span className="inline-flex items-center rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground/70 mt-1.5">
+                  {proposalId}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="h-px bg-border/40" />
+
+        {/* ── Policy Period ───────────────────────────────────── */}
+        <div className="px-5 py-4">
+          <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Policy period</p>
+          {effectiveDate ? (
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-semibold tabular-nums text-foreground">{fmt(effectiveDate)}</span>
+                <span className="text-muted-foreground/40 text-xs">→</span>
+                <span className="text-sm font-semibold tabular-nums text-foreground">{endDate}</span>
+              </div>
+              <p className="text-[10px] text-muted-foreground">1 year policy</p>
+            </div>
+          ) : <p className="text-xs text-muted-foreground/40">—</p>}
+        </div>
+
+        <div className="h-px bg-border/40" />
+
+        {/* ── Payment ─────────────────────────────────────────── */}
+        <div className="px-5 py-4">
+          <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Payment</p>
+          {premiumMode ? (
+            <div className="space-y-1.5">
+              <span className={cn('inline-flex items-center text-[11px] font-semibold rounded-lg px-2.5 py-1 border', modeClr)}>
+                {fmtMode(premiumMode)}
+              </span>
+              {(billingFreq || collectionFreq) && (
+                <p className="text-[10px] text-muted-foreground">
+                  {[billingFreq && billingFreq !== premiumMode ? `${fmtMode(billingFreq)} billing` : null,
+                    collectionFreq && collectionFreq !== 'SAME_AS_BILLING' ? `${fmtMode(collectionFreq)} collection` : null,
+                  ].filter(Boolean).join(' · ') || 'Same billing & collection'}
+                </p>
+              )}
+            </div>
+          ) : <p className="text-xs text-muted-foreground/40">—</p>}
+        </div>
+
+        <div className="h-px bg-border/40" />
+
+        {/* ── Delivery ────────────────────────────────────────── */}
+        <div className="px-5 py-4">
+          <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Delivery</p>
+          {deliveryPref ? (
+            <div className="space-y-1.5">
+              <span className={cn('inline-flex items-center text-[11px] font-semibold rounded-lg px-2.5 py-1 border', delivClr)}>
+                {fmtMode(deliveryPref)}
+              </span>
+              {ccmPrefs.length > 0 && (
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {ccmPrefs.map(p => (
+                    <span key={p} className="text-[10px] bg-muted/60 border border-border/40 rounded px-1.5 py-0.5 text-muted-foreground">{p}</span>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : <p className="text-xs text-muted-foreground/40">—</p>}
+        </div>
+
+        {/* ── Compliance ─────────────────────────────────────── */}
+        {(beneficiaryDefault || kycResp) && (
+          <>
+          <div className="h-px bg-border/40" />
+          <div className="px-5 py-4">
+            <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Compliance</p>
+            <div className="space-y-1.5">
+              {kycResp && (
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] text-muted-foreground/70">KYC</span>
+                  <span className={cn(
+                    'text-[10px] font-medium px-1.5 py-0.5 rounded border',
+                    kycResp === 'MPH' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-violet-50 text-violet-700 border-violet-200',
+                  )}>{kycResp === 'MPH' ? 'Employer' : 'Insurer'}</span>
+                </div>
+              )}
+              {beneficiaryDefault && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] text-muted-foreground/70 shrink-0">Beneficiary</span>
+                  <span className="text-[10px] font-medium text-foreground text-right truncate">
+                    {beneficiaryDefault === 'EMPLOYER_ASSIGNEE' ? 'Employer (Assignee)' :
+                     beneficiaryDefault === 'EMPLOYEE_CHOICE'  ? "Employee's Choice" :
+                     beneficiaryDefault === 'NOMINEE_FORM'     ? 'Nominee Declaration' :
+                     beneficiaryDefault}
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+          </>
+        )}
+
+        <div className="h-px bg-border/40" />
+
+        {/* ── Servicing ───────────────────────────────────────── */}
+        <div className="px-5 py-4">
+          <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Servicing</p>
+          {(renewal || gracePeriod || cdFloat || coiIssuance || mpsIssuance || rhlIssuance) ? (
+            <div className="space-y-1.5">
+              {renewal && (
+                <span className={cn(
+                  'inline-flex items-center text-[11px] font-semibold rounded-lg px-2.5 py-1 border',
+                  renewal === 'AUTO' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-muted text-muted-foreground border-border',
+                )}>
+                  {renewal === 'AUTO' ? 'Auto-renew' : 'Manual renewal'}
+                </span>
+              )}
+              {(gracePeriod || cdFloat) && (
+                <p className="text-[10px] text-muted-foreground">
+                  {[gracePeriod ? `${gracePeriod}d grace` : null,
+                    cdFloat    ? `${cdFloat}d float`  : null,
+                  ].filter(Boolean).join(' · ')}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-1">
+                {coiIssuance && <span className="text-[10px] bg-muted/60 border border-border/40 rounded px-1.5 py-0.5 text-muted-foreground">COI</span>}
+                {mpsIssuance && <span className="text-[10px] bg-muted/60 border border-border/40 rounded px-1.5 py-0.5 text-muted-foreground">MPS</span>}
+                {rhlIssuance && <span className="text-[10px] bg-muted/60 border border-border/40 rounded px-1.5 py-0.5 text-muted-foreground">RHL</span>}
+              </div>
+            </div>
+          ) : <p className="text-xs text-muted-foreground/40">—</p>}
+        </div>
+
+      </div>
     </div>
   );
 }
@@ -1018,10 +1235,10 @@ function DealSetupFrozen({ section }: { section: ProposalConfigSection }) {
   const f = section.fields;
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-4">
 
       {/* ── Policy Terms ───────────────────────────────────────────────── */}
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <p className="text-sm font-semibold text-foreground">Policy Terms</p>
         </div>
@@ -1049,7 +1266,7 @@ function DealSetupFrozen({ section }: { section: ProposalConfigSection }) {
 
       {/* ── Billing & Collection ────────────────────────────────────────── */}
       {(f.billingFrequency || f.collectionFrequency || f.servicingConfig?.cdFloatDays) && (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <p className="text-sm font-semibold text-foreground">Billing & Collection</p>
           </div>
@@ -1077,7 +1294,7 @@ function DealSetupFrozen({ section }: { section: ProposalConfigSection }) {
       )}
 
       {/* ── Compliance & Delivery ───────────────────────────────────────── */}
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <p className="text-sm font-semibold text-foreground">Compliance & Delivery</p>
         </div>
@@ -1128,7 +1345,7 @@ function DealSetupFrozen({ section }: { section: ProposalConfigSection }) {
 
       {/* ── Servicing Config ────────────────────────────────────────────── */}
       {f.servicingConfig && (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <p className="text-sm font-semibold text-foreground">Servicing</p>
           </div>
@@ -1162,7 +1379,7 @@ function DealSetupFrozen({ section }: { section: ProposalConfigSection }) {
 
       {/* ── Signatories ─────────────────────────────────────────────────── */}
       {section.signers.length > 0 && (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <p className="text-sm font-semibold text-foreground">Signatories</p>
             {section.snapshotFrozenAt && (
@@ -1265,7 +1482,7 @@ function DealSetupSection({
     : initial.checker;
 
   return (
-    <div>
+    <div className="flex flex-col gap-4">
       <div>
         {isOpen    && <DealSetupOpen    initialFields={localFields} initialSigners={localSigners} onSubmit={handleSubmit}
           proposalId={proposalId}
@@ -1856,11 +2073,7 @@ export function ConfigTab({
         )}
       </div>
       )}
-      <div className="flex gap-6 items-start">
-        <div className="flex-1 min-w-0">
-          <DealSetupSection section={configSection} proposalId={proposalId} proposalName={proposalName} />
-        </div>
-      </div>
+      <DealSetupSection section={configSection} proposalId={proposalId} proposalName={proposalName} />
     </div>
   );
 }

@@ -360,23 +360,6 @@ function DocTypeRow({
             )}
           </div>
           <input ref={fileRef} type="file" className="hidden" onChange={e => setUploadFile(e.target.files?.[0]?.name ?? '')} />
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-foreground">Wet Signature</p>
-              <p className="text-[10px] text-muted-foreground">Original physical signature present</p>
-            </div>
-            <button role="switch" aria-checked={hasWetSig}
-              onClick={() => { setHasWetSig(v => !v); if (hasWetSig) { setSignedOn(''); setSignerName(''); } }}
-              className={cn(
-                'relative inline-flex shrink-0 h-5 w-9 rounded-full transition-colors focus:outline-none',
-                hasWetSig ? 'bg-blue-500' : 'bg-muted-foreground/30',
-              )}>
-              <span className={cn(
-                'pointer-events-none absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform',
-                hasWetSig ? 'translate-x-4' : 'translate-x-0.5',
-              )} />
-            </button>
-          </div>
           {hasWetSig && (
             <div className="flex flex-col gap-2">
               <div className="flex flex-col gap-1">

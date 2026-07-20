@@ -362,7 +362,7 @@ export function InvoiceEditingCol({
                 <span className="font-semibold tabular-nums">{billedAmount ? fmtCr(billedAmount) : '—'}</span>
               </div>
               <div className="flex items-center justify-between px-4 py-2.5 text-xs">
-                <span className="text-muted-foreground">Already Received</span>
+                <span className="text-muted-foreground">To be collected</span>
                 <span className={cn('font-semibold tabular-nums', paidAmt >= fullAmt ? 'text-emerald-600' : 'text-amber-600')}>
                   {fmtCr(paidAmt)}
                 </span>

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { CheckCircle2, AlertCircle, AlertTriangle } from 'lucide-react';
+import { CheckCircle2, AlertCircle, AlertTriangle, MapPin, Briefcase, CalendarDays, Mail, IndianRupee, Tag, GraduationCap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -140,29 +140,127 @@ function KVRow({ label, value, mono = false }: {
   );
 }
 
-// ─── Panel 1: Identity ────────────────────────────────────────────────────────
+// ─── Panel 1: Identity card ───────────────────────────────────────────────────
 
 function IdentityPanel({ member }: { member: CockpitMember }) {
+  const initials = member.name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase();
+  const catCls = member.memberCategory === 'ACTIVE'     ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+                 member.memberCategory === 'RETIRED'    ? 'bg-sky-50 text-sky-700 border-sky-200' :
+                 member.memberCategory === 'CONTINGENT' ? 'bg-amber-50 text-amber-700 border-amber-200' :
+                 'bg-muted text-muted-foreground border-border';
+  const catLabel = member.memberCategory ? CATEGORY_LABELS[member.memberCategory] : null;
+  const eligCfg  = member.eligibilityStatus ? ELIGIBILITY_CFG[member.eligibilityStatus] : null;
+  const clsCfg   = CLASSIFICATION_CFG[member.classification];
+  const basePremium  = member.basePremium  ?? 0;
+  const excessPremium = member.excessPremium ?? 0;
+  const totalPremium = basePremium + excessPremium;
+
   return (
-    <PanelCard title="Identity">
-      <KVRow label="Member Ref"      value={member.memberRef} mono />
-      {member.contact    && <KVRow label="Contact"        value={member.contact} />}
-      {member.dob        && <KVRow label="Date of Birth"  value={fmtDate(member.dob)} />}
-      <KVRow label="Age"             value={`${member.age} years`} />
-      <KVRow label="Gender"          value={GENDER_LABELS[member.gender]} />
-      {member.relationship && (
-        <KVRow label="Relationship"  value={RELATIONSHIP_LABELS[member.relationship]} />
-      )}
-      {member.occupation && <KVRow label="Occupation"    value={member.occupation} />}
-      {member.location   && <KVRow label="Location"      value={member.location} />}
-      {member.memberCategory && (
-        <KVRow label="Member Category" value={CATEGORY_LABELS[member.memberCategory]} />
-      )}
-      {member.memberClass && <KVRow label="Member Class" value={member.memberClass} />}
-      {member.salaryRelevant && member.salary != null && (
-        <KVRow label="Annual Salary" value={fmtINR(member.salary)} />
-      )}
-    </PanelCard>
+    <div className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-card">
+
+      {/* ── Identity header — name, age, gender primary ────────────────── */}
+      <div className="px-5 pt-5 pb-4 border-b border-border/20">
+        <div className="flex items-start gap-3">
+          <div className="size-9 rounded-lg bg-foreground/[0.07] flex items-center justify-center shrink-0 ring-1 ring-border/50 mt-0.5">
+            <span className="text-xs font-bold text-foreground/60">{initials}</span>
+          </div>
+          <div className="flex-1 min-w-0">
+            <h3 className="text-foreground font-bold text-base leading-tight truncate">{member.name}</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {member.age} yrs · {GENDER_LABELS[member.gender]}
+            </p>
+          </div>
+          {catLabel && (
+            <span className={cn('text-[10px] font-medium px-1.5 py-0.5 rounded border shrink-0 mt-0.5', catCls)}>{catLabel}</span>
+          )}
+        </div>
+
+        {/* Secondary personal strip — very muted, small */}
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <span className="font-mono text-[10px] text-muted-foreground/60">{member.memberRef}</span>
+          {member.relationship && <span className="text-[10px] text-muted-foreground/50">{RELATIONSHIP_LABELS[member.relationship]}</span>}
+          {member.dob && <span className="font-mono text-[10px] text-muted-foreground/40">b. {fmtDate(member.dob)}</span>}
+          {(member.occupation || member.location) && (
+            <span className="text-[10px] text-muted-foreground/50 truncate">
+              {[member.occupation, member.location].filter(Boolean).join(' · ')}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* ── Coverage — primary focus ────────────────────────────────────── */}
+      <div className="px-5 pt-4 pb-5">
+        {/* Plan name + classification */}
+        <div className="flex items-start justify-between gap-3 mb-3">
+          <div className="min-w-0">
+            <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/50 mb-1">Plan</p>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="font-mono text-[10px] bg-muted border border-border/60 rounded px-1.5 py-0.5 text-muted-foreground">{member.planCode}</span>
+              <span className="text-sm font-semibold text-foreground">{member.planLabel}</span>
+            </div>
+          </div>
+          {/* Premium — largest number on the card */}
+          {totalPremium > 0 && (
+            <div className="text-right shrink-0">
+              <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/50 mb-1">Annual Premium</p>
+              <p className="text-xl font-bold text-foreground leading-none">{fmtINR(totalPremium)}</p>
+              {excessPremium > 0 && (
+                <p className="text-[10px] text-muted-foreground/60 mt-0.5">
+                  {fmtINR(basePremium)} base + {fmtINR(excessPremium)} loading
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Cover amounts if available */}
+        {(member.baseCover != null || member.requestedCover != null) && (
+          <div className="flex gap-4 mb-3 pb-3 border-b border-border/20">
+            {member.baseCover != null && (
+              <div>
+                <p className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground/50">Base Cover</p>
+                <p className="text-xs font-semibold text-foreground mt-0.5">{fmtINR(member.baseCover)}</p>
+              </div>
+            )}
+            {member.excessCover != null && member.excessCover > 0 && (
+              <div>
+                <p className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground/50">Excess Cover</p>
+                <p className="text-xs font-semibold text-foreground mt-0.5">{fmtINR(member.excessCover)}</p>
+              </div>
+            )}
+            {member.requestedCover != null && member.baseCover == null && (
+              <div>
+                <p className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground/50">Sum Assured</p>
+                <p className="text-xs font-semibold text-foreground mt-0.5">{fmtINR(member.requestedCover)}</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Status badges + supporting facts */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className={cn('text-[10px] font-medium px-1.5 py-0.5 rounded border', clsCfg.cls)}>
+              {member.classification === 'STP' ? 'STP' : 'NSTP'}
+            </span>
+            {eligCfg && (
+              <span className={cn('text-[10px] font-medium px-1.5 py-0.5 rounded border', eligCfg.cls)}>
+                {eligCfg.label}
+              </span>
+            )}
+          </div>
+          {/* Class + salary as fine print */}
+          <div className="text-right">
+            {member.memberClass && (
+              <span className="text-[10px] text-muted-foreground/60">{member.memberClass}</span>
+            )}
+            {member.salaryRelevant && member.salary != null && (
+              <span className="text-[10px] text-muted-foreground/50 ml-2">{fmtINR(member.salary)} p.a.</span>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -392,16 +490,10 @@ export function MemberCockpitTab({
 }) {
   return (
     <div className="p-5 flex flex-col gap-4 ">
-      {/* Row 1: Identity — full width */}
+      {/* Row 1: Identity (includes plan + premium) — full width */}
       <IdentityPanel member={member} />
 
-      {/* Row 2: Plan & Classification | Premium */}
-      <div className="grid grid-cols-2 gap-4">
-        <PlanPanel    member={member} />
-        <PremiumPanel member={member} />
-      </div>
-
-      {/* Row 3: Resolution Status | Open Items */}
+      {/* Row 2: Resolution Status | Open Items */}
       <div className="grid grid-cols-2 gap-4">
         <ResolutionPanel member={member} proposalId={proposalId} />
         <OpenItemsPanel  member={member} proposalId={proposalId} />

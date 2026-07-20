@@ -442,6 +442,7 @@ interface QuoteSnapshotTabData {
   handoffAt: string;
   schemeFamily: 'GTL' | 'GCL' | 'GMC' | 'GPA';
   broker?: string;
+  intermediaries?: { role: string; name: string }[];
   productName?: string;
   insurer?: string;
   tpa?: string;
@@ -700,11 +701,11 @@ const DETAIL: Record<string, DetailExtra> = {
   // PRO-2026-0158 — Orion Technocraft, INITIATED today — client pre-linked from quote
   'PRO-2026-0158': {
     requirements: [
-      { id: 'r0158-1', typeKey: 'PROPOSAL_CONFIG',     label: 'Proposal Setup',         status: 'OPEN',   lastComputedAt: '2026-07-15T08:00:00Z', isMintGating: true, assignee: 'Priya Mehta', openedAt: '2026-07-15T08:00:00Z', slaDate: '2026-07-22' },
-      { id: 'r0158-2', typeKey: 'CENSUS_PRICING',      label: 'Census & Pricing',       status: 'OPEN',   lastComputedAt: '2026-07-15T08:00:00Z', isMintGating: true, openedAt: '2026-07-15T08:00:00Z' },
-      { id: 'r0158-3', typeKey: 'KYC_VERIFICATION',    label: 'KYC & AML Verification', status: 'CLOSED', lastComputedAt: '2026-07-15T08:00:00Z', isMintGating: true, assignee: 'Riley Ops',   openedAt: '2026-07-15T08:00:00Z' },
+      { id: 'r0158-1', typeKey: 'KYC_VERIFICATION',    label: 'Party Details',          status: 'OPEN',   lastComputedAt: '2026-07-15T08:00:00Z', isMintGating: true, assignee: 'Riley Ops',   openedAt: '2026-07-15T08:00:00Z' },
+      { id: 'r0158-2', typeKey: 'PROPOSAL_CONFIG',     label: 'Proposal Setup',         status: 'OPEN',   lastComputedAt: '2026-07-15T08:00:00Z', isMintGating: true, assignee: 'Priya Mehta', openedAt: '2026-07-15T08:00:00Z', slaDate: '2026-07-22' },
+      { id: 'r0158-3', typeKey: 'CENSUS_PRICING',      label: 'Census & Pricing',       status: 'OPEN',   lastComputedAt: '2026-07-15T08:00:00Z', isMintGating: true, openedAt: '2026-07-15T08:00:00Z' },
       { id: 'r0158-4', typeKey: 'FUNDS_RECEIPT',       label: 'Funds Realized',         status: 'OPEN',   lastComputedAt: '2026-07-15T08:00:00Z', isMintGating: true, openedAt: '2026-07-15T08:00:00Z' },
-      { id: 'r0158-5', typeKey: 'SIGNATORIES',         label: 'Signatories & Consent',  status: 'OPEN',   lastComputedAt: '2026-07-15T08:00:00Z', isMintGating: true, openedAt: '2026-07-15T08:00:00Z' },
+      { id: 'r0158-5', typeKey: 'SIGNATORIES',         label: 'Signatories & Consent',  status: 'CLOSED', lastComputedAt: '2026-07-15T08:00:00Z', isMintGating: true, openedAt: '2026-07-15T08:00:00Z' },
     ],
     auditLog: [
       { id: 'a0158-3', eventType: 'REQUIREMENT_CLOSED', actor: 'System',       ts: '2026-07-15T08:00:15Z', note: 'KYC & AML Verification auto-closed — party PTY-2026-0094 (Orion Technocraft) is KYC Verified and Sanction Clean, confirmed at quote stage.' },
@@ -878,6 +879,10 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     decisionBundleHash: 'e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8',
     handoffAt: '2026-07-15T08:00:00Z', schemeFamily: 'GTL',
     broker: 'Willis Towers Watson India Pvt. Ltd.',
+    intermediaries: [
+      { role: 'Principal Broker', name: 'Willis Towers Watson India Pvt. Ltd.' },
+      { role: 'Co-Broker', name: 'Gallagher India Insurance Brokers Pvt. Ltd.' },
+    ],
     productName: 'Group Term Life Insurance – Tech Sector', insurer: 'HDFC Life Insurance Co. Ltd.',
     tpa: 'N/A', productCode: 'GTL-TECH-2026',
     policyPeriod: { from: '2026-08-15', to: '2027-08-14' },
@@ -904,6 +909,7 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     censusEffectiveDate: '2026-07-15', minGroupSizeRequired: 50,
     reconcileStatus: 'PASSED', reconcileCheckedAt: '2026-07-15T08:00:30Z',
     quotedPremium: 7_020_000, quotedPerLifePremium: 10_800, quotedLives: 650,
+    quoteCensusFile: { fileName: 'orion_technocraft_census_2026.xlsx', rowCount: 650, uploadedAt: '2026-07-14T11:00:00Z', uploadedBy: 'Broker Portal (Willis Towers Watson)' },
   },
 
   'PRO-2026-0131': {
@@ -911,6 +917,10 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     decisionBundleHash: 'a3f9c2e1b8d047f65c1109e4882af3d2b7c059e1f4a28b0c3d7e6f1a2b4c5d8e',
     handoffAt: '2026-07-06T11:30:00Z', schemeFamily: 'GTL',
     broker: 'JLT India Insurance Brokers Ltd.',
+    intermediaries: [
+      { role: 'Principal Broker', name: 'JLT India Insurance Brokers Ltd.' },
+      { role: 'Co-Broker', name: 'Howden India Insurance Brokers Pvt. Ltd.' },
+    ],
     productName: 'Group Term Life Insurance', insurer: 'LIC of India',
     tpa: 'N/A', productCode: 'GTL-STD-2026',
     policyPeriod: { from: '2026-08-01', to: '2027-07-31' },
@@ -1026,6 +1036,11 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     decisionBundleHash: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08',
     handoffAt: '2026-06-22T14:00:00Z', schemeFamily: 'GTL',
     broker: 'Willis Towers Watson India Pvt. Ltd.',
+    intermediaries: [
+      { role: 'Principal Broker', name: 'Willis Towers Watson India Pvt. Ltd.' },
+      { role: 'Retail Broker', name: 'SecureNow Insurance Broker Pvt. Ltd.' },
+      { role: 'Reinsurance Consultant', name: 'Swiss Re Solutions India Pvt. Ltd.' },
+    ],
     productName: 'Group Term Life Insurance – Premium', insurer: 'Max Life Insurance Co. Ltd.',
     tpa: 'N/A', productCode: 'GTL-PREM-2026',
     policyPeriod: { from: '2026-07-01', to: '2027-06-30' },
@@ -1921,28 +1936,30 @@ const DETAIL_FUNDS: Record<string, FundsTabData> = {
       { id: 'leg-0142-1', source: 'EMPLOYER', label: 'Employer Contribution', expectedAmount: 60_900, collectedAmount: 60_900, status: 'REALIZED', transactionRef: 'RTGS2026MFS00201', valueDateCutoff: '2026-07-08' },
     ],
     reconciliation: [
-      { id: 'rec-0142-1', amount: 60_900, utr: 'RTGS2026MFS00201', receivedAt: '2026-07-05T15:30:00Z', isRealized: true, remarks: 'Employer full payment — invoice settled' },
+      { id: 'rec-0142-0', amount: 25_000, utr: 'NEFT2026PRE000001', receivedAt: '2026-06-20T09:00:00Z', isRealized: true, remarks: 'MPH float pre-funding — advance deposit before policy commencement' },
+      { id: 'rec-0142-1', amount: 60_900, utr: 'RTGS2026MFS00201', receivedAt: '2026-07-05T15:30:00Z', isRealized: true, remarks: 'Employer full contribution — Q1 premium invoice settled' },
     ],
   },
 
-  // PRO-2026-0097 — active (unacknowledged) shortfall on employee leg; IN_PROGRESS
+  // PRO-2026-0097 — employee leg unpaid; ₹5,600 outstanding to collect
   'PRO-2026-0097': {
     requirementStatus: 'IN_PROGRESS',
     billedAmount: 147_600,
     currency: 'INR',
-    floatBalance: 147_200,   // 147,200 collected (400 shortfall covered by float applied)
+    floatBalance: 2_000,   // small pre-existing float; employee batch unpaid
     laneBreakdown: [
       { lane: 'STP',  label: 'Auto-priced (clean)',   lives: 27, premium: 132_600 },
       { lane: 'NSTP', label: 'Resolved at base',       lives:  3, premium:  15_000 },
     ],
     legs: [
       { id: 'leg-0097-1', source: 'EMPLOYER',  label: 'Employer Contribution', expectedAmount: 140_000, collectedAmount: 140_000, status: 'REALIZED', transactionRef: 'RTGS202630001234', valueDateCutoff: '2026-07-05' },
-      { id: 'leg-0097-2', source: 'EMPLOYEE',  label: 'Employee Contribution', expectedAmount:   7_600, collectedAmount:   7_200, status: 'PARTIAL', valueDateCutoff: '2026-07-05'  },
+      { id: 'leg-0097-2', source: 'EMPLOYEE',  label: 'Employee Contribution', expectedAmount:   7_600, collectedAmount:       0, status: 'PARTIAL', valueDateCutoff: '2026-07-10'  },
     ],
-    shortfall: { legId: 'leg-0097-2', legLabel: 'Employee Contribution', amount: 400 },
+    shortfall: { legId: 'leg-0097-2', legLabel: 'Employee Contribution', amount: 7_600 },
     reconciliation: [
-      { id: 'rec-0097-1', amount: 140_000, utr: 'RTGS202630001234', receivedAt: '2026-07-01T10:30:00Z', isRealized: true, remarks: 'Employer initial receipt' },
-      { id: 'rec-0097-2', amount:   7_200, utr: 'NEFT202630005678', receivedAt: '2026-07-01T14:15:00Z', isRealized: true, remarks: 'Employee batch — partial' },
+      { id: 'rec-0097-1', amount: 140_000, utr: 'RTGS202630001234', receivedAt: '2026-07-01T10:30:00Z', isRealized: true, remarks: 'Employer contribution — annual premium tranche 1 of 1' },
+      { id: 'rec-0097-2', amount:   2_000, utr: 'IMPS2026PRE000097', receivedAt: '2026-06-28T09:00:00Z', isRealized: true, remarks: 'MPH float pre-funding — advance deposit' },
+      { id: 'rec-0097-3', amount:   7_600, utr: 'NEFT202630005678', receivedAt: '2026-07-08T14:15:00Z', isRealized: false, remarks: 'Employee batch payment — pending bank confirmation' },
     ],
   },
 
@@ -1960,30 +1977,31 @@ const DETAIL_FUNDS: Record<string, FundsTabData> = {
       { id: 'leg-0118-1', source: 'EMPLOYER', label: 'Employer Contribution', expectedAmount: 57_360, collectedAmount: 57_360, status: 'REALIZED', transactionRef: 'NEFT202630000123', valueDateCutoff: '2026-07-06' },
     ],
     reconciliation: [
-      { id: 'rec-0118-1', amount: 57_360, utr: 'NEFT202630000123', receivedAt: '2026-06-30T11:00:00Z', isRealized: true, remarks: 'Initial receipt — single employer tranche' },
+      { id: 'rec-0118-0', amount: 12_500, utr: 'IMPS2026PRE000118', receivedAt: '2026-06-15T08:30:00Z', isRealized: true, remarks: 'MPH float pre-funding — advance to cover UW loading buffer' },
+      { id: 'rec-0118-1', amount: 57_360, utr: 'NEFT202630000123', receivedAt: '2026-06-30T11:00:00Z', isRealized: true, remarks: 'Employer full premium — single annual tranche, all 18 lives' },
     ],
   },
 
-  // PRO-2026-0089 — shortfall acknowledged by Head of UW Ops (demo of ack'd state)
+  // PRO-2026-0089 — ₹1,800 shortfall acknowledged; MPH float exhausted
   'PRO-2026-0089': {
     requirementStatus: 'CLOSED',
     billedAmount: 403_200,
     currency: 'INR',
-    floatBalance: 15_000,
+    floatBalance: 0,   // float fully consumed; ₹1,800 shortfall remains
     laneBreakdown: [
       { lane: 'STP', label: 'Auto-priced (clean)', lives: 50, premium: 403_200 },
     ],
     legs: [
       { id: 'leg-0089-1', source: 'EMPLOYER', label: 'Employer Contribution', expectedAmount: 390_000, collectedAmount: 390_000, status: 'REALIZED', transactionRef: 'RTGS202620009876', valueDateCutoff: '2026-07-01' },
-      { id: 'leg-0089-2', source: 'MPH',      label: 'MPH Float',             expectedAmount:  15_000, collectedAmount:  13_200, status: 'PARTIAL', valueDateCutoff: '2026-07-01'  },
+      { id: 'leg-0089-2', source: 'MPH',      label: 'MPH Float',             expectedAmount:  15_000, collectedAmount:  11_400, status: 'PARTIAL', valueDateCutoff: '2026-07-01'  },
     ],
     shortfall: {
       legId: 'leg-0089-2', legLabel: 'MPH Float', amount: 1_800,
       ack: { name: 'Priya Iyer', role: 'Head of UW Operations', at: '2026-06-15T10:30:00Z' },
     },
     reconciliation: [
-      { id: 'rec-0089-1', amount: 390_000, utr: 'RTGS202620009876', receivedAt: '2026-06-12T09:00:00Z', isRealized: true },
-      { id: 'rec-0089-2', amount:  13_200, utr: 'NEFT202620009877', receivedAt: '2026-06-13T11:30:00Z', isRealized: true, remarks: 'MPH Float — partial. Shortfall acknowledged.' },
+      { id: 'rec-0089-0', amount:  11_400, utr: 'IMPS2026PRE000089', receivedAt: '2026-05-28T10:00:00Z', isRealized: true, remarks: 'MPH float pre-funding — initial deposit (₹1,800 short of target ₹13,200)' },
+      { id: 'rec-0089-1', amount: 390_000, utr: 'RTGS202620009876', receivedAt: '2026-06-12T09:00:00Z', isRealized: true, remarks: 'Employer contribution — full annual premium for 50 lives' },
     ],
   },
 
@@ -1999,7 +2017,8 @@ const DETAIL_FUNDS: Record<string, FundsTabData> = {
       { id: 'leg-0074-1', source: 'EMPLOYER', label: 'Employer Contribution', expectedAmount: 126_800, collectedAmount: 126_800, status: 'REALIZED', transactionRef: 'NEFT202610004521', valueDateCutoff: '2026-06-04' },
     ],
     reconciliation: [
-      { id: 'rec-0074-1', amount: 126_800, utr: 'NEFT202610004521', receivedAt: '2026-05-22T08:30:00Z', isRealized: true },
+      { id: 'rec-0074-1', amount:  80_000, utr: 'RTGS202610004520', receivedAt: '2026-05-20T09:00:00Z', isRealized: true, remarks: 'Employer partial payment — tranche 1 of 2' },
+      { id: 'rec-0074-2', amount:  46_800, utr: 'NEFT202610004521', receivedAt: '2026-05-22T08:30:00Z', isRealized: true, remarks: 'Employer balance payment — tranche 2 of 2, invoice settled in full' },
     ],
   },
 
@@ -2017,7 +2036,9 @@ const DETAIL_FUNDS: Record<string, FundsTabData> = {
       { id: 'leg-0103-1', source: 'EMPLOYER', label: 'Employer Contribution', expectedAmount: 232_960, collectedAmount: 232_960, status: 'REALIZED', transactionRef: 'RTGS2026AUTO00301', valueDateCutoff: '2026-07-07' },
     ],
     reconciliation: [
-      { id: 'rec-0103-1', amount: 232_960, utr: 'RTGS2026AUTO00301', receivedAt: '2026-07-02T10:00:00Z', isRealized: true, remarks: 'Full employer contribution received' },
+      { id: 'rec-0103-0', amount:  20_000, utr: 'IMPS2026PRE000103', receivedAt: '2026-06-18T11:00:00Z', isRealized: true, remarks: 'MPH float pre-funding — advance deposit prior to policy submission' },
+      { id: 'rec-0103-1', amount: 150_000, utr: 'RTGS2026AUTO00301', receivedAt: '2026-07-02T10:00:00Z', isRealized: true, remarks: 'Employer contribution tranche 1 — 42 lives, partial payment' },
+      { id: 'rec-0103-2', amount:  82_960, utr: 'RTGS2026AUTO00302', receivedAt: '2026-07-03T09:30:00Z', isRealized: true, remarks: 'Employer contribution tranche 2 — balance payment, invoice settled in full' },
     ],
   },
 
@@ -2070,14 +2091,24 @@ const DETAIL_FUNDS: Record<string, FundsTabData> = {
     reconciliation: [],
   },
 
-  // PRO-2026-0147 — INITIATED, census pre-uploaded; MPH float pre-funded ₹75k
+  // PRO-2026-0147 — bill raised; float pre-funded ₹75k; ₹65k still to collect
   'PRO-2026-0147': {
-    requirementStatus: 'OPEN',
-    billedAmount: 0,
+    requirementStatus: 'IN_PROGRESS',
+    billedAmount: 140_000,
     currency: 'INR',
     floatBalance: 75_000,
-    legs: [],
-    reconciliation: [],
+    laneBreakdown: [
+      { lane: 'STP',  label: 'Auto-priced (clean)', lives: 38, premium: 114_000 },
+      { lane: 'NSTP', label: 'Resolved at base',     lives:  7, premium:  26_000 },
+    ],
+    legs: [
+      { id: 'leg-0147-1', source: 'EMPLOYER', label: 'Employer Contribution', expectedAmount: 140_000, collectedAmount: 0, status: 'PARTIAL', valueDateCutoff: '2026-07-25' },
+    ],
+    shortfall: { legId: 'leg-0147-1', legLabel: 'Employer Contribution', amount: 65_000 },
+    reconciliation: [
+      { id: 'rec-0147-1', amount: 50_000, utr: 'IMPS2026PRE000147', receivedAt: '2026-07-10T10:00:00Z', isRealized: true, remarks: 'MPH float pre-funding — advance deposit tranche 1 before census completion' },
+      { id: 'rec-0147-2', amount: 25_000, utr: 'NEFT2026PRE000148', receivedAt: '2026-07-12T14:30:00Z', isRealized: true, remarks: 'MPH float top-up — tranche 2, total pre-funded balance ₹75,000' },
+    ],
   },
 };
 

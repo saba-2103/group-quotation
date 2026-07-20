@@ -1,6 +1,6 @@
 'use client';
 
-import { Lock, Info, CheckCircle2, AlertCircle, XCircle, CreditCard, Landmark, MapPin, Mail, Phone, Hash, ShieldCheck, ShieldAlert, ShieldX, ArrowRight, Copy, X, Search, UserPlus, Building, Users, Settings2, Plus } from 'lucide-react';
+import { Lock, Info, CheckCircle2, AlertCircle, XCircle, CreditCard, Landmark, MapPin, Mail, Phone, Hash, ShieldCheck, ShieldAlert, ShieldX, ArrowRight, Copy, X, Search, UserPlus, Building, Users, Settings2, Plus, Pencil } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import type { ConfigTabData } from './config-tab';
@@ -405,11 +405,19 @@ function MphIdentityPanel({ mph, configData, proposalId, kycRequirementId, propo
               </p>
             )}
           </div>
-          {/* Profile badge — top right */}
-          {proposalStatus === 'INITIATED' && proposalId !== 'PRO-2026-0147'
-            ? <span className="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border bg-muted text-muted-foreground border-border/60"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>Profile · Not completed</span>
-            : <span className="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border bg-green-50 text-green-700 border-green-200"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>Profile · Completed</span>
-          }
+          {/* Profile badge + action — top right */}
+          <div className="flex items-center gap-2 shrink-0">
+            {proposalStatus === 'INITIATED' && proposalId !== 'PRO-2026-0147'
+              ? <>
+                  <span className="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border bg-muted text-muted-foreground border-border/60"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>Profile · Not completed</span>
+                  <button type="button" className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border border-foreground/20 bg-background text-foreground hover:bg-muted/40 transition-colors">Complete <ArrowRight className="size-3" /></button>
+                </>
+              : <>
+                  <span className="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border bg-green-50 text-green-700 border-green-200"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>Profile · Completed</span>
+                  <button type="button" className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border border-border/60 bg-background text-foreground hover:bg-muted/40 transition-colors"><Pencil className="size-3" /> Edit Profile</button>
+                </>
+            }
+          </div>
         </div>
 
         {/* ── Compliance badges ── */}
@@ -932,7 +940,7 @@ export function PartiesTab({
   configData?: ConfigTabData;
   proposalId?: string;
   employerName?: string;
-  quoteSnapshot?: { quoteId: string; quoteVersionId: string; handoffAt: string };
+  quoteSnapshot?: { quoteId: string; quoteVersionId: string; handoffAt: string; broker?: string; intermediaries?: { role: string; name: string }[]; insurer?: string; tpa?: string; productName?: string };
   onShowVanEmail?: () => void;
   onGoToConfig?: () => void;
   kycRequirementId?: string;
@@ -995,9 +1003,15 @@ export function PartiesTab({
       {/* Fixed header */}
       <div className="shrink-0 bg-background px-4 pt-4 pb-3 border-b border-border/40 flex items-center justify-between">
         <p className="text-sm font-semibold text-foreground">Party Details</p>
-        <Button variant="ghost" size="sm" className="gap-1 text-xs text-muted-foreground h-6 px-2">
-          Party Profile <ArrowRight className="size-3" />
-        </Button>
+        {proposalStatus === 'INITIATED' && proposalId !== 'PRO-2026-0147' ? (
+          <Button variant="outline" size="sm" className="gap-1 text-xs h-7">
+            Complete Profile <ArrowRight className="size-3" />
+          </Button>
+        ) : (
+          <Button variant="ghost" size="sm" className="gap-1 text-xs text-muted-foreground h-6 px-2">
+            Party Profile <ArrowRight className="size-3" />
+          </Button>
+        )}
       </div>
       {/* Scrollable content */}
       <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4">
@@ -1007,6 +1021,46 @@ export function PartiesTab({
             <MphIdentityPanel mph={effectiveParties.mph} configData={configData} proposalId={proposalId} kycRequirementId={kycRequirementId} proposalStatus={proposalStatus} />
             
           </div>
+
+          {/* Intermediary Details — directly below party card */}
+          {quoteSnapshot && (quoteSnapshot.broker || (quoteSnapshot.intermediaries && quoteSnapshot.intermediaries.length > 0)) && (
+            <div className="flex flex-col gap-3">
+              <p className="text-sm font-semibold text-foreground">Intermediary Details</p>
+
+              {quoteSnapshot.intermediaries && quoteSnapshot.intermediaries.length > 1 ? (
+                /* ── Multiple intermediaries: vertical rows ── */
+                <div className="rounded-lg border border-border/30 bg-muted/5 overflow-hidden">
+                  <div className="px-3 py-2 border-b border-border/20 bg-muted/30">
+                    <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Intermediaries · {quoteSnapshot.intermediaries.length}</p>
+                  </div>
+                  <div className="divide-y divide-border/20">
+                    {quoteSnapshot.intermediaries.map((int, i) => (
+                      <div key={i} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                        <p className="text-xs font-semibold text-foreground leading-snug">{int.name}</p>
+                        <span className="shrink-0 text-[10px] font-medium px-2 py-0.5 rounded-full bg-muted/60 border border-border/40 text-muted-foreground whitespace-nowrap">{int.role}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                /* ── Single broker: one tile ── */
+                <div className="grid grid-cols-1 gap-3" style={{ maxWidth: 320 }}>
+                  {quoteSnapshot.intermediaries && quoteSnapshot.intermediaries.length === 1 ? (
+                    <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
+                      <p className="text-[10px] text-muted-foreground">{quoteSnapshot.intermediaries[0].role}</p>
+                      <p className="text-xs font-semibold text-foreground leading-snug">{quoteSnapshot.intermediaries[0].name}</p>
+                    </div>
+                  ) : quoteSnapshot.broker ? (
+                    <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
+                      <p className="text-[10px] text-muted-foreground">Broker</p>
+                      <p className="text-xs font-semibold text-foreground leading-snug">{quoteSnapshot.broker}</p>
+                    </div>
+                  ) : null}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* VAN details — full width below */}
           {effectiveParties.van && <VanDetailsPanel van={effectiveParties.van} onShowVanEmail={onShowVanEmail} />}
         </div>

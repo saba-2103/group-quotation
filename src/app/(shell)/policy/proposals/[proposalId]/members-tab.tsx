@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { Search, X, Filter, Download, Minus, Users } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Search, X, Download, Minus, Users, ChevronDown, ChevronsUpDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import type { CensusTabData, CensusMember } from './census-tab';
@@ -89,8 +90,21 @@ function applyFilter(m: CensusMember, filter: MemberFilter): boolean {
 // ─── Members tab ──────────────────────────────────────────────────────────────
 
 export function MembersTab({ censusTab, proposalId, onGoToCensus, censusReady = false }: MembersTabProps) {
+  const router = useRouter();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<MemberFilter>('ALL');
+  const [routeFilter, setRouteFilter] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<{ col: string; dir: 'asc' | 'desc' } | null>(null);
+  const [showRouteMenu, setShowRouteMenu] = useState(false);
+  const [showSortMenu, _setShowSortMenu] = useState(false); // kept to avoid lint error — sort is now column-header driven
+
+  function toggleSort(col: string) {
+    setSortBy(prev =>
+      prev?.col === col
+        ? prev.dir === 'asc' ? { col, dir: 'desc' } : null
+        : { col, dir: 'asc' }
+    );
+  }
   const allMembers = censusTab?.members ?? [];
 
   // Show empty state if census hasn't been priced yet
@@ -106,24 +120,50 @@ export function MembersTab({ censusTab, proposalId, onGoToCensus, censusReady = 
     COI_READY:  allMembers.filter(m => applyFilter(m, 'COI_READY')).length,
   }), [allMembers]);
 
-  const filterDefs: { key: MemberFilter; label: string }[] = [
-    { key: 'ALL',        label: `All (${counts.ALL})` },
-    { key: 'STP',        label: `STP (${counts.STP})` },
-    { key: 'NSTP',       label: `NSTP (${counts.NSTP})` },
-    { key: 'ABOVE_FCL',  label: `Above FCL (${counts.ABOVE_FCL})` },
-    { key: 'UW_DECIDED', label: `UW decided (${counts.UW_DECIDED})` },
-    { key: 'HELD',       label: `Held · low funds (${counts.HELD})` },
-    { key: 'COI_READY',  label: `COI ready (${counts.COI_READY})` },
-  ].filter(f => f.key === 'ALL' || counts[f.key as MemberFilter] > 0);
+  const filterDefs: { key: MemberFilter; label: string; count: number }[] = [
+    { key: 'ALL',        label: 'All members',      count: counts.ALL        },
+    { key: 'STP',        label: 'STP',              count: counts.STP        },
+    { key: 'NSTP',       label: 'NSTP',             count: counts.NSTP       },
+    { key: 'ABOVE_FCL',  label: 'Above FCL',        count: counts.ABOVE_FCL  },
+    { key: 'UW_DECIDED', label: 'UW decided',       count: counts.UW_DECIDED },
+    { key: 'HELD',       label: 'Held · low funds', count: counts.HELD       },
+    { key: 'COI_READY',  label: 'COI ready',        count: counts.COI_READY  },
+  ].filter(f => f.key === 'ALL' || f.count > 0);
+
+  const ROUTE_OPTIONS = [
+    { value: 'all', label: 'All routes' },
+    { value: 'RESOLVED',         label: 'Resolved' },
+    { value: 'RESOLVED_AT_BASE', label: 'At base' },
+    { value: 'IN_ASSESSMENT',    label: 'In assessment' },
+    { value: 'REPAIR',           label: 'Repair' },
+    { value: 'REJECTED',         label: 'Rejected' },
+    { value: 'FAILED',           label: 'Failed' },
+  ];
 
   const displayMembers = useMemo(() => {
     let list = allMembers.filter(m => applyFilter(m, filter));
+    if (routeFilter !== 'all') list = list.filter(m => m.route === routeFilter);
     if (search.trim()) {
       const q = search.toLowerCase();
       list = list.filter(m => m.name.toLowerCase().includes(q) || m.memberRef.toLowerCase().includes(q));
     }
+    if (sortBy) {
+      const dir = sortBy.dir === 'asc' ? 1 : -1;
+      list = [...list].sort((a, b) => {
+        switch (sortBy.col) {
+          case 'ref':      return a.memberRef.localeCompare(b.memberRef) * dir;
+          case 'name':     return a.name.localeCompare(b.name) * dir;
+          case 'plan':     return a.planCode.localeCompare(b.planCode) * dir;
+          case 'class':    return a.classification.localeCompare(b.classification) * dir;
+          case 'route':    return a.route.localeCompare(b.route) * dir;
+          case 'premium':  return ((a.premium ?? 0) - (b.premium ?? 0)) * dir;
+          case 'si':       return ((a.coverUnderReview ?? a.requestedCover ?? 0) - (b.coverUnderReview ?? b.requestedCover ?? 0)) * dir;
+          default: return 0;
+        }
+      });
+    }
     return list;
-  }, [allMembers, filter, search]);
+  }, [allMembers, filter, routeFilter, search, sortBy]);
 
   if (showEmpty) {
     return (
@@ -153,83 +193,128 @@ export function MembersTab({ censusTab, proposalId, onGoToCensus, censusReady = 
 
   return (
     <div className="flex flex-col h-full">
-      {/* Fixed header */}
-      <div className="shrink-0 bg-background px-4 pt-4 pb-3 border-b border-border/40 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-foreground">Members</h3>
-        <span className="text-xs text-muted-foreground tabular-nums">
-          <span className="font-medium text-foreground">{allMembers.length}</span> members
-        </span>
+      {/* Fixed header — filter tabs replace the title */}
+      <div className="shrink-0 bg-background px-4 pt-3 pb-3 border-b border-border/40 flex items-center justify-between gap-4">
+        {/* Filter tab bar in header */}
+        <div className="flex items-center gap-1 bg-muted rounded-lg p-1 overflow-x-auto scrollbar-none shrink-0">
+          {filterDefs.map(f => (
+            <button
+              key={f.key}
+              type="button"
+              onClick={() => setFilter(f.key)}
+              className={cn(
+                'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all',
+                filter === f.key
+                  ? 'bg-background shadow-sm text-foreground'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {f.label}
+              <span className="tabular-nums">{f.count}</span>
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <Button size="sm" variant="outline" className="h-7 text-xs gap-1.5 text-muted-foreground">
+            <Download className="size-3" /> COI Bundle
+          </Button>
+          <Button size="sm" variant="outline" className="h-7 text-xs gap-1.5 text-muted-foreground">
+            <Download className="size-3" /> UW Referral CSV
+          </Button>
+        </div>
       </div>
 
-      {/* Scrollable body */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 flex flex-col gap-4">
+      {/* Body: search row → table */}
+      <div className="flex-1 min-h-0 flex flex-col px-4 pt-3 pb-4 gap-2">
 
-        {/* Search */}
-        <div className="relative max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
-          <input
-            type="text"
-            placeholder="Search name, member ref or employee ID..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            className="h-9 w-full rounded-full border border-input bg-background pl-9 pr-3 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
-          />
-          {search && (
-            <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
-              <X className="size-3.5" />
+        {/* Toolbar: search + filters + sort */}
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Search — proposals list style */}
+          <div className="relative w-72">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Search name or member ref…"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="h-8 w-full rounded-md border border-input bg-background pl-8 pr-3 text-xs focus:outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground"
+            />
+            {search && (
+              <button onClick={() => setSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                <X className="size-3" />
+              </button>
+            )}
+          </div>
+
+          {/* Route filter dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => { setShowRouteMenu(v => !v); setShowSortMenu(false); }}
+              className="flex items-center gap-1.5 h-8 px-3 rounded-md border border-input bg-background text-xs text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap"
+            >
+              {ROUTE_OPTIONS.find(o => o.value === routeFilter)?.label ?? 'All routes'}
+              <ChevronDown className="size-3" />
+            </button>
+            {showRouteMenu && (
+              <div className="absolute top-full left-0 mt-1 z-50 w-44 bg-background border border-border/60 rounded-lg shadow-md overflow-hidden">
+                {ROUTE_OPTIONS.map(opt => (
+                  <button key={opt.value} type="button" onClick={() => { setRouteFilter(opt.value); setShowRouteMenu(false); }}
+                    className={cn('w-full text-left px-3 py-1.5 text-xs hover:bg-muted/50 transition-colors',
+                      routeFilter === opt.value ? 'text-foreground font-medium' : 'text-muted-foreground')}>
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Sort: now inline on column headers */}
+          {sortBy && (
+            <button type="button" onClick={() => setSortBy(null)}
+              className="ml-auto flex items-center gap-1 h-8 px-3 rounded-md border border-input bg-background text-xs text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap">
+              Clear sort <X className="size-3" />
             </button>
           )}
         </div>
 
-        {/* Filter chips + action buttons */}
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground mr-1">
-              <Filter className="size-3" /> Filter
+        {/* Table — flex-1 scroll container for both axes; header sticky within */}
+        <div className="flex-1 min-h-0 rounded-2xl border border-border/40 bg-background overflow-auto shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
+          <div className="min-w-max">
+            {/* Sticky header */}
+            <div className="sticky top-0 z-30 flex items-center gap-0 bg-muted border-b border-border/40 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              {/* Sort header helper */}
+              {(() => {
+                const H = ({ col, label, cls }: { col?: string; label: string; cls: string }) =>
+                  col ? (
+                    <button type="button" onClick={() => toggleSort(col)}
+                      className={cn('flex items-center gap-1 shrink-0 h-full px-3 py-2.5 hover:text-foreground transition-colors', cls,
+                        sortBy?.col === col && 'text-foreground')}>
+                      {label}
+                      <ChevronsUpDown className={cn('size-2.5 shrink-0',
+                        sortBy?.col === col ? 'opacity-100' : 'opacity-30')} />
+                    </button>
+                  ) : <div className={cn('px-3 py-2.5 shrink-0', cls)}>{label}</div>;
+                return (
+                  <>
+                    <H col="ref"   label="Ref"            cls="w-24 sticky left-0 z-30 bg-muted" />
+                    <H col="name"  label="Name / Identity" cls="w-44 sticky left-24 z-30 bg-muted border-r border-border/40" />
+                    <H col="plan"  label="Plan"            cls="w-24" />
+                    <H col="class" label="Class"           cls="w-16 justify-center" />
+                    <H col="route" label="Route"           cls="w-32" />
+                    <H            label="UW Decision"      cls="w-32" />
+                    <H col="si"    label="Covered SI"      cls="w-28 justify-end" />
+                    <H            label="Above FCL"        cls="w-28 text-right" />
+                    <H col="premium" label="Premium"       cls="w-24 justify-end" />
+                    <H            label="Policy"           cls="w-44" />
+                    <H            label="COI"              cls="w-16 text-center" />
+                    <H            label="Open"             cls="w-14 text-center" />
+                  </>
+                );
+              })()}
             </div>
-            {filterDefs.map(f => (
-              <button
-                key={f.key}
-                onClick={() => setFilter(f.key)}
-                className={cn(
-                  'px-3 py-1 rounded-full text-xs font-medium border transition-colors whitespace-nowrap',
-                  filter === f.key
-                    ? 'bg-foreground text-background border-foreground'
-                    : 'bg-background text-foreground border-border/60 hover:border-foreground/40',
-                )}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <Button size="sm" variant="outline" className="h-8 text-xs gap-1.5 text-muted-foreground">
-              <Download className="size-3" /> COI pack
-            </Button>
-            <Button size="sm" variant="outline" className="h-8 text-xs gap-1.5 text-muted-foreground">
-              <Download className="size-3" /> UW referral CSV
-            </Button>
-          </div>
-        </div>
-
-        {/* Table */}
-        <div className="rounded-2xl border border-border/40 bg-background overflow-hidden flex flex-col shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
-          <div className="overflow-x-auto">
-            <div className="flex items-center gap-0 bg-muted border-b border-border/40 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground min-w-max">
-              <div className="px-3 py-2.5 w-24 shrink-0 sticky left-0 z-20 bg-muted">Ref</div>
-              <div className="px-3 py-2.5 w-44 shrink-0 sticky left-24 z-20 bg-muted border-r border-border/40">Name / Identity</div>
-              <div className="px-3 py-2.5 w-24 shrink-0">Plan</div>
-              <div className="px-3 py-2.5 w-16 shrink-0 text-center">Class</div>
-              <div className="px-3 py-2.5 w-32 shrink-0">Route</div>
-              <div className="px-3 py-2.5 w-32 shrink-0">UW Decision</div>
-              <div className="px-3 py-2.5 w-28 shrink-0 text-right">Covered SI</div>
-              <div className="px-3 py-2.5 w-28 shrink-0 text-right">Above FCL</div>
-              <div className="px-3 py-2.5 w-24 shrink-0 text-right">Premium</div>
-              <div className="px-3 py-2.5 w-44 shrink-0">Policy</div>
-              <div className="px-3 py-2.5 w-16 shrink-0 text-center">COI</div>
-              <div className="px-3 py-2.5 w-14 shrink-0 text-center">Open</div>
-            </div>
-            <div className="divide-y divide-border/30 min-w-max">
+            {/* Data rows */}
+            <div className="divide-y divide-border/30">
               {displayMembers.length === 0 ? (
                 <div className="px-4 py-8 text-center text-xs text-muted-foreground">No members match the filter</div>
               ) : displayMembers.map((m, i) => {
@@ -239,11 +324,15 @@ export function MembersTab({ censusTab, proposalId, onGoToCensus, censusReady = 
                 const coi = coiStatus(m);
                 const empId = `E-${String(1000 + i + 1).padStart(4, '0')}`;
                 return (
-                  <div key={m.memberRef} className="group flex items-center gap-0 hover:bg-muted/30 transition-colors cursor-pointer">
-                    <div className="px-3 py-3 w-24 shrink-0 sticky left-0 z-10 bg-background group-hover:bg-muted/30">
+                  <div
+                    key={m.memberRef}
+                    className="group flex items-center gap-0 hover:bg-[#f9f9fa] transition-colors cursor-pointer"
+                    onClick={() => proposalId && router.push(`/policy/proposals/${proposalId}/members/${m.memberRef}?from=members`)}
+                  >
+                    <div className="px-3 py-3 w-24 shrink-0 sticky left-0 z-10 bg-background group-hover:bg-[#f9f9fa]">
                       <span className="font-mono text-[11px] text-muted-foreground">{m.memberRef}</span>
                     </div>
-                    <div className="px-3 py-3 w-44 shrink-0 sticky left-24 z-10 bg-background group-hover:bg-muted/30 border-r border-border/40">
+                    <div className="px-3 py-3 w-44 shrink-0 sticky left-24 z-10 bg-background group-hover:bg-[#f9f9fa] border-r border-border/40">
                       <p className="text-sm font-semibold text-foreground leading-snug">{m.name}</p>
                       <p className="text-[10px] text-muted-foreground mt-0.5">{m.gender} · {m.age}y · Self · {empId}</p>
                     </div>

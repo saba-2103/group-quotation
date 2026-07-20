@@ -282,80 +282,14 @@ export function QuoteSnapshotTab({ snapshotData, proposalId, clientName, onSwitc
             </div>
           </div>
 
-          {(snapshotData.genderMix || snapshotData.ageBandMix) && (
-            <div className="rounded-xl border border-border/40 bg-background overflow-hidden">
-              <SH title="Group Profile" />
-              <div className="px-4 py-3 flex flex-col gap-3">
-                {snapshotData.genderMix && (
-                  <div>
-                    <p className="text-[10px] text-muted-foreground mb-1.5">Gender Mix</p>
-                    <div className="flex h-2 rounded-full overflow-hidden gap-0.5">
-                      <div className="bg-blue-400 rounded-full" style={{ width: `${snapshotData.genderMix.malePercent}%` }} />
-                      <div className="bg-pink-400 rounded-full" style={{ width: `${snapshotData.genderMix.femalePercent}%` }} />
-                    </div>
-                    <div className="flex items-center gap-4 mt-1">
-                      <span className="text-[10px] text-muted-foreground flex items-center gap-1"><span className="size-2 rounded-full bg-blue-400 inline-block" />M {snapshotData.genderMix.malePercent}%</span>
-                      <span className="text-[10px] text-muted-foreground flex items-center gap-1"><span className="size-2 rounded-full bg-pink-400 inline-block" />F {snapshotData.genderMix.femalePercent}%</span>
-                    </div>
-                  </div>
-                )}
-                {snapshotData.ageBandMix && (
-                  <div>
-                    <p className="text-[10px] text-muted-foreground mb-1.5">Age Band Mix</p>
-                    <div className="flex flex-col gap-1">
-                      {snapshotData.ageBandMix.map(({ band, percent }) => (
-                        <div key={band} className="flex items-center gap-2">
-                          <span className="text-[10px] text-muted-foreground w-10 shrink-0">{band}</span>
-                          <div className="flex-1 h-1.5 bg-muted/40 rounded-full overflow-hidden">
-                            <div className="h-full bg-foreground/20 rounded-full" style={{ width: `${percent}%` }} />
-                          </div>
-                          <span className="text-[10px] font-medium text-foreground w-8 text-right">{percent}%</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
+          {/* Mapping Rule — below Reference IDs */}
+          <div className="rounded-xl border border-border/40 bg-background overflow-hidden">
+            <SH title="Mapping Rule" />
+            <div className="px-4 py-3">
+              <span className="font-mono text-xs font-semibold text-foreground bg-muted/50 border border-border/40 px-2.5 py-1 rounded-md inline-block">
+                {snapshotData.mappingRuleRef}
+              </span>
             </div>
-          )}
-        </div>
-      </div>
-
-      {/* Location mix */}
-      {snapshotData.locationMix && (
-        <div className="rounded-xl border border-border/40 bg-background overflow-hidden">
-          <SH title="Location Mix" />
-          <div className="px-4 py-3 flex flex-wrap gap-2">
-            {snapshotData.locationMix.map(({ city, percent }) => (
-              <div key={city} className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-border/40 bg-muted/10">
-                <MapPin className="size-3 text-muted-foreground shrink-0" />
-                <span className="text-[11px] text-muted-foreground">{city}</span>
-                <span className="text-xs font-bold tabular-nums text-foreground">{percent}%</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Cohort + Mapping */}
-      <div className="grid grid-cols-2 gap-4">
-        <div className="rounded-xl border border-border/40 bg-background overflow-hidden">
-          <SH title={`Lives by Cohort · ${snapshotData.aggregateLives.toLocaleString('en-IN')} total`} />
-          <div className="px-4 py-3 flex flex-col gap-1.5">
-            {snapshotData.aggregateByCohort.map(({ label, count }) => (
-              <div key={label} className="flex items-center justify-between gap-2">
-                <span className="text-[11px] text-muted-foreground truncate">{label}</span>
-                <span className="text-xs font-bold tabular-nums text-foreground shrink-0">{count.toLocaleString('en-IN')}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="rounded-xl border border-border/40 bg-background overflow-hidden">
-          <SH title="Mapping Rule" />
-          <div className="px-4 py-3">
-            <span className="font-mono text-xs font-semibold text-foreground bg-muted/50 border border-border/40 px-2.5 py-1 rounded-md inline-block">
-              {snapshotData.mappingRuleRef}
-            </span>
           </div>
         </div>
       </div>

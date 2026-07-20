@@ -20,6 +20,8 @@ import type { MemberDeviationRecord } from './deviation-tab';
 import { useAssessmentDispositionStore } from '@/stores/assessmentDispositionStore';
 import { useDataFixStore } from '@/stores/dataFixStore';
 import { useMedicalEvidenceStore } from '@/stores/medicalEvidenceStore';
+import { ProposalSideNav } from '../../side-nav';
+import type { TabKey as SideNavTabKey } from '../../side-nav';
 import { useCessionStore } from '@/stores/cessionStore';
 import { useDeviationStore } from '@/stores/deviationStore';
 
@@ -312,9 +314,14 @@ export default function MemberDetailPage() {
   const tabParam  = searchParams.get('tab') ?? 'cockpit';
   const activeTab = (VALID_TABS.has(tabParam) ? tabParam : 'cockpit') as MemberTab;
 
+  // Which proposal-level nav item should appear active in the sidebar
+  const fromParam      = searchParams.get('from');
+  const sidebarActive  = fromParam === 'census' ? 'census' : 'members';
+
   function setActiveTab(tab: MemberTab) {
+    const fromSuffix = fromParam ? `&from=${fromParam}` : '';
     router.replace(
-      `/policy/proposals/${proposalId}/members/${memberId}?tab=${tab}`,
+      `/policy/proposals/${proposalId}/members/${memberId}?tab=${tab}${fromSuffix}`,
       { scroll: false },
     );
   }
@@ -322,6 +329,7 @@ export default function MemberDetailPage() {
   // Data
   const [members, setMembers]           = useState<CensusMemberRow[]>([]);
   const [employerName, setEmployerName] = useState('');
+  const [requirements, setRequirements] = useState<{ id: string; typeKey: string; status: string }[]>([]);
   const [proposalMeta, setProposalMeta] = useState<{
     proposalId: string; lob?: string; rfqId?: string;
     owner?: string; slaDate?: string;
@@ -332,11 +340,14 @@ export default function MemberDetailPage() {
 
   useEffect(() => {
     if (!proposalId) return;
-    fetch(`/api/proposals/${proposalId}`)
+    const controller = new AbortController();
+    fetch(`/api/proposals/${proposalId}`, { signal: controller.signal })
       .then(r => r.json())
-      .then(data => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .then((data: any) => {
         setMembers(data.censusTab?.members ?? []);
         setEmployerName(data.employerName ?? '');
+        setRequirements(data.requirements ?? []);
         setProposalMeta({
           proposalId: data.proposalId,
           lob:        data.lob,
@@ -347,7 +358,9 @@ export default function MemberDetailPage() {
           createdAt:  data.createdAt,
         });
       })
+      .catch(() => {/* aborted or failed — ignore */})
       .finally(() => setLoading(false));
+    return () => controller.abort();
   }, [proposalId]);
 
   // Store reads — all feed into the resolution state machine
@@ -383,10 +396,23 @@ export default function MemberDetailPage() {
     return { ...withAssessmentMerge, ...resolution };
   }, [members, memberId, memberOverrides, meEntries, assessmentDispositions, cessionItems, deviationItems]);
 
-  const sortedMembers = useMemo(
-    () => [...members].sort((a, b) => ROUTE_URGENCY[a.route] - ROUTE_URGENCY[b.route]),
-    [members],
-  );
+  const [memberSearch, setMemberSearch] = useState('');
+  const [sortAlpha, setSortAlpha] = useState(false);
+
+  const sortedMembers = useMemo(() => {
+    const q = memberSearch.trim().toLowerCase();
+    const filtered = q
+      ? members.filter(m =>
+          m.name.toLowerCase().includes(q) ||
+          m.memberRef.toLowerCase().includes(q)
+        )
+      : members;
+    return [...filtered].sort((a, b) =>
+      sortAlpha
+        ? a.name.localeCompare(b.name)
+        : ROUTE_URGENCY[a.route] - ROUTE_URGENCY[b.route]
+    );
+  }, [members, memberSearch, sortAlpha]);
 
   const rc = member ? ROUTE_CFG[member.route] : null;
 
@@ -395,8 +421,11 @@ export default function MemberDetailPage() {
   useEffect(() => {
     const el = listScrollRef.current;
     if (!el) return;
-    el.scrollTop = _listScrollCache[proposalId] ?? 0;
-  }, [memberId, proposalId]);
+    const saved = _listScrollCache[proposalId] ?? 0;
+    // rAF defers until after the browser has painted the list
+    const id = requestAnimationFrame(() => { el.scrollTop = saved; });
+    return () => cancelAnimationFrame(id);
+  }, [memberId, proposalId, loading]);
 
   // SLA helper — mirrors proposal detail page
   function fmtSlaShort(iso: string) {
@@ -511,16 +540,53 @@ export default function MemberDetailPage() {
         </div>
       </div>
 
-            {/* ── Body: left member list + right tabs ─────────────────────────── */}
+            {/* ── Body: proposal nav + member list + right tabs ─────────────────── */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
+
+        {/* Proposal nav sidebar */}
+        <ProposalSideNav
+          activeTab={sidebarActive}
+          onTabChange={(key: SideNavTabKey) =>
+            router.push(`/policy/proposals/${proposalId}?tab=${key}`)
+          }
+          requirements={requirements as any}
+        />
 
         {/* Left: member switcher */}
         <div className="w-60 shrink-0 border-r border-border/40 flex flex-col overflow-hidden">
-          <div className="flex items-center justify-between px-4 h-[56px] shrink-0 border-b border-border/40">
-            <h3 className="text-sm font-semibold text-foreground">Members</h3>
-            {!loading && (
-              <span className="text-[11px] text-muted-foreground">{sortedMembers.length}</span>
-            )}
+          <div className="shrink-0 border-b border-border/40">
+            {/* Title row */}
+            <div className="flex items-center justify-between px-4 h-[44px]">
+              <h3 className="text-sm font-semibold text-foreground">Members</h3>
+              <div className="flex items-center gap-1.5">
+                {!loading && (
+                  <span className="text-[11px] text-muted-foreground">{sortedMembers.length}</span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSortAlpha(v => !v)}
+                  title={sortAlpha ? 'Sort by status' : 'Sort A–Z'}
+                  className={cn(
+                    'size-6 flex items-center justify-center rounded-md transition-colors text-xs font-bold',
+                    sortAlpha
+                      ? 'bg-foreground text-background'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-muted',
+                  )}
+                >
+                  Az
+                </button>
+              </div>
+            </div>
+            {/* Search */}
+            <div className="px-3 pb-2.5">
+              <input
+                type="text"
+                value={memberSearch}
+                onChange={e => setMemberSearch(e.target.value)}
+                placeholder="Search members…"
+                className="h-7 w-full rounded-md border border-input bg-transparent px-2.5 text-xs placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-ring/50"
+              />
+            </div>
           </div>
 
           <div
@@ -542,12 +608,16 @@ export default function MemberDetailPage() {
                   key={m.memberRef}
                   member={m}
                   isActive={m.memberRef === memberId}
-                  onClick={() =>
+                  onClick={() => {
+                    // Capture scroll position immediately — don't rely on onScroll event timing
+                    if (listScrollRef.current) {
+                      _listScrollCache[proposalId] = listScrollRef.current.scrollTop;
+                    }
                     router.push(
                       `/policy/proposals/${proposalId}/members/${m.memberRef}?tab=${activeTab}`,
                       { scroll: false },
-                    )
-                  }
+                    );
+                  }}
                 />
               ))
             )}

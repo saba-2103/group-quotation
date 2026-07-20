@@ -777,75 +777,89 @@ function PremiumLanePanel({ billedAmount, currency, status, exceptionClose, lane
       </div>
 
       {/* Hero */}
-      {billedAmount > 0 && (
-        <div className="flex flex-col gap-1 mb-1">
-          <span className="text-3xl font-bold tabular-nums text-foreground leading-none">
-            {fmtINR(totalGWP)}
-          </span>
-          <p className="text-[10px] text-muted-foreground leading-snug mt-0.5">
-            {totalLives > 0 ? `${totalLives.toLocaleString('en-IN')} lives` : (currency === 'INR' ? 'Indian Rupees' : currency)}
-            {' · GST @ 18% incl.'}
-          </p>
-        </div>
-      )}
+      <div className="flex flex-col gap-1 mb-1">
+        {billedAmount > 0 ? (
+          <>
+            <span className="text-3xl font-bold tabular-nums text-foreground leading-none">
+              {fmtINR(totalGWP)}
+            </span>
+            <p className="text-[10px] text-muted-foreground leading-snug mt-0.5">
+              {totalLives > 0 ? `${totalLives.toLocaleString('en-IN')} lives` : (currency === 'INR' ? 'Indian Rupees' : currency)}
+              {' · GST @ 18% incl.'}
+            </p>
+          </>
+        ) : (
+          <>
+            <span className="text-3xl font-bold tabular-nums text-muted-foreground/30 leading-none">—</span>
+            <p className="text-[10px] text-muted-foreground/50 leading-snug mt-0.5">Not yet billed · GST @ 18% incl.</p>
+          </>
+        )}
+      </div>
 
       {/* Lane line items */}
-      {laneBreakdown && laneBreakdown.length > 0 && (
-        <div className="border-t border-border/30 pt-2.5 flex flex-col gap-1.5">
-          {laneBreakdown.map((lane, i) => {
-            const pct = billedAmount > 0 ? Math.round((lane.premium / billedAmount) * 100) : 0;
-            return (
-              <div key={lane.lane + i} className="flex items-start justify-between gap-2">
-                <span className="text-[11px] text-muted-foreground flex items-start gap-1.5">
-                  {lane.lane === 'STP'
-                    ? <CheckCircle2 className="size-3 text-green-600 shrink-0 mt-0.5" />
-                    : <Clock className="size-3 text-amber-500 shrink-0 mt-0.5" />
-                  }
-                  <span>{lane.label}<br />{lane.lives.toLocaleString('en-IN')} lives</span>
-                </span>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="text-[10px] text-muted-foreground tabular-nums">{pct}%</span>
-                  <span className="text-[11px] tabular-nums font-medium text-foreground">{fmtINR(lane.premium)}</span>
-                </div>
+      <div className="border-t border-border/30 pt-2.5 flex flex-col gap-1.5">
+        {laneBreakdown && laneBreakdown.length > 0 ? laneBreakdown.map((lane, i) => {
+          const pct = billedAmount > 0 ? Math.round((lane.premium / billedAmount) * 100) : 0;
+          return (
+            <div key={lane.lane + i} className="flex items-start justify-between gap-2">
+              <span className="text-[11px] text-muted-foreground flex items-start gap-1.5">
+                {lane.lane === 'STP'
+                  ? <CheckCircle2 className="size-3 text-green-600 shrink-0 mt-0.5" />
+                  : <Clock className="size-3 text-amber-500 shrink-0 mt-0.5" />
+                }
+                <span>{lane.label}<br />{lane.lives.toLocaleString('en-IN')} lives</span>
+              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="text-[10px] text-muted-foreground tabular-nums">{pct}%</span>
+                <span className="text-[11px] tabular-nums font-medium text-foreground">{fmtINR(lane.premium)}</span>
               </div>
-            );
-          })}
-        </div>
-      )}
+            </div>
+          );
+        }) : (
+          <>
+            {(['STP', 'NSTP'] as const).map(l => (
+              <div key={l} className="flex items-start justify-between gap-2">
+                <span className="text-[11px] text-muted-foreground/40 flex items-start gap-1.5">
+                  {l === 'STP'
+                    ? <CheckCircle2 className="size-3 text-muted-foreground/30 shrink-0 mt-0.5" />
+                    : <Clock className="size-3 text-muted-foreground/30 shrink-0 mt-0.5" />
+                  }
+                  <span>{l} lane<br />— lives</span>
+                </span>
+                <span className="text-[11px] tabular-nums font-medium text-muted-foreground/30">—</span>
+              </div>
+            ))}
+          </>
+        )}
+      </div>
 
       {/* Base + GST breakdown */}
-      {billedAmount > 0 && (
-        <div className="border-t border-dashed border-border/40 mt-1 pt-2.5 flex flex-col gap-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold text-foreground">Base premium</span>
-            <span className="text-[11px] tabular-nums font-semibold text-foreground">{fmtINR(basePremium)}</span>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] text-muted-foreground">GST @ 18%</span>
-            <span className="text-[11px] tabular-nums text-muted-foreground">{fmtINR(gst)}</span>
-          </div>
+      <div className="border-t border-dashed border-border/40 mt-1 pt-2.5 flex flex-col gap-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold text-foreground">Base premium</span>
+          <span className="text-[11px] tabular-nums font-semibold text-foreground">{billedAmount > 0 ? fmtINR(basePremium) : '—'}</span>
         </div>
-      )}
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] text-muted-foreground">GST @ 18%</span>
+          <span className="text-[11px] tabular-nums text-muted-foreground">{billedAmount > 0 ? fmtINR(gst) : '—'}</span>
+        </div>
+      </div>
 
       {/* Final total */}
-      {billedAmount > 0 && (
-        <div className="border-t border-border/30 mt-1 pt-2.5 flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-foreground">Final GWP (invoice amount)</span>
-          <span className="text-sm font-bold tabular-nums text-foreground">{fmtINR(totalGWP)}</span>
-        </div>
-      )}
+      <div className="border-t border-border/30 mt-1 pt-2.5 flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-foreground">Final GWP (invoice amount)</span>
+        <span className="text-sm font-bold tabular-nums text-foreground">{billedAmount > 0 ? fmtINR(totalGWP) : '—'}</span>
+      </div>
 
       {/* Actions */}
-      {billedAmount > 0 && (
-        <div className="border-t border-border/30 mt-2 pt-3 flex flex-col gap-2">
-          <Button variant="outline" className="w-full h-9 text-xs gap-1.5 text-muted-foreground">
-            <Download className="size-3.5" /> GWP Breakdown (.xlsx)
-          </Button>
-          <Button className="w-full h-9 text-xs gap-1.5">
-            <FileText className="size-3.5" /> Raise Premium Invoice
-          </Button>
-        </div>
-      )}
+      <div className="border-t border-border/30 mt-2 pt-3 flex flex-col gap-2">
+        <Button variant="outline" className="w-full h-9 text-xs gap-1.5 text-muted-foreground" disabled={billedAmount === 0}>
+          <Download className="size-3.5" /> GWP Breakdown (.xlsx)
+        </Button>
+        <Button className="w-full h-9 text-xs gap-1.5" disabled={billedAmount === 0}>
+          <FileText className="size-3.5" /> Raise Premium Invoice
+        </Button>
+      </div>
     </div>
   );
 }
@@ -853,7 +867,7 @@ function PremiumLanePanel({ billedAmount, currency, status, exceptionClose, lane
 // ─── Float account card ───────────────────────────────────────────────────────
 
 function FloatAccountCard({
-  floatBalance, billedAmount, receivedAmount, currency, clientName, partyRef, requirementStatus,
+  floatBalance, billedAmount, receivedAmount, currency, clientName, partyRef, requirementStatus, reconciliation,
 }: {
   floatBalance: number;
   billedAmount: number;
@@ -862,13 +876,15 @@ function FloatAccountCard({
   clientName?: string;
   partyRef?: string;
   requirementStatus: FundsReqStatus;
+  reconciliation?: ReconciliationEntry[];
 }) {
   const applied        = Math.min(floatBalance, Math.max(0, billedAmount - receivedAmount));
   const stillToCollect = Math.max(0, billedAmount - receivedAmount - floatBalance);
   const isRealized     = requirementStatus === 'CLOSED';
+  const [showStatement, setShowStatement] = useState(false);
 
   return (
-    <div className="rounded-2xl overflow-hidden border border-border/40 flex flex-col">
+    <div className="rounded-2xl border border-border/40 flex flex-col" style={{ contain: 'paint' }}>
       {/* Header — same silver gradient + dot grid as VAN card, distinct from plain muted backgrounds */}
       <div
         className="px-5 pt-4 pb-3 border-b border-border/40 flex items-start justify-between gap-4 relative overflow-hidden"
@@ -939,6 +955,45 @@ function FloatAccountCard({
           )}
         </div>
       </div>
+
+      {/* Account Statement collapsible row */}
+      <button
+        type="button"
+        onClick={() => setShowStatement(v => !v)}
+        className="w-full flex items-center justify-between px-5 py-3 border-t border-border/40 bg-background hover:bg-muted/20 transition-colors text-xs font-medium text-foreground"
+      >
+        <span>Account Statement</span>
+        {showStatement ? <ChevronUp className="size-3.5 text-muted-foreground" /> : <ChevronDown className="size-3.5 text-muted-foreground" />}
+      </button>
+
+      {showStatement && reconciliation && reconciliation.length > 0 && (
+        <div className="border-t border-border/40 divide-y divide-border/20">
+          {reconciliation.map(entry => (
+            <div key={entry.id} className="flex items-start gap-3 px-4 py-3 hover:bg-muted/20 transition-colors">
+              <div className="size-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 bg-green-50 border border-green-200">
+                <ArrowDownLeft className="size-3.5 text-green-600" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-mono text-xs font-medium text-foreground">{entry.utr}</p>
+                {entry.remarks && <p className="text-[10px] text-muted-foreground mt-0.5 truncate">{entry.remarks}</p>}
+              </div>
+              <div className="text-right shrink-0">
+                <p className="text-sm font-semibold tabular-nums text-foreground">{fmtINR(entry.amount)}</p>
+                <p className="text-[10px] text-muted-foreground">{fmtDate(entry.receivedAt)}</p>
+              </div>
+              <span className={cn(
+                'self-start inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded border shrink-0 mt-0.5',
+                entry.isRealized
+                  ? 'bg-green-50 text-green-700 border-green-200'
+                  : 'bg-amber-50 text-amber-700 border-amber-200',
+              )}>
+                {entry.isRealized ? <CheckCircle2 className="size-2.5" /> : <Clock className="size-2.5" />}
+                {entry.isRealized ? 'Matched' : 'Pending'}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -1145,17 +1200,17 @@ export function FundsTab({ fundsData, proposalId, clientName, partyRef }: {
   const effectiveStatus: FundsDisplayStatus = shortfallApproved ? 'CLOSED_EXCEPTION' : fundsData.requirementStatus;
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col h-full overflow-hidden">
       {/* Header */}
-      <div className="sticky top-0 z-10 bg-background px-4 pt-4 pb-3 border-b border-border/40 flex items-center justify-between">
+      <div className="shrink-0 bg-background px-4 pt-4 pb-3 border-b border-border/40 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-foreground">Payments</h3>
       </div>
 
-      {/* Two-column body — left: account + ledger, right: premium panel */}
-      <div className="flex gap-0 px-4 items-start">
+      {/* Two-column body — each column scrolls independently */}
+      <div className="flex flex-1 min-h-0 gap-0 px-4">
 
-        {/* Left: full-height content, no internal scroll */}
-        <div className="flex-1 min-w-0 pr-4 py-4 border-r border-border/40 flex flex-col gap-6">
+        {/* Left: scrollable column */}
+        <div className="flex-1 min-w-0 overflow-y-auto pr-4 py-4 border-r border-border/40 flex flex-col gap-6">
 
           {/* 1. Float Account Card */}
           <FloatAccountCard
@@ -1166,6 +1221,7 @@ export function FundsTab({ fundsData, proposalId, clientName, partyRef }: {
             clientName={clientName}
             partyRef={partyRef}
             requirementStatus={fundsData.requirementStatus}
+            reconciliation={fundsData.reconciliation}
           />
 
           {/* 2. Funding Legs card */}
@@ -1183,15 +1239,11 @@ export function FundsTab({ fundsData, proposalId, clientName, partyRef }: {
             />
           )}
 
-          {/* 4. Transaction Register — separate box */}
-          {fundsData.reconciliation.length > 0 && (
-            <TransactionRegisterCard reconciliation={fundsData.reconciliation} />
-          )}
+          {/* 4. Transaction Register — now inside FloatAccountCard as collapsible Account Statement */}
         </div>
 
-        {/* Right: Premium Bifurcation panel — sticky so it stays in view while left column scrolls */}
-        <div className="w-[30%] shrink-0 pl-4 py-4">
-          <div className="sticky top-[57px]">
+        {/* Right: scrollable column */}
+        <div className="w-[30%] shrink-0 overflow-y-auto pl-4 py-4">
           <PremiumLanePanel
             billedAmount={fundsData.billedAmount}
             currency={fundsData.currency}
@@ -1200,7 +1252,6 @@ export function FundsTab({ fundsData, proposalId, clientName, partyRef }: {
             laneBreakdown={fundsData.laneBreakdown}
             receivedAmount={receivedAmount}
           />
-          </div>
         </div>
 
       </div>

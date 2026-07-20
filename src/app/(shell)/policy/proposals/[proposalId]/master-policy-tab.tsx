@@ -106,6 +106,170 @@ function Field({ label, value, wide }: { label: string; value: React.ReactNode; 
   );
 }
 
+// ─── Members in Policy section ────────────────────────────────────────────────
+
+function MembersInPolicySection({
+  censusTab,
+  censusReady,
+  requirements,
+  documentsTab,
+  quoteSnapshotTab,
+  configTab,
+  fundsTab,
+  census,
+  onGoToMembers,
+}: {
+  censusTab?: CensusTabData;
+  censusReady: boolean;
+  requirements: RequirementRow[];
+  documentsTab: MasterPolicyTabProps['documentsTab'];
+  quoteSnapshotTab: MasterPolicyTabProps['quoteSnapshotTab'];
+  configTab: MasterPolicyTabProps['configTab'];
+  fundsTab: MasterPolicyTabProps['fundsTab'];
+  census: MasterPolicyTabProps['census'];
+  onGoToMembers?: () => void;
+}) {
+  const members       = censusReady ? (censusTab?.members ?? []) : [];
+  const totalLives    = members.length;
+  const addedToPolicy = members.filter(m => m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE').length;
+  const readyToAdd    = members.filter(m => m.classification === 'STP' && m.route === 'PENDING').length;
+  const pendingWithUW = members.filter(m => m.route === 'IN_ASSESSMENT' || m.route === 'REPAIR').length;
+
+  // Requirements data (mirrored from RequirementsCard)
+  const requiredPack  = documentsTab?.requiredPack ?? [];
+  const documents     = documentsTab?.documents ?? [];
+  const docsCollected = requiredPack.filter(item =>
+    documents.some(d => d.typeKey === item.typeKey && (d.status === 'COLLECTED' || d.status === 'APPROVED'))
+  ).length;
+  const docsTotal  = requiredPack.length;
+  const docsOk     = docsTotal > 0 && docsCollected === docsTotal;
+
+  const minGroupSize = quoteSnapshotTab?.minGroupSizeRequired;
+  const currentSize  = census?.total ?? 0;
+  const groupSizeOk  = minGroupSize != null ? currentSize >= minGroupSize : true;
+
+  const effectiveDate = configTab?.proposalConfig.fields?.effectiveDate;
+  const lastPayment   = (fundsTab?.reconciliation ?? [])
+    .filter(e => e.isRealized)
+    .sort((a, b) => b.receivedAt.localeCompare(a.receivedAt))[0];
+  const effDateOk = !!(effectiveDate &&
+    (!lastPayment || new Date(lastPayment.receivedAt) <= new Date(effectiveDate)));
+
+  function fmtShort(iso: string): string {
+    return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' });
+  }
+
+  const mintGates   = requirements.filter(r => r.isMintGating && r.status !== 'CANCELLED' && r.typeKey !== 'SIGNATORIES' && r.typeKey !== 'DOCUMENT_COLLECTION');
+  const mintGatesOk  = mintGates.length > 0 && mintGates.every(r => r.status === 'CLOSED' || r.status === 'WAIVED');
+  const mintOpen     = mintGates.filter(r => r.status !== 'CLOSED' && r.status !== 'WAIVED').length;
+
+  const reqItems = [
+    { key: 'docs',    ok: docsOk,      label: 'Documents',       value: docsTotal > 0 ? `${docsCollected}/${docsTotal}` : 'None',                    badge: docsTotal > 0 ? `Docs ${docsCollected}/${docsTotal}` : 'Docs' },
+    { key: 'group',   ok: groupSizeOk, label: 'Group Size',       value: minGroupSize != null ? `${currentSize} / ${minGroupSize}` : '—',              badge: minGroupSize != null ? `${currentSize}/${minGroupSize}` : 'Size' },
+    { key: 'effdate', ok: effDateOk,   label: 'Eff. Date',        value: effectiveDate ? fmtDate(effectiveDate) : '—',                                 badge: effectiveDate ? fmtShort(effectiveDate) : '—' },
+    { key: 'policy',  ok: mintGatesOk, label: 'Policy Issuance',  value: mintGatesOk ? 'Ready' : `${mintOpen} gate${mintOpen !== 1 ? 's' : ''} open`, badge: mintGatesOk ? 'Ready' : `${mintOpen} open` },
+  ];
+
+  const allReqsOk = reqItems.every(r => r.ok);
+  const [reqOpen, setReqOpen] = useState(!allReqsOk);
+
+  const isReady    = allReqsOk && censusReady && addedToPolicy > 0;
+  const statusLabel = isReady ? 'READY' : 'PENDING';
+  const statusCls   = isReady
+    ? 'bg-blue-50 text-blue-700 border border-blue-200'
+    : 'bg-amber-50 text-amber-700 border border-amber-300';
+
+  const metrics = [
+    { label: 'Total Lives',      value: censusReady ? totalLives.toString()    : '—', cls: 'text-foreground' },
+    { label: 'Added to Policy',  value: censusReady ? addedToPolicy.toString() : '—', cls: censusReady && addedToPolicy > 0 ? 'text-green-700' : 'text-foreground' },
+    { label: 'Ready to Add',     value: censusReady ? readyToAdd.toString()    : '—', cls: censusReady && readyToAdd > 0 ? 'text-blue-700' : 'text-muted-foreground' },
+    { label: 'Pending UW',       value: censusReady ? pendingWithUW.toString() : '—', cls: censusReady && pendingWithUW > 0 ? 'text-amber-700' : 'text-muted-foreground' },
+  ];
+
+  const closedReqs = reqItems.filter(r => r.ok).length;
+  const totalReqs  = reqItems.length;
+
+  return (
+    <div className="flex flex-col bg-muted/30 rounded-2xl">
+      {/* Top card — mirrors Master policy card */}
+      <div className="rounded-2xl border px-5 py-4 flex flex-col gap-4 border-border/40 bg-background">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Users className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="text-sm font-semibold text-foreground">Members in Policy</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className={cn('inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold tracking-wide', statusCls)}>
+              {statusLabel}
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-4 gap-2">
+          {metrics.map(({ label, value, cls }) => (
+            <div key={label} className="rounded-lg border border-border/30 bg-background/70 px-3 py-2.5 flex flex-col gap-0.5">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground truncate">{label}</p>
+              <p className={cn('text-sm font-semibold leading-snug', cls)}>{value}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Collapsible requirements — mirrors gates section */}
+      <div className="rounded-xl rounded-t-none border border-t-0 border-border/40 bg-muted/30">
+        <button
+          type="button"
+          onClick={() => setReqOpen(o => !o)}
+          className="w-full flex items-center justify-between px-4 py-2.5 text-left"
+        >
+          <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70">
+            Member requirements
+          </span>
+          <div className="flex items-center gap-2">
+            <span className={cn(
+              'inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border',
+              allReqsOk
+                ? 'bg-green-50 text-green-700 border-green-200'
+                : 'bg-amber-50 text-amber-700 border-amber-200',
+            )}>
+              {allReqsOk
+                ? <CheckCircle2 className="size-2.5" aria-hidden="true" />
+                : <AlertTriangle className="size-2.5" aria-hidden="true" />}
+              {closedReqs}/{totalReqs}
+            </span>
+            <ChevronDown className={cn('size-3.5 text-muted-foreground/50 transition-transform', reqOpen && 'rotate-180')} aria-hidden="true" />
+          </div>
+        </button>
+
+        {reqOpen && (
+          <div className="px-4 pb-3 bg-muted/30">
+            <div className="grid grid-cols-4 gap-2">
+              {reqItems.map(item => {
+                const circleCls = item.ok ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600';
+                const badgeCls  = item.ok ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200';
+                return (
+                  <div key={item.key} className="flex flex-col gap-2 rounded-lg border p-3 bg-background border-border/40">
+                    <div className={cn('size-7 rounded-full flex items-center justify-center', circleCls)}>
+                      {item.ok ? <CheckCircle2 className="size-3.5" /> : <AlertTriangle className="size-3.5" />}
+                    </div>
+                    <p className="text-[11px] font-medium leading-tight text-foreground">{item.label}</p>
+                    <div className="flex items-center justify-between gap-1">
+                      <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium', badgeCls)}>
+                        {item.ok ? 'Done' : item.value}
+                      </span>
+                      <ChevronRight className="size-3 text-muted-foreground/40 shrink-0" aria-hidden="true" />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // ─── UW review section ─────────────────────────────────────────────────────
 
 type UwFilter = 'all' | 'pending' | 'uw-done' | 'above-fcl' | 'medical' | 'add-info' | 'ex-review';
@@ -329,9 +493,8 @@ function RequirementsCard({
   const lastPayment   = (fundsTab?.reconciliation ?? [])
     .filter(e => e.isRealized)
     .sort((a, b) => b.receivedAt.localeCompare(a.receivedAt))[0];
-  const effDateOk     = effectiveDate
-    ? !lastPayment || new Date(lastPayment.receivedAt) <= new Date(effectiveDate)
-    : true;
+  const effDateOk     = !!(effectiveDate &&
+    (!lastPayment || new Date(lastPayment.receivedAt) <= new Date(effectiveDate)));
 
   function fmtShort(iso: string): string {
     return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' });
@@ -375,7 +538,7 @@ function RequirementsCard({
         <div className="flex items-center gap-2">
           {items.map(item => (
             <span key={item.key} className={cn(
-              'inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border',
+              'inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border whitespace-nowrap',
               item.ok
                 ? 'bg-green-50 text-green-700 border-green-200'
                 : 'bg-amber-50 text-amber-700 border-amber-200',
@@ -535,44 +698,6 @@ function PolicyPremiumPanel({
           </Button>
         </div>
       </div>
-
-      {/* ── Card 2: Collection ── */}
-      <div className="rounded-xl border border-border/40 px-4 py-3 flex flex-col gap-3 bg-card">
-        <h3 className="text-sm font-semibold text-foreground">Collection</h3>
-
-        {/* Hero: To be collected */}
-        <div className="flex flex-col gap-0.5">
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wider">To be collected</p>
-          <span className={cn(
-            'text-3xl font-bold tabular-nums leading-none',
-            toBeCollected > 0 ? 'text-amber-700' : 'text-green-700',
-          )}>
-            {toBeCollected > 0 ? fmtINR(toBeCollected) : '✓ Nil'}
-          </span>
-        </div>
-
-        <div className="border-t border-border/30 pt-2.5 flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] text-muted-foreground">Consumed in policy</span>
-            <span className="text-[11px] tabular-nums font-semibold text-foreground">{fmtINR(totalReceived)}</span>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] text-muted-foreground">Shortfall</span>
-            <span className={cn(
-              'text-[11px] tabular-nums font-semibold',
-              shortfall > 0 ? 'text-red-600' : 'text-muted-foreground',
-            )}>
-              {shortfall > 0 ? fmtINR(shortfall) : '—'}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] text-muted-foreground">Float balance available</span>
-            <span className="text-[11px] tabular-nums font-semibold text-blue-600">
-              {floatBalance > 0 ? fmtINR(floatBalance) : '—'}
-            </span>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
@@ -587,58 +712,64 @@ const INSURER_MAP: Record<string, string> = {
 };
 
 function MasterPolicyStatusCard({
-  status, configTab, quoteSnapshotTab, census, requirements, completionSummary, fundsTab,
-}: Pick<MasterPolicyTabProps, 'status' | 'configTab' | 'quoteSnapshotTab' | 'census' | 'requirements' | 'completionSummary' | 'fundsTab'>) {
+  status, configTab, quoteSnapshotTab, census, requirements, completionSummary, fundsTab, proposalId,
+}: Pick<MasterPolicyTabProps, 'status' | 'configTab' | 'quoteSnapshotTab' | 'census' | 'requirements' | 'completionSummary' | 'fundsTab' | 'proposalId'>) {
   const f             = configTab?.proposalConfig.fields;
   const effectiveDate = fmtDate(f?.effectiveDate);
   const insurer       = INSURER_MAP[quoteSnapshotTab?.schemeFamily ?? ''] ?? `Group ${quoteSnapshotTab?.schemeFamily ?? '—'}`;
   const pricedLives   = census?.priced ?? 0;
   const totalLives    = census?.total  ?? 0;
   const policyRef     = completionSummary?.policyRef ?? null;
-  const bookingType   = (fundsTab?.requirementStatus === 'CLOSED' ? 'Full-Payment Booking' : 'Part-Payment Booking').toUpperCase();
-
   const isIssued = status === 'ISSUED' || status === 'COMPLETED';
   const isReady  = status === 'READY_TO_ISSUE';
 
-  const statusLabel = isIssued ? 'ACTIVE' : isReady ? 'READY' : 'PENDING';
+  const statusLabel = isIssued ? 'ACTIVE' : isReady ? 'READY FOR ISSUANCE' : 'PENDING';
   const statusBadgeCls = isIssued
     ? 'bg-green-50 text-green-700 border border-green-200'
     : isReady
     ? 'bg-blue-50 text-blue-700 border border-blue-200'
     : 'bg-amber-50 text-amber-700 border border-amber-300';
-  const cardCls = isIssued
-    ? 'border-green-200 bg-green-50/30'
-    : isReady
-    ? 'border-blue-200 bg-blue-50/30'
-    : 'border-amber-200 bg-amber-50/30';
-  const iconCls  = isIssued ? 'text-green-600' : isReady ? 'text-blue-600' : 'text-amber-600';
-  const titleCls = isIssued ? 'text-green-800' : isReady ? 'text-blue-800' : 'text-amber-800';
+  // Card always neutral — only the badge carries colour
+  const cardCls = 'border-border/40 bg-background';
+  const iconCls  = 'text-muted-foreground';
+  const titleCls = 'text-foreground';
 
-  const openReqs = requirements.filter(
-    r => r.isMintGating && r.status !== 'CLOSED' && r.status !== 'WAIVED' && r.status !== 'CANCELLED',
-  );
+  const openReqs   = requirements.filter(r => r.isMintGating && r.status !== 'CANCELLED' && r.typeKey !== 'SIGNATORIES' && r.typeKey !== 'DOCUMENT_COLLECTION');
+  const allGating  = openReqs;
+  const hasOpen    = allGating.some(r => r.status !== 'CLOSED' && r.status !== 'WAIVED');
+  const [gatesOpen, setGatesOpen] = useState(hasOpen);
+
+  // Map typeKey → proposal tab
+  const GATE_TAB: Record<string, string> = {
+    KYC_VERIFICATION:    'parties',
+    PROPOSAL_CONFIG:     'config',
+    CENSUS_PRICING:      'census',
+    FUNDS_RECEIPT:       'funds',
+    DOCUMENT_COLLECTION: 'documents',
+  };
 
   return (
-    <div className={cn('rounded-2xl border px-5 py-4 flex flex-col gap-4', cardCls)}>
+    <div className="flex flex-col bg-muted/30 rounded-2xl">
+    <div className={cn(
+      'rounded-2xl border px-5 py-4 flex flex-col gap-4',
+      cardCls,
+    )}>
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Clock className={cn('size-4 shrink-0', iconCls)} />
-          <span className={cn('text-sm font-semibold', titleCls)}>Master policy status</span>
-          <span className={cn(
-            'inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold tracking-wide',
-            statusBadgeCls,
-          )}>
-            {statusLabel}
-          </span>
+          <span className={cn('text-sm font-semibold', titleCls)}>Master policy</span>
         </div>
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-          {bookingType}
+        <span className={cn(
+          'inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold tracking-wide',
+          statusBadgeCls,
+        )}>
+          {statusLabel}
         </span>
       </div>
 
       {/* Info grid */}
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         {([
           { label: 'Policy Number',  value: policyRef ?? <span className="text-muted-foreground font-normal text-xs">Pending issuance</span> },
           { label: 'Effective Date', value: effectiveDate },
@@ -646,31 +777,86 @@ function MasterPolicyStatusCard({
           { label: 'Lives on Cover', value: `${pricedLives} / ${totalLives}` },
         ] as { label: string; value: React.ReactNode }[]).map(({ label, value }) => (
           <div key={label} className="rounded-lg border border-border/30 bg-background/70 px-3 py-2.5 flex flex-col gap-0.5">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground truncate">{label}</p>
             <p className="text-sm font-semibold text-foreground leading-snug">{value}</p>
           </div>
         ))}
       </div>
 
-      {/* Blocked by */}
-      {openReqs.length > 0 && (
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground shrink-0">Blocked by</span>
-          {openReqs.map(r => (
-            <span key={r.id} className="inline-flex items-center px-2.5 py-0.5 rounded-full border border-amber-200 bg-background/70 text-xs font-medium text-amber-800">
-              {r.label}
-            </span>
-          ))}
-        </div>
-      )}
+    </div>
 
-      {/* Description */}
-      {openReqs.length > 0 && (
-        <p className="text-xs text-muted-foreground">
-          Master policy was minted with <span className="font-bold">{pricedLives} lives</span>.
-          {' '}Use the sub-flow rail on the left to work through the remaining gates.
-        </p>
-      )}
+    {/* Issuance gates — all requirements, open=amber / done=green */}
+    {allGating.length > 0 && (
+      <div className="rounded-xl rounded-t-none border border-t-0 border-border/40 bg-muted/30">
+        {/* Collapsible header */}
+        <button
+          type="button"
+          onClick={() => setGatesOpen(o => !o)}
+          className="w-full flex items-center justify-between px-4 py-2.5 text-left"
+        >
+          <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70">
+            Required to issue policy
+          </span>
+          <div className="flex items-center gap-2">
+            {(() => {
+              const closed = allGating.filter(r => r.status === 'CLOSED' || r.status === 'WAIVED').length;
+              const total  = allGating.length;
+              const allDone = closed === total;
+              return (
+                <span className={cn(
+                  'inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border',
+                  allDone
+                    ? 'bg-green-50 text-green-700 border-green-200'
+                    : 'bg-amber-50 text-amber-700 border-amber-200',
+                )}>
+                  {allDone
+                    ? <CheckCircle2 className="size-2.5" aria-hidden="true" />
+                    : <AlertTriangle className="size-2.5" aria-hidden="true" />}
+                  {closed}/{total}
+                </span>
+              );
+            })()}
+            <ChevronDown className={cn('size-3.5 text-muted-foreground/50 transition-transform', gatesOpen && 'rotate-180')} />
+          </div>
+        </button>
+        {gatesOpen && (
+          <div className="px-4 pb-3 bg-muted/30">
+            <div className="grid grid-cols-4 gap-2">
+              {allGating.map(r => {
+                const isDone = r.status === 'CLOSED' || r.status === 'WAIVED';
+                const tab    = GATE_TAB[r.typeKey];
+                const href   = tab && proposalId ? `/policy/proposals/${proposalId}?tab=${tab}` : undefined;
+                const CardEl = href ? 'a' : 'div';
+                return (
+                  <CardEl
+                    key={r.id}
+                    {...(href ? { href, className: 'flex flex-col gap-2 rounded-lg border p-3 bg-background border-border/40 cursor-pointer hover:bg-muted/20 transition-colors' } : { className: 'flex flex-col gap-2 rounded-lg border p-3 bg-background border-border/40' })}
+                  >
+                    <div className={cn(
+                      'size-7 rounded-full flex items-center justify-center',
+                      isDone ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600',
+                    )}>
+                      {isDone
+                        ? <CheckCircle2 className="size-3.5" />
+                        : <Clock className="size-3.5" />
+                      }
+                    </div>
+                    <p className="text-[11px] font-medium leading-tight text-foreground">{r.label}</p>
+                    <div className="flex items-center justify-between gap-1">
+                      {isDone
+                        ? <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium bg-emerald-50 text-emerald-700 border-emerald-200">Done</span>
+                        : <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium bg-amber-50 text-amber-700 border-amber-200">Open</span>
+                      }
+                      {href && <ChevronRight className="size-3 text-muted-foreground/40 shrink-0" />}
+                    </div>
+                  </CardEl>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    )}
     </div>
   );
 }
@@ -752,6 +938,10 @@ export function MasterPolicyTab({
   const policyRef = completionSummary?.policyRef
     ?? (status === 'ISSUED' || status === 'READY_TO_ISSUE' ? 'Pending issuance' : '—');
 
+  const [floatBreakOpen, setFloatBreakOpen] = useState(false);
+  const [realizedOpen, setRealizedOpen] = useState(false);
+  const [bifurcOpen, setBifurcOpen] = useState(false);
+
   return (
     <div className="flex flex-col h-full">
       {/* Fixed header */}
@@ -767,12 +957,11 @@ export function MasterPolicyTab({
         </div>
       </div>
 
-      {/* Scrollable two-column body */}
-      <div className="flex-1 min-h-0 overflow-y-auto">
-      <div className="flex gap-0 items-start">
+      {/* Two-column body — each column scrolls independently */}
+      <div className="flex flex-1 min-h-0 gap-0">
 
-        {/* Left: main sections */}
-        <div className="flex-1 min-w-0 px-4 py-4 flex flex-col gap-8 border-r border-border/40">
+        {/* Left: scrollable column */}
+        <div className="flex-1 min-w-0 overflow-y-auto px-4 py-4 flex flex-col gap-4 border-r border-border/40">
 
         {/* ── Master Policy Status ────────────────────────────────────────── */}
         <MasterPolicyStatusCard
@@ -783,15 +972,20 @@ export function MasterPolicyTab({
           requirements={requirements}
           completionSummary={completionSummary}
           fundsTab={fundsTab}
+          proposalId={proposalId}
         />
 
-        {/* ── Requirements (collapsible) ───────────────────────────────────── */}
-        <RequirementsCard
+        {/* ── Members in Policy ─────────────────────────────────────────── */}
+        <MembersInPolicySection
+          censusTab={censusTab}
+          censusReady={requirements.some(r => r.typeKey === 'CENSUS_PRICING' && (r.status === 'CLOSED' || r.status === 'WAIVED'))}
+          requirements={requirements}
           documentsTab={documentsTab}
           quoteSnapshotTab={quoteSnapshotTab}
           configTab={configTab}
-          census={census}
           fundsTab={fundsTab}
+          census={census}
+          onGoToMembers={onGoToMembers}
         />
 
         {/* ── UW Review ─────────────────────────────────────────────────── */}
@@ -805,16 +999,189 @@ export function MasterPolicyTab({
 
         </div>{/* end left column */}
 
-        {/* Right: premium + collection panel */}
-        <div className="w-[30%] shrink-0 px-4 py-4">
-          <div className="sticky top-0">
-            {fundsTab && fundsTab.billedAmount > 0 && (
-              <PolicyPremiumPanel fundsTab={fundsTab} quoteSnapshotTab={quoteSnapshotTab} />
-            )}
+        {/* Right: scrollable column */}
+        <div className="w-[30%] shrink-0 overflow-y-auto px-4 py-4">
+          <div className="flex flex-col gap-3">
+            {/* Float Account — vertical layout for narrow column */}
+            {fundsTab && (() => {
+              const received = (fundsTab.reconciliation ?? []).filter(e => e.isRealized).reduce((s, e) => s + e.amount, 0);
+              const billed   = fundsTab.billedAmount;
+              const float    = fundsTab.floatBalance ?? 0;
+              const still    = Math.max(0, billed - received - float);
+              return (
+                <div className="rounded-xl border border-border/40" style={{ contain: 'paint' }}>
+                  <div className="px-4 pt-3 pb-3 relative overflow-hidden"
+                    style={{ background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 40%, #f1f3f5 70%, #dee2e6 100%)' }}
+                  >
+                    <div className="absolute inset-0" style={{ backgroundImage: 'radial-gradient(circle, rgba(0,0,0,0.04) 1px, transparent 1px)', backgroundSize: '18px 18px' }} />
+                    <div className="relative">
+                      <p className="text-[9px] font-semibold uppercase tracking-widest text-zinc-500 mb-1">Float Account</p>
+                      {partiesTab?.mph?.companyName && (
+                        <p className="text-xs font-semibold text-zinc-800 leading-snug">{partiesTab.mph.companyName}</p>
+                      )}
+                      <p className="text-xl font-bold tracking-tight text-zinc-800 tabular-nums mt-2">₹{float.toLocaleString('en-IN')}</p>
+                    </div>
+                  </div>
+                  {/* ── Premium Bifurcation style body ── */}
+                  <div className="flex flex-col">
+                    {(() => {
+                      const gst      = Math.round(billed * 0.18);
+                      const totalGWP = billed + gst;
+                      return (
+                        <>
+                          {/* Final GWP — always visible, acts as toggle */}
+                          <button
+                            type="button"
+                            onClick={() => setFloatBreakOpen(o => !o)}
+                            className="px-4 py-2.5 flex items-center justify-between gap-2 border-t border-border/30 hover:bg-muted/20 transition-colors text-left w-full"
+                          >
+                            <span className="text-xs font-semibold text-foreground">Final GWP</span>
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-sm font-bold tabular-nums text-foreground">{billed > 0 ? fmtINR(totalGWP) : '—'}</span>
+                              <ChevronDown className={cn('size-3 text-muted-foreground/50 transition-transform shrink-0', floatBreakOpen && 'rotate-180')} />
+                            </div>
+                          </button>
+
+                          {/* Collapsible: lane breakdown + Base + GST */}
+                          {floatBreakOpen && (
+                            <div className="px-4 pb-2 flex flex-col gap-3 border-b border-border/30 bg-muted/20">
+                              {/* Lane breakdown — STP / NSTP ≤ FCL / NSTP > FCL */}
+                              <div className="pt-2.5 flex flex-col gap-1.5">
+                                {(() => {
+                                  const stpLane  = fundsTab.laneBreakdown?.find(l => l.lane === 'STP');
+                                  const nstpLane = fundsTab.laneBreakdown?.find(l => l.lane === 'NSTP');
+                                  const nstpBelowLives   = nstpLane ? Math.round(nstpLane.lives   * 0.65) : 0;
+                                  const nstpAboveLives   = nstpLane ? nstpLane.lives   - nstpBelowLives   : 0;
+                                  const nstpBelowPremium = nstpLane ? Math.round(nstpLane.premium * 0.65) : 0;
+                                  const nstpAbovePremium = nstpLane ? nstpLane.premium - nstpBelowPremium : 0;
+                                  const rows = [
+                                    stpLane  && { key: 'stp',         icon: <CheckCircle2 className="size-3 text-green-600 shrink-0 mt-0.5" />, label: 'STP',       lives: stpLane.lives,   premium: stpLane.premium },
+                                    nstpLane && nstpBelowLives > 0 && { key: 'nstp-fcl',  icon: <Clock className="size-3 text-amber-500 shrink-0 mt-0.5" />,       label: 'NSTP ≤ FCL', lives: nstpBelowLives,  premium: nstpBelowPremium },
+                                    nstpLane && nstpAboveLives > 0 && { key: 'nstp-above', icon: <AlertTriangle className="size-3 text-orange-500 shrink-0 mt-0.5" />, label: 'NSTP > FCL', lives: nstpAboveLives, premium: nstpAbovePremium },
+                                  ].filter(Boolean) as { key: string; icon: React.ReactNode; label: string; lives: number; premium: number }[];
+                                  if (rows.length === 0) return (
+                                    <span className="text-[11px] text-muted-foreground/40">No breakdown available</span>
+                                  );
+                                  return rows.map(row => {
+                                    const pct = billed > 0 ? Math.round((row.premium / billed) * 100) : 0;
+                                    return (
+                                      <div key={row.key} className="flex items-start justify-between gap-2">
+                                        <span className="text-[11px] text-muted-foreground flex items-start gap-1.5">
+                                          {row.icon}
+                                          <span>{row.label}<br />{row.lives} lives</span>
+                                        </span>
+                                        <div className="flex items-center gap-1.5 shrink-0">
+                                          <span className="text-[10px] text-muted-foreground tabular-nums">{pct}%</span>
+                                          <span className="text-[11px] tabular-nums font-medium text-foreground">{fmtINR(row.premium)}</span>
+                                        </div>
+                                      </div>
+                                    );
+                                  });
+                                })()}
+                              </div>
+                              {/* Base + GST */}
+                              <div className="border-t border-dashed border-border/40 pt-2.5 pb-0.5 flex flex-col gap-1.5">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[11px] font-semibold text-foreground">Base premium</span>
+                                  <span className="text-[11px] tabular-nums font-semibold text-foreground">{billed > 0 ? fmtINR(billed) : '—'}</span>
+                                </div>
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[11px] text-muted-foreground">GST @ 18%</span>
+                                  <span className="text-[11px] tabular-nums text-muted-foreground">{billed > 0 ? fmtINR(gst) : '—'}</span>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Realized — collapsible with entries */}
+                          <button
+                            type="button"
+                            onClick={() => setRealizedOpen(o => !o)}
+                            className="px-4 py-2.5 flex items-center justify-between gap-2 border-t border-border/30 hover:bg-muted/20 transition-colors text-left w-full"
+                          >
+                            <span className="text-xs font-semibold text-foreground">Realized</span>
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-sm font-bold tabular-nums text-foreground">{received > 0 ? fmtINR(received) : '₹0'}</span>
+                              {fundsTab.reconciliation && fundsTab.reconciliation.length > 0 && (
+                                <ChevronDown className={cn('size-3 text-muted-foreground/50 transition-transform shrink-0', realizedOpen && 'rotate-180')} />
+                              )}
+                            </div>
+                          </button>
+                          {realizedOpen && fundsTab.reconciliation && fundsTab.reconciliation.length > 0 && (
+                            <div className="px-4 pb-2 flex flex-col gap-2 bg-muted/20 border-b border-border/30">
+                              {fundsTab.reconciliation.map(e => (
+                                <div key={e.id} className="flex items-start justify-between gap-2 pt-2 first:pt-2">
+                                  <div className="min-w-0">
+                                    <p className="font-mono text-[10px] font-medium text-foreground leading-tight">{e.utr}</p>
+                                    {e.remarks && <p className="text-[9px] text-muted-foreground mt-0.5 truncate">{e.remarks}</p>}
+                                    <p className="text-[9px] text-muted-foreground mt-0.5">{new Date(e.receivedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' })}</p>
+                                  </div>
+                                  <span className={cn('text-[11px] tabular-nums font-semibold shrink-0', e.isRealized ? 'text-green-700' : 'text-amber-700')}>
+                                    {fmtINR(e.amount)}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          {/* Shortfall — separate row */}
+                          {(() => {
+                            const shortfall = Math.max(0, billed - received);
+                            return (
+                              <div className="px-4 py-2.5 flex items-center justify-between gap-2 border-t border-border/30">
+                                <span className="text-xs font-semibold text-foreground">Shortfall</span>
+                                <span className={cn('text-sm font-bold tabular-nums', shortfall > 0 ? 'text-red-600' : 'text-muted-foreground')}>
+                                  {shortfall > 0 ? fmtINR(shortfall) : '—'}
+                                </span>
+                              </div>
+                            );
+                          })()}
+
+                          {/* Float available — separate row */}
+                          <div className="px-4 py-2.5 flex items-center justify-between gap-2 border-t border-border/30">
+                            <span className="text-xs font-semibold text-foreground">Float available</span>
+                            <span className="text-sm font-bold tabular-nums text-blue-600">{fmtINR(float)}</span>
+                          </div>
+                        </>
+                      );
+                    })()}
+                  </div>
+
+                  {/* To be collected — final box + CTA */}
+                  {(() => {
+                    const toCollect = Math.max(0, billed - received - float);
+                    return (
+                      <>
+                        <div className={cn(
+                          'mx-3 mt-2 rounded-lg border px-3 py-2.5 flex items-center justify-between gap-2',
+                          toCollect > 0 ? 'bg-amber-50 border-amber-200' : 'bg-green-50 border-green-200',
+                        )}>
+                          <p className={cn('text-[9px] font-semibold uppercase tracking-wider', toCollect > 0 ? 'text-amber-700' : 'text-green-700')}>
+                            To be collected
+                          </p>
+                          <p className={cn('text-sm font-bold tabular-nums', toCollect > 0 ? 'text-amber-700' : 'text-green-700')}>
+                            {toCollect > 0 ? fmtINR(toCollect) : '✓ Nil'}
+                          </p>
+                        </div>
+                        {toCollect > 0 && proposalId && (
+                          <a
+                            href={`/policy/proposals/${proposalId}?tab=invoice&amount=${toCollect}`}
+                            className="mx-3 mb-3 mt-4 flex items-center justify-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-3 py-2 text-xs font-semibold hover:bg-primary/90 transition-colors"
+                          >
+                            <FileText className="size-3.5 shrink-0" />
+                            Raise Invoice for {fmtINR(toCollect)}
+                          </a>
+                        )}
+                        {!toCollect && <div className="mb-3" />}
+                      </>
+                    );
+                  })()}
+                </div>
+              );
+            })()}
           </div>
         </div>
 
-      </div>
       </div>
     </div>
   );

@@ -809,7 +809,7 @@ function UwDecisionsStrip({ members, proposalId, isLoading }: {
             {buckets[expanded].map(m => (
               <div key={m.memberRef}
                 className="flex items-center gap-3 px-3 py-2 hover:bg-muted/20 cursor-pointer transition-colors"
-                onClick={() => proposalId && router.push(`/policy/proposals/${proposalId}/members/${m.memberRef}?tab=assessment`)}>
+                onClick={() => proposalId && router.push(`/policy/proposals/${proposalId}/members/${m.memberRef}?tab=assessment&from=census`)}>
                 <span className="font-mono text-[10px] text-muted-foreground w-20 shrink-0">{m.memberRef}</span>
                 <span className="text-xs font-medium text-foreground flex-1 truncate">{m.name}</span>
                 <span className="text-[10px] text-muted-foreground shrink-0">{m.planCode}</span>
@@ -895,7 +895,7 @@ export function VirtualizedRoster({ members, totalRosterSize, proposalId, isLoad
               <div key={vRow.key} data-index={vRow.index} ref={virtualizer.measureElement}
                 style={{ position: 'absolute', top: 0, left: 0, width: '100%', transform: `translateY(${vRow.start}px)` }}
                 className="flex items-center gap-0 border-b border-border/40 last:border-b-0 hover:bg-muted/40 cursor-pointer transition-colors group"
-                onClick={() => proposalId && router.push(`/policy/proposals/${proposalId}/members/${m.memberRef}`)}>
+                onClick={() => proposalId && router.push(`/policy/proposals/${proposalId}/members/${m.memberRef}?from=census`)}>
                 <div className="px-3 py-2 flex-1 min-w-[100px] min-w-0">
                   <p className="text-xs font-medium text-foreground truncate">{m.name}</p>
                   <p className="text-[10px] text-muted-foreground">{m.memberRef} · {m.gender} · {m.age}y</p>
