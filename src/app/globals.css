@@ -183,6 +183,13 @@ body {
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
+
+  /* ── Micro type scale (below Tailwind's text-xs = 12px) ──
+   * Font-size only, no paired line-height, to stay byte-identical to the
+   * text-[9px]/[10px]/[11px] arbitrary values these replace. */
+  --text-2xs: 11px;
+  --text-3xs: 10px;
+  --text-4xs: 9px;
 }
 
 @layer base {

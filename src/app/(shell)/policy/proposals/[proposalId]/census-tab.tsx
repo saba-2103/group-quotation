@@ -199,11 +199,11 @@ const SCHEMA_COLS = [
 
 function RouteChip({ route }: { route: MemberRoute }) {
   const { label, cls } = ROUTE_CFG[route];
-  return <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium whitespace-nowrap', cls)}>{label}</span>;
+  return <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium whitespace-nowrap', cls)}>{label}</span>;
 }
 function ClassificationChip({ cls: c }: { cls: 'STP' | 'NSTP' }) {
   return (
-    <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-bold tracking-wide',
+    <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-bold tracking-wide',
       c === 'STP' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-amber-50 text-amber-700 border-amber-200')}>
       {c}
     </span>
@@ -211,12 +211,12 @@ function ClassificationChip({ cls: c }: { cls: 'STP' | 'NSTP' }) {
 }
 function ExcessStatusChip({ status }: { status: ExcessStatus }) {
   const { label, cls } = EXCESS_STATUS_CFG[status];
-  return <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium whitespace-nowrap', cls)}>{label}</span>;
+  return <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium whitespace-nowrap', cls)}>{label}</span>;
 }
 function OpenItemsBadge({ count }: { count: number }) {
   if (count === 0) return null;
   return (
-    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-semibold border border-red-200">
+    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 text-3xs font-semibold border border-red-200">
       {count}
     </span>
   );
@@ -288,19 +288,19 @@ function ColumnMappingPanel({ fileNames, onConfirm, onCancel, onReadyChange }: {
       {/* Metric cards */}
       <div className="grid grid-cols-4 gap-3">
         <div className="rounded-lg border border-border/60 bg-card px-3 py-2.5">
-          <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Total columns</p>
+          <p className="text-3xs font-medium uppercase tracking-wider text-muted-foreground">Total columns</p>
           <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">{FILE_HEADERS.length}</p>
         </div>
         <div className="rounded-lg border border-border/60 bg-card px-3 py-2.5">
-          <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Auto-mapped</p>
+          <p className="text-3xs font-medium uppercase tracking-wider text-muted-foreground">Auto-mapped</p>
           <p className="mt-1 text-2xl font-bold tabular-nums text-green-700">{autoMapped.length}</p>
         </div>
         <div className="rounded-lg border border-border/60 bg-card px-3 py-2.5">
-          <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Needs confirm</p>
+          <p className="text-3xs font-medium uppercase tracking-wider text-muted-foreground">Needs confirm</p>
           <p className={`mt-1 text-2xl font-bold tabular-nums ${needsConfirm.length > 0 ? 'text-amber-600' : 'text-muted-foreground'}`}>{needsConfirm.length}</p>
         </div>
         <div className="rounded-lg border border-border/60 bg-card px-3 py-2.5">
-          <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Unmapped</p>
+          <p className="text-3xs font-medium uppercase tracking-wider text-muted-foreground">Unmapped</p>
           <p className={`mt-1 text-2xl font-bold tabular-nums ${unmappedReq.length > 0 ? 'text-red-600' : 'text-muted-foreground'}`}>{unmappedCols.length}</p>
         </div>
       </div>
@@ -311,9 +311,9 @@ function ColumnMappingPanel({ fileNames, onConfirm, onCancel, onReadyChange }: {
           <div>
             <div className="flex items-center gap-2 mb-2.5">
               <AlertCircle className="size-3.5 text-amber-500 shrink-0" />
-              <p className="text-[11px] font-medium uppercase tracking-wider text-foreground">Needs confirmation</p>
-              <span className="text-[10px] text-muted-foreground">Suggested mapping. Confirm or override.</span>
-              <span className="ml-auto text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-full shrink-0">{needsConfirm.length}</span>
+              <p className="text-2xs font-medium uppercase tracking-wider text-foreground">Needs confirmation</p>
+              <span className="text-3xs text-muted-foreground">Suggested mapping. Confirm or override.</span>
+              <span className="ml-auto text-3xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-full shrink-0">{needsConfirm.length}</span>
             </div>
             <div className="flex flex-col gap-1.5">
               {needsConfirm.map(sc => {
@@ -337,10 +337,10 @@ function ColumnMappingPanel({ fileNames, onConfirm, onCancel, onReadyChange }: {
                       </SelectContent>
                     </Select>
                     {sc.required && (
-                      <span className="text-[9px] font-bold px-1.5 py-0.5 bg-red-50 text-red-600 border border-red-200 rounded shrink-0">REQUIRED</span>
+                      <span className="text-4xs font-bold px-1.5 py-0.5 bg-red-50 text-red-600 border border-red-200 rounded shrink-0">REQUIRED</span>
                     )}
                     <Button size="sm" variant="outline"
-                      className="ml-auto h-7 text-[11px] gap-1 border-amber-300 text-amber-700 hover:bg-amber-50"
+                      className="ml-auto h-7 text-2xs gap-1 border-amber-300 text-amber-700 hover:bg-amber-50"
                       onClick={() => confirmKey(sc.key)}>
                       <CheckCircle2 className="size-3" /> Confirm
                     </Button>
@@ -356,8 +356,8 @@ function ColumnMappingPanel({ fileNames, onConfirm, onCancel, onReadyChange }: {
           <div>
             <div className="flex items-center gap-2 mb-2.5">
               <AlertCircle className="size-3.5 text-red-500 shrink-0" />
-              <p className="text-[11px] font-medium uppercase tracking-wider text-foreground">Unmapped columns</p>
-              <span className="ml-auto text-[10px] font-bold text-red-700 bg-red-50 border border-red-200 px-1.5 py-0.5 rounded-full shrink-0">{unmappedCols.length}</span>
+              <p className="text-2xs font-medium uppercase tracking-wider text-foreground">Unmapped columns</p>
+              <span className="ml-auto text-3xs font-bold text-red-700 bg-red-50 border border-red-200 px-1.5 py-0.5 rounded-full shrink-0">{unmappedCols.length}</span>
             </div>
             <div className="flex flex-col gap-1.5">
               {unmappedCols.map(sc => (
@@ -382,7 +382,7 @@ function ColumnMappingPanel({ fileNames, onConfirm, onCancel, onReadyChange }: {
                     </SelectContent>
                   </Select>
                   {sc.required && (
-                    <span className="text-[9px] font-bold px-1.5 py-0.5 bg-red-50 text-red-600 border border-red-200 rounded shrink-0">REQUIRED</span>
+                    <span className="text-4xs font-bold px-1.5 py-0.5 bg-red-50 text-red-600 border border-red-200 rounded shrink-0">REQUIRED</span>
                   )}
                 </div>
               ))}
@@ -395,9 +395,9 @@ function ColumnMappingPanel({ fileNames, onConfirm, onCancel, onReadyChange }: {
           <div>
             <div className="flex items-center gap-2 mb-2.5">
               <CheckCircle2 className="size-3.5 text-green-600 shrink-0" />
-              <p className="text-[11px] font-medium uppercase tracking-wider text-foreground">Mapped</p>
-              <span className="text-[10px] text-muted-foreground">Confirmed column mappings.</span>
-              <span className="ml-auto text-[10px] font-bold text-green-700 bg-green-50 border border-green-200 px-1.5 py-0.5 rounded-full shrink-0">{autoMapped.length}</span>
+              <p className="text-2xs font-medium uppercase tracking-wider text-foreground">Mapped</p>
+              <span className="text-3xs text-muted-foreground">Confirmed column mappings.</span>
+              <span className="ml-auto text-3xs font-bold text-green-700 bg-green-50 border border-green-200 px-1.5 py-0.5 rounded-full shrink-0">{autoMapped.length}</span>
             </div>
             <div className="flex flex-col gap-1">
               {autoMapped.map(sc => {
@@ -430,9 +430,9 @@ function ColumnMappingPanel({ fileNames, onConfirm, onCancel, onReadyChange }: {
                       </SelectContent>
                     </Select>
                     {sc.required && (
-                      <span className="text-[9px] font-bold px-1.5 py-0.5 bg-slate-100 text-slate-500 border border-slate-200 rounded shrink-0">REQUIRED</span>
+                      <span className="text-4xs font-bold px-1.5 py-0.5 bg-slate-100 text-slate-500 border border-slate-200 rounded shrink-0">REQUIRED</span>
                     )}
-                    <span className="ml-auto flex items-center gap-1 text-[10px] font-semibold text-green-700 shrink-0">
+                    <span className="ml-auto flex items-center gap-1 text-3xs font-semibold text-green-700 shrink-0">
                       <CheckCircle2 className="size-3" /> Confirmed
                     </span>
                   </div>
@@ -491,17 +491,17 @@ function FileHeaderBar({ batch, stream, streamTotal, isLoading, onReplaceUpload 
           <div className="flex items-center gap-2 flex-wrap">
             <p className="text-xs font-semibold text-foreground truncate">{fileName}</p>
             {inFlight && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-blue-600 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded-full">
+              <span className="inline-flex items-center gap-1 text-3xs font-medium text-blue-600 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded-full">
                 <Loader2 className="size-2.5 animate-spin" /> Ingesting…
               </span>
             )}
             {!inFlight && (batch || stream?.isDone) && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-green-700 bg-green-50 border border-green-200 px-1.5 py-0.5 rounded-full">
+              <span className="inline-flex items-center gap-1 text-3xs font-medium text-green-700 bg-green-50 border border-green-200 px-1.5 py-0.5 rounded-full">
                 <CheckCircle2 className="size-2.5" /> Complete
               </span>
             )}
           </div>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
+          <p className="text-2xs text-muted-foreground mt-0.5">
             Uploaded by <span className="font-medium text-foreground">{uploadedBy}</span>
             {' · '}{relTime(uploadedAt)}
             {' · '}<span className="font-semibold tabular-nums">{rowCount.toLocaleString()}</span> rows ingested
@@ -511,7 +511,7 @@ function FileHeaderBar({ batch, stream, streamTotal, isLoading, onReplaceUpload 
       </div>
       {!inFlight && (
         <div className="flex justify-end px-3 pb-2">
-          <Button variant="ghost" size="sm" className="h-6 gap-1 text-[11px] text-muted-foreground px-2" onClick={onReplaceUpload}>
+          <Button variant="ghost" size="sm" className="h-6 gap-1 text-2xs text-muted-foreground px-2" onClick={onReplaceUpload}>
             <RefreshCw className="size-3" /> Replace
           </Button>
         </div>
@@ -524,12 +524,12 @@ function FileHeaderBar({ batch, stream, streamTotal, isLoading, onReplaceUpload 
               style={{ width: `${pct}%` }} />
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-[10px] text-muted-foreground tabular-nums">
+            <span className="text-3xs text-muted-foreground tabular-nums">
               {rowCount.toLocaleString()} rows ingested
               {stream.processingRate > 0 && ` · ${stream.processingRate} rows/min`}
             </span>
             {stream.isStalled && (
-              <span className="flex items-center gap-1 text-[10px] text-amber-700 font-semibold">
+              <span className="flex items-center gap-1 text-3xs text-amber-700 font-semibold">
                 <AlertTriangle className="size-2.5" /> Stalled
               </span>
             )}
@@ -578,7 +578,7 @@ function CensusQualityCard({ batch, isLoading }: { batch?: CensusBatch; isLoadin
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <span className={cn('text-sm font-bold tabular-nums', accent ? 'text-amber-700' : 'text-foreground')}>{value}</span>
-              <span className="text-[10px] text-muted-foreground">{note}</span>
+              <span className="text-3xs text-muted-foreground">{note}</span>
             </div>
           </div>
         ))}
@@ -587,13 +587,13 @@ function CensusQualityCard({ batch, isLoading }: { batch?: CensusBatch; isLoadin
         <div className="rounded-xl border border-border/40 px-3 py-2.5 flex flex-col gap-1.5">
           {issues.map(issue => (
             <div key={issue.code} className="flex items-start gap-2">
-              <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-[9px] font-bold uppercase shrink-0',
+              <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-4xs font-bold uppercase shrink-0',
                 issue.severity === 'ERROR'   ? 'bg-red-50 text-red-700 border-red-200' :
                 issue.severity === 'WARNING' ? 'bg-amber-50 text-amber-700 border-amber-200' :
                                                'bg-blue-50 text-blue-600 border-blue-200')}>
                 {issue.severity}
               </span>
-              <p className="text-[11px] text-foreground">
+              <p className="text-2xs text-foreground">
                 <span className="font-semibold">{issue.affectedCount} row{issue.affectedCount !== 1 ? 's' : ''}</span>
                 {' — '}{issue.description}
               </p>
@@ -658,13 +658,13 @@ export function FclSplitBar({ members, fclByPlan, isLoading, activeFilter, onFil
                 isActive ? 'border-foreground/60 bg-foreground/5' : 'border-border/40 bg-background hover:border-border/70 hover:bg-muted/20',
               )}
             >
-              <span className="text-[10px] font-medium text-muted-foreground leading-tight truncate w-full">{card.label}</span>
+              <span className="text-3xs font-medium text-muted-foreground leading-tight truncate w-full">{card.label}</span>
               <div className="flex items-end justify-between w-full mt-0.5">
                 <span className={cn('text-lg font-bold tabular-nums leading-none', card.textCls)}>
                   {card.count}
                 </span>
                 {pct !== null && (
-                  <span className="text-[10px] text-muted-foreground tabular-nums">{pct}%</span>
+                  <span className="text-3xs text-muted-foreground tabular-nums">{pct}%</span>
                 )}
               </div>
             </button>
@@ -701,17 +701,17 @@ function LaneCompletenessStrip({ batch, isLoading }: { batch?: CensusBatch; isLo
   const ok  = sum === batch.rowsLoaded;
   return (
     <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 rounded-xl border border-border/40 bg-muted/10">
-      <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground shrink-0 mr-1">Lanes</span>
+      <span className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground shrink-0 mr-1">Lanes</span>
       {LANE_ITEMS.map(({ key, label, cls }) => {
         const val = rs[key];
         if (val === 0) return null;
         return (
-          <span key={key} className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-medium', cls)}>
+          <span key={key} className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-3xs font-medium', cls)}>
             <span className="tabular-nums font-bold">{val.toLocaleString()}</span> {label}
           </span>
         );
       })}
-      <span className="ml-auto flex items-center gap-1.5 text-[11px]">
+      <span className="ml-auto flex items-center gap-1.5 text-2xs">
         <span className="text-muted-foreground tabular-nums">
           Total: <span className="font-semibold text-foreground">{sum.toLocaleString()}</span>
         </span>
@@ -786,10 +786,10 @@ function UwDecisionsStrip({ members, proposalId, isLoading }: {
               tile.tileCls, expanded === tile.key ? 'ring-2 ring-offset-1 ring-ring' : 'hover:shadow-sm')}>
             <div className="flex items-center gap-1.5 mb-0.5">
               <span className={cn('size-1.5 rounded-full', tile.dotCls)} />
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{tile.label}</span>
+              <span className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground">{tile.label}</span>
             </div>
             <span className="text-xl font-bold tabular-nums text-foreground leading-none">{buckets[tile.key].length}</span>
-            <span className="text-[9px] text-muted-foreground/70 mt-0.5">
+            <span className="text-4xs text-muted-foreground/70 mt-0.5">
               {expanded === tile.key ? '▲ collapse' : '▼ expand'}
             </span>
           </button>
@@ -798,7 +798,7 @@ function UwDecisionsStrip({ members, proposalId, isLoading }: {
       {expanded && buckets[expanded].length > 0 && (
         <div className="rounded-xl border border-border/40 overflow-hidden">
           <div className="flex items-center justify-between px-3 py-2 bg-muted/20 border-b border-border/20">
-            <p className="text-[11px] font-semibold text-foreground">
+            <p className="text-2xs font-semibold text-foreground">
               {DECISION_TILES.find(t => t.key === expanded)?.label} · {buckets[expanded].length} member{buckets[expanded].length !== 1 ? 's' : ''}
             </p>
             <button onClick={() => setExpanded(null)} className="text-muted-foreground hover:text-foreground transition-colors" aria-label="Collapse">
@@ -810,9 +810,9 @@ function UwDecisionsStrip({ members, proposalId, isLoading }: {
               <div key={m.memberRef}
                 className="flex items-center gap-3 px-3 py-2 hover:bg-muted/20 cursor-pointer transition-colors"
                 onClick={() => proposalId && router.push(`/policy/proposals/${proposalId}/members/${m.memberRef}?tab=assessment&from=census`)}>
-                <span className="font-mono text-[10px] text-muted-foreground w-20 shrink-0">{m.memberRef}</span>
+                <span className="font-mono text-3xs text-muted-foreground w-20 shrink-0">{m.memberRef}</span>
                 <span className="text-xs font-medium text-foreground flex-1 truncate">{m.name}</span>
-                <span className="text-[10px] text-muted-foreground shrink-0">{m.planCode}</span>
+                <span className="text-3xs text-muted-foreground shrink-0">{m.planCode}</span>
                 <span className="text-xs text-muted-foreground shrink-0 tabular-nums">{m.premium != null ? fmtINR(m.premium) : '—'}</span>
                 <ChevronRight className="size-3 text-muted-foreground/40 shrink-0" />
               </div>
@@ -847,7 +847,7 @@ export function VirtualizedRoster({ members, totalRosterSize, proposalId, isLoad
       <div className="rounded-xl border border-border/40 overflow-hidden">
         <div className="flex items-center gap-0 bg-muted/40 border-b border-border/30 px-1 py-2.5">
           {['Ref','Name / Identity','Plan','Class','Route','Excess','Premium','Open'].map(h => (
-            <span key={h} className={cn('px-2 text-[10px] font-semibold text-muted-foreground',
+            <span key={h} className={cn('px-2 text-3xs font-semibold text-muted-foreground',
               h === 'Name / Identity' ? 'flex-1' : h === 'Premium' ? 'w-20 text-right' :
               h === 'Open' ? 'w-16 text-center' : 'w-24 shrink-0')}>{h}</span>
           ))}
@@ -877,7 +877,7 @@ export function VirtualizedRoster({ members, totalRosterSize, proposalId, isLoad
       <div ref={parentRef} className="overflow-x-auto overflow-y-auto"
         style={{ height: Math.min(members.length * ROW_H + HEADER_H, 8 * ROW_H + HEADER_H) }}>
         {/* Sticky header */}
-        <div className="sticky top-0 z-10 flex items-center gap-0 bg-muted border-b border-border/40 text-[11px] font-medium uppercase tracking-wider text-muted-foreground min-w-max">
+        <div className="sticky top-0 z-10 flex items-center gap-0 bg-muted border-b border-border/40 text-2xs font-medium uppercase tracking-wider text-muted-foreground min-w-max">
           <div className="px-3 py-2.5 flex-1 min-w-[100px]">Name / Identity</div>
           <div className="px-3 py-2.5 w-16 shrink-0">Plan</div>
           <div className="px-3 py-2.5 w-12 shrink-0 text-center">Class</div>
@@ -898,7 +898,7 @@ export function VirtualizedRoster({ members, totalRosterSize, proposalId, isLoad
                 onClick={() => proposalId && router.push(`/policy/proposals/${proposalId}/members/${m.memberRef}?from=census`)}>
                 <div className="px-3 py-2 flex-1 min-w-[100px] min-w-0">
                   <p className="text-xs font-medium text-foreground truncate">{m.name}</p>
-                  <p className="text-[10px] text-muted-foreground">{m.memberRef} · {m.gender} · {m.age}y</p>
+                  <p className="text-3xs text-muted-foreground">{m.memberRef} · {m.gender} · {m.age}y</p>
                 </div>
                 <div className="px-3 py-2 w-16 shrink-0">
                   <p className="text-xs font-medium text-foreground">{m.planCode}</p>
@@ -970,7 +970,7 @@ function CensusDropzone({ onFiles, onQueueChange, quoteCensusFile, ref }: { onFi
           <FileText className="size-4 text-muted-foreground shrink-0" />
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-foreground truncate">{quoteCensusFile.fileName}</p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">
+            <p className="text-3xs text-muted-foreground mt-0.5">
               {quoteCensusFile.rowCount.toLocaleString('en-IN')} rows
               {' · '}{quoteCensusFile.uploadedBy}
               {' · '}{relTime(quoteCensusFile.uploadedAt)}
@@ -1016,7 +1016,7 @@ function CensusDropzone({ onFiles, onQueueChange, quoteCensusFile, ref }: { onFi
             <p className={cn('text-sm font-medium', selectedSource === 'upload' ? 'text-foreground' : 'text-muted-foreground')}>
               Upload new census
             </p>
-            <p className="text-[10px] text-muted-foreground/60 mt-0.5">
+            <p className="text-3xs text-muted-foreground/60 mt-0.5">
               {dragging ? 'Drop to upload…' : 'Drop a file here or click to browse · .csv, .xlsx, .xls'}
             </p>
           </div>
@@ -1037,7 +1037,7 @@ function CensusDropzone({ onFiles, onQueueChange, quoteCensusFile, ref }: { onFi
         >
           <UploadCloud className={cn('size-7 transition-colors', dragging ? 'text-primary/40' : 'text-muted-foreground/25')} />
           <p className="text-sm font-medium text-muted-foreground/60">{dragging ? 'Drop to upload' : 'No census loaded'}</p>
-          <p className="text-[11px] text-muted-foreground/40">Drop a file here or click to browse</p>
+          <p className="text-2xs text-muted-foreground/40">Drop a file here or click to browse</p>
         </div>
       )}
 
@@ -1051,11 +1051,11 @@ function CensusDropzone({ onFiles, onQueueChange, quoteCensusFile, ref }: { onFi
 
 function UwTriggerChip({ trigger }: { trigger: UwTrigger }) {
   const cfg = TRIGGER_CFG[trigger];
-  return <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium', cfg.cls)}>{cfg.label}</span>;
+  return <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium', cfg.cls)}>{cfg.label}</span>;
 }
 function AuthBandChip({ band }: { band: AuthorityBand }) {
   const cfg = AUTH_BAND_CFG[band];
-  return <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-semibold', cfg.cls)}>{cfg.label}</span>;
+  return <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-semibold', cfg.cls)}>{cfg.label}</span>;
 }
 
 function UwMemberTable({ members, totalRosterSize, proposalId }: {
@@ -1085,12 +1085,12 @@ function UwMemberTable({ members, totalRosterSize, proposalId }: {
               return (
                 <tr key={m.memberRef} className="hover:bg-muted/20 cursor-pointer transition-colors group"
                   onClick={() => router.push(`/policy/proposals/${proposalId ?? ''}/members/${m.memberRef}?tab=assessment`)}>
-                  <td className="px-3 py-2 font-mono text-muted-foreground text-[10px]">{m.memberRef}</td>
+                  <td className="px-3 py-2 font-mono text-muted-foreground text-3xs">{m.memberRef}</td>
                   <td className="px-3 py-2">
                     <p className="font-medium text-foreground">{m.name}</p>
-                    <p className="text-[10px] text-muted-foreground">{m.gender} · {m.age}y · {m.planCode}</p>
+                    <p className="text-3xs text-muted-foreground">{m.gender} · {m.age}y · {m.planCode}</p>
                     {blocking && (
-                      <p className="flex items-center gap-1 text-[10px] text-amber-600 mt-0.5">
+                      <p className="flex items-center gap-1 text-3xs text-amber-600 mt-0.5">
                         <AlertCircle className="size-2.5 shrink-0" />
                         {blocking === 'MEDICAL_EVIDENCE' ? 'Waiting on medical evidence' : 'Waiting on additional info'}
                       </p>
@@ -1100,7 +1100,7 @@ function UwMemberTable({ members, totalRosterSize, proposalId }: {
                     <div className="flex flex-wrap gap-1">
                       {(m.triggers ?? []).slice(0,2).map(t => <UwTriggerChip key={t} trigger={t} />)}
                       {(m.triggers ?? []).length > 2 && (
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium bg-muted text-muted-foreground border-border">
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium bg-muted text-muted-foreground border-border">
                           +{(m.triggers ?? []).length - 2}
                         </span>
                       )}
@@ -1110,13 +1110,13 @@ function UwMemberTable({ members, totalRosterSize, proposalId }: {
                   <td className="px-3 py-2 text-right tabular-nums font-medium">
                     {m.coverUnderReview != null && m.coverUnderReview > 0
                       ? <span className="text-foreground">{fmtINR(m.coverUnderReview)}</span>
-                      : <span className="text-muted-foreground text-[10px]">Full cover</span>
+                      : <span className="text-muted-foreground text-3xs">Full cover</span>
                     }
                   </td>
                   <td className="px-3 py-2 text-right">
                     {el ? (
                       <span className={cn('tabular-nums font-medium', el.isOverdue ? 'text-red-600' : 'text-muted-foreground')}>
-                        {el.text}{el.isOverdue && <span className="ml-1 text-[9px] font-bold uppercase"> OD</span>}
+                        {el.text}{el.isOverdue && <span className="ml-1 text-4xs font-bold uppercase"> OD</span>}
                       </span>
                     ) : <Minus className="size-3 text-muted-foreground/50 ml-auto" />}
                   </td>
@@ -1128,7 +1128,7 @@ function UwMemberTable({ members, totalRosterSize, proposalId }: {
         </table>
       </div>
       {members.length < totalRosterSize && (
-        <div className="px-4 py-2 border-t border-border/20 bg-muted/10 text-[10px] text-muted-foreground text-center">
+        <div className="px-4 py-2 border-t border-border/20 bg-muted/10 text-3xs text-muted-foreground text-center">
           Showing {members.length.toLocaleString()} sample · Full roster: {totalRosterSize.toLocaleString()} (prototype)
         </div>
       )}
@@ -1190,12 +1190,12 @@ function UwCensusView({ members, totalRosterSize, proposalId }: {
 // ─── Repair row status badge ──────────────────────────────────────────────────
 
 function RepairRowStatusBadge({ outcome, bypassed }: { outcome?: DataFixOutcome; bypassed: boolean }) {
-  if (outcome?.phase === 'FIXED')       return <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium bg-green-50 text-green-700 border-green-200"><CheckCircle2 className="size-2.5" /> Fixed</span>;
-  if (outcome?.phase === 'EXHAUSTED')   return <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium bg-red-100 text-red-800 border-red-300">Exhausted</span>;
-  if (outcome?.phase === 'STILL_GAPPED')return <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium bg-amber-50 text-amber-700 border-amber-200"><AlertTriangle className="size-2.5" /> Still gapped</span>;
-  if (outcome?.phase === 'CHECKING')    return <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium bg-blue-50 text-blue-600 border-blue-200"><Loader2 className="size-2.5 animate-spin" /> Checking</span>;
-  if (bypassed) return <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium bg-violet-50 text-violet-700 border-violet-200"><ShieldOff className="size-2.5" /> Bypassed, open</span>;
-  return <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium bg-amber-50 text-amber-700 border-amber-200">Open</span>;
+  if (outcome?.phase === 'FIXED')       return <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-3xs font-medium bg-green-50 text-green-700 border-green-200"><CheckCircle2 className="size-2.5" /> Fixed</span>;
+  if (outcome?.phase === 'EXHAUSTED')   return <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium bg-red-100 text-red-800 border-red-300">Exhausted</span>;
+  if (outcome?.phase === 'STILL_GAPPED')return <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-3xs font-medium bg-amber-50 text-amber-700 border-amber-200"><AlertTriangle className="size-2.5" /> Still gapped</span>;
+  if (outcome?.phase === 'CHECKING')    return <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-3xs font-medium bg-blue-50 text-blue-600 border-blue-200"><Loader2 className="size-2.5 animate-spin" /> Checking</span>;
+  if (bypassed) return <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-3xs font-medium bg-violet-50 text-violet-700 border-violet-200"><ShieldOff className="size-2.5" /> Bypassed, open</span>;
+  return <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium bg-amber-50 text-amber-700 border-amber-200">Open</span>;
 }
 
 // ─── Census repair grid ───────────────────────────────────────────────────────
@@ -1298,13 +1298,13 @@ function CensusRepairGrid({ members, proposalId, exceptionsOnly, search, filterK
       {/* Re-upload dropzone (inline, collapsible) */}
       {reUploadOpen && (
         <div className="rounded-xl border border-dashed border-border/60 bg-muted/10 px-4 py-4 flex flex-col gap-2">
-          <p className="text-[11px] font-semibold text-foreground">Re-upload corrected repair sheet</p>
-          <p className="text-[10px] text-muted-foreground">Upload the same CSV downloaded above with corrected values filled in.</p>
+          <p className="text-2xs font-semibold text-foreground">Re-upload corrected repair sheet</p>
+          <p className="text-3xs text-muted-foreground">Upload the same CSV downloaded above with corrected values filled in.</p>
           <div className="flex items-center gap-2">
             <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => reUploadRef.current?.click()}>
               <UploadCloud className="size-3 mr-1.5" /> Choose file
             </Button>
-            <button onClick={() => setReUploadOpen(false)} className="text-[10px] text-muted-foreground hover:text-foreground ml-auto">Cancel</button>
+            <button onClick={() => setReUploadOpen(false)} className="text-3xs text-muted-foreground hover:text-foreground ml-auto">Cancel</button>
           </div>
           <input ref={reUploadRef} type="file" accept=".csv,.xlsx" className="sr-only"
             onChange={() => setReUploadOpen(false)} />
@@ -1325,7 +1325,7 @@ function CensusRepairGrid({ members, proposalId, exceptionsOnly, search, filterK
       {bypassApproved && (
         <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-violet-50 border border-violet-200">
           <ShieldOff className="size-3.5 text-violet-600 mt-0.5 shrink-0" />
-          <p className="text-[11px] text-violet-700">
+          <p className="text-2xs text-violet-700">
             <span className="font-semibold">Pricing bypass active</span> — rows marked &quot;Bypassed, open&quot; are priced via bypass but DATA_FIX is still required (BR-PRP-58).
           </p>
         </div>
@@ -1359,42 +1359,42 @@ function CensusRepairGrid({ members, proposalId, exceptionsOnly, search, filterK
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="text-xs font-semibold text-foreground truncate">{m.name}</span>
-                    <span className="font-mono text-[10px] text-muted-foreground shrink-0">{m.memberRef}</span>
-                    <span className="text-[10px] text-muted-foreground shrink-0">{m.gender} · {m.age}y · {m.planCode}</span>
+                    <span className="font-mono text-3xs text-muted-foreground shrink-0">{m.memberRef}</span>
+                    <span className="text-3xs text-muted-foreground shrink-0">{m.gender} · {m.age}y · {m.planCode}</span>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     {blocksInfo && (
                       <>
-                        <span className="text-[10px] text-muted-foreground">Blocks</span>
-                        <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium', blocksInfo.cls)}>{blocksInfo.label}</span>
+                        <span className="text-3xs text-muted-foreground">Blocks</span>
+                        <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium', blocksInfo.cls)}>{blocksInfo.label}</span>
                       </>
                     )}
-                    {isBypassed && <span className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded border text-[9px] font-medium bg-violet-50 text-violet-600 border-violet-200"><ShieldOff className="size-2 shrink-0" /> bypass</span>}
+                    {isBypassed && <span className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded border text-4xs font-medium bg-violet-50 text-violet-600 border-violet-200"><ShieldOff className="size-2 shrink-0" /> bypass</span>}
                   </div>
                 </div>
 
                 {/* Row 2: field + reason + current value → input (inline) */}
                 <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-1.5 text-[11px] shrink-0">
+                  <div className="flex items-center gap-1.5 text-2xs shrink-0">
                     <span className="font-medium text-foreground">{m.df_fieldName ?? '—'}</span>
                     <span className="text-muted-foreground/40">·</span>
                     <span className="text-muted-foreground">{m.df_reason ? REASON_LABELS[m.df_reason] : '—'}</span>
                   </div>
                   {m.df_currentValue != null && (
-                    <span className="inline-flex items-center px-2 py-1 rounded bg-muted border border-border/60 text-muted-foreground font-mono text-[11px] shrink-0">
+                    <span className="inline-flex items-center px-2 py-1 rounded bg-muted border border-border/60 text-muted-foreground font-mono text-2xs shrink-0">
                       {m.df_currentValue || <em className="not-italic text-muted-foreground/50">empty</em>}
                     </span>
                   )}
                   {m.df_currentValue != null && <ArrowRight className="size-3 text-muted-foreground/40 shrink-0" />}
                   {isDone ? (
-                    <span className="text-[11px] text-muted-foreground font-mono">{outcome?.lastSubmittedValue ?? '—'}</span>
+                    <span className="text-2xs text-muted-foreground font-mono">{outcome?.lastSubmittedValue ?? '—'}</span>
                   ) : isSaving ? (
-                    <div className="flex items-center gap-1.5 text-[11px] text-blue-600"><Loader2 className="size-3 animate-spin" /> Checking…</div>
+                    <div className="flex items-center gap-1.5 text-2xs text-blue-600"><Loader2 className="size-3 animate-spin" /> Checking…</div>
                   ) : (
                     <input type="text" value={editVal}
                       onChange={e => setEdits(prev => ({ ...prev, [reqId]: e.target.value }))}
                       placeholder="Type corrected value…"
-                      className={cn('h-7 flex-1 min-w-0 rounded border bg-background px-2 text-[11px] focus:outline-none focus:ring-1 focus:ring-ring',
+                      className={cn('h-7 flex-1 min-w-0 rounded border bg-background px-2 text-2xs focus:outline-none focus:ring-1 focus:ring-ring',
                         editVal.trim() ? 'border-amber-300 bg-amber-50/60 focus:ring-amber-400' : 'border-input hover:border-ring/40')}
                       aria-label={`Corrected ${m.df_fieldName ?? 'value'} for ${m.memberRef}`} />
                   )}
@@ -1404,7 +1404,7 @@ function CensusRepairGrid({ members, proposalId, exceptionsOnly, search, filterK
           })}
         </div>
       )}
-      <p className="text-[10px] text-muted-foreground sr-only">
+      <p className="text-3xs text-muted-foreground sr-only">
         {repairRows.length} repair row{repairRows.length !== 1 ? 's' : ''} shown
       </p>
     </div>
@@ -2048,7 +2048,7 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
                   <span className="text-3xl font-bold tabular-nums text-foreground leading-none">
                     {fmtINRFull(Math.round(livePricing.pricedAggregatePremium * 1.18))}
                   </span>
-                  <p className="text-[10px] text-muted-foreground leading-snug mt-0.5">
+                  <p className="text-3xs text-muted-foreground leading-snug mt-0.5">
                     {livePricing.pricedLives} priced lives · GST @ 18% incl.{livePricing.gapLives > 0 && <> · <span className="text-amber-600">{livePricing.gapLives} gap</span></>}
                   </p>
               </div>
@@ -2063,23 +2063,23 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
                   return (
                     <>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-muted-foreground">Pricing lane · {livePricing.pricedLives} lives</span>
-                        <span className="text-[11px] tabular-nums font-medium text-foreground">{fmtINRFull(livePricing.pricedAggregatePremium)}</span>
+                        <span className="text-2xs text-muted-foreground">Pricing lane · {livePricing.pricedLives} lives</span>
+                        <span className="text-2xs tabular-nums font-medium text-foreground">{fmtINRFull(livePricing.pricedAggregatePremium)}</span>
                       </div>
                       {(repairCount > 0 || repairRecovered > 0) && (
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] text-muted-foreground">Repair recovered · {repairCount} lives</span>
+                          <span className="text-2xs text-muted-foreground">Repair recovered · {repairCount} lives</span>
                           {repairRecovered > 0
-                            ? <span className="text-[11px] tabular-nums font-medium text-foreground">{fmtINRFull(repairRecovered)}</span>
-                            : <span className="text-[11px] tabular-nums text-muted-foreground/50">pending</span>}
+                            ? <span className="text-2xs tabular-nums font-medium text-foreground">{fmtINRFull(repairRecovered)}</span>
+                            : <span className="text-2xs tabular-nums text-muted-foreground/50">pending</span>}
                         </div>
                       )}
                       {(referCount > 0 || reviewApproved > 0) && (
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] text-muted-foreground">Review approved · {referCount} lives</span>
+                          <span className="text-2xs text-muted-foreground">Review approved · {referCount} lives</span>
                           {reviewApproved > 0
-                            ? <span className="text-[11px] tabular-nums font-medium text-foreground">{fmtINRFull(reviewApproved)}</span>
-                            : <span className="text-[11px] tabular-nums text-muted-foreground/50">pending</span>}
+                            ? <span className="text-2xs tabular-nums font-medium text-foreground">{fmtINRFull(reviewApproved)}</span>
+                            : <span className="text-2xs tabular-nums text-muted-foreground/50">pending</span>}
                         </div>
                       )}
                     </>
@@ -2090,12 +2090,12 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
               {/* Base + GST */}
               <div className="border-t border-dashed border-border/40 mt-2 pt-2.5 flex flex-col gap-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold text-foreground">Base premium</span>
-                  <span className="text-[11px] tabular-nums font-semibold text-foreground">{fmtINRFull(livePricing.pricedAggregatePremium)}</span>
+                  <span className="text-2xs font-semibold text-foreground">Base premium</span>
+                  <span className="text-2xs tabular-nums font-semibold text-foreground">{fmtINRFull(livePricing.pricedAggregatePremium)}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-muted-foreground">GST @ 18%</span>
-                  <span className="text-[11px] tabular-nums text-muted-foreground">{fmtINRFull(Math.round(livePricing.pricedAggregatePremium * 0.18))}</span>
+                  <span className="text-2xs text-muted-foreground">GST @ 18%</span>
+                  <span className="text-2xs tabular-nums text-muted-foreground">{fmtINRFull(Math.round(livePricing.pricedAggregatePremium * 0.18))}</span>
                 </div>
               </div>
 
@@ -2114,11 +2114,11 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
                   <FileText className="size-3.5" /> Raise Premium Invoice
                 </Button>
                 {livePricing.gapLives > 0 ? (
-                  <p className="text-[11px] text-center text-amber-600">
+                  <p className="text-2xs text-center text-amber-600">
                     {livePricing.gapLives} more {livePricing.gapLives === 1 ? 'life' : 'lives'} yet to be priced
                   </p>
                 ) : (
-                  <p className="text-[11px] text-center text-green-700 flex items-center justify-center gap-1">
+                  <p className="text-2xs text-center text-green-700 flex items-center justify-center gap-1">
                     <CheckCircle2 className="size-3" /> All {livePricing.pricedLives} lives priced
                   </p>
                 )}
@@ -2127,7 +2127,7 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
           ) : (
             <div className="flex flex-col gap-1.5">
               <h3 className="text-sm font-semibold text-foreground">Premium</h3>
-              <p className="text-[11px] text-muted-foreground">Available after census is priced.</p>
+              <p className="text-2xs text-muted-foreground">Available after census is priced.</p>
             </div>
           )}
 

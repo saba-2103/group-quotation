@@ -196,7 +196,7 @@ function QuoteSnapshotStrip({
           <span className="font-medium text-foreground text-xs">{proposal.quoteId ?? 'Quote Snapshot'}</span>
           {meta && <><span className="mx-1.5 text-border">·</span>{meta}</>}
         </span>
-        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground group-hover:text-foreground transition-colors shrink-0">
+        <span className="inline-flex items-center gap-1 text-2xs font-medium text-muted-foreground group-hover:text-foreground transition-colors shrink-0">
           Quote Details <ArrowRight className="size-3" />
         </span>
     </button>
@@ -260,7 +260,7 @@ function PaymentCensusSummary({
                 </Button>
               ) : (
                 <span className={cn(
-                  'text-[10px] font-medium px-1.5 py-0.5 rounded border',
+                  'text-3xs font-medium px-1.5 py-0.5 rounded border',
                   consentSigned
                     ? 'bg-green-50 text-green-700 border-green-200'
                     : 'bg-amber-50 text-amber-700 border-amber-200',
@@ -274,14 +274,14 @@ function PaymentCensusSummary({
           {hasDeal ? (
             <div className="flex flex-col gap-1">
               <p className="text-lg font-bold tabular-nums text-foreground leading-none">{deal.schemeFamily}</p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-2xs text-muted-foreground">
                 {deal.planCount} plan{deal.planCount !== 1 ? 's' : ''} configured
               </p>
             </div>
           ) : (
             <div className="flex flex-col gap-1">
               <p className="text-xs font-semibold text-foreground">Config not started</p>
-              <p className="text-[11px] text-muted-foreground leading-snug">
+              <p className="text-2xs text-muted-foreground leading-snug">
                 Set scheme, plans and signatories to proceed.
               </p>
             </div>
@@ -294,8 +294,8 @@ function PaymentCensusSummary({
               { label: 'Signatories',   value: consentSigned ? `Frozen (${deal.planCount})` : 'Not frozen', muted: !consentSigned },
             ] as const).map((m, i, arr) => (
               <div key={m.label} className={cn('flex flex-col items-center flex-1 bg-muted/20 py-1.5', i < arr.length - 1 && 'border-r border-border/40')}>
-                <span className={cn('text-[11px] font-semibold tabular-nums', m.muted ? 'text-muted-foreground' : 'text-foreground')}>{m.value}</span>
-                <span className="text-[9px] text-muted-foreground uppercase tracking-wide">{m.label}</span>
+                <span className={cn('text-2xs font-semibold tabular-nums', m.muted ? 'text-muted-foreground' : 'text-foreground')}>{m.value}</span>
+                <span className="text-4xs text-muted-foreground uppercase tracking-wide">{m.label}</span>
               </div>
             ))}
           </div>
@@ -336,7 +336,7 @@ function PaymentCensusSummary({
                           : 'bg-amber-50 text-amber-700 border-amber-200';
               const label = allReceived ? 'Received' : 'In Progress';
               return (
-                <span className={cn('text-[10px] font-medium px-1.5 py-0.5 rounded border', cls)}>
+                <span className={cn('text-3xs font-medium px-1.5 py-0.5 rounded border', cls)}>
                   {label}
                 </span>
               );
@@ -350,7 +350,7 @@ function PaymentCensusSummary({
                 : <span className="text-muted-foreground">{quoteSnapshot?.quotedPremium != null ? fmtINR(quoteSnapshot.quotedPremium) : '—'}</span>
               }
             </p>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-2xs text-muted-foreground">
               {hasFunds ? <>Billed Premium</> : 'Quoted Premium'}
             </p>
           </div>
@@ -362,10 +362,10 @@ function PaymentCensusSummary({
             { label: 'Outstanding', value: gap != null && gap > 0 ? fmtINR(gap) : '—', highlight: gap != null && gap > 0, muted: !(gap != null && gap > 0) },
           ].map((m, i, arr) => (
             <div key={m.label} className={cn('flex flex-col items-center flex-1 bg-muted/20 py-1.5', i < arr.length - 1 && 'border-r border-border/40')}>
-              <span className={cn('text-[11px] font-semibold tabular-nums', m.highlight ? 'text-amber-600' : (m as {muted?: boolean}).muted ? 'text-muted-foreground' : 'text-foreground')}>
+              <span className={cn('text-2xs font-semibold tabular-nums', m.highlight ? 'text-amber-600' : (m as {muted?: boolean}).muted ? 'text-muted-foreground' : 'text-foreground')}>
                 {m.value}
               </span>
-              <span className="text-[9px] text-muted-foreground uppercase tracking-wide">{m.label}</span>
+              <span className="text-4xs text-muted-foreground uppercase tracking-wide">{m.label}</span>
             </div>
           ))}
         </div>
@@ -408,7 +408,7 @@ function PaymentCensusSummary({
                           : 'bg-amber-50 text-amber-700 border-amber-200';
               const label = allPriced ? 'Priced' : 'In Progress';
               return (
-                <span className={cn('text-[10px] font-medium px-1.5 py-0.5 rounded border', cls)}>
+                <span className={cn('text-3xs font-medium px-1.5 py-0.5 rounded border', cls)}>
                   {label}
                 </span>
               );
@@ -463,7 +463,7 @@ function PaymentCensusSummary({
               }
             </p>
             {quoteSnapshot?.lives != null && (
-              <p className="text-[11px] text-muted-foreground">Quoted headcount</p>
+              <p className="text-2xs text-muted-foreground">Quoted headcount</p>
             )}
           </div>
         )}
@@ -479,10 +479,10 @@ function PaymentCensusSummary({
               { label: 'Rejected',  value: rb ? rb.rejected.toLocaleString() : '—', cls: rb && rb.rejected > 0 ? 'text-red-600'     : 'text-muted-foreground' },
             ].map((m, i, arr) => (
               <div key={m.label} className={cn('flex flex-col items-center flex-1 bg-muted/20 py-1.5', i < arr.length - 1 && 'border-r border-border/40')}>
-                <span className={cn('text-[11px] font-semibold tabular-nums', m.cls)}>
+                <span className={cn('text-2xs font-semibold tabular-nums', m.cls)}>
                   {m.value}
                 </span>
-                <span className="text-[9px] text-muted-foreground uppercase tracking-wide">{m.label}</span>
+                <span className="text-4xs text-muted-foreground uppercase tracking-wide">{m.label}</span>
               </div>
             ))}
           </div>
@@ -568,7 +568,7 @@ function CompletionBanner({ summary }: { summary: CompletionSummary }) {
         </div>
         {/* Policy reference */}
         <div className="shrink-0 flex flex-col items-end gap-0.5">
-          <span className="text-[10px] text-stone-500">Resulting policy</span>
+          <span className="text-3xs text-stone-500">Resulting policy</span>
           <span className="font-mono text-xs font-semibold text-stone-700 bg-stone-100 border border-stone-200 px-2 py-0.5 rounded">
             {summary.policyRef}
           </span>
@@ -579,7 +579,7 @@ function CompletionBanner({ summary }: { summary: CompletionSummary }) {
         {stats.map(({ label, value, cls }) => (
           <div key={label} className="px-3 py-3.5 text-center">
             <p className={cn('text-xl font-bold tabular-nums', cls)}>{value.toLocaleString()}</p>
-            <p className="text-[10px] text-stone-500 mt-0.5 leading-tight">{label}</p>
+            <p className="text-3xs text-stone-500 mt-0.5 leading-tight">{label}</p>
           </div>
         ))}
       </div>
@@ -694,7 +694,7 @@ export function MintGateChecklist({
                 </p>
               )}
               {req.hadRegression && req.status !== 'CLOSED' && (
-                <p className="flex items-center gap-1 text-[10px] text-red-600 mt-0.5">
+                <p className="flex items-center gap-1 text-3xs text-red-600 mt-0.5">
                   <RotateCcw className="size-2.5" />
                   Previously closed — reopened
                 </p>
@@ -702,14 +702,14 @@ export function MintGateChecklist({
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <span className={cn(
-                'inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium',
+                'inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-3xs font-medium',
                 cfg.chipCls,
               )}>
                 <Icon className="size-2.5" />
                 {cfg.label}
               </span>
               {!compact && (
-                <span className="text-[10px] text-muted-foreground tabular-nums hidden sm:inline">
+                <span className="text-3xs text-muted-foreground tabular-nums hidden sm:inline">
                   {relTime(req.lastComputedAt)}
                 </span>
               )}
@@ -727,11 +727,11 @@ export function MintGateChecklist({
     return (
       <>
         <div className="px-4 py-2 border-b border-border/20 bg-muted/10 flex items-center justify-between">
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-3xs text-muted-foreground">
             Last computed {relTime(latestCompute)}
           </span>
           {waivedCount > 0 && (
-            <span className="text-[10px] text-violet-600 font-medium">
+            <span className="text-3xs text-violet-600 font-medium">
               {waivedCount} waived
             </span>
           )}
@@ -800,20 +800,20 @@ export function MintGateChecklist({
                 <Icon className="size-3.5" />
               </div>
               <p className={cn(
-                'text-[11px] font-medium leading-tight',
+                'text-2xs font-medium leading-tight',
                 isCancelled ? 'line-through text-muted-foreground' : 'text-foreground',
               )}>
                 {req.label}
               </p>
               <div className="flex items-center gap-1 flex-wrap">
                 <span className={cn(
-                  'inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium',
+                  'inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium',
                   cfg.chipCls,
                 )}>
                   {cfg.label}
                 </span>
                 {req.hadRegression && req.status !== 'CLOSED' && (
-                  <span className="flex items-center gap-0.5 text-[9px] text-red-600 font-medium">
+                  <span className="flex items-center gap-0.5 text-4xs text-red-600 font-medium">
                     <RotateCcw className="size-2.5" />
                     Reopened
                   </span>
@@ -935,7 +935,7 @@ function DomainCard({
         <div className="size-6 rounded-md bg-muted/70 flex items-center justify-center group-hover:bg-muted transition-colors">
           <Icon className="size-3.5 text-muted-foreground" />
         </div>
-        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{title}</span>
+        <span className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</span>
       </div>
       <p className="text-2xl font-bold tabular-nums text-foreground leading-none">{primary}</p>
       <p className="text-xs text-muted-foreground leading-snug">{secondary}</p>
@@ -1030,18 +1030,18 @@ function DomainContentPanel({
           ) : (
             <div className="flex items-center gap-8">
               <div className="flex flex-col gap-0.5">
-                <span className="text-[10px] text-muted-foreground uppercase tracking-wide">Billed</span>
+                <span className="text-3xs text-muted-foreground uppercase tracking-wide">Billed</span>
                 <span className="text-lg font-bold tabular-nums text-foreground">{fmtINR(billed)}</span>
               </div>
               <div className="flex flex-col gap-0.5">
-                <span className="text-[10px] text-muted-foreground uppercase tracking-wide">Received</span>
+                <span className="text-3xs text-muted-foreground uppercase tracking-wide">Received</span>
                 <span className="text-lg font-bold tabular-nums text-foreground">
                   {received != null && received > 0 ? fmtINR(received) : '—'}
                 </span>
               </div>
               {gap != null && gap > 0 && (
                 <div className="flex flex-col gap-0.5">
-                  <span className="text-[10px] text-muted-foreground uppercase tracking-wide">Outstanding</span>
+                  <span className="text-3xs text-muted-foreground uppercase tracking-wide">Outstanding</span>
                   <span className="text-lg font-bold tabular-nums text-amber-600">{fmtINR(gap)}</span>
                 </div>
               )}
@@ -1096,9 +1096,9 @@ function DomainContentPanel({
                     : isAwaiting ? <Clock className="size-3.5" />
                     : <Circle className="size-3.5" />}
                   </div>
-                  <p className="text-[11px] font-medium leading-tight text-foreground">{doc.label}</p>
+                  <p className="text-2xs font-medium leading-tight text-foreground">{doc.label}</p>
                   <div className="flex items-center gap-1 flex-wrap">
-                    <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium', badgeCls)}>
+                    <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium', badgeCls)}>
                       {badgeLabel}
                     </span>
                   </div>
@@ -1169,9 +1169,9 @@ function DomainContentPanel({
                   ? <Clock className="size-3.5" aria-hidden />
                   : <Circle className="size-3.5" aria-hidden />}
               </div>
-              <p className="text-[11px] font-medium leading-tight text-foreground">{card.label}</p>
+              <p className="text-2xs font-medium leading-tight text-foreground">{card.label}</p>
               <div className="flex items-center gap-1 flex-wrap">
-                <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium', c.chip)}>
+                <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium', c.chip)}>
                   {card.statusLabel}
                 </span>
               </div>
@@ -1290,13 +1290,13 @@ function AuditLogPreview({
             <div className={cn('flex-1 min-w-0', isLast ? 'pb-0' : 'pb-4')}>
               <div className="rounded-xl border border-border/40 bg-background px-4 py-3 flex flex-col gap-1.5">
                 <div className="flex items-start justify-between gap-3">
-                  <span className={cn('inline-flex items-center px-2 py-0.5 rounded-md border text-[10px] font-semibold uppercase tracking-wide', badgeCls(entry.eventType))}>
+                  <span className={cn('inline-flex items-center px-2 py-0.5 rounded-md border text-3xs font-semibold uppercase tracking-wide', badgeCls(entry.eventType))}>
                     {badgeLabel(entry.eventType)}
                   </span>
-                  <span className="font-mono text-[10px] text-muted-foreground/60 shrink-0 mt-0.5">{relTime(entry.ts)}</span>
+                  <span className="font-mono text-3xs text-muted-foreground/60 shrink-0 mt-0.5">{relTime(entry.ts)}</span>
                 </div>
                 <p className="text-xs text-foreground leading-snug">{entry.note}</p>
-                <span className={cn('self-start inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded border border-border/40', isSystem ? 'bg-muted/30 text-muted-foreground/70' : 'bg-muted/30 text-muted-foreground')}>
+                <span className={cn('self-start inline-flex items-center gap-1 text-3xs font-medium px-1.5 py-0.5 rounded border border-border/40', isSystem ? 'bg-muted/30 text-muted-foreground/70' : 'bg-muted/30 text-muted-foreground')}>
                   {isSystem ? <Cpu className="size-2.5 shrink-0" /> : <User className="size-2.5 shrink-0" />}
                   {entry.actor}
                 </span>

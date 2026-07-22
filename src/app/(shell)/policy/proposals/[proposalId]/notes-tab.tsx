@@ -44,7 +44,7 @@ export function NotesTab({ proposalId }: { proposalId: string }) {
           <NotebookPen className="size-4 text-muted-foreground/50" />
           <h1 className="text-sm font-semibold text-foreground">Notes</h1>
           {updatedAt && (
-            <span className="ml-auto flex items-center gap-1 text-[10px] text-muted-foreground/40">
+            <span className="ml-auto flex items-center gap-1 text-3xs text-muted-foreground/40">
               <Clock className="size-3" />
               Saved {fmtTs(updatedAt)}
             </span>

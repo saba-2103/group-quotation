@@ -77,7 +77,7 @@ const ALL_STATUSES: ProposalStatus[] = [
 function ProposalStatusChip({ status }: { status: ProposalStatus }) {
   const { label, Icon, cls } = STATUS_CONFIG[status];
   return (
-    <span className={cn('inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] font-medium whitespace-nowrap', cls)}>
+    <span className={cn('inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-3xs font-medium whitespace-nowrap', cls)}>
       <Icon className="size-2.5 shrink-0" />
       {label}
     </span>
@@ -217,7 +217,7 @@ function ProposalKanbanBoard({ proposals, router }: { proposals: ProposalSummary
             <div key={col.id} className={cn('flex flex-col flex-1 min-w-[245px] rounded-2xl border border-border/40 overflow-hidden', col.bgCls, col.muted && 'opacity-70')}>
               <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-black/5">
                 <span className={cn('text-sm font-semibold', col.headerCls)}>{col.label}</span>
-                <span className={cn('text-[11px] font-bold px-2 py-0.5 rounded-full', col.countCls)}>{cards.length}</span>
+                <span className={cn('text-2xs font-bold px-2 py-0.5 rounded-full', col.countCls)}>{cards.length}</span>
               </div>
               <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-2.5">
                 {cards.length === 0 ? (
@@ -251,10 +251,10 @@ function ProposalKanbanBoard({ proposals, router }: { proposals: ProposalSummary
                                 : 'bg-muted'
                               )} />
                             ))}
-                            <span className="text-[10px] font-medium text-muted-foreground ml-1 tabular-nums">{p.mintReadiness.total > 0 ? `${p.mintReadiness.closed}/${p.mintReadiness.total}` : '—'}</span>
+                            <span className="text-3xs font-medium text-muted-foreground ml-1 tabular-nums">{p.mintReadiness.total > 0 ? `${p.mintReadiness.closed}/${p.mintReadiness.total}` : '—'}</span>
                           </div>
                           {sla && (
-                            <span className={cn('inline-flex items-center gap-1 text-[10px]', sla.cls)}>
+                            <span className={cn('inline-flex items-center gap-1 text-3xs', sla.cls)}>
                               <Clock className="size-3 shrink-0" />{sla.text}
                             </span>
                           )}
@@ -404,7 +404,7 @@ export default function ProposalsPage() {
                 >
                   <Icon className="size-4" />
                   {label}
-                  <span className="text-[10px] font-semibold bg-muted text-muted-foreground rounded-full px-1.5 leading-4">{count}</span>
+                  <span className="text-3xs font-semibold bg-muted text-muted-foreground rounded-full px-1.5 leading-4">{count}</span>
                 </button>
               );
             })}
@@ -550,7 +550,7 @@ export default function ProposalsPage() {
                             <div className="flex items-start gap-1.5 flex-wrap">
                               <div className="text-sm font-medium leading-tight line-clamp-2">{p.employerName}</div>
                               {p.status === 'INITIATED' && (
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide bg-[#0070f3] text-white shrink-0 mt-0.5">New</span>
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-4xs font-bold uppercase tracking-wide bg-[#0070f3] text-white shrink-0 mt-0.5">New</span>
                               )}
                             </div>
                             {p.brokerName && <div className="text-xs text-muted-foreground truncate mt-0.5">{p.brokerName}</div>}
@@ -563,7 +563,7 @@ export default function ProposalsPage() {
 
                           {/* Type */}
                           <div className="min-w-[80px] flex-1 px-2">
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 tracking-wide">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-3xs font-bold bg-slate-100 text-slate-700 border border-slate-200 tracking-wide">
                               {p.lob}
                             </span>
                           </div>
@@ -587,7 +587,7 @@ export default function ProposalsPage() {
                                   />
                                 ))}
                               </div>
-                              <span className="text-[10px] font-medium text-foreground tabular-nums">
+                              <span className="text-3xs font-medium text-foreground tabular-nums">
                                 {p.mintReadiness.total > 0 ? `${p.mintReadiness.closed}/${p.mintReadiness.total}` : '—'}
                               </span>
                             </div>

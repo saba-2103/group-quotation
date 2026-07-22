@@ -83,15 +83,15 @@ function CopyBtn({ value }: { value: string }) {
 }
 
 function SH({ title }: { title: string }) {
-  return <div className="bg-muted/50 border-b border-border/40 px-4 py-2"><span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70">{title}</span></div>;
+  return <div className="bg-muted/50 border-b border-border/40 px-4 py-2"><span className="text-3xs font-semibold uppercase tracking-widest text-muted-foreground/70">{title}</span></div>;
 }
 
 function MR({ label, value }: { label: string; value?: React.ReactNode }) {
   if (!value) return null;
   return (
     <div className="flex items-start justify-between gap-3 py-1.5 border-b border-border/10 last:border-0">
-      <span className="text-[11px] text-muted-foreground shrink-0">{label}</span>
-      <span className="text-[11px] text-foreground text-right font-medium">{value}</span>
+      <span className="text-2xs text-muted-foreground shrink-0">{label}</span>
+      <span className="text-2xs text-foreground text-right font-medium">{value}</span>
     </div>
   );
 }
@@ -106,11 +106,11 @@ function PlanCard({ pt, nelLabel, index }: { pt: QuotePlanTerm; nelLabel: string
         <div className="flex-1 min-w-0 grid grid-cols-5 gap-4 items-center">
           <div className="col-span-2 min-w-0">
             <p className="text-xs font-semibold text-foreground truncate">{pt.productName}</p>
-            <p className="text-[10px] font-mono text-muted-foreground mt-0.5">{pt.planRef}</p>
+            <p className="text-3xs font-mono text-muted-foreground mt-0.5">{pt.planRef}</p>
           </div>
-          <div><p className="text-[10px] text-muted-foreground">SI Basis</p><p className="text-xs font-medium text-foreground">{pt.sumInsuredBasis}</p></div>
-          <div><p className="text-[10px] text-muted-foreground">SI Value</p><p className="text-xs font-semibold text-foreground">{pt.sumInsuredValue}</p></div>
-          <div><p className="text-[10px] text-muted-foreground">{nelLabel}</p><p className="text-xs font-semibold text-foreground">{pt.noEvidenceLimit}</p></div>
+          <div><p className="text-3xs text-muted-foreground">SI Basis</p><p className="text-xs font-medium text-foreground">{pt.sumInsuredBasis}</p></div>
+          <div><p className="text-3xs text-muted-foreground">SI Value</p><p className="text-xs font-semibold text-foreground">{pt.sumInsuredValue}</p></div>
+          <div><p className="text-3xs text-muted-foreground">{nelLabel}</p><p className="text-xs font-semibold text-foreground">{pt.noEvidenceLimit}</p></div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <ShieldCheck className="size-3.5 text-emerald-500" />
@@ -128,14 +128,14 @@ function PlanCard({ pt, nelLabel, index }: { pt: QuotePlanTerm; nelLabel: string
                   {pt.premiumRate && (
                     <div className="flex items-baseline gap-2">
                       <span className="text-base font-bold text-foreground">{pt.premiumRate}</span>
-                      {pt.premiumRateBasis && <span className="text-[10px] text-muted-foreground">{pt.premiumRateBasis}</span>}
+                      {pt.premiumRateBasis && <span className="text-3xs text-muted-foreground">{pt.premiumRateBasis}</span>}
                     </div>
                   )}
                   {pt.rateCardTable && (
                     <div className="rounded-lg border border-border/30 overflow-hidden">
                       <div className="grid grid-cols-2 bg-muted/40 border-b border-border/30 px-3 py-1.5">
-                        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Age Band</span>
-                        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground text-right">₹ / life / yr</span>
+                        <span className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground">Age Band</span>
+                        <span className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground text-right">₹ / life / yr</span>
                       </div>
                       {pt.rateCardTable.map(({ band, rate }) => (
                         <div key={band} className="grid grid-cols-2 px-3 py-1.5 border-b border-border/10 last:border-0 hover:bg-muted/20">
@@ -151,18 +151,18 @@ function PlanCard({ pt, nelLabel, index }: { pt: QuotePlanTerm; nelLabel: string
                 <SH title="Coverage" />
                 <div className="px-4 py-3 flex flex-col gap-2">
                   {pt.productsCovered && <div>
-                    <p className="text-[10px] font-medium text-muted-foreground mb-1">Products Covered</p>
+                    <p className="text-3xs font-medium text-muted-foreground mb-1">Products Covered</p>
                     <div className="flex flex-wrap gap-1">
-                      {pt.productsCovered.map(p => <span key={p} className="text-[10px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">{p}</span>)}
+                      {pt.productsCovered.map(p => <span key={p} className="text-3xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">{p}</span>)}
                     </div>
                   </div>}
                   {pt.riders && <div>
-                    <p className="text-[10px] font-medium text-muted-foreground mb-1">Riders</p>
+                    <p className="text-3xs font-medium text-muted-foreground mb-1">Riders</p>
                     <div className="flex flex-wrap gap-1">
-                      {pt.riders.map(r => <span key={r} className="text-[10px] px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200">{r}</span>)}
+                      {pt.riders.map(r => <span key={r} className="text-3xs px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200">{r}</span>)}
                     </div>
                   </div>}
-                  {pt.freeCoverLimitDetail && <div className="text-[11px] text-muted-foreground bg-muted/30 px-3 py-2 rounded-lg border border-border/30">{pt.freeCoverLimitDetail}</div>}
+                  {pt.freeCoverLimitDetail && <div className="text-2xs text-muted-foreground bg-muted/30 px-3 py-2 rounded-lg border border-border/30">{pt.freeCoverLimitDetail}</div>}
                 </div>
               </>}
             </div>
@@ -170,18 +170,18 @@ function PlanCard({ pt, nelLabel, index }: { pt: QuotePlanTerm; nelLabel: string
               {pt.inclusions && <>
                 <SH title={`Inclusions (${pt.inclusions.length})`} />
                 <ul className="px-4 py-3 flex flex-col gap-1">
-                  {pt.inclusions.map((item, i) => <li key={i} className="flex items-start gap-2 text-[11px] text-foreground"><span className="mt-1 size-1.5 rounded-full bg-emerald-500 shrink-0" />{item}</li>)}
+                  {pt.inclusions.map((item, i) => <li key={i} className="flex items-start gap-2 text-2xs text-foreground"><span className="mt-1 size-1.5 rounded-full bg-emerald-500 shrink-0" />{item}</li>)}
                 </ul>
               </>}
               {pt.exclusions && <>
                 <SH title={`Exclusions (${pt.exclusions.length})`} />
                 <ul className="px-4 py-3 flex flex-col gap-1">
-                  {pt.exclusions.map((item, i) => <li key={i} className="flex items-start gap-2 text-[11px] text-foreground"><span className="mt-1 size-1.5 rounded-full bg-red-400 shrink-0" />{item}</li>)}
+                  {pt.exclusions.map((item, i) => <li key={i} className="flex items-start gap-2 text-2xs text-foreground"><span className="mt-1 size-1.5 rounded-full bg-red-400 shrink-0" />{item}</li>)}
                 </ul>
               </>}
               <div className="px-4 py-2 border-t border-border/20">
-                <span className="text-[10px] text-muted-foreground">Rate Card: </span>
-                <span className="text-[10px] font-mono text-foreground">{pt.rateCardRef}</span>
+                <span className="text-3xs text-muted-foreground">Rate Card: </span>
+                <span className="text-3xs font-mono text-foreground">{pt.rateCardRef}</span>
               </div>
             </div>
           </div>
@@ -202,7 +202,7 @@ export function QuoteSnapshotTab({ snapshotData, proposalId, clientName, onSwitc
       <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-6 py-10 flex flex-col items-center gap-2 text-center">
         <AlertTriangle className="size-5 text-destructive" />
         <p className="text-sm font-semibold text-destructive">Quote snapshot missing</p>
-        <p className="text-[11px] font-mono text-muted-foreground">{proposalId ?? '—'}</p>
+        <p className="text-2xs font-mono text-muted-foreground">{proposalId ?? '—'}</p>
       </div>
     );
   }
@@ -216,7 +216,7 @@ export function QuoteSnapshotTab({ snapshotData, proposalId, clientName, onSwitc
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           {clientName && <span className="text-sm font-semibold text-foreground">{clientName}</span>}
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-medium">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-3xs font-medium">
             <Lock className="size-2.5" /> Captured · {fmtDate(snapshotData.handoffAt)}
           </span>
         </div>
@@ -236,9 +236,9 @@ export function QuoteSnapshotTab({ snapshotData, proposalId, clientName, onSwitc
             { label: 'Min Group Size',  value: String(snapshotData.minGroupSizeRequired), sub: 'minimum lives required' },
           ].map(({ label, value, sub }) => (
             <div key={label} className="px-5 py-4 flex flex-col gap-1">
-              <span className="text-[10px] uppercase tracking-wide font-medium text-muted-foreground">{label}</span>
+              <span className="text-3xs uppercase tracking-wide font-medium text-muted-foreground">{label}</span>
               <span className="text-2xl font-bold tabular-nums text-foreground leading-none">{value}</span>
-              {sub && <span className="text-[10px] text-muted-foreground truncate mt-0.5">{sub}</span>}
+              {sub && <span className="text-3xs text-muted-foreground truncate mt-0.5">{sub}</span>}
             </div>
           ))}
         </div>
@@ -250,7 +250,7 @@ export function QuoteSnapshotTab({ snapshotData, proposalId, clientName, onSwitc
           <SH title="Policy Details" />
           <div className="px-4 py-3">
             <MR label="Product"       value={snapshotData.productName} />
-            <MR label="Product Code"  value={snapshotData.productCode && <span className="font-mono text-[11px]">{snapshotData.productCode}</span>} />
+            <MR label="Product Code"  value={snapshotData.productCode && <span className="font-mono text-2xs">{snapshotData.productCode}</span>} />
             <MR label="Insurer"       value={snapshotData.insurer} />
             <MR label="TPA"           value={snapshotData.tpa} />
             <MR label="Broker"        value={snapshotData.broker} />
@@ -272,9 +272,9 @@ export function QuoteSnapshotTab({ snapshotData, proposalId, clientName, onSwitc
                 { label: 'Handoff ID', value: snapshotData.handoffId },
               ].map(({ label, value }) => (
                 <div key={label} className="flex items-center justify-between px-4 py-2.5 gap-2">
-                  <span className="text-[10px] text-muted-foreground">{label}</span>
+                  <span className="text-3xs text-muted-foreground">{label}</span>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] font-mono font-medium text-foreground">{value}</span>
+                    <span className="text-2xs font-mono font-medium text-foreground">{value}</span>
                     <CopyBtn value={value} />
                   </div>
                 </div>
@@ -296,7 +296,7 @@ export function QuoteSnapshotTab({ snapshotData, proposalId, clientName, onSwitc
 
       {/* Plan Terms (expandable) */}
       <div className="flex flex-col gap-2">
-        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70">
+        <span className="text-3xs font-semibold uppercase tracking-widest text-muted-foreground/70">
           Plan Terms · {snapshotData.planTerms.length} plan{snapshotData.planTerms.length !== 1 ? 's' : ''} · {nelLabel}
         </span>
         {snapshotData.planTerms.map((pt, i) => (

@@ -115,7 +115,7 @@ const STATUS_CONFIG: Record<ProposalStatus, StatusConfig> = {
 function ProposalStatusChip({ status }: { status: ProposalStatus }) {
   const { label, Icon, cls } = STATUS_CONFIG[status];
   return (
-    <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-medium', cls)}>
+    <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-2xs font-medium', cls)}>
       <Icon className="size-3 shrink-0" />
       {label}
     </span>
@@ -512,7 +512,7 @@ export default function ProposalDetailPage() {
               )}
               {/* Quiet completion badge replaces the CTA area for settled proposals */}
               {proposal.status === 'COMPLETED' && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-stone-100 border border-stone-200 text-[11px] font-medium text-stone-600">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-stone-100 border border-stone-200 text-2xs font-medium text-stone-600">
                   <CheckCircle2 className="size-3" />
                   {proposal.completionSummary?.policyRef ?? 'Completed'}
                 </span>
@@ -559,14 +559,14 @@ export default function ProposalDetailPage() {
           {/* Left: owner + SLA */}
           <div className="flex items-center gap-2">
             {proposal.owner && (
-              <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
+              <span className="inline-flex items-center gap-1 text-3xs px-2 py-0.5 rounded-full border border-border/40">
                 <User className="size-2.5 text-muted-foreground" />
                 <span className="text-muted-foreground">Owner</span>
                 <span className="font-medium text-foreground">{proposal.owner}</span>
               </span>
             )}
             {sla && (
-              <span className={cn('inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border', 
+              <span className={cn('inline-flex items-center gap-1 text-3xs px-2 py-0.5 rounded-full border', 
                 sla.cls === 'text-red-600' ? 'border-red-200 bg-red-50' :
                 sla.cls === 'text-amber-600' ? 'border-amber-200 bg-amber-50' :
                 'border-border/40'
@@ -591,7 +591,7 @@ export default function ProposalDetailPage() {
                 }, 80);
               }}
             >
-              <span className="text-[10px] text-muted-foreground">Mint</span>
+              <span className="text-3xs text-muted-foreground">Mint</span>
               <div className="flex items-center gap-0.5">
                 {Array.from({ length: proposal.mintReadiness.total }).map((_, i) => (
                   <div
@@ -603,15 +603,15 @@ export default function ProposalDetailPage() {
                   />
                 ))}
               </div>
-              <span className="text-[10px] font-medium text-foreground tabular-nums">
+              <span className="text-3xs font-medium text-foreground tabular-nums">
                 {proposal.mintReadiness.closed}/{proposal.mintReadiness.total}
               </span>
             </button>
 
             <div className="flex items-center gap-1">
               <Calendar className="size-3 text-muted-foreground shrink-0" />
-              <span className="text-[10px] text-muted-foreground">Created</span>
-              <span className="text-[10px] font-medium text-foreground">{fmtDate(proposal.createdAt)}</span>
+              <span className="text-3xs text-muted-foreground">Created</span>
+              <span className="text-3xs font-medium text-foreground">{fmtDate(proposal.createdAt)}</span>
             </div>
           </div>
         </div>
@@ -768,7 +768,7 @@ export default function ProposalDetailPage() {
                   <p className="text-sm font-semibold text-foreground">Proposal Setup</p>
                   {/* State-aware right slot */}
                   {configStoreItem?.status === 'APPROVED' ? (
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border bg-green-50 text-green-700 border-green-200">
+                    <span className="inline-flex items-center gap-1.5 text-2xs font-medium px-2.5 py-1 rounded-lg border bg-green-50 text-green-700 border-green-200">
                       <CheckCircle2 className="size-3" /> Approved
                     </span>
                   ) : configCheckerAction ? (
@@ -803,7 +803,7 @@ export default function ProposalDetailPage() {
                       )}
                     </div>
                   ) : configStoreItem?.status === 'AWAITING_CHECK' ? (
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border bg-amber-50 text-amber-700 border-amber-200">
+                    <span className="inline-flex items-center gap-1.5 text-2xs font-medium px-2.5 py-1 rounded-lg border bg-amber-50 text-amber-700 border-amber-200">
                       <Clock className="size-3" /> Awaiting Sign-off
                     </span>
                   ) : configSubmitAction ? (
@@ -811,7 +811,7 @@ export default function ProposalDetailPage() {
                       <Send className="size-3.5" /> Submit for Sign-off
                     </Button>
                   ) : proposal.configTab?.proposalConfig.snapshotFrozen ? (
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border bg-green-50 text-green-700 border-green-200">
+                    <span className="inline-flex items-center gap-1.5 text-2xs font-medium px-2.5 py-1 rounded-lg border bg-green-50 text-green-700 border-green-200">
                       <Lock className="size-3" />
                       Snapshot frozen{proposal.configTab.proposalConfig.snapshotFrozenAt
                         ? ` · ${new Date(proposal.configTab.proposalConfig.snapshotFrozenAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`
