@@ -30,7 +30,7 @@ function SchemeStatusChip({ status }: { status: 'ACTIVE' | 'FINALIZED' }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold leading-none',
+        'inline-flex items-center rounded-full border px-2 py-0.5 text-3xs font-semibold leading-none',
         status === 'ACTIVE'
           ? 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/25'
           : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20',

@@ -71,7 +71,7 @@ function StepIndicator({ current }: { current: number }) {
               }`}>
                 {done ? <Check className="size-3.5" /> : idx + 1}
               </div>
-              <span className={`text-[10px] whitespace-nowrap ${active ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>
+              <span className={`text-3xs whitespace-nowrap ${active ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>
                 {label}
               </span>
             </div>

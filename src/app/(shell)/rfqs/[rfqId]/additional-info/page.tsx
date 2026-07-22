@@ -137,7 +137,7 @@ export default function AdditionalInfoPage() {
           <div className="flex h-9 items-center px-3 rounded-md border border-border bg-muted/30 text-sm text-muted-foreground">
             {uwBand}
           </div>
-          <p className="text-[10px] text-muted-foreground">Derived from MP Category</p>
+          <p className="text-3xs text-muted-foreground">Derived from MP Category</p>
         </div>
 
         {/* Max discount */}
@@ -147,7 +147,7 @@ export default function AdditionalInfoPage() {
             <div className="flex h-9 items-center px-3 rounded-md border border-border bg-muted/30 text-sm text-muted-foreground">
               {CATEGORY_MAX_DISCOUNT[form.mpCategory]}%
             </div>
-            <p className="text-[10px] text-muted-foreground">Stamped onto mphAppetite on save</p>
+            <p className="text-3xs text-muted-foreground">Stamped onto mphAppetite on save</p>
           </div>
         )}
 

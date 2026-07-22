@@ -59,7 +59,7 @@ function SectionCard({ title, children, collapsible = false, defaultOpen = true 
         className={cn('px-4 py-2.5 bg-muted/30 border-b border-border/20 flex items-center justify-between', collapsible && 'cursor-pointer hover:bg-muted/40 transition-colors')}
         onClick={collapsible ? () => setOpen(o => !o) : undefined}
       >
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</p>
+        <p className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground">{title}</p>
         {collapsible && (open ? <ChevronDown className="size-3.5 text-muted-foreground" /> : <ChevronRight className="size-3.5 text-muted-foreground" />)}
       </div>
       {(!collapsible || open) && <div>{children}</div>}
@@ -70,7 +70,7 @@ function SectionCard({ title, children, collapsible = false, defaultOpen = true 
 function LabelValueRow({ label, value, className }: { label: string; value: React.ReactNode; className?: string }) {
   return (
     <div className={cn('flex flex-col px-4 py-2.5 border-b border-border/10 last:border-0', className)}>
-      <span className="text-[10px] text-muted-foreground">{label}</span>
+      <span className="text-3xs text-muted-foreground">{label}</span>
       <span className="text-[12px] font-semibold text-foreground leading-snug mt-0.5">{value}</span>
     </div>
   );
@@ -79,9 +79,9 @@ function LabelValueRow({ label, value, className }: { label: string; value: Reac
 function KpiTile({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="flex flex-col px-4 py-3 border-r border-border/20 last:border-0">
-      <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground mb-1">{label}</span>
+      <span className="text-4xs font-bold uppercase tracking-wider text-muted-foreground mb-1">{label}</span>
       <span className="text-sm font-bold text-foreground tabular-nums leading-tight">{value}</span>
-      {sub && <span className="text-[10px] text-muted-foreground mt-0.5">{sub}</span>}
+      {sub && <span className="text-3xs text-muted-foreground mt-0.5">{sub}</span>}
     </div>
   );
 }
@@ -216,10 +216,10 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
     const layers = priceRun?.waterfall?.layers ?? [];
     return (
       <div className="p-4 flex flex-col gap-4">
-        <p className="text-[11px] text-muted-foreground italic">Per representative life · FE-derived from effective card</p>
+        <p className="text-2xs text-muted-foreground italic">Per representative life · FE-derived from effective card</p>
 
         {/* Pickers row */}
-        <div className="flex flex-wrap gap-3 text-[11px]">
+        <div className="flex flex-wrap gap-3 text-2xs">
           {([
             { label: 'Age band',    value: wpAgeBand,    setValue: setWpAgeBand,    opts: ['18–25','26–30','31–40','41–50','51–60'] },
             { label: 'Gender',      value: wpGender,     setValue: setWpGender,     opts: ['Male','Female'] },
@@ -230,7 +230,7 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
               <select
                 value={p.value}
                 onChange={e => p.setValue(e.target.value)}
-                className="border border-border/50 rounded px-1.5 py-0.5 text-[11px] text-foreground bg-background"
+                className="border border-border/50 rounded px-1.5 py-0.5 text-2xs text-foreground bg-background"
               >
                 {p.opts.map(o => <option key={o}>{o}</option>)}
               </select>
@@ -239,13 +239,13 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
         </div>
 
         {layers.length === 0 ? (
-          <p className="text-[11px] text-muted-foreground italic">No rate cell for this combination.</p>
+          <p className="text-2xs text-muted-foreground italic">No rate cell for this combination.</p>
         ) : (
-          <table className="w-full text-[11px]">
+          <table className="w-full text-2xs">
             <thead>
               <tr className="border-b border-border/20 bg-muted/10">
                 {['Layer', '/mille', '₹ Premium', 'Note'].map(h => (
-                  <th key={h} className={cn('py-1.5 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground', h === 'Layer' || h === 'Note' ? 'text-left px-4' : 'text-right px-3')}>{h}</th>
+                  <th key={h} className={cn('py-1.5 text-4xs font-semibold uppercase tracking-wider text-muted-foreground', h === 'Layer' || h === 'Note' ? 'text-left px-4' : 'text-right px-3')}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -255,7 +255,7 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
                   <td className={cn('px-4 py-2 text-foreground leading-snug', row.isFinal && 'font-bold', row.delta && 'text-muted-foreground')}>
                     {row.delta ? `+ ${row.layer}` : row.layer}
                     {row.layer === 'Model factor (×0.90)' && (
-                      <span className="ml-1 text-[9px] text-sky-600 font-medium">[live]</span>
+                      <span className="ml-1 text-4xs text-sky-600 font-medium">[live]</span>
                     )}
                   </td>
                   <td className={cn('px-3 py-2 text-right tabular-nums', row.delta ? 'text-muted-foreground' : 'text-foreground', row.isFinal && 'font-bold')}>
@@ -264,7 +264,7 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
                   <td className={cn('px-3 py-2 text-right tabular-nums', row.delta ? 'text-muted-foreground' : 'text-foreground', row.isFinal && 'font-bold')}>
                     {row.delta ? `+₹${row.premium}` : `₹${row.premium.toLocaleString('en-IN')}`}
                   </td>
-                  <td className="px-4 py-2 text-muted-foreground italic text-[10px]">{row.note ?? ''}</td>
+                  <td className="px-4 py-2 text-muted-foreground italic text-3xs">{row.note ?? ''}</td>
                 </tr>
               ))}
             </tbody>
@@ -288,13 +288,13 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
       <div className="p-4 flex flex-col gap-6">
         {/* Section 1 */}
         <div>
-          <p className="text-[11px] font-semibold text-foreground mb-2">Filed → commercial gross-up</p>
-          <p className="text-[10px] text-muted-foreground mb-3">Mortality basis: IRDAI-filed pure mortality (2006-08 LIC tables)</p>
-          <table className="w-full text-[11px]">
+          <p className="text-2xs font-semibold text-foreground mb-2">Filed → commercial gross-up</p>
+          <p className="text-3xs text-muted-foreground mb-3">Mortality basis: IRDAI-filed pure mortality (2006-08 LIC tables)</p>
+          <table className="w-full text-2xs">
             <thead>
               <tr className="border-b border-border/20 bg-muted/10">
-                <th className="text-left px-4 py-1.5 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">Component</th>
-                <th className="text-right px-4 py-1.5 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">%</th>
+                <th className="text-left px-4 py-1.5 text-4xs font-semibold uppercase tracking-wider text-muted-foreground">Component</th>
+                <th className="text-right px-4 py-1.5 text-4xs font-semibold uppercase tracking-wider text-muted-foreground">%</th>
               </tr>
             </thead>
             <tbody>
@@ -317,7 +317,7 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
         {/* Section 2 */}
         {priceRun && (
           <div>
-            <p className="text-[11px] font-semibold text-foreground mb-3">Negotiation &amp; floor</p>
+            <p className="text-2xs font-semibold text-foreground mb-3">Negotiation &amp; floor</p>
             <div className="flex flex-col divide-y divide-border/20 border border-border/30 rounded-lg overflow-hidden">
               {[
                 { label: 'Pure-mortality floor',  value: fmtL(pureMortalityFloor), note: 'Floor at 70% of technical' },
@@ -329,15 +329,15 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
                 { label: 'Final premium',         value: fmtL(final_) },
               ].map(row => (
                 <div key={row.label} className="flex items-baseline justify-between px-4 py-2">
-                  <span className="text-[11px] text-muted-foreground">{row.label}</span>
+                  <span className="text-2xs text-muted-foreground">{row.label}</span>
                   <div className="flex items-baseline gap-2">
                     <span className="text-[12px] font-semibold tabular-nums text-foreground">{row.value}</span>
-                    {row.note && <span className="text-[10px] text-muted-foreground italic">{row.note}</span>}
+                    {row.note && <span className="text-3xs text-muted-foreground italic">{row.note}</span>}
                   </div>
                 </div>
               ))}
             </div>
-            <p className="mt-3 text-[10px] text-muted-foreground italic leading-relaxed">
+            <p className="mt-3 text-3xs text-muted-foreground italic leading-relaxed">
               Negotiated premium is allocated proportionally to plans by sum insured. Each plan is floored at its own break-even. SUM(plan premiums) = version negotiated premium.
             </p>
           </div>
@@ -347,25 +347,25 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
   }
 
   function renderRateGrid() {
-    if (!rateGrid) return <p className="p-4 text-[11px] text-muted-foreground italic">Rate grid not available.</p>;
+    if (!rateGrid) return <p className="p-4 text-2xs text-muted-foreground italic">Rate grid not available.</p>;
     const [activeHazard, setActiveHazard] = useState(rateGrid.activeHazard);
     return (
       <div className="p-4 flex flex-col gap-4">
-        <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
+        <label className="flex items-center gap-2 text-2xs text-muted-foreground">
           Hazard class
           <select
             value={activeHazard}
             onChange={e => setActiveHazard(e.target.value)}
-            className="border border-border/50 rounded px-1.5 py-0.5 text-[11px] text-foreground bg-background"
+            className="border border-border/50 rounded px-1.5 py-0.5 text-2xs text-foreground bg-background"
           >
             {rateGrid.hazardClasses.map(h => <option key={h}>{h}</option>)}
           </select>
         </label>
-        <table className="w-full text-[11px]">
+        <table className="w-full text-2xs">
           <thead>
             <tr className="border-b border-border/20 bg-muted/10">
               {['Age band', 'Gender', 'Filed /‰', 'Commercial /‰', 'Final /‰'].map(h => (
-                <th key={h} className={cn('py-1.5 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground', h === 'Age band' || h === 'Gender' ? 'text-left px-4' : 'text-right px-4')}>{h}</th>
+                <th key={h} className={cn('py-1.5 text-4xs font-semibold uppercase tracking-wider text-muted-foreground', h === 'Age band' || h === 'Gender' ? 'text-left px-4' : 'text-right px-4')}>{h}</th>
               ))}
             </tr>
           </thead>
@@ -378,7 +378,7 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
                 <td className="px-4 py-2 text-right tabular-nums">{cell.commercial.toFixed(2)}</td>
                 <td className="px-4 py-2 text-right tabular-nums">
                   {cell.final.toFixed(2)}
-                  {cell.mfFlag && <span className="ml-1 text-[9px] bg-sky-100 text-sky-700 border border-sky-200 rounded px-1">MF</span>}
+                  {cell.mfFlag && <span className="ml-1 text-4xs bg-sky-100 text-sky-700 border border-sky-200 rounded px-1">MF</span>}
                 </td>
               </tr>
             ))}
@@ -389,21 +389,21 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
   }
 
   function renderRiders() {
-    if (riders.length === 0) return <p className="p-4 text-[11px] text-muted-foreground italic">No riders attached to this product.</p>;
+    if (riders.length === 0) return <p className="p-4 text-2xs text-muted-foreground italic">No riders attached to this product.</p>;
     return (
       <div className="p-4 flex flex-col gap-3">
-        <p className="text-[10px] text-muted-foreground italic">
+        <p className="text-3xs text-muted-foreground italic">
           Member premium = base premium + Σ attached rider premiums. Rider SA may differ from base SA.
         </p>
         {riders.map(rider => (
           <div key={rider.code} className="rounded-lg border border-border bg-card p-4 flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
               <span className="text-[13px] font-semibold text-foreground">{rider.name}</span>
-              <span className="text-[10px] font-mono border border-border/50 rounded px-1.5 py-0.5 text-muted-foreground">{rider.code}</span>
+              <span className="text-3xs font-mono border border-border/50 rounded px-1.5 py-0.5 text-muted-foreground">{rider.code}</span>
             </div>
-            <p className="text-[11px] text-muted-foreground">Parent: {rider.parentProduct}</p>
-            <p className="text-[11px] text-muted-foreground">Rate form: <span className="font-medium text-foreground capitalize">{rider.rateForm}</span> &nbsp;·&nbsp; Rate: <span className="font-medium text-foreground">{rider.rate}</span></p>
-            <p className="text-[10px] text-muted-foreground italic">{rider.notes}</p>
+            <p className="text-2xs text-muted-foreground">Parent: {rider.parentProduct}</p>
+            <p className="text-2xs text-muted-foreground">Rate form: <span className="font-medium text-foreground capitalize">{rider.rateForm}</span> &nbsp;·&nbsp; Rate: <span className="font-medium text-foreground">{rider.rate}</span></p>
+            <p className="text-3xs text-muted-foreground italic">{rider.notes}</p>
           </div>
         ))}
       </div>
@@ -411,7 +411,7 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
   }
 
   function renderModelFactor() {
-    if (!mfTable) return <p className="p-4 text-[11px] text-muted-foreground italic">Model factor table not available.</p>;
+    if (!mfTable) return <p className="p-4 text-2xs text-muted-foreground italic">Model factor table not available.</p>;
     const { active } = mfTable;
     return (
       <div className="p-4 flex flex-col gap-4">
@@ -427,18 +427,18 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
             { label: 'Valid',           value: `${fmtDate(active.validFrom)} – ${fmtDate(active.validTo)}` },
           ].map(r => (
             <div key={r.label} className="flex items-baseline gap-3 px-4 py-2 border-b border-border/10 last:border-0">
-              <span className="text-[10px] text-muted-foreground w-28 shrink-0">{r.label}</span>
-              <span className="text-[11px] font-medium text-foreground">{r.value}</span>
+              <span className="text-3xs text-muted-foreground w-28 shrink-0">{r.label}</span>
+              <span className="text-2xs font-medium text-foreground">{r.value}</span>
             </div>
           ))}
         </div>
 
         {/* Cell adjustments */}
-        <table className="w-full text-[11px]">
+        <table className="w-full text-2xs">
           <thead>
             <tr className="border-b border-border/20 bg-muted/10">
               {['Dimension', 'Adjustment', 'Note'].map(h => (
-                <th key={h} className="text-left px-4 py-1.5 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">{h}</th>
+                <th key={h} className="text-left px-4 py-1.5 text-4xs font-semibold uppercase tracking-wider text-muted-foreground">{h}</th>
               ))}
             </tr>
           </thead>
@@ -452,7 +452,7 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
             ))}
           </tbody>
         </table>
-        <p className="text-[10px] text-muted-foreground italic">
+        <p className="text-3xs text-muted-foreground italic">
           Most-specific dimension wins. Ties compound. Applied as reversible deltas — the filed card is never modified.
         </p>
       </div>
@@ -461,10 +461,10 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
 
   function renderPlans() {
     if (versionPlans.length === 0) {
-      return <p className="p-4 text-[11px] text-muted-foreground italic">No plans on this quote yet — the version roll-up applies.</p>;
+      return <p className="p-4 text-2xs text-muted-foreground italic">No plans on this quote yet — the version roll-up applies.</p>;
     }
     if (!priceRun) {
-      return <p className="p-4 text-[11px] text-muted-foreground italic">Price the version first to see per-plan allocation.</p>;
+      return <p className="p-4 text-2xs text-muted-foreground italic">Price the version first to see per-plan allocation.</p>;
     }
     const richByPlan = priceRun.byPlanRich ?? {};
     const totals = {
@@ -476,11 +476,11 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
     };
     return (
       <div className="p-4">
-        <table className="w-full text-[11px]">
+        <table className="w-full text-2xs">
           <thead>
             <tr className="border-b border-border/20 bg-muted/10">
               {['Plan', 'Technical', 'Floor', 'Negotiated', 'Actuary premium', 'Lives', 'Feasibility'].map(h => (
-                <th key={h} className={cn('py-1.5 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground', h === 'Plan' ? 'text-left px-4' : 'text-right px-4')}>{h}</th>
+                <th key={h} className={cn('py-1.5 text-4xs font-semibold uppercase tracking-wider text-muted-foreground', h === 'Plan' ? 'text-left px-4' : 'text-right px-4')}>{h}</th>
               ))}
             </tr>
           </thead>
@@ -498,7 +498,7 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
                   <td className="px-4 py-2.5 text-right tabular-nums">{r?.lives ?? '—'}</td>
                   <td className="px-4 py-2.5 text-right">
                     {r ? (
-                      <span className={cn('text-[9px] font-bold px-1.5 py-0.5 rounded-full border', feasible ? 'bg-green-50 text-green-700 border-green-200' : 'bg-red-50 text-red-700 border-red-200')}>
+                      <span className={cn('text-4xs font-bold px-1.5 py-0.5 rounded-full border', feasible ? 'bg-green-50 text-green-700 border-green-200' : 'bg-red-50 text-red-700 border-red-200')}>
                         {feasible ? 'FEASIBLE ✓' : 'BELOW FLOOR ✗'}
                       </span>
                     ) : '—'}
@@ -542,7 +542,7 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
           <div>
             {priceRun && (
               <span className={cn(
-                'inline-flex text-[9px] font-black uppercase tracking-[0.12em] px-2 py-0.5 rounded border mb-2',
+                'inline-flex text-4xs font-black uppercase tracking-[0.12em] px-2 py-0.5 rounded border mb-2',
                 priceRun.isLiveRun
                   ? 'bg-green-50 text-green-700 border-green-200'
                   : 'bg-amber-50 text-amber-700 border-amber-200',
@@ -553,7 +553,7 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
             <h2 className="text-[22px] font-black text-foreground leading-tight tracking-tight">
               {activeVersion?.name ?? versionId}
             </h2>
-            <p className="text-[11px] text-muted-foreground mt-0.5">{bundle.employerName} · Commercial rate card</p>
+            <p className="text-2xs text-muted-foreground mt-0.5">{bundle.employerName} · Commercial rate card</p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <Button
@@ -574,7 +574,7 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
         <div className="p-5 flex flex-col gap-6 max-w-5xl mx-auto w-full">
 
           {pricingError && (
-            <div className="flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-[11px]">
+            <div className="flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-2xs">
               <AlertTriangle className="size-3.5 shrink-0" />
               {pricingError}
               <button className="ml-auto underline" onClick={handlePriceWithActuary}>Retry</button>
@@ -584,15 +584,15 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
           {/* ── Allocated rate card ───────────────────────────────────────── */}
           {card && (
             <div>
-              <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground mb-3">Allocated rate card</p>
+              <p className="text-4xs font-black uppercase tracking-[0.12em] text-muted-foreground mb-3">Allocated rate card</p>
               <div className="rounded-2xl border overflow-hidden">
                 {/* Hero */}
                 <div className="px-5 pt-4 pb-4 border-b border-border/40 bg-gradient-to-br from-emerald-50/60 to-green-50/20 flex items-start justify-between gap-4">
                   <div>
                     <p className="text-xl font-black text-emerald-900 leading-tight">{card.insurer}</p>
-                    <p className="text-[11px] font-mono text-emerald-700/70 mt-0.5">{card.ref}</p>
+                    <p className="text-2xs font-mono text-emerald-700/70 mt-0.5">{card.ref}</p>
                   </div>
-                  <span className="text-[10px] text-muted-foreground shrink-0 mt-1">Allocated {relTime(card.allocatedAt)}</span>
+                  <span className="text-3xs text-muted-foreground shrink-0 mt-1">Allocated {relTime(card.allocatedAt)}</span>
                 </div>
                 {/* KPI tiles */}
                 <div className="grid grid-cols-4 divide-x divide-border/40 border-b border-border/40">
@@ -603,7 +603,7 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
                     { label: 'Schedule cells', value: String(card.scheduleCellCount) },
                   ].map(({ label, value }) => (
                     <div key={label} className="px-4 py-3 flex flex-col">
-                      <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">{label}</p>
+                      <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">{label}</p>
                       <p className="text-2xl font-black text-foreground tabular-nums mt-1 leading-none">{value}</p>
                     </div>
                   ))}
@@ -617,8 +617,8 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
                     { label: 'Rate basis',  value: card.rateBasis ?? '—' },
                   ].map(r => (
                     <div key={r.label} className="flex flex-col">
-                      <span className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">{r.label}</span>
-                      <span className="text-[11px] font-semibold text-foreground mt-0.5">{r.value}</span>
+                      <span className="text-4xs font-semibold uppercase tracking-wider text-muted-foreground">{r.label}</span>
+                      <span className="text-2xs font-semibold text-foreground mt-0.5">{r.value}</span>
                     </div>
                   ))}
                 </div>
@@ -629,22 +629,22 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
           {/* ── Premium architecture ──────────────────────────────────────── */}
           {priceRun && (
             <div>
-              <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground mb-3">Premium architecture</p>
+              <p className="text-4xs font-black uppercase tracking-[0.12em] text-muted-foreground mb-3">Premium architecture</p>
               <div className="rounded-2xl border overflow-hidden">
                 {/* Hero — negotiated premium */}
                 <div className={cn(
                   'px-5 pt-4 pb-4 border-b border-border/40 bg-gradient-to-br',
                   belowFloor ? 'from-red-50/60 to-rose-50/20' : 'from-teal-50/60 to-cyan-50/20',
                 )}>
-                  <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground mb-2">Negotiated premium</p>
+                  <p className="text-4xs font-black uppercase tracking-[0.12em] text-muted-foreground mb-2">Negotiated premium</p>
                   <p className={cn('text-[32px] font-black tabular-nums leading-none tracking-tight', belowFloor ? 'text-red-900' : 'text-teal-900')}>
                     {fmtL(liveNegotiated)}
                   </p>
                   <div className="mt-2.5 flex items-center gap-3 flex-wrap">
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-2xs text-muted-foreground">
                       Final incl. GST: <span className="font-bold text-foreground">{fmtL(liveFinal)}</span>
                     </span>
-                    <span className={cn('inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-0.5 rounded-full border',
+                    <span className={cn('inline-flex items-center gap-1 text-3xs font-semibold px-2.5 py-0.5 rounded-full border',
                       belowFloor ? 'bg-red-50 border-red-200 text-red-700' : 'bg-green-50 border-green-200 text-green-700',
                     )}>
                       {belowFloor ? <XCircle className="size-3" /> : <CheckCircle2 className="size-3" />}
@@ -656,39 +656,39 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
                 {/* Cascade tiles */}
                 <div className="grid grid-cols-3 divide-x divide-border/40 border-b border-border/40">
                   <div className="px-4 py-3 flex flex-col">
-                    <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Technical</p>
+                    <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">Technical</p>
                     <p className="text-xl font-black text-foreground tabular-nums mt-1 leading-none">{fmtL(priceRun.technicalPremium)}</p>
                   </div>
                   <div className="px-4 py-3 flex flex-col">
-                    <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Break-even floor</p>
+                    <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">Break-even floor</p>
                     <p className="text-xl font-black text-foreground tabular-nums mt-1 leading-none">{fmtL(priceRun.breakEvenFloor)}</p>
-                    <p className="text-[9px] text-muted-foreground mt-1">×{breakEvenFactor} of technical</p>
+                    <p className="text-4xs text-muted-foreground mt-1">×{breakEvenFactor} of technical</p>
                   </div>
                   <div className="px-4 py-3 flex flex-col">
-                    <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Per life</p>
+                    <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">Per life</p>
                     <p className="text-xl font-black text-foreground tabular-nums mt-1 leading-none">{fmtINR(priceRun.perLifePremium)}</p>
-                    <p className="text-[9px] text-muted-foreground mt-1">{priceRun.lives} lives</p>
+                    <p className="text-4xs text-muted-foreground mt-1">{priceRun.lives} lives</p>
                   </div>
                 </div>
 
                 {/* Model factor strip */}
                 <div className="px-5 py-3 flex items-center gap-6 flex-wrap">
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-[10px] text-muted-foreground">Model factor</span>
+                    <span className="text-3xs text-muted-foreground">Model factor</span>
                     <span className="text-base font-black text-foreground tabular-nums">{effectiveLever.toFixed(2)}</span>
                   </div>
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-[10px] text-muted-foreground">Discount</span>
+                    <span className="text-3xs text-muted-foreground">Discount</span>
                     <span className="text-base font-black text-foreground tabular-nums">{discountPct}%</span>
                   </div>
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-[10px] text-muted-foreground">GST rate</span>
+                    <span className="text-3xs text-muted-foreground">GST rate</span>
                     <span className="text-base font-black text-foreground tabular-nums">{liveGstPct}%</span>
                   </div>
                 </div>
 
                 {belowFloor && (
-                  <div className="px-5 py-3 border-t border-border/40 bg-amber-50/50 flex items-center gap-2 text-amber-700 text-[11px]">
+                  <div className="px-5 py-3 border-t border-border/40 bg-amber-50/50 flex items-center gap-2 text-amber-700 text-2xs">
                     <AlertTriangle className="size-3.5 shrink-0" />
                     Below break-even floor ({fmtL(priceRun.breakEvenFloor)}). Actuary sign-off required — not bookable as-is.
                   </div>
@@ -700,18 +700,18 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
           {/* ── What-if lever ─────────────────────────────────────────────── */}
           {priceRun && (
             <div>
-              <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground mb-3">What-if · not persisted</p>
+              <p className="text-4xs font-black uppercase tracking-[0.12em] text-muted-foreground mb-3">What-if · not persisted</p>
               <div className="rounded-2xl border overflow-hidden">
                 <div className="px-5 py-5 flex flex-col gap-5">
 
                   {/* Live numbers */}
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground">Model factor</p>
+                      <p className="text-4xs font-black uppercase tracking-[0.12em] text-muted-foreground">Model factor</p>
                       <p className="text-[28px] font-black text-foreground tabular-nums leading-none mt-0.5">{effectiveLever.toFixed(2)}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground">Implied discount</p>
+                      <p className="text-4xs font-black uppercase tracking-[0.12em] text-muted-foreground">Implied discount</p>
                       <p className="text-[28px] font-black text-foreground tabular-nums leading-none mt-0.5">{discountPct}%</p>
                     </div>
                   </div>
@@ -723,18 +723,18 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
                     onChange={e => setLever(parseFloat(e.target.value))}
                     className="w-full accent-foreground"
                   />
-                  <div className="flex justify-between text-[9px] text-muted-foreground -mt-3">
+                  <div className="flex justify-between text-4xs text-muted-foreground -mt-3">
                     <span>0.80 · 20% disc</span><span>1.00 · 0% disc</span>
                   </div>
 
                   {/* Live outputs */}
                   <div className="grid grid-cols-2 gap-4 pt-1 border-t border-border/40">
                     <div>
-                      <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground">Negotiated</p>
+                      <p className="text-4xs font-black uppercase tracking-[0.12em] text-muted-foreground">Negotiated</p>
                       <p className="text-lg font-black text-foreground tabular-nums mt-0.5">{fmtL(liveNegotiated)}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground">Final incl. GST</p>
+                      <p className="text-4xs font-black uppercase tracking-[0.12em] text-muted-foreground">Final incl. GST</p>
                       <p className="text-lg font-black text-foreground tabular-nums mt-0.5">{fmtL(liveFinal)}</p>
                     </div>
                   </div>
@@ -742,7 +742,7 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
                   {/* Appetite envelope */}
                   {appetite && (
                     <div className="flex flex-col gap-3 pt-1 border-t border-border/40">
-                      <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground">Appetite envelope</p>
+                      <p className="text-4xs font-black uppercase tracking-[0.12em] text-muted-foreground">Appetite envelope</p>
                       <div className="grid grid-cols-3 gap-2">
                         {[
                           { label: 'MPH category',      value: appetite.category },
@@ -750,24 +750,24 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
                           { label: 'UW authority',       value: appetite.uwAuthorityBand },
                         ].map(r => (
                           <div key={r.label} className="rounded-xl bg-muted/40 border border-border/30 px-3 py-2.5">
-                            <p className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">{r.label}</p>
+                            <p className="text-4xs font-semibold uppercase tracking-wider text-muted-foreground">{r.label}</p>
                             <p className="text-sm font-black text-foreground mt-0.5">{r.value}</p>
                           </div>
                         ))}
                       </div>
 
                       {belowFloor ? (
-                        <div className="flex items-center gap-2 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-[11px] text-red-700 font-medium">
+                        <div className="flex items-center gap-2 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-2xs text-red-700 font-medium">
                           <XCircle className="size-4 shrink-0" />
                           Below break-even floor — actuary sign-off required · not bookable
                         </div>
                       ) : withinAuthority ? (
-                        <div className="flex items-center gap-2 rounded-xl bg-green-50 border border-green-200 px-4 py-3 text-[11px] text-green-700 font-medium">
+                        <div className="flex items-center gap-2 rounded-xl bg-green-50 border border-green-200 px-4 py-3 text-2xs text-green-700 font-medium">
                           <CheckCircle2 className="size-4 shrink-0" />
                           Within sales authority ✓
                         </div>
                       ) : (
-                        <div className="flex items-center gap-2 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-[11px] text-amber-700 font-medium">
+                        <div className="flex items-center gap-2 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-2xs text-amber-700 font-medium">
                           <AlertTriangle className="size-4 shrink-0" />
                           Beyond buffer — UW referral required
                         </div>
@@ -778,24 +778,24 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
                   {/* Supervisor override */}
                   {appetite && !withinAuthority && !belowFloor && isSales && (
                     <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-4 flex flex-col gap-2">
-                      <p className="text-[9px] font-black uppercase tracking-[0.12em] text-amber-700">Supervisor override</p>
+                      <p className="text-4xs font-black uppercase tracking-[0.12em] text-amber-700">Supervisor override</p>
                       {!pendingOverride && !approvedOverride && !rejectedOverride && (
                         <Button size="sm" variant="outline" className="h-8 text-xs self-start" onClick={handleRequestOverride}>
                           Request override for {discountPct}%
                         </Button>
                       )}
                       {pendingOverride && (
-                        <p className="text-[11px] text-amber-800">With supervisor · {pendingOverride.askedPct}% asked · {relTime(pendingOverride.createdAt ?? new Date().toISOString())}</p>
+                        <p className="text-2xs text-amber-800">With supervisor · {pendingOverride.askedPct}% asked · {relTime(pendingOverride.createdAt ?? new Date().toISOString())}</p>
                       )}
                       {approvedOverride && (
-                        <div className="flex items-center gap-2 text-green-700 text-[11px]">
+                        <div className="flex items-center gap-2 text-green-700 text-2xs">
                           <CheckCircle2 className="size-3.5" />
                           [APPROVED] Up to {approvedOverride.askedPct}% · by {approvedOverride.decidedBy ?? 'Supervisor'} · {relTime(approvedOverride.decidedAt ?? new Date().toISOString())}
                         </div>
                       )}
                       {rejectedOverride && (
                         <div className="flex flex-col gap-2">
-                          <p className="text-[11px] text-red-700">[REJECTED] {rejectedOverride.decisionNote ?? 'Override denied.'}</p>
+                          <p className="text-2xs text-red-700">[REJECTED] {rejectedOverride.decisionNote ?? 'Override denied.'}</p>
                           <Button size="sm" variant="outline" className="h-8 text-xs self-start" onClick={handleRequestOverride}>
                             Re-request override for {discountPct}%
                           </Button>
@@ -812,7 +812,7 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
           {/* ── Clause carve-outs ─────────────────────────────────────────── */}
           {versionPlans.length > 0 && (
             <div>
-              <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground mb-3">Clause carve-outs</p>
+              <p className="text-4xs font-black uppercase tracking-[0.12em] text-muted-foreground mb-3">Clause carve-outs</p>
               <div className="rounded-2xl border overflow-hidden divide-y divide-border/40">
                 {versionPlans.map(plan => {
                   const openTask = getTaskForPlan && getTaskForPlan(plan.planId);
@@ -821,17 +821,17 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
                     <div key={plan.planId} className="p-5 flex flex-col gap-3">
                       <p className="text-[13px] font-bold text-foreground">{plan.name}</p>
                       {plan.excludedClauses.length === 0 ? (
-                        <p className="text-[11px] text-muted-foreground italic">No clauses excluded.</p>
+                        <p className="text-2xs text-muted-foreground italic">No clauses excluded.</p>
                       ) : (
                         <div className="flex flex-col gap-2">
                           {plan.excludedClauses.map(clause => (
                             <div key={clause.code} className="flex items-start justify-between gap-3">
                               <div className="flex flex-col gap-0.5">
-                                <span className="text-[11px] line-through text-muted-foreground">{clause.label}</span>
-                                <span className="text-[10px] text-muted-foreground/70">by {clause.byDesk} · "{clause.reason}"</span>
+                                <span className="text-2xs line-through text-muted-foreground">{clause.label}</span>
+                                <span className="text-3xs text-muted-foreground/70">by {clause.byDesk} · "{clause.reason}"</span>
                               </div>
                               {isActuarial && (
-                                <Button size="sm" variant="ghost" className="h-6 text-[10px] text-red-600 hover:text-red-700 shrink-0" onClick={() => handleRemoveClause(plan, clause.code)}>
+                                <Button size="sm" variant="ghost" className="h-6 text-3xs text-red-600 hover:text-red-700 shrink-0" onClick={() => handleRemoveClause(plan, clause.code)}>
                                   Remove
                                 </Button>
                               )}
@@ -843,26 +843,26 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
                         addingClauseForPlanId === plan.planId ? (
                           <div className="flex flex-col gap-2">
                             <div className="flex gap-2">
-                              <input placeholder="Code" value={newClause.code} onChange={e => setNewClause(c => ({ ...c, code: e.target.value }))} className="border border-border/50 rounded px-2 py-1 text-[11px] bg-background w-24" />
-                              <input placeholder="Label" value={newClause.label} onChange={e => setNewClause(c => ({ ...c, label: e.target.value }))} className="border border-border/50 rounded px-2 py-1 text-[11px] bg-background flex-1" />
+                              <input placeholder="Code" value={newClause.code} onChange={e => setNewClause(c => ({ ...c, code: e.target.value }))} className="border border-border/50 rounded px-2 py-1 text-2xs bg-background w-24" />
+                              <input placeholder="Label" value={newClause.label} onChange={e => setNewClause(c => ({ ...c, label: e.target.value }))} className="border border-border/50 rounded px-2 py-1 text-2xs bg-background flex-1" />
                             </div>
-                            <input placeholder="Reason" value={newClause.reason} onChange={e => setNewClause(c => ({ ...c, reason: e.target.value }))} className="border border-border/50 rounded px-2 py-1 text-[11px] bg-background w-full" />
+                            <input placeholder="Reason" value={newClause.reason} onChange={e => setNewClause(c => ({ ...c, reason: e.target.value }))} className="border border-border/50 rounded px-2 py-1 text-2xs bg-background w-full" />
                             <div className="flex gap-2">
                               <Button size="sm" className="h-7 text-xs" onClick={() => handleAddClause(plan)}>Add</Button>
                               <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => { setAddingClauseForPlanId(null); setNewClause({ code: '', label: '', reason: '' }); }}>Cancel</Button>
                             </div>
                           </div>
                         ) : (
-                          <Button size="sm" variant="outline" className="h-7 text-[10px] self-start" onClick={() => setAddingClauseForPlanId(plan.planId)}>
+                          <Button size="sm" variant="outline" className="h-7 text-3xs self-start" onClick={() => setAddingClauseForPlanId(plan.planId)}>
                             + Add clause exclusion
                           </Button>
                         )
                       )}
                       {isSales && (
                         hasTask ? (
-                          <p className="text-[10px] text-muted-foreground italic">With actuary · {openTask?.status} · {openTask?.requestedAt ? relTime(openTask.requestedAt) : ''}</p>
+                          <p className="text-3xs text-muted-foreground italic">With actuary · {openTask?.status} · {openTask?.requestedAt ? relTime(openTask.requestedAt) : ''}</p>
                         ) : (
-                          <Button size="sm" variant="outline" className="h-7 text-[10px] self-start" onClick={() => handleRequestCarveOut(plan)}>
+                          <Button size="sm" variant="outline" className="h-7 text-3xs self-start" onClick={() => handleRequestCarveOut(plan)}>
                             Request clause carve-out
                           </Button>
                         )
@@ -876,7 +876,7 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
 
           {/* ── Technical derivation views ────────────────────────────────── */}
           <div>
-            <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground mb-3">Technical derivation</p>
+            <p className="text-4xs font-black uppercase tracking-[0.12em] text-muted-foreground mb-3">Technical derivation</p>
             <div className="rounded-2xl border overflow-hidden">
               <div className="flex gap-0 border-b border-border/40 bg-muted/20 overflow-x-auto">
                 {INNER_TABS.map(t => (
@@ -884,7 +884,7 @@ export function RateCardTabContent({ rfqId, versionId }: { rfqId: string; versio
                     key={t.key}
                     onClick={() => setInnerTab(t.key)}
                     className={cn(
-                      'px-4 py-2.5 text-[11px] font-semibold whitespace-nowrap border-b-2 transition-colors',
+                      'px-4 py-2.5 text-2xs font-semibold whitespace-nowrap border-b-2 transition-colors',
                       innerTab === t.key
                         ? 'border-foreground text-foreground bg-background'
                         : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30',

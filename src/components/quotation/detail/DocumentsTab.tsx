@@ -138,7 +138,7 @@ function AttachDocumentModal({ open, onClose, onAttach, uploadedBy }: AttachDocu
             {errors.fileName && (
               <p className="text-xs text-destructive">{errors.fileName}</p>
             )}
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-2xs text-muted-foreground">
               Enter the filename — actual upload is mocked.
             </p>
           </div>
@@ -257,7 +257,7 @@ export function DocumentsTab({ quote, onAttach, uploadedBy }: DocumentsTabProps)
                   <TableCell>
                     <span className="text-sm font-medium">{doc.fileName}</span>
                     {doc.sizeBytes && (
-                      <span className="ml-2 text-[11px] text-muted-foreground">
+                      <span className="ml-2 text-2xs text-muted-foreground">
                         {formatFileSize(doc.sizeBytes)}
                       </span>
                     )}

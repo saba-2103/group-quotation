@@ -102,7 +102,7 @@ export function IconRail({
                                     </div>
                                     {/* Label */}
                                     <span className={cn(
-                                        "text-[11px] leading-tight text-center px-1",
+                                        "text-2xs leading-tight text-center px-1",
                                         isActiveItem
                                             ? "text-foreground font-medium"
                                             : "text-muted-foreground font-normal",
@@ -145,7 +145,7 @@ export function IconRail({
                                         )} />
                                     </div>
                                     <span className={cn(
-                                        "text-[11px] leading-tight text-center px-1",
+                                        "text-2xs leading-tight text-center px-1",
                                         isActiveItem
                                             ? "text-foreground font-medium"
                                             : "text-muted-foreground font-normal",
@@ -165,7 +165,7 @@ export function IconRail({
                     <div className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground">
                         <Settings className="size-4" />
                     </div>
-                    <span className="text-[11px] text-muted-foreground leading-tight text-center">
+                    <span className="text-2xs text-muted-foreground leading-tight text-center">
                         Settings
                     </span>
                 </Link>

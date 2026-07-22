@@ -325,7 +325,7 @@ function RoundCard({ round }: { round: Round }) {
           <span className="font-mono text-xs font-semibold text-muted-foreground">
             Round {round.roundNumber}
           </span>
-          <Badge variant={outcomeVariant} className="text-[10px]">
+          <Badge variant={outcomeVariant} className="text-3xs">
             {round.outcome ?? 'PENDING'}
           </Badge>
         </div>
@@ -363,7 +363,7 @@ function RoundCard({ round }: { round: Round }) {
               <div>
                 <dt className="text-muted-foreground">Outcome</dt>
                 <dd>
-                  <Badge variant={outcomeVariant} className="text-[10px]">
+                  <Badge variant={outcomeVariant} className="text-3xs">
                     {round.outcome}
                   </Badge>
                 </dd>

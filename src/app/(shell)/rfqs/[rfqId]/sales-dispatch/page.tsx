@@ -206,7 +206,7 @@ export default function SalesDispatchPage() {
       <div className="flex flex-col gap-6 p-6 max-w-[1200px] mx-auto">
 
         {/* P-CRUMB */}
-        <nav className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <nav className="flex items-center gap-1.5 text-2xs text-muted-foreground">
           <span className="hover:text-foreground cursor-pointer" onClick={() => router.push('/rfqs')}>RFQs</span>
           <ChevronRight className="size-3 shrink-0" />
           <span className="hover:text-foreground cursor-pointer" onClick={() => router.push(`/rfqs/${rfqId}`)}>{bundle.employerName}</span>
@@ -263,7 +263,7 @@ export default function SalesDispatchPage() {
             { label: 'Pre-approved (STP)',  value: stpPlans.length },
           ].map(({ label, value }) => (
             <div key={label} className="rounded-xl border border-border bg-card px-4 py-3.5">
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">{label}</p>
+              <p className="text-3xs font-semibold uppercase tracking-widest text-muted-foreground mb-1">{label}</p>
               <p className="text-2xl font-black tabular-nums leading-none">{value}</p>
             </div>
           ))}
@@ -274,7 +274,7 @@ export default function SalesDispatchPage() {
           <div className="px-5 py-4 border-b border-border/50 flex items-start justify-between gap-4">
             <div>
               <h2 className="text-sm font-semibold">Dispatched Requests</h2>
-              <p className="text-[11px] text-muted-foreground mt-0.5 italic">
+              <p className="text-2xs text-muted-foreground mt-0.5 italic">
                 REQUESTED → IN_PROGRESS → PUBLISHED (priced result) | RETURNED (rework note) → cleared
               </p>
             </div>
@@ -290,7 +290,7 @@ export default function SalesDispatchPage() {
                 <thead>
                   <tr className="border-b border-border/50 bg-muted/20">
                     {['Plan', 'Version', 'Desk', 'Status', 'Reason / Note', 'Outcome', 'SLA', 'Actions'].map((h) => (
-                      <th key={h} className="text-left px-4 py-2.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">{h}</th>
+                      <th key={h} className="text-left px-4 py-2.5 text-3xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -307,7 +307,7 @@ export default function SalesDispatchPage() {
                         {/* Plan */}
                         <td className="px-4 py-3 min-w-[140px]">
                           <p className="font-semibold text-foreground">{plan?.name ?? task.planId}</p>
-                          <p className="text-[10px] font-mono text-muted-foreground/60 mt-0.5">{task.taskId}</p>
+                          <p className="text-3xs font-mono text-muted-foreground/60 mt-0.5">{task.taskId}</p>
                         </td>
 
                         {/* Version */}
@@ -315,7 +315,7 @@ export default function SalesDispatchPage() {
                           <p className="font-medium">{version?.name ?? '—'}</p>
                           {version && (
                             <span className={cn(
-                              'mt-1 inline-block text-[9px] font-semibold border rounded-full px-1.5 py-0.5 uppercase tracking-wide',
+                              'mt-1 inline-block text-4xs font-semibold border rounded-full px-1.5 py-0.5 uppercase tracking-wide',
                               VERSION_STATUS_CHIP[version.status] ?? 'bg-muted text-muted-foreground border-border'
                             )}>
                               {version.status}
@@ -326,7 +326,7 @@ export default function SalesDispatchPage() {
                         {/* Desk */}
                         <td className="px-4 py-3">
                           <span className={cn(
-                            'inline-flex items-center gap-1 text-[10px] font-medium border rounded-full px-2 py-0.5',
+                            'inline-flex items-center gap-1 text-3xs font-medium border rounded-full px-2 py-0.5',
                             task.kind === HandoffKind.ACTUARY
                               ? 'bg-violet-50 text-violet-700 border-violet-200'
                               : 'bg-orange-50 text-orange-700 border-orange-200'
@@ -341,12 +341,12 @@ export default function SalesDispatchPage() {
                         {/* Status */}
                         <td className="px-4 py-3 min-w-[120px]">
                           <span className={cn(
-                            'inline-block text-[10px] font-semibold border rounded-full px-2 py-0.5',
+                            'inline-block text-3xs font-semibold border rounded-full px-2 py-0.5',
                             STATUS_CHIP[task.status]
                           )}>
                             {STATUS_LABEL[task.status]}
                           </span>
-                          <p className="text-[10px] text-muted-foreground mt-1">
+                          <p className="text-3xs text-muted-foreground mt-1">
                             {task.status === HandoffStatus.IN_PROGRESS && task.startedAt
                               ? `Started ${relativeTime(task.startedAt)}`
                               : task.status === HandoffStatus.PUBLISHED && task.publishedAt
@@ -360,10 +360,10 @@ export default function SalesDispatchPage() {
                         {/* Reason / Note */}
                         <td className="px-4 py-3 min-w-[160px] max-w-[220px]">
                           {task.reason && (
-                            <p className="text-[11px] text-foreground/80 leading-snug">{task.reason}</p>
+                            <p className="text-2xs text-foreground/80 leading-snug">{task.reason}</p>
                           )}
                           {task.note && task.note !== task.reason && (
-                            <p className="text-[10px] text-muted-foreground italic mt-0.5 leading-snug">{task.note}</p>
+                            <p className="text-3xs text-muted-foreground italic mt-0.5 leading-snug">{task.note}</p>
                           )}
                         </td>
 
@@ -372,7 +372,7 @@ export default function SalesDispatchPage() {
                           {task.status === HandoffStatus.PUBLISHED && (
                             <div>
                               {task.publishedPremium != null && (
-                                <p className="text-[11px] font-semibold text-green-700">
+                                <p className="text-2xs font-semibold text-green-700">
                                   {fmt(task.publishedPremium)}
                                   {task.publishedDiscountPct != null && (
                                     <span className="font-normal text-green-600"> · {task.publishedDiscountPct.toFixed(1)}% disc.</span>
@@ -380,14 +380,14 @@ export default function SalesDispatchPage() {
                                 </p>
                               )}
                               {task.publishedNote && (
-                                <p className="text-[10px] italic text-muted-foreground mt-0.5 leading-snug">{task.publishedNote}</p>
+                                <p className="text-3xs italic text-muted-foreground mt-0.5 leading-snug">{task.publishedNote}</p>
                               )}
                             </div>
                           )}
                           {task.status === HandoffStatus.RETURNED && (
                             <div>
                               {task.returnNote && (
-                                <p className="text-[11px] italic text-amber-700 leading-snug">{task.returnNote}</p>
+                                <p className="text-2xs italic text-amber-700 leading-snug">{task.returnNote}</p>
                               )}
                             </div>
                           )}
@@ -397,7 +397,7 @@ export default function SalesDispatchPage() {
                         <td className="px-4 py-3 whitespace-nowrap">
                           {showSla && (
                             <span className={cn(
-                              'inline-flex items-center gap-1 text-[10px] font-medium',
+                              'inline-flex items-center gap-1 text-3xs font-medium',
                               sla.overdue ? 'text-destructive font-bold' : 'text-muted-foreground'
                             )}>
                               {sla.overdue
@@ -413,18 +413,18 @@ export default function SalesDispatchPage() {
                         <td className="px-4 py-3">
                           {isConfirmingCancel ? (
                             <div className="rounded-lg border border-border bg-muted/30 p-2 min-w-[140px]">
-                              <p className="text-[10px] font-medium text-foreground mb-2">Withdraw this request?</p>
+                              <p className="text-3xs font-medium text-foreground mb-2">Withdraw this request?</p>
                               <div className="flex gap-1.5">
                                 <Button
                                   size="sm" variant="destructive"
-                                  className="h-6 text-[10px] px-2"
+                                  className="h-6 text-3xs px-2"
                                   onClick={() => handleCancelTask(task)}
                                 >
                                   Withdraw
                                 </Button>
                                 <Button
                                   size="sm" variant="ghost"
-                                  className="h-6 text-[10px] px-2"
+                                  className="h-6 text-3xs px-2"
                                   onClick={() => setConfirmCancelId(null)}
                                 >
                                   Keep
@@ -437,7 +437,7 @@ export default function SalesDispatchPage() {
                                 canWrite ? (
                                   <Button
                                     size="sm" variant="outline"
-                                    className="text-[10px] h-6 px-2 text-green-700 border-green-300 hover:bg-green-50"
+                                    className="text-3xs h-6 px-2 text-green-700 border-green-300 hover:bg-green-50"
                                     onClick={() => handleAcceptPricing(task)}
                                   >
                                     <CheckCircle2 className="size-3 mr-1" /> Accept pricing
@@ -445,7 +445,7 @@ export default function SalesDispatchPage() {
                                 ) : (
                                   <Tooltip>
                                     <TooltipTrigger asChild>
-                                      <span><Button size="sm" variant="outline" className="text-[10px] h-6 px-2" disabled>Accept pricing</Button></span>
+                                      <span><Button size="sm" variant="outline" className="text-3xs h-6 px-2" disabled>Accept pricing</Button></span>
                                     </TooltipTrigger>
                                     <TooltipContent>{l0Tip}</TooltipContent>
                                   </Tooltip>
@@ -455,7 +455,7 @@ export default function SalesDispatchPage() {
                                 canWrite ? (
                                   <Button
                                     size="sm" variant="outline"
-                                    className="text-[10px] h-6 px-2"
+                                    className="text-3xs h-6 px-2"
                                     onClick={() => handleAcknowledge(task)}
                                   >
                                     Acknowledge & clear
@@ -463,14 +463,14 @@ export default function SalesDispatchPage() {
                                 ) : (
                                   <Tooltip>
                                     <TooltipTrigger asChild>
-                                      <span><Button size="sm" variant="outline" className="text-[10px] h-6 px-2" disabled>Acknowledge & clear</Button></span>
+                                      <span><Button size="sm" variant="outline" className="text-3xs h-6 px-2" disabled>Acknowledge & clear</Button></span>
                                     </TooltipTrigger>
                                     <TooltipContent>{l0Tip}</TooltipContent>
                                   </Tooltip>
                                 )
                               )}
                               <button
-                                className="text-[10px] text-muted-foreground hover:text-foreground underline text-left flex items-center gap-1"
+                                className="text-3xs text-muted-foreground hover:text-foreground underline text-left flex items-center gap-1"
                                 onClick={() => {
                                   const path = task.kind === HandoffKind.ACTUARY
                                     ? `/actuarial-workbench?planId=${task.planId}`
@@ -484,7 +484,7 @@ export default function SalesDispatchPage() {
                               {[HandoffStatus.REQUESTED, HandoffStatus.IN_PROGRESS].includes(task.status) && (
                                 canWrite ? (
                                   <button
-                                    className="text-[10px] text-destructive hover:text-destructive/80 text-left flex items-center gap-1"
+                                    className="text-3xs text-destructive hover:text-destructive/80 text-left flex items-center gap-1"
                                     onClick={() => setConfirmCancelId(task.taskId)}
                                   >
                                     <X className="size-3" /> Cancel
@@ -492,7 +492,7 @@ export default function SalesDispatchPage() {
                                 ) : (
                                   <Tooltip>
                                     <TooltipTrigger asChild>
-                                      <span className="text-[10px] text-destructive/40 flex items-center gap-1 cursor-not-allowed">
+                                      <span className="text-3xs text-destructive/40 flex items-center gap-1 cursor-not-allowed">
                                         <X className="size-3" /> Cancel
                                       </span>
                                     </TooltipTrigger>
@@ -525,7 +525,7 @@ export default function SalesDispatchPage() {
                   {/* Group header */}
                   <div className="px-5 py-2.5 bg-muted/20 flex items-center gap-2">
                     <span className="text-xs font-semibold text-foreground">{version.name}</span>
-                    <span className="text-[9px] font-medium bg-amber-50 text-amber-700 border border-amber-200 rounded-full px-1.5 py-0.5">
+                    <span className="text-4xs font-medium bg-amber-50 text-amber-700 border border-amber-200 rounded-full px-1.5 py-0.5">
                       {plans.length} pending
                     </span>
                   </div>
@@ -537,7 +537,7 @@ export default function SalesDispatchPage() {
                       <div key={plan.planId} className="px-5 py-3 flex items-start justify-between gap-4 hover:bg-muted/10 border-t border-border/20 first:border-t-0">
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-foreground">{plan.name}</p>
-                          <p className="text-[11px] text-muted-foreground mt-0.5">
+                          <p className="text-2xs text-muted-foreground mt-0.5">
                             {routing === 'NEEDS_UW'
                               ? 'UW authority band exceeds sales level'
                               : routing === 'NEEDS_PRICING'
@@ -614,7 +614,7 @@ export default function SalesDispatchPage() {
               <div>
                 <div className="flex items-center gap-2">
                   <h2 className="text-sm font-semibold text-green-900">Pre-approved · Straight-through</h2>
-                  <span className="text-[9px] font-semibold bg-green-100 text-green-700 border border-green-300 rounded-full px-2 py-0.5 uppercase tracking-wide">STP</span>
+                  <span className="text-4xs font-semibold bg-green-100 text-green-700 border border-green-300 rounded-full px-2 py-0.5 uppercase tracking-wide">STP</span>
                 </div>
                 <p className="text-xs text-green-700 mt-0.5">These plans clear the appetite check — no dispatch needed.</p>
               </div>
@@ -624,7 +624,7 @@ export default function SalesDispatchPage() {
                 <div key={plan.planId} className="px-5 py-3 flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-green-900">{plan.name}</span>
-                    {version && <span className="text-green-700 text-[11px]">{version.name}</span>}
+                    {version && <span className="text-green-700 text-2xs">{version.name}</span>}
                   </div>
                   <CheckCircle2 className="size-4 text-green-500 shrink-0" />
                 </div>

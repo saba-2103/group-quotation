@@ -33,7 +33,7 @@ function daysUntil(isoDate?: string): number | null {
 function PathBadge({ label, value }: { label: string; value: 'AUTO' | 'MANUAL' }) {
   return (
     <span
-      className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${
+      className={`inline-flex items-center rounded px-1.5 py-0.5 text-3xs font-semibold ring-1 ring-inset ${
         value === 'AUTO'
           ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
           : 'bg-orange-50 text-orange-700 ring-orange-200'
@@ -55,11 +55,11 @@ function MetaRow({
 }) {
   return (
     <div className="grid grid-cols-[1fr_auto] items-start gap-x-2 gap-y-0.5">
-      <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+      <div className="flex items-center gap-1.5 text-2xs text-muted-foreground">
         <Icon className="size-3 shrink-0" />
         <span>{label}</span>
       </div>
-      <div className="text-right text-[11px] text-foreground">{children}</div>
+      <div className="text-right text-2xs text-foreground">{children}</div>
     </div>
   );
 }
@@ -105,7 +105,7 @@ export function VersionMetaSidebar({ version }: VersionMetaSidebarProps) {
     <aside className="flex w-[260px] shrink-0 flex-col border-l bg-muted/20">
       {/* Header */}
       <div className="flex h-10 items-center justify-between border-b px-3">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <span className="text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
           Version Info
         </span>
         <button
@@ -121,7 +121,7 @@ export function VersionMetaSidebar({ version }: VersionMetaSidebarProps) {
       <div className="flex flex-col gap-4 overflow-y-auto px-3 py-4">
         {/* Routing paths */}
         <section>
-          <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="mb-2 text-3xs font-semibold uppercase tracking-wide text-muted-foreground">
             Routing
           </p>
           <div className="flex flex-wrap gap-1.5">
@@ -134,7 +134,7 @@ export function VersionMetaSidebar({ version }: VersionMetaSidebarProps) {
 
         {/* Dates */}
         <section>
-          <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="mb-2 text-3xs font-semibold uppercase tracking-wide text-muted-foreground">
             Dates
           </p>
           <div className="flex flex-col gap-2">
@@ -180,7 +180,7 @@ export function VersionMetaSidebar({ version }: VersionMetaSidebarProps) {
 
         {/* Authorship */}
         <section>
-          <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="mb-2 text-3xs font-semibold uppercase tracking-wide text-muted-foreground">
             Ownership
           </p>
           <div className="flex flex-col gap-2">
@@ -196,12 +196,12 @@ export function VersionMetaSidebar({ version }: VersionMetaSidebarProps) {
         {version.premium && (
           <>
             <section>
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <p className="mb-2 text-3xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Premium
               </p>
               <div className="flex flex-col gap-2">
                 <MetaRow icon={Briefcase} label="Type">
-                  <Badge variant="secondary" className="text-[10px]">
+                  <Badge variant="secondary" className="text-3xs">
                     {/* premium_type lives on Quote not QuoteVersion; show gross if present */}
                     {new Intl.NumberFormat('en-IN', {
                       style: 'currency',
@@ -218,7 +218,7 @@ export function VersionMetaSidebar({ version }: VersionMetaSidebarProps) {
 
         {/* Round log summary */}
         <section>
-          <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="mb-2 text-3xs font-semibold uppercase tracking-wide text-muted-foreground">
             Round Log
           </p>
           <div className="flex flex-col gap-2">
@@ -236,12 +236,12 @@ export function VersionMetaSidebar({ version }: VersionMetaSidebarProps) {
           <>
             <Separator />
             <section>
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <p className="mb-2 text-3xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Supersession
               </p>
-              <div className="flex items-start gap-1.5 text-[11px] text-muted-foreground">
+              <div className="flex items-start gap-1.5 text-2xs text-muted-foreground">
                 <Link2 className="mt-0.5 size-3 shrink-0" />
-                <span className="break-all font-mono text-[10px]">
+                <span className="break-all font-mono text-3xs">
                   {version.superseded_by_version_id}
                 </span>
               </div>
@@ -254,7 +254,7 @@ export function VersionMetaSidebar({ version }: VersionMetaSidebarProps) {
           <>
             <Separator />
             <section>
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <p className="mb-2 text-3xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Documents
               </p>
               <MetaRow icon={FileText} label="Attached">

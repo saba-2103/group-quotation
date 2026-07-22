@@ -659,7 +659,7 @@ export const PlanForm: React.FC = () => {
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
                         {b.mandatory ? (
-                          <Badge variant="outline" className="text-[10px]">
+                          <Badge variant="outline" className="text-3xs">
                             Mandatory
                           </Badge>
                         ) : (
@@ -693,7 +693,7 @@ export const PlanForm: React.FC = () => {
                         className="gap-1 font-normal"
                         data-testid={`exclusion-chip-${e.code}`}
                       >
-                        <span className="font-mono text-[10px]">{e.code}</span>
+                        <span className="font-mono text-3xs">{e.code}</span>
                         <button
                           type="button"
                           onClick={() => removeExclusion(pi, ei)}

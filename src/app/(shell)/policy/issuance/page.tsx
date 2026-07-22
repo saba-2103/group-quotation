@@ -67,7 +67,7 @@ const STATUS_CONFIG: Record<IssuanceStatus, { label: string; cls: string }> = {
 function StatusChip({ status }: { status: IssuanceStatus }) {
   const { label, cls } = STATUS_CONFIG[status];
   return (
-    <span className={cn('inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-medium', cls)}>
+    <span className={cn('inline-flex items-center px-2 py-0.5 rounded-md border text-2xs font-medium', cls)}>
       {label}
     </span>
   );

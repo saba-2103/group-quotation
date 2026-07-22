@@ -38,7 +38,7 @@ export const STATUS_STYLE: Record<RfqStatus, string> = {
 
 export function StageBadge({ status }: { status: RfqStatus }) {
   return (
-    <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium ${STATUS_STYLE[status] ?? ''}`}>
+    <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-2xs font-medium ${STATUS_STYLE[status] ?? ''}`}>
       {STATUS_LABELS[status] ?? status}
     </span>
   );
@@ -163,6 +163,6 @@ export function CensusQualityBadge({ rfq }: { rfq: RfqBase }) {
     'bg-red-100 text-red-700';
   const label = q === 'Good' ? 'G' : q === 'Average' ? 'A' : 'R';
   return (
-    <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold ${style}`}>{label}</span>
+    <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-3xs font-bold ${style}`}>{label}</span>
   );
 }

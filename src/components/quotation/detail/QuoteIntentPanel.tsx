@@ -45,7 +45,7 @@ interface ReadFieldProps {
 function ReadField({ label, value }: ReadFieldProps) {
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
+      <span className="text-2xs font-medium text-muted-foreground uppercase tracking-wide">
         {label}
       </span>
       <span className="text-sm">{value || '—'}</span>
@@ -178,7 +178,7 @@ export function QuoteIntentPanel({ quote, onUpdate }: QuoteIntentPanelProps) {
               )}
               {quote.components_requested && quote.components_requested.length > 0 && (
                 <div className="col-span-full flex flex-col gap-0.5">
-                  <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
+                  <span className="text-2xs font-medium text-muted-foreground uppercase tracking-wide">
                     Components Requested
                   </span>
                   <div className="flex flex-wrap gap-1 mt-0.5">

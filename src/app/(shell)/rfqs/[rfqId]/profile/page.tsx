@@ -25,17 +25,17 @@ function DetailRow({ label, value }: { label: string; value: string | undefined 
 
 function QualityChip({ q }: { q: CensusQuality }) {
   if (q === CensusQuality.G) return (
-    <span className="inline-flex items-center gap-1 text-[10px] font-medium text-green-700 bg-green-50 border border-green-200 rounded-full px-2 py-0.5">
+    <span className="inline-flex items-center gap-1 text-3xs font-medium text-green-700 bg-green-50 border border-green-200 rounded-full px-2 py-0.5">
       <CheckCircle2 className="size-3" /> Good
     </span>
   );
   if (q === CensusQuality.A) return (
-    <span className="inline-flex items-center gap-1 text-[10px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">
+    <span className="inline-flex items-center gap-1 text-3xs font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">
       <AlertTriangle className="size-3" /> Average
     </span>
   );
   return (
-    <span className="inline-flex items-center gap-1 text-[10px] font-medium text-destructive bg-destructive/5 border border-destructive/20 rounded-full px-2 py-0.5">
+    <span className="inline-flex items-center gap-1 text-3xs font-medium text-destructive bg-destructive/5 border border-destructive/20 rounded-full px-2 py-0.5">
       <XCircle className="size-3" /> Poor
     </span>
   );

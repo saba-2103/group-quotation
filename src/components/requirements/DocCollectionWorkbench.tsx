@@ -112,7 +112,7 @@ function LocalFileRow({
         <File className="size-3.5 text-muted-foreground shrink-0 mt-0.5" />
         <div className="flex-1 min-w-0">
           <p className="text-xs font-medium text-foreground truncate">{upload.fileName}</p>
-          <p className="text-[10px] text-muted-foreground mt-0.5">
+          <p className="text-3xs text-muted-foreground mt-0.5">
             {upload.docTypeLabel}
             {' · '}
             <span className="italic">Uploaded {fmtDateTime(upload.uploadedAt)} by {upload.uploadedBy}</span>
@@ -121,7 +121,7 @@ function LocalFileRow({
           {upload.hasWetSig && (
             <div className="flex items-center gap-1.5 mt-1">
               <PenLine className="size-3 text-blue-500 shrink-0" />
-              <span className="text-[10px] text-blue-700">
+              <span className="text-3xs text-blue-700">
                 Wet-signed
                 {upload.signedOn && <> · {upload.signedOn}</>}
                 {upload.signerName && <> · {upload.signerName}</>}
@@ -132,7 +132,7 @@ function LocalFileRow({
           {invalid && reason && (
             <div className="flex items-start gap-1.5 mt-1">
               <AlertTriangle className="size-3 text-red-500 shrink-0 mt-0.5" />
-              <p className="text-[10px] text-red-700">{reason}</p>
+              <p className="text-3xs text-red-700">{reason}</p>
             </div>
           )}
         </div>
@@ -160,21 +160,21 @@ function ExistingFileRow({ doc }: { doc: AttachedDoc }) {
         <div className="flex-1 min-w-0">
           <p className="text-xs font-medium text-foreground truncate">{doc.fileName}</p>
           <div className="flex items-center gap-2 mt-0.5">
-            <span className={cn('text-[10px] font-medium', statusCls)}>{doc.status}</span>
-            <span className="text-[10px] text-muted-foreground">
+            <span className={cn('text-3xs font-medium', statusCls)}>{doc.status}</span>
+            <span className="text-3xs text-muted-foreground">
               {fmtDate(doc.attachedAt)} · {doc.attachedBy}
             </span>
           </div>
           {doc.hasWetSignature && (
             <div className="flex items-center gap-1 mt-0.5">
               <PenLine className="size-3 text-blue-400 shrink-0" />
-              <span className="text-[10px] text-blue-600">
+              <span className="text-3xs text-blue-600">
                 Wet-signed{doc.signedOn ? ` · ${doc.signedOn}` : ''}
               </span>
             </div>
           )}
         </div>
-        <span className="text-[9px] px-1.5 py-0.5 rounded bg-muted/50 text-muted-foreground shrink-0">server</span>
+        <span className="text-4xs px-1.5 py-0.5 rounded bg-muted/50 text-muted-foreground shrink-0">server</span>
       </div>
     </div>
   );
@@ -248,7 +248,7 @@ function UploadForm({
 
   return (
     <div className="rounded-xl border border-border bg-card px-4 py-4 space-y-4">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <p className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground">
         Upload a Document
       </p>
 
@@ -288,7 +288,7 @@ function UploadForm({
           ) : (
             <p className="text-xs text-muted-foreground">Drag & drop or click to browse</p>
           )}
-          {fileName && <p className="text-[10px] text-muted-foreground">Click to change</p>}
+          {fileName && <p className="text-3xs text-muted-foreground">Click to change</p>}
         </div>
         <input
           ref={fileRef}
@@ -302,7 +302,7 @@ function UploadForm({
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-medium text-foreground">Wet Signature</p>
-          <p className="text-[10px] text-muted-foreground mt-0.5">Original physical signature present on document</p>
+          <p className="text-3xs text-muted-foreground mt-0.5">Original physical signature present on document</p>
         </div>
         <button
           type="button"
@@ -331,7 +331,7 @@ function UploadForm({
               className="w-full text-xs rounded-md border border-border bg-background px-2.5 py-2 focus:outline-none focus:ring-1 focus:ring-ring"
             />
             {signedOn && effectiveDate && signedOn > effectiveDate && (
-              <p className="flex items-center gap-1 text-[10px] text-red-600">
+              <p className="flex items-center gap-1 text-3xs text-red-600">
                 <AlertTriangle className="size-3 shrink-0" />
                 After effective date {effectiveDate} — BR-PRP-61 WET_SIG_INVALID
               </p>
@@ -354,7 +354,7 @@ function UploadForm({
                   ))}
                 </select>
                 {!snapshotFrozen && (
-                  <p className="flex items-center gap-1 text-[10px] text-amber-600">
+                  <p className="flex items-center gap-1 text-3xs text-amber-600">
                     <AlertTriangle className="size-3 shrink-0" />
                     Signatory snapshot not yet frozen — signer validation deferred
                   </p>
@@ -476,11 +476,11 @@ export function DocCollectionWorkbench({
       <div className="space-y-4">
         {/* Summary */}
         <div className="flex items-center justify-between">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground">
             Required Set
           </p>
           <span className={cn(
-            'text-[10px] font-medium px-2 py-0.5 rounded-full',
+            'text-3xs font-medium px-2 py-0.5 rounded-full',
             missing.length === 0 ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700',
           )}>
             {covered.length}/{packCoverage.length} covered
@@ -508,15 +508,15 @@ export function DocCollectionWorkbench({
                   }
                   <span className="text-xs font-medium text-foreground flex-1">{item.label}</span>
                   {isCovered
-                    ? <span className="text-[10px] text-green-600">{allFiles.length} file{allFiles.length !== 1 ? 's' : ''}</span>
-                    : <span className="text-[10px] text-amber-700 font-medium">Missing</span>
+                    ? <span className="text-3xs text-green-600">{allFiles.length} file{allFiles.length !== 1 ? 's' : ''}</span>
+                    : <span className="text-3xs text-amber-700 font-medium">Missing</span>
                   }
                   {isCovered && (isExpanded ? <ChevronDown className="size-3.5 text-muted-foreground" /> : <ChevronRight className="size-3.5 text-muted-foreground" />)}
                   {!isCovered && canUpload && (
                     <button
                       type="button"
                       onClick={(e) => { e.stopPropagation(); openFormForType(item.typeKey); }}
-                      className="text-[10px] font-semibold text-blue-600 hover:text-blue-800 underline underline-offset-2 ml-1"
+                      className="text-3xs font-semibold text-blue-600 hover:text-blue-800 underline underline-offset-2 ml-1"
                     >
                       Upload →
                     </button>
@@ -539,7 +539,7 @@ export function DocCollectionWorkbench({
         {/* All local uploads for this requirement (not tied to specific pack item) */}
         {localUploads.filter((u) => !packCoverage.some((p) => p.item.typeKey === u.docTypeKey)).length > 0 && (
           <div className="space-y-1.5">
-            <p className="text-[10px] text-muted-foreground">Additional uploads</p>
+            <p className="text-3xs text-muted-foreground">Additional uploads</p>
             {localUploads
               .filter((u) => !packCoverage.some((p) => p.item.typeKey === u.docTypeKey))
               .map((u) => (
@@ -576,14 +576,14 @@ export function DocCollectionWorkbench({
         )}
 
         {!canUpload && missing.length > 0 && (
-          <p className="text-[11px] text-muted-foreground italic text-center py-2">
+          <p className="text-2xs text-muted-foreground italic text-center py-2">
             Document upload is performed by an Ops team member.
           </p>
         )}
 
         {/* Effective date + snapshot context */}
         {(effectiveDate || snapshotFrozen !== undefined) && (
-          <div className="flex items-start gap-1.5 text-[10px] text-muted-foreground/70">
+          <div className="flex items-start gap-1.5 text-3xs text-muted-foreground/70">
             <Info className="size-3 shrink-0 mt-0.5" />
             <span>
               {effectiveDate && <>Effective date: <span className="font-medium">{effectiveDate}</span>. </>}
@@ -609,12 +609,12 @@ export function DocCollectionWorkbench({
         )}
         <div className="flex flex-wrap gap-1.5">
           {ruleCfg && (
-            <span className={cn('text-[10px] font-medium px-2 py-0.5 rounded border', ruleCfg.cls)}>
+            <span className={cn('text-3xs font-medium px-2 py-0.5 rounded border', ruleCfg.cls)}>
               {ruleCfg.label}
             </span>
           )}
           {initialDocStatus && (
-            <span className="text-[10px] font-medium px-2 py-0.5 rounded border bg-muted text-muted-foreground border-border">
+            <span className="text-3xs font-medium px-2 py-0.5 rounded border bg-muted text-muted-foreground border-border">
               {initialDocStatus}
             </span>
           )}
@@ -624,7 +624,7 @@ export function DocCollectionWorkbench({
       {/* Uploads */}
       {localUploads.length > 0 && (
         <div className="space-y-1.5">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Uploaded</p>
+          <p className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground">Uploaded</p>
           {localUploads.map((u) => (
             <LocalFileRow key={u.id} upload={u} onRemove={() => removeUpload(requirementId, u.id)} />
           ))}
@@ -656,14 +656,14 @@ export function DocCollectionWorkbench({
             </button>
           )
         ) : (
-          <p className="text-[11px] text-muted-foreground italic text-center py-2">
+          <p className="text-2xs text-muted-foreground italic text-center py-2">
             Optional document — upload only if available.
           </p>
         )
       )}
 
       {!canUpload && (
-        <p className="text-[11px] text-muted-foreground italic text-center py-2">
+        <p className="text-2xs text-muted-foreground italic text-center py-2">
           Document upload is performed by an Ops team member.
         </p>
       )}

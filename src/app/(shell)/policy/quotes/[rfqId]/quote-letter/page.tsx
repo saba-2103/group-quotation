@@ -170,7 +170,7 @@ function FieldsPanel({ fields, onChange }: { fields: LetterFields; onChange: (f:
     <div className="w-72 shrink-0 border-l border-border/40 bg-muted/5 overflow-y-auto">
       <div className="sticky top-0 bg-background border-t border-b border-border/40 px-4 py-3 z-10">
         <p className="text-sm font-semibold text-foreground">Letter Wordings</p>
-        <p className="text-[11px] text-muted-foreground mt-0.5">Customise text phrases. Quote data is auto-generated.</p>
+        <p className="text-2xs text-muted-foreground mt-0.5">Customise text phrases. Quote data is auto-generated.</p>
       </div>
       <div className="flex flex-col gap-5 px-4 py-4">
         {sections.map(({ group, label, key, type, hint }) => {
@@ -179,12 +179,12 @@ function FieldsPanel({ fields, onChange }: { fields: LetterFields; onChange: (f:
           return (
             <>
               {showGroup && (
-                <p key={`g-${group}`} className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/60 pt-1">{group}</p>
+                <p key={`g-${group}`} className="text-4xs font-bold uppercase tracking-widest text-muted-foreground/60 pt-1">{group}</p>
               )}
               <div key={key} className="flex flex-col gap-1.5">
                 <Label className="text-xs font-medium">{label}</Label>
                 {type === 'textarea' ? <Textarea value={fields[key]} onChange={set(key)} rows={3} className="text-xs resize-none" /> : <Input value={fields[key]} onChange={set(key)} className="text-xs h-8" />}
-                {hint && <p className="text-[10px] text-muted-foreground leading-snug">{hint}</p>}
+                {hint && <p className="text-3xs text-muted-foreground leading-snug">{hint}</p>}
               </div>
             </>
           );
@@ -235,8 +235,8 @@ function QuoteLetterInner({ rfqId }: { rfqId: string }) {
         </div>
         {generatedAt && (
           <div className="flex items-center justify-between px-4 py-1.5 border-t border-b border-border/30">
-            <p className="text-[11px] text-amber-700">Letter content is auto-generated. To correct a value, edit the relevant screen and regenerate.</p>
-            <p className="text-[11px] text-muted-foreground shrink-0 ml-4">Generated: {fmtGenDate(generatedAt)}</p>
+            <p className="text-2xs text-amber-700">Letter content is auto-generated. To correct a value, edit the relevant screen and regenerate.</p>
+            <p className="text-2xs text-muted-foreground shrink-0 ml-4">Generated: {fmtGenDate(generatedAt)}</p>
           </div>
         )}
       </div>

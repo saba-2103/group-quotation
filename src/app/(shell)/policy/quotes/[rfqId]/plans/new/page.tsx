@@ -111,7 +111,7 @@ function Field({ label, required, hint, children }: { label: string; required?: 
     <div className="flex flex-col gap-1.5">
       <Label className="text-xs font-medium">{label}{required && <span className="text-destructive ml-0.5">*</span>}</Label>
       {children}
-      {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
+      {hint && <p className="text-2xs text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -119,7 +119,7 @@ function Field({ label, required, hint, children }: { label: string; required?: 
 function FieldRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
-      <Label className="text-[10px] font-medium text-muted-foreground">{label}</Label>
+      <Label className="text-3xs font-medium text-muted-foreground">{label}</Label>
       {children}
     </div>
   );
@@ -139,7 +139,7 @@ function DeviationStep({ devs, setDevs }: { devs: Deviation[]; setDevs: React.Di
       <div className="rounded-xl border border-border bg-card overflow-hidden">
         <div className="flex items-center justify-between px-4 py-2.5 border-b border-border/40 bg-muted/10">
           <span className="text-xs font-semibold">Deviation Register</span>
-          <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
+          <div className="flex items-center gap-3 text-3xs text-muted-foreground">
             <span>Total: {devs.length}</span><span className="text-amber-600">Pending: {devs.length}</span>
           </div>
         </div>
@@ -151,13 +151,13 @@ function DeviationStep({ devs, setDevs }: { devs: Deviation[]; setDevs: React.Di
               <div key={dev.id} className="px-4 py-3 flex items-start justify-between gap-3">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-0.5">
-                    <span className="text-[10px] bg-muted text-muted-foreground rounded px-1.5 py-0.5">{dev.scope.replace(/_/g, ' ')}</span>
+                    <span className="text-3xs bg-muted text-muted-foreground rounded px-1.5 py-0.5">{dev.scope.replace(/_/g, ' ')}</span>
                     <span className="text-xs font-medium">{dev.what}</span>
                   </div>
                   {(dev.baseline || dev.negotiated) && (
-                    <p className="text-[11px] text-muted-foreground">{dev.baseline} {'->'} <span className="text-foreground">{dev.negotiated}</span></p>
+                    <p className="text-2xs text-muted-foreground">{dev.baseline} {'->'} <span className="text-foreground">{dev.negotiated}</span></p>
                   )}
-                  <p className="text-[11px] text-muted-foreground mt-0.5 italic">{dev.reason}</p>
+                  <p className="text-2xs text-muted-foreground mt-0.5 italic">{dev.reason}</p>
                 </div>
                 <button type="button" onClick={() => setDevs((ds) => ds.filter((d) => d.id !== dev.id))} className="p-1 rounded hover:bg-muted text-muted-foreground shrink-0">
                   <Trash2 className="size-3" />
@@ -172,7 +172,7 @@ function DeviationStep({ devs, setDevs }: { devs: Deviation[]; setDevs: React.Di
           <p className="text-xs font-semibold">New deviation</p>
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2">
-              <Label className="text-[10px] font-medium text-muted-foreground mb-1.5 block">Scope</Label>
+              <Label className="text-3xs font-medium text-muted-foreground mb-1.5 block">Scope</Label>
               <div className="grid grid-cols-2 gap-2">
                 {([
                   { val: 'WHOLE_PLAN', label: 'Whole Plan',  desc: 'Applies to the entire plan' },
@@ -183,8 +183,8 @@ function DeviationStep({ devs, setDevs }: { devs: Deviation[]; setDevs: React.Di
                   <button key={val} type="button" onClick={() => setForm((f) => ({ ...f, scope: val }))}
                     className={cn('flex flex-col gap-0.5 rounded-xl border-2 p-2.5 text-left transition-all',
                       form.scope === val ? 'border-foreground/50 bg-muted/60 shadow-sm' : 'border-border bg-card hover:border-foreground/20 hover:bg-muted/40')}>
-                    <p className="text-[11px] font-semibold text-foreground">{label}</p>
-                    <p className="text-[10px] text-muted-foreground leading-snug">{desc}</p>
+                    <p className="text-2xs font-semibold text-foreground">{label}</p>
+                    <p className="text-3xs text-muted-foreground leading-snug">{desc}</p>
                   </button>
                 ))}
               </div>
@@ -386,7 +386,7 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                 <button key={key} type="button" disabled={!isClickable} onClick={() => isClickable && goToStep(key)}
                   className={cn('flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-xs transition-colors w-full min-w-0',
                     isCurrent ? 'bg-primary/10 text-foreground font-semibold' : isDone ? 'text-foreground hover:bg-muted cursor-pointer' : isClickable ? 'text-muted-foreground hover:bg-muted cursor-pointer' : 'text-muted-foreground/40 cursor-not-allowed')}>
-                  <span className={cn('flex size-5 items-center justify-center rounded-full text-[10px] font-bold shrink-0',
+                  <span className={cn('flex size-5 items-center justify-center rounded-full text-3xs font-bold shrink-0',
                     isCurrent ? 'bg-primary/15 text-foreground' : isDone ? 'bg-primary/20 text-primary' : 'bg-muted/30 text-muted-foreground/40')}>
                     {isDone ? <Check className="size-3" /> : idx + 1}
                   </span>
@@ -414,10 +414,10 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                         <div className="flex items-center justify-between">
                           <div>
                             <p className="text-xs font-semibold">{prod.name}</p>
-                            <p className="text-[11px] text-muted-foreground mt-0.5">{prod.description}</p>
+                            <p className="text-2xs text-muted-foreground mt-0.5">{prod.description}</p>
                           </div>
                           <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-mono text-muted-foreground/60">{prod.id}</span>
+                            <span className="text-3xs font-mono text-muted-foreground/60">{prod.id}</span>
                             {ws.productCode === prod.id && <Check className="size-4 text-foreground" />}
                           </div>
                         </div>
@@ -446,7 +446,7 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                             className={cn('flex flex-col gap-0.5 rounded-xl border-2 p-3 text-left transition-all',
                               sel ? 'border-foreground/50 bg-muted/60' : 'border-border bg-card hover:border-foreground/20 hover:bg-muted/30')}>
                             <p className="text-xs font-semibold text-foreground">{opt.name}</p>
-                            <p className="text-[10px] text-muted-foreground leading-snug">{opt.sub}</p>
+                            <p className="text-3xs text-muted-foreground leading-snug">{opt.sub}</p>
                           </button>
                         );
                       })}
@@ -473,7 +473,7 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                           <Icon className={cn('size-5', sel ? 'text-foreground' : 'text-muted-foreground')} />
                           <div>
                             <p className="text-xs font-semibold text-foreground">{label}</p>
-                            <p className="text-[10px] text-muted-foreground mt-0.5 leading-snug">{desc}</p>
+                            <p className="text-3xs text-muted-foreground mt-0.5 leading-snug">{desc}</p>
                           </div>
                         </button>
                       );
@@ -495,7 +495,7 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                           <Icon className={cn('size-5', sel ? 'text-foreground' : 'text-muted-foreground')} />
                           <div>
                             <p className="text-xs font-semibold text-foreground">{label}</p>
-                            <p className="text-[10px] text-muted-foreground mt-0.5 leading-snug">{desc}</p>
+                            <p className="text-3xs text-muted-foreground mt-0.5 leading-snug">{desc}</p>
                           </div>
                         </button>
                       );
@@ -509,7 +509,7 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground select-none">₹</span>
                         <Input type="number" min={0} step={100000} value={ws.flatSi} onChange={(e) => upd('flatSi')(e.target.value)} placeholder="5000000" className="pl-7 h-9 text-sm" />
                       </div>
-                      <p className="text-[10px] text-muted-foreground">= ₹{Number(ws.flatSi || 0).toLocaleString('en-IN')}</p>
+                      <p className="text-3xs text-muted-foreground">= ₹{Number(ws.flatSi || 0).toLocaleString('en-IN')}</p>
                     </Field>
                   </div>
                 )}
@@ -520,7 +520,7 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                         <Input type="number" min={1} step={0.5} value={ws.salaryMultiple} onChange={(e) => upd('salaryMultiple')(e.target.value)} placeholder="3" className="pr-[4.5rem] h-9 text-sm" />
                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground select-none">× salary</span>
                       </div>
-                      <p className="text-[10px] text-muted-foreground">Member cover = {ws.salaryMultiple || '—'}× annual salary</p>
+                      <p className="text-3xs text-muted-foreground">Member cover = {ws.salaryMultiple || '—'}× annual salary</p>
                     </Field>
                   </div>
                 )}
@@ -551,7 +551,7 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                       );
                     })}
                   </div>
-                  <p className="text-[11px] text-muted-foreground mt-1">Death Benefit is mandatory.</p>
+                  <p className="text-2xs text-muted-foreground mt-1">Death Benefit is mandatory.</p>
                 </Field>
               </div>
             )}
@@ -571,11 +571,11 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                         { label: 'Cessation', value: ws.cessationAge, onChange: (v: string) => upd('cessationAge')(v) },
                       ].map(({ label, value, onChange }) => (
                         <div key={label} className="flex flex-col gap-1">
-                          <span className="text-[10px] font-medium text-muted-foreground">{label}</span>
+                          <span className="text-3xs font-medium text-muted-foreground">{label}</span>
                           <div className="relative">
                             <Input type="number" value={value} onChange={(e) => onChange(e.target.value)}
                               className={cn('pr-8 h-9 text-sm', ageViolation && 'border-destructive')} />
-                            <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground select-none">yrs</span>
+                            <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-3xs text-muted-foreground select-none">yrs</span>
                           </div>
                         </div>
                       ))}
@@ -588,7 +588,7 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                           <div className="absolute h-full bg-primary/70 rounded-full"
                             style={{ left: `${Math.min((min / 100) * 100, 95)}%`, width: `${Math.max(((max - min) / 100) * 100, 2)}%` }} />
                         </div>
-                        <div className="flex items-center justify-between mt-1.5 text-[10px] text-muted-foreground">
+                        <div className="flex items-center justify-between mt-1.5 text-3xs text-muted-foreground">
                           <span>{min} entry</span>
                           <span className="font-medium text-foreground">{max} max entry</span>
                           <span>{ces} cessation</span>
@@ -617,7 +617,7 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                             <Icon className={cn('size-5', sel ? 'text-foreground' : 'text-muted-foreground')} />
                             <div>
                               <p className="text-xs font-semibold text-foreground">{label}</p>
-                              <p className="text-[10px] text-muted-foreground mt-0.5 leading-snug">{desc}</p>
+                              <p className="text-3xs text-muted-foreground mt-0.5 leading-snug">{desc}</p>
                             </div>
                           </button>
                         );
@@ -664,7 +664,7 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                           <Icon className={cn('size-5', sel ? 'text-foreground' : 'text-muted-foreground')} />
                           <div>
                             <p className="text-xs font-semibold text-foreground">{label}</p>
-                            <p className="text-[10px] text-muted-foreground mt-0.5 leading-snug">{desc}</p>
+                            <p className="text-3xs text-muted-foreground mt-0.5 leading-snug">{desc}</p>
                           </div>
                         </button>
                       );
@@ -699,7 +699,7 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                           className={cn('flex flex-col gap-0.5 rounded-xl border-2 p-3 text-left transition-all',
                             sel ? 'border-foreground/50 bg-muted/60' : 'border-border bg-card hover:border-foreground/20 hover:bg-muted/30')}>
                           <p className="text-xs font-semibold text-foreground">{ep.label}</p>
-                          <p className="text-[10px] text-muted-foreground leading-snug">{ep.sub}</p>
+                          <p className="text-3xs text-muted-foreground leading-snug">{ep.sub}</p>
                         </button>
                       );
                     })}
@@ -720,20 +720,20 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1">
                         <p className="text-xs font-semibold">{card.name}</p>
-                        <p className="text-[11px] text-muted-foreground mt-0.5">{card.insurer}</p>
-                        <div className="flex items-center gap-3 mt-2 text-[11px] text-muted-foreground">
+                        <p className="text-2xs text-muted-foreground mt-0.5">{card.insurer}</p>
+                        <div className="flex items-center gap-3 mt-2 text-2xs text-muted-foreground">
                           <span className="font-mono">{card.ref}</span>
                           <span>{card.effectiveFrom} → {card.effectiveTo}</span>
                           <span className="text-foreground font-medium">{card.blendedRatePermille}‰</span>
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-[10px] bg-emerald-600 text-white rounded-full px-2 py-0.5 font-medium">APPROVED</span>
+                        <span className="text-3xs bg-emerald-600 text-white rounded-full px-2 py-0.5 font-medium">APPROVED</span>
                         {ws.rateCardRef === card.ref && <Check className="size-4 text-foreground" />}
                       </div>
                     </div>
                     {appetite?.preapprovedCardRef === card.ref && (
-                      <div className="mt-2 text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2 py-1">✓ Pre-approved — plan will quote straight-through</div>
+                      <div className="mt-2 text-3xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2 py-1">✓ Pre-approved — plan will quote straight-through</div>
                     )}
                   </button>
                 ))}
@@ -770,29 +770,29 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                 <h2 className="text-lg font-bold leading-snug text-muted-foreground/40 italic select-none">Untitled plan</h2>
               )}
               <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                {ws.planNumber && <span className="inline-flex items-center rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground/80">{ws.planNumber}</span>}
-                {ws.productCode && <span className="inline-flex items-center rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground/80">{ws.productCode}</span>}
+                {ws.planNumber && <span className="inline-flex items-center rounded border bg-background px-1.5 py-0.5 text-3xs font-mono text-muted-foreground/80">{ws.planNumber}</span>}
+                {ws.productCode && <span className="inline-flex items-center rounded border bg-background px-1.5 py-0.5 text-3xs font-mono text-muted-foreground/80">{ws.productCode}</span>}
               </div>
               {ws.effectiveFrom && (
                 <div className="mt-3 flex items-center gap-2">
                   <div className="flex-1 rounded-xl border bg-muted/20 px-3 py-2">
-                    <span className="text-[9px] uppercase tracking-wider text-muted-foreground/60 block mb-1">From</span>
+                    <span className="text-4xs uppercase tracking-wider text-muted-foreground/60 block mb-1">From</span>
                     <div className="flex items-baseline gap-1 leading-none">
                       <span className="text-2xl font-bold tabular-nums text-foreground">{new Date(ws.effectiveFrom).toLocaleDateString('en-GB', { day: '2-digit' })}</span>
                       <span className="text-xs font-medium text-muted-foreground">{new Date(ws.effectiveFrom).toLocaleDateString('en-GB', { month: 'short' })}</span>
                     </div>
-                    <span className="text-[10px] text-muted-foreground/70 block mt-0.5">{new Date(ws.effectiveFrom).toLocaleDateString('en-GB', { year: 'numeric' })}</span>
+                    <span className="text-3xs text-muted-foreground/70 block mt-0.5">{new Date(ws.effectiveFrom).toLocaleDateString('en-GB', { year: 'numeric' })}</span>
                   </div>
                   <span className="text-muted-foreground/30 text-base shrink-0">→</span>
                   <div className="flex-1 rounded-xl border bg-muted/20 px-3 py-2">
-                    <span className="text-[9px] uppercase tracking-wider text-muted-foreground/60 block mb-1">To</span>
+                    <span className="text-4xs uppercase tracking-wider text-muted-foreground/60 block mb-1">To</span>
                     {ws.effectiveTo ? (
                       <>
                         <div className="flex items-baseline gap-1 leading-none">
                           <span className="text-2xl font-bold tabular-nums text-foreground">{new Date(ws.effectiveTo).toLocaleDateString('en-GB', { day: '2-digit' })}</span>
                           <span className="text-xs font-medium text-muted-foreground">{new Date(ws.effectiveTo).toLocaleDateString('en-GB', { month: 'short' })}</span>
                         </div>
-                        <span className="text-[10px] text-muted-foreground/70 block mt-0.5">{new Date(ws.effectiveTo).toLocaleDateString('en-GB', { year: 'numeric' })}</span>
+                        <span className="text-3xs text-muted-foreground/70 block mt-0.5">{new Date(ws.effectiveTo).toLocaleDateString('en-GB', { year: 'numeric' })}</span>
                       </>
                     ) : (
                       <span className="text-xl font-bold text-muted-foreground/30">—</span>
@@ -804,7 +804,7 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
             <div className="h-px bg-border/40" />
             {/* Coverage */}
             <div className="px-5 py-4">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2.5">Coverage</p>
+              <p className="text-4xs font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2.5">Coverage</p>
               {(visited.includes(1) || !!ws.productCode) ? (
                 <>
                   <div className="flex items-center gap-2.5 mb-3">
@@ -815,25 +815,25 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                       <p className="text-xs font-semibold text-foreground">
                         {ws.sumAssuredBasis === SumAssuredBasis.FLAT ? 'Flat SI' : ws.sumAssuredBasis === SumAssuredBasis.SALARY_MULTIPLE ? 'Salary multiple' : 'Grade slab'}
                       </p>
-                      <p className="text-[10px] text-muted-foreground">{ws.coverPattern.replace(/_/g, ' ')}</p>
+                      <p className="text-3xs text-muted-foreground">{ws.coverPattern.replace(/_/g, ' ')}</p>
                     </div>
                   </div>
                   {ws.sumAssuredBasis === SumAssuredBasis.FLAT && ws.flatSi && (
                     <div className="rounded-xl bg-muted/30 px-3 py-2 mb-2.5">
-                      <p className="text-[9px] uppercase tracking-widest text-muted-foreground/70 mb-0.5">Default cover</p>
+                      <p className="text-4xs uppercase tracking-widest text-muted-foreground/70 mb-0.5">Default cover</p>
                       <p className="text-3xl font-bold tabular-nums tracking-tight text-foreground leading-none">₹{Number(ws.flatSi).toLocaleString('en-IN')}</p>
                     </div>
                   )}
                   {ws.sumAssuredBasis === SumAssuredBasis.SALARY_MULTIPLE && ws.salaryMultiple && (
                     <div className="rounded-xl bg-muted/30 px-3 py-2 mb-2.5">
-                      <p className="text-[9px] uppercase tracking-widest text-muted-foreground/70 mb-0.5">Salary multiple</p>
+                      <p className="text-4xs uppercase tracking-widest text-muted-foreground/70 mb-0.5">Salary multiple</p>
                       <p className="text-3xl font-bold tabular-nums tracking-tight text-foreground leading-none">{ws.salaryMultiple}×<span className="text-base font-normal text-muted-foreground ml-1.5">salary</span></p>
                     </div>
                   )}
                   {ws.benefits.length > 0 && (
                     <div className="flex flex-wrap gap-1">
-                      {ws.benefits.slice(0, 3).map((b) => <span key={b} className="text-[9px] rounded-full bg-muted border px-2 py-0.5 text-muted-foreground">{b}</span>)}
-                      {ws.benefits.length > 3 && <span className="text-[9px] text-muted-foreground/60">+{ws.benefits.length - 3} more</span>}
+                      {ws.benefits.slice(0, 3).map((b) => <span key={b} className="text-4xs rounded-full bg-muted border px-2 py-0.5 text-muted-foreground">{b}</span>)}
+                      {ws.benefits.length > 3 && <span className="text-4xs text-muted-foreground/60">+{ws.benefits.length - 3} more</span>}
                     </div>
                   )}
                 </>
@@ -842,7 +842,7 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
             <div className="h-px bg-border/40" />
             {/* Eligibility */}
             <div className="px-5 py-4">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2.5">Eligibility</p>
+              <p className="text-4xs font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2.5">Eligibility</p>
               {visited.includes(2) ? (
                 <div className="rounded-xl border border-dashed border-border/60 bg-muted/25 p-2.5">
                   <div className="grid grid-cols-2 gap-x-2 gap-y-2">
@@ -853,8 +853,8 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                       ['Employment', ws.employmentTypes.length ? `${ws.employmentTypes.length} types` : '—'],
                     ] as const).map(([k, v]) => (
                       <div key={k}>
-                        <p className="text-[9px] uppercase tracking-wider text-muted-foreground/60">{k}</p>
-                        <p className="text-[11px] font-semibold text-foreground">{v}</p>
+                        <p className="text-4xs uppercase tracking-wider text-muted-foreground/60">{k}</p>
+                        <p className="text-2xs font-semibold text-foreground">{v}</p>
                       </div>
                     ))}
                   </div>
@@ -864,24 +864,24 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
             <div className="h-px bg-border/40" />
             {/* UW & Rate card */}
             <div className="px-5 py-4">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2.5">UW & Rate card</p>
+              <p className="text-4xs font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2.5">UW & Rate card</p>
               {visited.includes(3) ? (
                 <div className="space-y-2">
                   <div className="flex items-baseline justify-between gap-2">
-                    <p className="text-[10px] text-muted-foreground shrink-0">UW method</p>
+                    <p className="text-3xs text-muted-foreground shrink-0">UW method</p>
                     <p className="text-xs font-semibold">{ws.uwMethod || '—'}</p>
                   </div>
                   <div className="flex items-baseline justify-between gap-2">
-                    <p className="text-[10px] text-muted-foreground shrink-0">FCL</p>
+                    <p className="text-3xs text-muted-foreground shrink-0">FCL</p>
                     <p className="text-xs font-semibold">{ws.fclInherited ? 'Inherited' : ws.fclPattern.replace(/_/g, ' ')}</p>
                   </div>
                   <div className="flex items-baseline justify-between gap-2">
-                    <p className="text-[10px] text-muted-foreground shrink-0">Evidence</p>
+                    <p className="text-3xs text-muted-foreground shrink-0">Evidence</p>
                     <p className="text-xs font-semibold text-right truncate max-w-[110px]">{ws.evidencePack.replace(/_/g, ' ')}</p>
                   </div>
                   {selectedCard && (
                     <div className="flex items-baseline justify-between gap-2">
-                      <p className="text-[10px] text-muted-foreground shrink-0">Rate card</p>
+                      <p className="text-3xs text-muted-foreground shrink-0">Rate card</p>
                       <p className="text-xs font-semibold text-right truncate max-w-[110px]">{selectedCard.name}</p>
                     </div>
                   )}
@@ -1022,7 +1022,7 @@ function PlanWizardV1Inner({ rfqId }: { rfqId: string }) {
         {/* Left — stepper */}
         <div className="w-52 shrink-0 border-r border-border/40 px-3 py-4 overflow-y-auto overflow-x-hidden">
           <div className="flex flex-col gap-1">
-            <div className="text-[10px] text-muted-foreground mb-2 font-medium">
+            <div className="text-3xs text-muted-foreground mb-2 font-medium">
               {STEPS.filter((_, i) => isStepComplete(i) && i !== currentIdx && visited.includes(i)).length} / {STEPS.length} complete
             </div>
             {STEPS.map(({ key, label }, idx) => {
@@ -1033,7 +1033,7 @@ function PlanWizardV1Inner({ rfqId }: { rfqId: string }) {
                 <button key={key} type="button" disabled={!isClickable} onClick={() => isClickable && goToStep(key)}
                   className={cn('flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-xs transition-colors w-full min-w-0',
                     isCurrent ? 'bg-primary/10 text-foreground font-semibold' : isDone ? 'text-foreground hover:bg-muted cursor-pointer' : isClickable ? 'text-muted-foreground hover:bg-muted cursor-pointer' : 'text-muted-foreground/40 cursor-not-allowed')}>
-                  <span className={cn('flex size-5 items-center justify-center rounded-full text-[10px] font-bold shrink-0',
+                  <span className={cn('flex size-5 items-center justify-center rounded-full text-3xs font-bold shrink-0',
                     isCurrent ? 'bg-primary/15 text-foreground' : isDone ? 'bg-primary/20 text-primary' : 'bg-muted/30 text-muted-foreground/40')}>
                     {isDone ? <Check className="size-3" /> : idx + 1}
                   </span>
@@ -1060,9 +1060,9 @@ function PlanWizardV1Inner({ rfqId }: { rfqId: string }) {
                           className="accent-neutral-800 shrink-0" />
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-medium text-foreground">{prod.name}</p>
-                          <p className="text-[10px] text-muted-foreground">{prod.description}</p>
+                          <p className="text-3xs text-muted-foreground">{prod.description}</p>
                         </div>
-                        <span className="text-[10px] font-mono text-muted-foreground/60 shrink-0">{prod.id}</span>
+                        <span className="text-3xs font-mono text-muted-foreground/60 shrink-0">{prod.id}</span>
                       </label>
                     ))}
                   </div>
@@ -1146,10 +1146,10 @@ function PlanWizardV1Inner({ rfqId }: { rfqId: string }) {
                       { label: 'Cessation', value: ws.cessationAge, onChange: (v: string) => upd('cessationAge')(v) },
                     ].map(({ label, value, onChange }) => (
                       <div key={label} className="flex flex-col gap-1">
-                        <span className="text-[10px] font-medium text-muted-foreground">{label}</span>
+                        <span className="text-3xs font-medium text-muted-foreground">{label}</span>
                         <div className="relative">
                           <Input type="number" value={value} onChange={(e) => onChange(e.target.value)} className="pr-8 h-9 text-sm" />
-                          <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground select-none">yrs</span>
+                          <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-3xs text-muted-foreground select-none">yrs</span>
                         </div>
                       </div>
                     ))}
@@ -1218,7 +1218,7 @@ function PlanWizardV1Inner({ rfqId }: { rfqId: string }) {
                         <input type="radio" name="evidencePack" checked={ws.evidencePack === ep.value} onChange={() => upd('evidencePack')(ep.value)} className="accent-neutral-800 shrink-0" />
                         <div>
                           <p className="text-xs font-medium text-foreground">{ep.label}</p>
-                          <p className="text-[10px] text-muted-foreground">{ep.sub}</p>
+                          <p className="text-3xs text-muted-foreground">{ep.sub}</p>
                         </div>
                       </label>
                     ))}
@@ -1238,14 +1238,14 @@ function PlanWizardV1Inner({ rfqId }: { rfqId: string }) {
                     <input type="radio" name="rateCard" checked={ws.rateCardRef === card.ref} onChange={() => upd('rateCardRef')(card.ref)} className="accent-neutral-800 shrink-0 mt-0.5" />
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-semibold">{card.name}</p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">{card.insurer}</p>
-                      <div className="flex items-center gap-3 mt-1.5 text-[11px] text-muted-foreground">
+                      <p className="text-2xs text-muted-foreground mt-0.5">{card.insurer}</p>
+                      <div className="flex items-center gap-3 mt-1.5 text-2xs text-muted-foreground">
                         <span className="font-mono">{card.ref}</span>
                         <span>{card.effectiveFrom} → {card.effectiveTo}</span>
                         <span className="text-foreground font-medium">{card.blendedRatePermille}‰</span>
                       </div>
                     </div>
-                    <span className="text-[10px] bg-emerald-600 text-white rounded-full px-2 py-0.5 font-medium shrink-0">APPROVED</span>
+                    <span className="text-3xs bg-emerald-600 text-white rounded-full px-2 py-0.5 font-medium shrink-0">APPROVED</span>
                   </label>
                 ))}
               </div>
@@ -1274,8 +1274,8 @@ function PlanWizardV1Inner({ rfqId }: { rfqId: string }) {
                 {ws.planName || 'Untitled plan'}
               </h2>
               <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                {ws.planNumber && <span className="inline-flex items-center rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground/80">{ws.planNumber}</span>}
-                {ws.productCode && <span className="inline-flex items-center rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground/80">{ws.productCode}</span>}
+                {ws.planNumber && <span className="inline-flex items-center rounded border bg-background px-1.5 py-0.5 text-3xs font-mono text-muted-foreground/80">{ws.planNumber}</span>}
+                {ws.productCode && <span className="inline-flex items-center rounded border bg-background px-1.5 py-0.5 text-3xs font-mono text-muted-foreground/80">{ws.productCode}</span>}
               </div>
             </div>
             <div className="px-4 py-3 flex flex-col gap-2.5">
@@ -1289,16 +1289,16 @@ function PlanWizardV1Inner({ rfqId }: { rfqId: string }) {
                 ['Rate card',      selectedCard?.name || '—'],
               ] as const).map(([k, v]) => (
                 <div key={k} className="flex items-baseline justify-between gap-2">
-                  <p className="text-[10px] text-muted-foreground shrink-0">{k}</p>
+                  <p className="text-3xs text-muted-foreground shrink-0">{k}</p>
                   <p className="text-xs font-medium text-foreground text-right truncate">{v}</p>
                 </div>
               ))}
               {ws.benefits.length > 0 && (
                 <div>
-                  <p className="text-[10px] text-muted-foreground mb-1">Benefits</p>
+                  <p className="text-3xs text-muted-foreground mb-1">Benefits</p>
                   <div className="flex flex-wrap gap-1">
-                    {ws.benefits.slice(0, 4).map((b) => <span key={b} className="text-[9px] rounded-full bg-muted border px-2 py-0.5 text-muted-foreground">{b}</span>)}
-                    {ws.benefits.length > 4 && <span className="text-[9px] text-muted-foreground/60">+{ws.benefits.length - 4} more</span>}
+                    {ws.benefits.slice(0, 4).map((b) => <span key={b} className="text-4xs rounded-full bg-muted border px-2 py-0.5 text-muted-foreground">{b}</span>)}
+                    {ws.benefits.length > 4 && <span className="text-4xs text-muted-foreground/60">+{ws.benefits.length - 4} more</span>}
                   </div>
                 </div>
               )}

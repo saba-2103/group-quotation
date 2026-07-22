@@ -76,7 +76,7 @@ export default function PasteMembersPage() {
       <h1 className="text-base font-semibold mb-1">Paste Members</h1>
       <p className="text-xs text-muted-foreground mb-4">
         Paste tab- or comma-delimited data. Expected columns:
-        <span className="font-mono text-[10px] ml-1">name, dateOfBirth, gender, grade, salary, sumAssured</span>
+        <span className="font-mono text-3xs ml-1">name, dateOfBirth, gender, grade, salary, sumAssured</span>
       </p>
 
       <Textarea

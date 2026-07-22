@@ -115,7 +115,7 @@ function PanelCard({ title, children }: { title: string; children: React.ReactNo
   return (
     <div className="rounded-xl border border-border/40 bg-card overflow-hidden">
       <div className="px-4 py-2.5 border-b border-border/30 bg-muted/20">
-        <h4 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">{title}</h4>
+        <h4 className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">{title}</h4>
       </div>
       <div className="px-4 divide-y divide-border/20">{children}</div>
     </div>
@@ -132,7 +132,7 @@ function KVRow({ label, value, mono = false }: {
       <span className="text-muted-foreground shrink-0">{label}</span>
       <span className={cn(
         'font-medium text-foreground text-right truncate max-w-[60%]',
-        mono && 'font-mono text-[11px]',
+        mono && 'font-mono text-2xs',
       )}>
         {value ?? '—'}
       </span>
@@ -171,17 +171,17 @@ function IdentityPanel({ member }: { member: CockpitMember }) {
             </p>
           </div>
           {catLabel && (
-            <span className={cn('text-[10px] font-medium px-1.5 py-0.5 rounded border shrink-0 mt-0.5', catCls)}>{catLabel}</span>
+            <span className={cn('text-3xs font-medium px-1.5 py-0.5 rounded border shrink-0 mt-0.5', catCls)}>{catLabel}</span>
           )}
         </div>
 
         {/* Secondary personal strip — very muted, small */}
         <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          <span className="font-mono text-[10px] text-muted-foreground/60">{member.memberRef}</span>
-          {member.relationship && <span className="text-[10px] text-muted-foreground/50">{RELATIONSHIP_LABELS[member.relationship]}</span>}
-          {member.dob && <span className="font-mono text-[10px] text-muted-foreground/40">b. {fmtDate(member.dob)}</span>}
+          <span className="font-mono text-3xs text-muted-foreground/60">{member.memberRef}</span>
+          {member.relationship && <span className="text-3xs text-muted-foreground/50">{RELATIONSHIP_LABELS[member.relationship]}</span>}
+          {member.dob && <span className="font-mono text-3xs text-muted-foreground/40">b. {fmtDate(member.dob)}</span>}
           {(member.occupation || member.location) && (
-            <span className="text-[10px] text-muted-foreground/50 truncate">
+            <span className="text-3xs text-muted-foreground/50 truncate">
               {[member.occupation, member.location].filter(Boolean).join(' · ')}
             </span>
           )}
@@ -193,19 +193,19 @@ function IdentityPanel({ member }: { member: CockpitMember }) {
         {/* Plan name + classification */}
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="min-w-0">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/50 mb-1">Plan</p>
+            <p className="text-4xs font-semibold uppercase tracking-[0.15em] text-muted-foreground/50 mb-1">Plan</p>
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="font-mono text-[10px] bg-muted border border-border/60 rounded px-1.5 py-0.5 text-muted-foreground">{member.planCode}</span>
+              <span className="font-mono text-3xs bg-muted border border-border/60 rounded px-1.5 py-0.5 text-muted-foreground">{member.planCode}</span>
               <span className="text-sm font-semibold text-foreground">{member.planLabel}</span>
             </div>
           </div>
           {/* Premium — largest number on the card */}
           {totalPremium > 0 && (
             <div className="text-right shrink-0">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/50 mb-1">Annual Premium</p>
+              <p className="text-4xs font-semibold uppercase tracking-[0.15em] text-muted-foreground/50 mb-1">Annual Premium</p>
               <p className="text-xl font-bold text-foreground leading-none">{fmtINR(totalPremium)}</p>
               {excessPremium > 0 && (
-                <p className="text-[10px] text-muted-foreground/60 mt-0.5">
+                <p className="text-3xs text-muted-foreground/60 mt-0.5">
                   {fmtINR(basePremium)} base + {fmtINR(excessPremium)} loading
                 </p>
               )}
@@ -218,19 +218,19 @@ function IdentityPanel({ member }: { member: CockpitMember }) {
           <div className="flex gap-4 mb-3 pb-3 border-b border-border/20">
             {member.baseCover != null && (
               <div>
-                <p className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground/50">Base Cover</p>
+                <p className="text-4xs font-semibold uppercase tracking-wider text-muted-foreground/50">Base Cover</p>
                 <p className="text-xs font-semibold text-foreground mt-0.5">{fmtINR(member.baseCover)}</p>
               </div>
             )}
             {member.excessCover != null && member.excessCover > 0 && (
               <div>
-                <p className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground/50">Excess Cover</p>
+                <p className="text-4xs font-semibold uppercase tracking-wider text-muted-foreground/50">Excess Cover</p>
                 <p className="text-xs font-semibold text-foreground mt-0.5">{fmtINR(member.excessCover)}</p>
               </div>
             )}
             {member.requestedCover != null && member.baseCover == null && (
               <div>
-                <p className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground/50">Sum Assured</p>
+                <p className="text-4xs font-semibold uppercase tracking-wider text-muted-foreground/50">Sum Assured</p>
                 <p className="text-xs font-semibold text-foreground mt-0.5">{fmtINR(member.requestedCover)}</p>
               </div>
             )}
@@ -240,11 +240,11 @@ function IdentityPanel({ member }: { member: CockpitMember }) {
         {/* Status badges + supporting facts */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className={cn('text-[10px] font-medium px-1.5 py-0.5 rounded border', clsCfg.cls)}>
+            <span className={cn('text-3xs font-medium px-1.5 py-0.5 rounded border', clsCfg.cls)}>
               {member.classification === 'STP' ? 'STP' : 'NSTP'}
             </span>
             {eligCfg && (
-              <span className={cn('text-[10px] font-medium px-1.5 py-0.5 rounded border', eligCfg.cls)}>
+              <span className={cn('text-3xs font-medium px-1.5 py-0.5 rounded border', eligCfg.cls)}>
                 {eligCfg.label}
               </span>
             )}
@@ -252,10 +252,10 @@ function IdentityPanel({ member }: { member: CockpitMember }) {
           {/* Class + salary as fine print */}
           <div className="text-right">
             {member.memberClass && (
-              <span className="text-[10px] text-muted-foreground/60">{member.memberClass}</span>
+              <span className="text-3xs text-muted-foreground/60">{member.memberClass}</span>
             )}
             {member.salaryRelevant && member.salary != null && (
-              <span className="text-[10px] text-muted-foreground/50 ml-2">{fmtINR(member.salary)} p.a.</span>
+              <span className="text-3xs text-muted-foreground/50 ml-2">{fmtINR(member.salary)} p.a.</span>
             )}
           </div>
         </div>
@@ -278,7 +278,7 @@ function PlanPanel({ member }: { member: CockpitMember }) {
       {/* Classification */}
       <div className="flex items-center justify-between py-1.5 text-xs gap-3">
         <span className="text-muted-foreground shrink-0">Classification</span>
-        <span className={cn('text-[11px] font-medium px-1.5 py-0.5 rounded border', clsCfg.cls)}>
+        <span className={cn('text-2xs font-medium px-1.5 py-0.5 rounded border', clsCfg.cls)}>
           {clsCfg.label}
         </span>
       </div>
@@ -288,7 +288,7 @@ function PlanPanel({ member }: { member: CockpitMember }) {
         <>
           <div className="flex items-center justify-between py-1.5 text-xs gap-3">
             <span className="text-muted-foreground shrink-0">Eligibility</span>
-            <span className={cn('text-[11px] font-medium px-1.5 py-0.5 rounded border', eligCfg.cls)}>
+            <span className={cn('text-2xs font-medium px-1.5 py-0.5 rounded border', eligCfg.cls)}>
               {eligCfg.label}
             </span>
           </div>
@@ -296,10 +296,10 @@ function PlanPanel({ member }: { member: CockpitMember }) {
           {/* Reason codes — only shown when not ELIGIBLE */}
           {member.eligibilityStatus !== 'ELIGIBLE' && member.eligibilityReasonCodes && member.eligibilityReasonCodes.length > 0 && (
             <div className="py-2 flex flex-col gap-1">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wide font-semibold">Reason codes</span>
+              <span className="text-3xs text-muted-foreground uppercase tracking-wide font-semibold">Reason codes</span>
               <div className="flex flex-wrap gap-1 mt-0.5">
                 {member.eligibilityReasonCodes.map(code => (
-                  <span key={code} className="text-[10px] font-mono bg-muted px-1.5 py-0.5 rounded border border-border text-muted-foreground">
+                  <span key={code} className="text-3xs font-mono bg-muted px-1.5 py-0.5 rounded border border-border text-muted-foreground">
                     {code}
                   </span>
                 ))}
@@ -316,7 +316,7 @@ function PlanPanel({ member }: { member: CockpitMember }) {
 
 function PremiumPanel({ member }: { member: CockpitMember }) {
   const notPriced = (
-    <span className="text-muted-foreground italic text-[11px]">Not yet priced</span>
+    <span className="text-muted-foreground italic text-2xs">Not yet priced</span>
   );
 
   const isSplit = member.schemePremiumType === 'SPLIT';
@@ -380,7 +380,7 @@ function RepairRoundsBar({ used, max }: { used: number; max: number }) {
       {isLastAttempt && (
         <div className="flex items-start gap-1.5 rounded-md bg-amber-50 border border-amber-200 px-2.5 py-2">
           <AlertTriangle className="size-3 text-amber-600 mt-0.5 shrink-0" />
-          <p className="text-[11px] text-amber-800 font-medium leading-snug">
+          <p className="text-2xs text-amber-800 font-medium leading-snug">
             Last attempt remaining — member fails terminally if this round does not resolve.
           </p>
         </div>
@@ -389,7 +389,7 @@ function RepairRoundsBar({ used, max }: { used: number; max: number }) {
       {isExhausted && (
         <div className="flex items-start gap-1.5 rounded-md bg-red-50 border border-red-200 px-2.5 py-2">
           <AlertCircle className="size-3 text-red-600 mt-0.5 shrink-0" />
-          <p className="text-[11px] text-red-800 font-medium leading-snug">
+          <p className="text-2xs text-red-800 font-medium leading-snug">
             All repair rounds exhausted — member has failed terminally.
           </p>
         </div>
@@ -460,7 +460,7 @@ function OpenItemsPanel({ member, proposalId }: { member: CockpitMember; proposa
               href={reqTabHref}
               className="flex items-start gap-2 px-2 py-1.5 rounded-md hover:bg-muted/50 transition-colors group"
             >
-              <span className="text-[10px] font-semibold text-muted-foreground bg-muted border border-border px-1 py-0.5 rounded shrink-0 mt-0.5 group-hover:border-primary/30">
+              <span className="text-3xs font-semibold text-muted-foreground bg-muted border border-border px-1 py-0.5 rounded shrink-0 mt-0.5 group-hover:border-primary/30">
                 {ITEM_TYPE_LABELS[item.type] ?? item.type}
               </span>
               <span className="text-xs text-foreground leading-snug">{item.label}</span>

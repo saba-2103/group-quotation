@@ -134,7 +134,7 @@ function sortRows(rows: ApprovalRow[], mode: 'priority' | 'age'): ApprovalRow[] 
 function ActionTypeChip({ type }: { type: ApprovalType }) {
   const { label, cls } = TYPE_CFG[type];
   return (
-    <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded-md border text-[10px] font-semibold whitespace-nowrap', cls)}>
+    <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded-md border text-3xs font-semibold whitespace-nowrap', cls)}>
       {type === 'MINT_HANDOFF' && <Zap className="size-2.5 mr-0.5 shrink-0" />}
       {label}
     </span>
@@ -457,12 +457,12 @@ export default function ApprovalsPage() {
               <Table className="text-xs table-fixed w-full">
                 <TableHeader className="sticky top-0 z-10 bg-muted/80 backdrop-blur-sm">
                   <TableRow className="h-8 border-b border-border hover:bg-transparent">
-                    <TableHead className="w-[22%] pl-4 py-0 font-semibold text-[11px] uppercase tracking-wide text-muted-foreground">Proposal</TableHead>
-                    <TableHead className="w-[14%] py-0 font-semibold text-[11px] uppercase tracking-wide text-muted-foreground">Action Type</TableHead>
-                    <TableHead className="w-[26%] py-0 font-semibold text-[11px] uppercase tracking-wide text-muted-foreground">Context</TableHead>
-                    <TableHead className="w-[12%] py-0 font-semibold text-[11px] uppercase tracking-wide text-muted-foreground">Member</TableHead>
-                    <TableHead className="w-[13%] py-0 font-semibold text-[11px] uppercase tracking-wide text-muted-foreground">Maker</TableHead>
-                    <TableHead className="w-[10%] py-0 font-semibold text-[11px] uppercase tracking-wide text-muted-foreground">Age</TableHead>
+                    <TableHead className="w-[22%] pl-4 py-0 font-semibold text-2xs uppercase tracking-wide text-muted-foreground">Proposal</TableHead>
+                    <TableHead className="w-[14%] py-0 font-semibold text-2xs uppercase tracking-wide text-muted-foreground">Action Type</TableHead>
+                    <TableHead className="w-[26%] py-0 font-semibold text-2xs uppercase tracking-wide text-muted-foreground">Context</TableHead>
+                    <TableHead className="w-[12%] py-0 font-semibold text-2xs uppercase tracking-wide text-muted-foreground">Member</TableHead>
+                    <TableHead className="w-[13%] py-0 font-semibold text-2xs uppercase tracking-wide text-muted-foreground">Maker</TableHead>
+                    <TableHead className="w-[10%] py-0 font-semibold text-2xs uppercase tracking-wide text-muted-foreground">Age</TableHead>
                     <TableHead className="w-[3%] py-0" />
                   </TableRow>
                 </TableHeader>
@@ -486,7 +486,7 @@ export default function ApprovalsPage() {
                         {/* Proposal */}
                         <TableCell className="pl-3 pr-2 py-0">
                           <p className="font-medium text-foreground truncate leading-none">{row.proposalName}</p>
-                          <p className="font-mono text-[9px] text-muted-foreground/70 mt-0.5 leading-none">{row.proposalId}</p>
+                          <p className="font-mono text-4xs text-muted-foreground/70 mt-0.5 leading-none">{row.proposalId}</p>
                         </TableCell>
 
                         {/* Action Type */}
@@ -504,7 +504,7 @@ export default function ApprovalsPage() {
                           {row.memberRef ? (
                             <div>
                               <p className="font-medium text-foreground truncate leading-none">{row.memberName}</p>
-                              <p className="font-mono text-[9px] text-muted-foreground/70 mt-0.5 leading-none">{row.memberRef}</p>
+                              <p className="font-mono text-4xs text-muted-foreground/70 mt-0.5 leading-none">{row.memberRef}</p>
                             </div>
                           ) : (
                             <span className="text-muted-foreground/40">&mdash;</span>
@@ -515,14 +515,14 @@ export default function ApprovalsPage() {
                         <TableCell className="px-2 py-0">
                           <p className="font-medium text-foreground truncate leading-none">{row.makerName}</p>
                           {row.makerRole && (
-                            <p className="text-[9px] text-muted-foreground/70 mt-0.5 leading-none truncate">{fmtRole(row.makerRole)}</p>
+                            <p className="text-4xs text-muted-foreground/70 mt-0.5 leading-none truncate">{fmtRole(row.makerRole)}</p>
                           )}
                         </TableCell>
 
                         {/* Age */}
                         <TableCell className="px-2 py-0">
                           <span className={cn(
-                            'inline-flex items-center gap-0.5 text-[10px] font-medium',
+                            'inline-flex items-center gap-0.5 text-3xs font-medium',
                             isOverdue ? 'text-red-600' : 'text-muted-foreground',
                           )}>
                             {isOverdue && <AlertTriangle className="size-2.5 shrink-0" />}

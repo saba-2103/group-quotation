@@ -105,7 +105,7 @@ export function DataFixWorkbench({
             <p className="text-sm font-semibold text-orange-900 leading-snug">
               Final repair attempt
             </p>
-            <p className="text-[11px] text-orange-800 mt-1 leading-relaxed">
+            <p className="text-2xs text-orange-800 mt-1 leading-relaxed">
               If this is not resolved now, this member will fail terminally and cannot proceed (BR-PRP-23).
               {blocksPrice && (
                 <> This gap also blocks aggregate pricing — a RecordPricingBypass (Funds tab)
@@ -118,7 +118,7 @@ export function DataFixWorkbench({
 
       {/* Pricing-block note — secondary, only when NOT on final attempt */}
       {blocksPrice && !isLastAttempt && phase !== 'FIXED' && phase !== 'EXHAUSTED' && (
-        <p className="text-[11px] text-muted-foreground leading-relaxed">
+        <p className="text-2xs text-muted-foreground leading-relaxed">
           This gap blocks aggregate pricing. A RecordPricingBypass (Funds tab) routes around
           billing only — the data must be corrected here (BR-PRP-58).
         </p>
@@ -129,10 +129,10 @@ export function DataFixWorkbench({
         <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg border border-border/50 bg-muted/20">
           <AlertCircle className="size-3.5 text-muted-foreground shrink-0 mt-0.5" />
           <div>
-            <p className="text-[11px] font-semibold text-foreground leading-snug">
+            <p className="text-2xs font-semibold text-foreground leading-snug">
               Still incomplete — attempt {outcome.roundsUsed} of {outcome.roundsCap} used.
             </p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">
+            <p className="text-3xs text-muted-foreground mt-0.5">
               Submitted:{' '}
               <code className="font-mono bg-muted px-1 rounded">{outcome.lastSubmittedValue}</code>
               {' '}— re-evaluation returned a gap. Submit a corrected value below.
@@ -159,7 +159,7 @@ export function DataFixWorkbench({
               />
             ))}
           </div>
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-3xs text-muted-foreground">
             {isLastAttempt
               ? `Final attempt (${effectiveRoundsUsed + 1} of ${repairRoundsCap})`
               : effectiveRoundsUsed === 0
@@ -175,7 +175,7 @@ export function DataFixWorkbench({
           <Loader2 className="size-4 text-primary shrink-0 animate-spin" />
           <div>
             <p className="text-xs font-medium text-foreground">Running re-evaluation…</p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">
+            <p className="text-3xs text-muted-foreground mt-0.5">
               RE → PC → RE pass in progress. This may take a moment.
             </p>
           </div>
@@ -188,7 +188,7 @@ export function DataFixWorkbench({
           <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 items-center text-xs">
             {/* Current value — read-only, clearly not an input */}
             <span className="text-muted-foreground text-right whitespace-nowrap">Current:</span>
-            <div className="font-mono text-[11px] px-2 py-1.5 rounded bg-muted/60 text-muted-foreground select-none">
+            <div className="font-mono text-2xs px-2 py-1.5 rounded bg-muted/60 text-muted-foreground select-none">
               {fmtFieldValue(currentValue, fieldName)}
             </div>
 
@@ -226,7 +226,7 @@ export function DataFixWorkbench({
               Fix &amp; Re-evaluate
             </button>
           ) : (
-            <p className="text-[10px] text-muted-foreground italic">
+            <p className="text-3xs text-muted-foreground italic">
               Data fixes require Ops role — read-only view.
             </p>
           )}
@@ -248,14 +248,14 @@ export function DataFixWorkbench({
                   <>, premium {fmtINR(outcome.resultPremium)}</>
                 )}
               </p>
-              <p className="text-[11px] text-green-700 mt-1 leading-snug">
+              <p className="text-2xs text-green-700 mt-1 leading-snug">
                 Re-evaluation passed — the gap is resolved. This requirement has auto-closed.
                 Classification and premium on the census roster and cockpit reflect the updated result.
               </p>
             </div>
           </div>
 
-          <div className="px-1 text-[10px] text-muted-foreground">
+          <div className="px-1 text-3xs text-muted-foreground">
             Resolved on attempt {outcome.roundsUsed} of {outcome.roundsCap}.
             Submitted:{' '}
             <code className="font-mono bg-muted px-1 rounded">{outcome.lastSubmittedValue}</code>
@@ -273,7 +273,7 @@ export function DataFixWorkbench({
                 Repair attempts exhausted ({outcome.roundsCap} of {outcome.roundsCap} used)
                 — this member has failed and will not proceed.
               </p>
-              <p className="text-[11px] text-red-700 mt-1 leading-snug">
+              <p className="text-2xs text-red-700 mt-1 leading-snug">
                 A Failed outcome is a technical dead-end (all rounds consumed) — distinct from a
                 Rejected member (declined by underwriting). No further data fix action is available.
               </p>
@@ -286,7 +286,7 @@ export function DataFixWorkbench({
                 <span key={i} className="size-2 rounded-full bg-red-500" />
               ))}
             </div>
-            <span className="text-[10px] text-red-700 font-medium ml-1">
+            <span className="text-3xs text-red-700 font-medium ml-1">
               {outcome.roundsCap} of {outcome.roundsCap} repair attempts used
             </span>
           </div>

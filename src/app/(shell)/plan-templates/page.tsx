@@ -69,7 +69,7 @@ export default function PlanTemplatesPage() {
               <thead>
                 <tr className="border-b border-border/60 bg-muted/30">
                   {['Name', 'SA Basis', 'Description', 'Tags', 'Origin', 'Census-aware', 'Actions'].map((h) => (
-                    <th key={h} className="text-left px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground whitespace-nowrap">
+                    <th key={h} className="text-left px-4 py-2.5 text-2xs font-semibold uppercase tracking-wide text-muted-foreground whitespace-nowrap">
                       {h}
                     </th>
                   ))}
@@ -106,7 +106,7 @@ export default function PlanTemplatesPage() {
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap gap-1">
                           {tmpl.tags.map((tag) => (
-                            <span key={tag} className="text-[10px] bg-muted text-muted-foreground rounded-full px-2 py-0.5 whitespace-nowrap">
+                            <span key={tag} className="text-3xs bg-muted text-muted-foreground rounded-full px-2 py-0.5 whitespace-nowrap">
                               {tag}
                             </span>
                           ))}
@@ -116,11 +116,11 @@ export default function PlanTemplatesPage() {
                       {/* Origin */}
                       <td className="px-4 py-3">
                         {tmpl.isCustom ? (
-                          <span className="text-[11px] font-semibold bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-full px-2.5 py-0.5">
+                          <span className="text-2xs font-semibold bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-full px-2.5 py-0.5">
                             Custom
                           </span>
                         ) : (
-                          <span className="text-[11px] font-medium border border-border text-muted-foreground rounded-full px-2.5 py-0.5">
+                          <span className="text-2xs font-medium border border-border text-muted-foreground rounded-full px-2.5 py-0.5">
                             Built-in
                           </span>
                         )}
@@ -129,7 +129,7 @@ export default function PlanTemplatesPage() {
                       {/* Census-aware */}
                       <td className="px-4 py-3">
                         {tmpl.censusAware ? (
-                          <span className="text-[10px] bg-green-50 border border-green-200 text-green-700 rounded-full px-2 py-0.5">
+                          <span className="text-3xs bg-green-50 border border-green-200 text-green-700 rounded-full px-2 py-0.5">
                             Uses census
                           </span>
                         ) : (
@@ -153,14 +153,14 @@ export default function PlanTemplatesPage() {
                             <>
                               <Button
                                 size="sm" variant="ghost"
-                                className="h-7 px-2 text-[11px]"
+                                className="h-7 px-2 text-2xs"
                                 onClick={() => router.push(`/plan-templates/${tmpl.id}/edit`)}
                               >
                                 <Pencil className="size-3 mr-1" /> Edit
                               </Button>
                               <Button
                                 size="sm" variant="ghost"
-                                className="h-7 px-2 text-[11px] text-destructive hover:text-destructive"
+                                className="h-7 px-2 text-2xs text-destructive hover:text-destructive"
                                 onClick={() => router.push(`/plan-templates/${tmpl.id}/delete`)}
                               >
                                 <Trash2 className="size-3 mr-1" /> Delete

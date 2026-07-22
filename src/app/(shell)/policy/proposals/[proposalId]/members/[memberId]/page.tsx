@@ -264,17 +264,17 @@ function CompactMemberCard({
         <div className="flex items-center gap-1.5 flex-wrap">
           <span className="text-xs font-medium text-foreground truncate leading-tight">{member.name}</span>
           {member.classification === 'NSTP' && (
-            <span className="shrink-0 text-[9px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1 py-0.5 rounded uppercase leading-none">
+            <span className="shrink-0 text-4xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1 py-0.5 rounded uppercase leading-none">
               NSTP
             </span>
           )}
         </div>
         <div className="flex items-center gap-1.5 mt-0.5">
-          <span className="font-mono text-[10px] text-muted-foreground leading-tight">{member.memberRef}</span>
+          <span className="font-mono text-3xs text-muted-foreground leading-tight">{member.memberRef}</span>
           {member.openItemsCount > 0 && (
             <>
-              <span className="text-muted-foreground/30 text-[10px]">·</span>
-              <span className="text-[10px] font-semibold text-red-600">
+              <span className="text-muted-foreground/30 text-3xs">·</span>
+              <span className="text-3xs font-semibold text-red-600">
                 {member.openItemsCount} item{member.openItemsCount !== 1 ? 's' : ''}
               </span>
             </>
@@ -494,7 +494,7 @@ export default function MemberDetailPage() {
         <div className="flex items-center justify-between px-4 pb-3 gap-4 border-b border-border/40">
           <div className="flex items-center gap-2">
             {proposalMeta?.owner && (
-              <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
+              <span className="inline-flex items-center gap-1 text-3xs px-2 py-0.5 rounded-full border border-border/40">
                 <User className="size-2.5 text-muted-foreground" />
                 <span className="text-muted-foreground">Owner</span>
                 <span className="font-medium text-foreground">{proposalMeta.owner}</span>
@@ -502,7 +502,7 @@ export default function MemberDetailPage() {
             )}
             {sla && (
               <span className={cn(
-                'inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border',
+                'inline-flex items-center gap-1 text-3xs px-2 py-0.5 rounded-full border',
                 sla.cls === 'text-red-600'   ? 'border-red-200 bg-red-50' :
                 sla.cls === 'text-amber-600' ? 'border-amber-200 bg-amber-50' :
                 'border-border/40',
@@ -516,7 +516,7 @@ export default function MemberDetailPage() {
           {proposalMeta && (
             <div className="flex items-center gap-5">
               <div className="flex items-center gap-2 rounded-md px-1.5 py-0.5">
-                <span className="text-[10px] text-muted-foreground">Mint</span>
+                <span className="text-3xs text-muted-foreground">Mint</span>
                 <div className="flex items-center gap-0.5">
                   {Array.from({ length: proposalMeta.mintReadiness.total }).map((_, i) => (
                     <div key={i} className={cn('w-3 h-1.5 rounded-sm transition-all',
@@ -526,14 +526,14 @@ export default function MemberDetailPage() {
                     )} />
                   ))}
                 </div>
-                <span className="text-[10px] font-medium text-foreground tabular-nums">
+                <span className="text-3xs font-medium text-foreground tabular-nums">
                   {proposalMeta.mintReadiness.closed}/{proposalMeta.mintReadiness.total}
                 </span>
               </div>
               <div className="flex items-center gap-1">
                 <Calendar className="size-3 text-muted-foreground shrink-0" />
-                <span className="text-[10px] text-muted-foreground">Created</span>
-                <span className="text-[10px] font-medium text-foreground">{fmtDate(proposalMeta.createdAt)}</span>
+                <span className="text-3xs text-muted-foreground">Created</span>
+                <span className="text-3xs font-medium text-foreground">{fmtDate(proposalMeta.createdAt)}</span>
               </div>
             </div>
           )}
@@ -560,7 +560,7 @@ export default function MemberDetailPage() {
               <h3 className="text-sm font-semibold text-foreground">Members</h3>
               <div className="flex items-center gap-1.5">
                 {!loading && (
-                  <span className="text-[11px] text-muted-foreground">{sortedMembers.length}</span>
+                  <span className="text-2xs text-muted-foreground">{sortedMembers.length}</span>
                 )}
                 <button
                   type="button"

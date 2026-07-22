@@ -161,7 +161,7 @@ function PlanCard({
         {riders.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {riders.map((r) => (
-              <Badge key={r.productCode} variant="outline" className="text-[10px]">
+              <Badge key={r.productCode} variant="outline" className="text-3xs">
                 {r.productName}
               </Badge>
             ))}

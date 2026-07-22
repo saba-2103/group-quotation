@@ -73,7 +73,7 @@ function ApprovalAside({ pack, onApprove, onReject, rfqId }: {
     <div className={cn(base, 'border-border bg-muted/20')}>
       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Approval Status</p>
       <div className="flex items-center gap-2 text-muted-foreground"><Clock className="size-4 shrink-0" /><p className="text-sm">Pack not yet generated.</p></div>
-      <p className="text-[11px] text-muted-foreground">Generate the pack to submit for underwriter approval.</p>
+      <p className="text-2xs text-muted-foreground">Generate the pack to submit for underwriter approval.</p>
     </div>
   );
 
@@ -81,7 +81,7 @@ function ApprovalAside({ pack, onApprove, onReject, rfqId }: {
     <div className={cn(base, 'border-amber-200 bg-amber-50')}>
       <p className="text-xs font-semibold text-amber-700 uppercase tracking-wide">Approval Status</p>
       <div className="flex items-center gap-2 text-amber-700"><Clock className="size-4 shrink-0" /><p className="text-sm font-semibold">Awaiting UW Approval</p></div>
-      {pack.submittedBy && <p className="text-[11px] text-amber-600">Submitted by {pack.submittedBy} at {fmtDateTime(pack.generatedAt)}</p>}
+      {pack.submittedBy && <p className="text-2xs text-amber-600">Submitted by {pack.submittedBy} at {fmtDateTime(pack.generatedAt)}</p>}
       {isUW && !showReject && (
         <div className="flex flex-col gap-2 pt-1 border-t border-amber-200">
           <Button size="sm" className="w-full gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white" onClick={onApprove}><CheckCircle2 className="size-3.5" /> Approve Pack</Button>
@@ -104,8 +104,8 @@ function ApprovalAside({ pack, onApprove, onReject, rfqId }: {
     <div className={cn(base, 'border-emerald-200 bg-emerald-50')}>
       <p className="text-xs font-semibold text-emerald-700 uppercase tracking-wide">Approval Status</p>
       <div className="flex items-center gap-2 text-emerald-700"><CheckCircle2 className="size-4 shrink-0" /><p className="text-sm font-semibold">Approved</p></div>
-      <p className="text-[11px] text-emerald-600">by {pack.approvedBy} · {fmtDateTime(pack.approvedAt)}</p>
-      <button className="text-[11px] text-emerald-700 underline text-left flex items-center gap-1" onClick={() => router.push(`/policy/quotes/${rfqId}/issuance`)}>Issuance unlocked <ArrowRight className="size-3" /></button>
+      <p className="text-2xs text-emerald-600">by {pack.approvedBy} · {fmtDateTime(pack.approvedAt)}</p>
+      <button className="text-2xs text-emerald-700 underline text-left flex items-center gap-1" onClick={() => router.push(`/policy/quotes/${rfqId}/issuance`)}>Issuance unlocked <ArrowRight className="size-3" /></button>
       {isUW && (
         <div className="pt-1 border-t border-emerald-200">
           <Button size="sm" variant="outline" className="w-full gap-1.5 border-red-300 text-red-600 hover:bg-red-50 text-xs" onClick={() => onReject('')}><XCircle className="size-3" /> Return to Draft</Button>
@@ -118,9 +118,9 @@ function ApprovalAside({ pack, onApprove, onReject, rfqId }: {
     <div className={cn(base, 'border-red-200 bg-red-50')}>
       <p className="text-xs font-semibold text-red-600 uppercase tracking-wide">Approval Status</p>
       <div className="flex items-center gap-2 text-red-600"><XCircle className="size-4 shrink-0" /><p className="text-sm font-semibold">Rejected</p></div>
-      <p className="text-[11px] text-red-600">by {pack.rejectedBy} · {fmtDateTime(pack.rejectedAt)}</p>
+      <p className="text-2xs text-red-600">by {pack.rejectedBy} · {fmtDateTime(pack.rejectedAt)}</p>
       {pack.rejectionNote && <p className="text-xs text-red-700 bg-red-100 rounded px-2 py-1.5 leading-relaxed">{pack.rejectionNote}</p>}
-      <p className="text-[11px] text-muted-foreground">Pack returned to draft. Revise and regenerate to resubmit.</p>
+      <p className="text-2xs text-muted-foreground">Pack returned to draft. Revise and regenerate to resubmit.</p>
     </div>
   );
 }
@@ -131,8 +131,8 @@ function Section({ label, caption, children }: { label: string; caption?: string
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{label}</p>
-        {caption && <p className="text-[11px] text-muted-foreground mt-0.5">{caption}</p>}
+        <p className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">{label}</p>
+        {caption && <p className="text-2xs text-muted-foreground mt-0.5">{caption}</p>}
       </div>
       {children}
       <div className="h-px bg-border/40 mt-1" />
@@ -261,7 +261,7 @@ function QuotePackInner({ rfqId }: { rfqId: string }) {
                 {mphProfile && (
                   <>
                     <KV label="Hazard class" value={
-                      <span className={cn('inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold', mphProfile.hazardClass === 'LOW' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : mphProfile.hazardClass === 'MEDIUM' ? 'bg-amber-50 border-amber-200 text-amber-700' : 'bg-red-50 border-red-200 text-red-600')}>
+                      <span className={cn('inline-flex items-center rounded-full border px-2 py-0.5 text-3xs font-semibold', mphProfile.hazardClass === 'LOW' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : mphProfile.hazardClass === 'MEDIUM' ? 'bg-amber-50 border-amber-200 text-amber-700' : 'bg-red-50 border-red-200 text-red-600')}>
                         {mphProfile.hazardClass}
                       </span>
                     } />
@@ -271,14 +271,14 @@ function QuotePackInner({ rfqId }: { rfqId: string }) {
                 )}
                 {mphAppetite && (
                   <div className="flex flex-col gap-2 mt-2 pt-3 border-t border-border/40">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Appetite Envelope <span className="font-normal normal-case tracking-normal text-muted-foreground/60">— stamped by rule engine</span></p>
+                    <p className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">Appetite Envelope <span className="font-normal normal-case tracking-normal text-muted-foreground/60">— stamped by rule engine</span></p>
                     <KV label="Category" value={mphAppetite.category} />
                     <KV label="Max discount" value={`${mphAppetite.maxDiscountPct}%`} />
                     <KV label="UW authority band" value={mphAppetite.uwAuthorityBand} />
                     <KV label="STP eligibility" value={
                       mphAppetite.uwAuthorityBand?.toUpperCase().includes('SALES')
-                        ? <span className="inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold bg-emerald-50 border-emerald-200 text-emerald-700">Straight-through</span>
-                        : <span className="inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold bg-amber-50 border-amber-200 text-amber-700">Referral required</span>
+                        ? <span className="inline-flex items-center rounded-full border px-2 py-0.5 text-3xs font-semibold bg-emerald-50 border-emerald-200 text-emerald-700">Straight-through</span>
+                        : <span className="inline-flex items-center rounded-full border px-2 py-0.5 text-3xs font-semibold bg-amber-50 border-amber-200 text-amber-700">Referral required</span>
                     } />
                     <KV label="Evaluated at" value={fmtDateTime(mphAppetite.evaluatedAt)} />
                   </div>
@@ -298,9 +298,9 @@ function QuotePackInner({ rfqId }: { rfqId: string }) {
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <p className="text-sm font-semibold">{plan.name}</p>
-                          {plan.productCode && <p className="text-[11px] text-muted-foreground font-mono">{plan.productCode}</p>}
+                          {plan.productCode && <p className="text-2xs text-muted-foreground font-mono">{plan.productCode}</p>}
                         </div>
-                        <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted border border-border/40 text-muted-foreground shrink-0">{uwMethodLabel(plan)}</span>
+                        <span className="text-2xs font-medium px-2 py-0.5 rounded bg-muted border border-border/40 text-muted-foreground shrink-0">{uwMethodLabel(plan)}</span>
                       </div>
                       <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs mt-1">
                         <KV label="SA basis" value={saBasisLabel(plan)} />
@@ -312,8 +312,8 @@ function QuotePackInner({ rfqId }: { rfqId: string }) {
                       </div>
                       {planUwTasks.length > 0 && planUwTasks.some(t => t.publishedNote) && (
                         <div className="mt-1.5 pt-1.5 border-t border-border/30">
-                          <p className="text-[10px] font-semibold text-muted-foreground mb-1">Underwriting conditions:</p>
-                          <ul className="list-disc list-inside text-[11px] text-muted-foreground space-y-0.5">
+                          <p className="text-3xs font-semibold text-muted-foreground mb-1">Underwriting conditions:</p>
+                          <ul className="list-disc list-inside text-2xs text-muted-foreground space-y-0.5">
                             {planUwTasks.filter(t => t.publishedNote).map(t => <li key={t.taskId}>{t.publishedNote}</li>)}
                           </ul>
                         </div>
@@ -326,7 +326,7 @@ function QuotePackInner({ rfqId }: { rfqId: string }) {
               {/* § 4 Premium Schedule */}
               <Section label="Premium">
                 <table className="w-full border-collapse">
-                  <thead><tr style={{ background: '#f4f4f5' }}>{['Plan', 'Annual Premium (₹)', 'GST 18% (₹)', 'Total incl. GST (₹)', 'Basis'].map(h => <th key={h} className="text-left px-3 py-2 text-[10px] font-bold border border-gray-200">{h}</th>)}</tr></thead>
+                  <thead><tr style={{ background: '#f4f4f5' }}>{['Plan', 'Annual Premium (₹)', 'GST 18% (₹)', 'Total incl. GST (₹)', 'Basis'].map(h => <th key={h} className="text-left px-3 py-2 text-3xs font-bold border border-gray-200">{h}</th>)}</tr></thead>
                   <tbody>
                     {plans.map((plan, i) => {
                       const pp = pricing?.byPlanRich?.[plan.planId] ?? null;
@@ -384,7 +384,7 @@ function QuotePackInner({ rfqId }: { rfqId: string }) {
                         {found ? <CheckSquare className="size-4 text-emerald-600 shrink-0" /> : <Square className="size-4 text-muted-foreground/40 shrink-0" />}
                         <span className={cn('text-xs', found ? 'text-foreground' : 'text-muted-foreground')}>{rd.label}</span>
                         {!found && (
-                          <button className="ml-auto text-[11px] text-primary flex items-center gap-0.5" onClick={() => router.push(`/policy/quotes/${rfqId}?tab=documents`)}>
+                          <button className="ml-auto text-2xs text-primary flex items-center gap-0.5" onClick={() => router.push(`/policy/quotes/${rfqId}?tab=documents`)}>
                             Attach <ArrowRight className="size-3" />
                           </button>
                         )}
@@ -395,8 +395,8 @@ function QuotePackInner({ rfqId }: { rfqId: string }) {
                 <div className="flex items-center gap-2 mt-1">
                   <span className="text-xs text-muted-foreground">Signed acceptance:</span>
                   {hasSignedAcceptance
-                    ? <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">Received</span>
-                    : <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">Pending</span>}
+                    ? <span className="text-2xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">Received</span>
+                    : <span className="text-2xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">Pending</span>}
                 </div>
               </Section>
 
@@ -406,7 +406,7 @@ function QuotePackInner({ rfqId }: { rfqId: string }) {
             {isSales && !isApproved && (
               <div className="sticky bottom-0 bg-background border-t border-border/40 px-5 py-3 flex flex-col gap-2">
                 {missingCount > 0 && (pack.status === 'DRAFT' || pack.status === 'REJECTED') && (
-                  <p className="text-[11px] text-amber-700 flex items-center gap-1.5"><AlertTriangle className="size-3.5 shrink-0" />{missingCount} required document{missingCount !== 1 ? 's' : ''} missing — broker may not be able to proceed.</p>
+                  <p className="text-2xs text-amber-700 flex items-center gap-1.5"><AlertTriangle className="size-3.5 shrink-0" />{missingCount} required document{missingCount !== 1 ? 's' : ''} missing — broker may not be able to proceed.</p>
                 )}
                 {isDraftOrRejected && (
                   <div className="flex items-center gap-2">
@@ -421,7 +421,7 @@ function QuotePackInner({ rfqId }: { rfqId: string }) {
                     <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setConfirmRegen(true)}>
                       <Loader2 className="size-3.5" /> Regenerate Pack
                     </Button>
-                    <span className="text-[11px] text-muted-foreground">Pack submitted — awaiting UW approval</span>
+                    <span className="text-2xs text-muted-foreground">Pack submitted — awaiting UW approval</span>
                   </div>
                 )}
                 {isPending && confirmRegen && (

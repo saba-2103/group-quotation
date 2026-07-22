@@ -332,7 +332,7 @@ export default function QuotePackPage() {
                   : b.overall === GateStatus.WARN
                   ? <AlertTriangle className="size-3.5 text-amber-600 shrink-0 mt-0.5" />
                   : <XCircle className="size-3.5 text-red-600 shrink-0 mt-0.5" />}
-                <span className="text-[11px] font-medium leading-tight">{b.label}</span>
+                <span className="text-2xs font-medium leading-tight">{b.label}</span>
               </div>
             ))}
           </div>

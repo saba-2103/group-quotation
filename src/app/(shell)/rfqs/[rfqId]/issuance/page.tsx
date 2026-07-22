@@ -63,7 +63,7 @@ function EngineVerdict({ issuanceReady, failingBucketNames }: {
   return (
     <Panel>
       <SectionHeading>Engine Bind Verdict</SectionHeading>
-      <div className="text-[10px] text-muted-foreground mb-2 font-mono">
+      <div className="text-3xs text-muted-foreground mb-2 font-mono">
         RULE.GTL.BIND_READINESS.v1 — canonical bind verdict
       </div>
       <div className={cn(
@@ -127,7 +127,7 @@ function ReadinessChecklist({ bundle, rfqId }: { bundle: RfqBundle; rfqId: strin
                   <span className={g.status === GS.FAIL ? 'text-red-700' : ''}>{g.label}</span>
                   {g.status === GS.FAIL && (
                     <button
-                      className="ml-auto text-[10px] text-primary underline whitespace-nowrap"
+                      className="ml-auto text-3xs text-primary underline whitespace-nowrap"
                       onClick={() => router.push(`/rfqs/${rfqId}/workspace`)}
                     >
                       fix →
@@ -365,7 +365,7 @@ export default function IssuancePage() {
         )}
         <div className="flex items-end gap-3 pt-2 border-t border-border/30">
           <div className="flex-1 space-y-1">
-            <label className="text-[11px] text-muted-foreground font-medium">Attach signed document</label>
+            <label className="text-2xs text-muted-foreground font-medium">Attach signed document</label>
             <select
               className="w-full text-sm border border-border rounded-lg px-3 py-2 bg-background focus:outline-none"
               value={newDocType}
@@ -380,7 +380,7 @@ export default function IssuancePage() {
             <Plus className="size-3.5 mr-1" /> {addingDoc ? 'Attaching…' : 'Attach'}
           </Button>
         </div>
-        <p className="text-[10px] text-muted-foreground mt-1 italic">
+        <p className="text-3xs text-muted-foreground mt-1 italic">
           NOTE: file content not stored in this build — metadata only.
         </p>
       </Panel>
@@ -396,7 +396,7 @@ export default function IssuancePage() {
             { label: 'Total SI', value: `₹${totalSI.toLocaleString('en-IN')}` },
           ].map((kpi) => (
             <div key={kpi.label} className="rounded-lg bg-muted/30 px-3 py-2.5">
-              <p className="text-[10px] text-muted-foreground">{kpi.label}</p>
+              <p className="text-3xs text-muted-foreground">{kpi.label}</p>
               <p className="text-sm font-semibold">{kpi.value}</p>
             </div>
           ))}
@@ -503,7 +503,7 @@ export default function IssuancePage() {
             <>
               <div className="flex items-center justify-between border-b border-border/20 pb-1.5">
                 <span className="text-muted-foreground">Bind-validation receipt</span>
-                <span className="font-medium font-mono text-[10px]">{frozenVersion.validationReceipt.configHash.slice(0, 12)}…</span>
+                <span className="font-medium font-mono text-3xs">{frozenVersion.validationReceipt.configHash.slice(0, 12)}…</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Validated at</span>

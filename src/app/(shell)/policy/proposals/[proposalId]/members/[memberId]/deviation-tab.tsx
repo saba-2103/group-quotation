@@ -84,7 +84,7 @@ function PanelCard({
   return (
     <div className="rounded-xl overflow-hidden border border-border/40">
       <div className="px-4 py-2.5 border-b border-border/20 bg-muted/20 flex items-center justify-between gap-3">
-        <h4 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+        <h4 className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">
           {title}
         </h4>
         {badge}
@@ -104,7 +104,7 @@ function KVRow({ label, value, mono }: {
       <span className="text-muted-foreground shrink-0">{label}</span>
       <span className={cn(
         'font-medium text-foreground text-right max-w-[65%]',
-        mono && 'font-mono text-[11px]',
+        mono && 'font-mono text-2xs',
       )}>
         {value ?? '—'}
       </span>
@@ -147,7 +147,7 @@ function KindPanel({ record }: { record: MemberDeviationRecord }) {
       title="Deviation"
       badge={
         <span className={cn(
-          'text-[10px] font-semibold px-2 py-0.5 rounded border',
+          'text-3xs font-semibold px-2 py-0.5 rounded border',
           cfg.badgeCls,
         )}>
           {cfg.label}
@@ -165,14 +165,14 @@ function BeforeAfterPanel({ record }: { record: MemberDeviationRecord }) {
   return (
     <div className="rounded-xl overflow-hidden border border-border/40">
       <div className="px-4 py-2.5 border-b border-border/20 bg-muted/20">
-        <h4 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+        <h4 className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">
           Coverage Change
         </h4>
       </div>
       <div className="grid grid-cols-[1fr_auto_1fr] gap-0 divide-x divide-border/20">
         {/* Before */}
         <div className="px-4 py-4">
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-2">
+          <p className="text-3xs text-muted-foreground uppercase tracking-wider mb-2">
             Before (original)
           </p>
           <p className="text-xs font-medium text-foreground leading-relaxed">
@@ -187,7 +187,7 @@ function BeforeAfterPanel({ record }: { record: MemberDeviationRecord }) {
 
         {/* After */}
         <div className="px-4 py-4">
-          <p className="text-[10px] text-amber-700 uppercase tracking-wider mb-2 font-semibold">
+          <p className="text-3xs text-amber-700 uppercase tracking-wider mb-2 font-semibold">
             After (applied)
           </p>
           <p className="text-xs font-semibold text-foreground leading-relaxed">
@@ -226,7 +226,7 @@ function PremiumDeltaPanel({ record }: { record: MemberDeviationRecord }) {
         {isReduction && <TrendingDown className="size-3.5 text-green-600 shrink-0" />}
         {isNeutral   && <Minus        className="size-3.5 text-muted-foreground/50 shrink-0" />}
         <h4 className={cn(
-          'text-[10px] font-semibold uppercase tracking-wider',
+          'text-3xs font-semibold uppercase tracking-wider',
           isIncrease  ? 'text-amber-800' :
           isReduction ? 'text-green-800' :
                         'text-muted-foreground',
@@ -251,7 +251,7 @@ function PremiumDeltaPanel({ record }: { record: MemberDeviationRecord }) {
           )}
         </div>
         {premiumDeltaNote && (
-          <p className="text-[11px] text-muted-foreground mt-1">{premiumDeltaNote}</p>
+          <p className="text-2xs text-muted-foreground mt-1">{premiumDeltaNote}</p>
         )}
       </div>
     </div>
@@ -278,14 +278,14 @@ function ActorPanel({ record }: { record: MemberDeviationRecord }) {
       {/* Originator */}
       <div className="py-2.5 flex items-start justify-between gap-3">
         <div className="flex flex-col gap-0.5">
-          <span className="text-[10px] text-muted-foreground uppercase tracking-wider">
+          <span className="text-3xs text-muted-foreground uppercase tracking-wider">
             Originator
           </span>
           <span className="text-xs font-medium text-foreground">{record.originator.name}</span>
-          <span className="text-[11px] text-muted-foreground">{record.originator.role}</span>
+          <span className="text-2xs text-muted-foreground">{record.originator.role}</span>
         </div>
         <div className="flex flex-col items-end gap-0.5">
-          <span className="text-[10px] text-muted-foreground">{fmtDateTime(record.originatedAt)}</span>
+          <span className="text-3xs text-muted-foreground">{fmtDateTime(record.originatedAt)}</span>
           {/* Link back to assessment */}
           <button
             type="button"
@@ -295,7 +295,7 @@ function ActorPanel({ record }: { record: MemberDeviationRecord }) {
                 { scroll: false },
               )
             }
-            className="inline-flex items-center gap-1 text-[10px] text-muted-foreground/70 hover:text-foreground underline underline-offset-2"
+            className="inline-flex items-center gap-1 text-3xs text-muted-foreground/70 hover:text-foreground underline underline-offset-2"
           >
             <ShieldCheck className="size-2.5" />
             {record.originatorRef}
@@ -311,7 +311,7 @@ function ActorPanel({ record }: { record: MemberDeviationRecord }) {
             isSamePerson && 'bg-red-50 -mx-4 px-4',
           )}>
             <div className="flex flex-col gap-0.5">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider">
+              <span className="text-3xs text-muted-foreground uppercase tracking-wider">
                 Secondary Approver
               </span>
               <span className={cn(
@@ -320,12 +320,12 @@ function ActorPanel({ record }: { record: MemberDeviationRecord }) {
               )}>
                 {record.secondaryApprover.name}
               </span>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-2xs text-muted-foreground">
                 {record.secondaryApprover.role}
               </span>
             </div>
             {record.secondaryApprovedAt && (
-              <span className="text-[10px] text-muted-foreground shrink-0">
+              <span className="text-3xs text-muted-foreground shrink-0">
                 {fmtDateTime(record.secondaryApprovedAt)}
               </span>
             )}
@@ -408,12 +408,12 @@ function EndorsementPanel({ record }: { record: MemberDeviationRecord }) {
       )}>
         <div className="flex items-center gap-1.5">
           <Icon className="size-3.5 text-muted-foreground/60 shrink-0" />
-          <h4 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+          <h4 className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">
             Staged Endorsement
           </h4>
         </div>
         <span className={cn(
-          'text-[10px] font-semibold px-1.5 py-0.5 rounded border',
+          'text-3xs font-semibold px-1.5 py-0.5 rounded border',
           cfg.chipCls,
         )}>
           {cfg.label}
@@ -534,7 +534,7 @@ function RegisterDeviationForm({
           <div>
             <p className="text-xs font-semibold text-red-800">UW Manager rejected this registration</p>
             <p className="text-xs text-red-700 mt-0.5">{rejectionReason}</p>
-            <p className="text-[10px] text-red-600 mt-1">Review the reason above and re-register with corrections.</p>
+            <p className="text-3xs text-red-600 mt-1">Review the reason above and re-register with corrections.</p>
           </div>
         </div>
       )}
@@ -542,7 +542,7 @@ function RegisterDeviationForm({
       {/* Context strip */}
       <div className="rounded-xl border border-border/40 overflow-hidden">
         <div className="px-4 py-2.5 border-b border-border/20 bg-muted/20">
-          <h4 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Originating Assessment</h4>
+          <h4 className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">Originating Assessment</h4>
         </div>
         <div className="px-4 py-3 flex flex-col gap-1.5 text-xs">
           <div className="flex items-center gap-2">
@@ -558,7 +558,7 @@ function RegisterDeviationForm({
               <span className="text-muted-foreground w-28 shrink-0 pt-0.5">Excluded</span>
               <div className="flex flex-wrap gap-1">
                 {exclusionBenefits.map((b) => (
-                  <span key={b} className="inline-flex px-1.5 py-0.5 rounded border text-[10px] font-medium bg-amber-50 text-amber-800 border-amber-200">{b}</span>
+                  <span key={b} className="inline-flex px-1.5 py-0.5 rounded border text-3xs font-medium bg-amber-50 text-amber-800 border-amber-200">{b}</span>
                 ))}
               </div>
             </div>
@@ -638,7 +638,7 @@ function RegisterDeviationForm({
         >
           Submit for UW Manager Sign-off
         </button>
-        <span className="text-[10px] text-muted-foreground">Routes to the UW Manager approvals worklist.</span>
+        <span className="text-3xs text-muted-foreground">Routes to the UW Manager approvals worklist.</span>
       </div>
     </form>
   );
@@ -703,12 +703,12 @@ function UwManagerApprovalPanel({
       <PanelCard title="Decision Record" badge={<User className="size-3.5 text-muted-foreground/50" />}>
         <div className="py-2.5 flex items-start justify-between gap-3">
           <div className="flex flex-col gap-0.5">
-            <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Originator</span>
+            <span className="text-3xs text-muted-foreground uppercase tracking-wider">Originator</span>
             <span className="text-xs font-medium text-foreground">{item.originatorName}</span>
-            <span className="text-[11px] text-muted-foreground">{item.originatorRole}</span>
+            <span className="text-2xs text-muted-foreground">{item.originatorRole}</span>
           </div>
           <div className="flex flex-col items-end gap-0.5">
-            <span className="text-[10px] text-muted-foreground">
+            <span className="text-3xs text-muted-foreground">
               {new Date(item.submittedAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
             </span>
             <button
@@ -717,7 +717,7 @@ function UwManagerApprovalPanel({
                 `/policy/proposals/${params.proposalId}/members/${params.memberId}?tab=assessment`,
                 { scroll: false },
               )}
-              className="inline-flex items-center gap-1 text-[10px] text-muted-foreground/70 hover:text-foreground underline underline-offset-2"
+              className="inline-flex items-center gap-1 text-3xs text-muted-foreground/70 hover:text-foreground underline underline-offset-2"
             >
               <ShieldCheck className="size-2.5" />
               {item.originatorRef} — view assessment decision
@@ -772,7 +772,7 @@ function UwManagerApprovalPanel({
             </button>
           </div>
         )}
-        <p className="text-[10px] text-muted-foreground">
+        <p className="text-3xs text-muted-foreground">
           Approving generates a staged endorsement reference. Rejecting returns the registration to Ops for correction.
         </p>
       </div>
@@ -865,7 +865,7 @@ export function MemberDeviationTab({ member }: { member: DeviationMember }) {
               {storeItem.rejectionReason && (
                 <p className="text-xs text-red-700 mt-0.5">{storeItem.rejectionReason}</p>
               )}
-              <p className="text-[10px] text-red-600 mt-1">Ops will re-register with corrections.</p>
+              <p className="text-3xs text-red-600 mt-1">Ops will re-register with corrections.</p>
             </div>
           </div>
         </div>

@@ -124,7 +124,7 @@ function slaStatus(slaDateStr: string): { label: string; cls: string } | null {
 function StatusChip({ status }: { status: RequirementStatus }) {
   const { label, cls, Icon } = STATUS_CHIP[status];
   return (
-    <span className={cn('inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium whitespace-nowrap', cls)}>
+    <span className={cn('inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-3xs font-medium whitespace-nowrap', cls)}>
       <Icon className="size-2.5 shrink-0" />
       {label}
     </span>
@@ -135,7 +135,7 @@ function SlaChip({ slaDate }: { slaDate: string }) {
   const info = slaStatus(slaDate);
   if (!info) return null;
   return (
-    <span className={cn('inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium', info.cls)}>
+    <span className={cn('inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-3xs font-medium', info.cls)}>
       <Clock className="size-2.5 shrink-0" />
       {info.label}
     </span>
@@ -193,25 +193,25 @@ function RequirementCard({
         {/* Tags */}
         <div className="flex flex-wrap gap-1 pl-3.5">
           {req.isMintGating && ACTIVE_STATUSES.has(req.status) && (
-            <span className="text-[9px] font-bold uppercase tracking-wide text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">Mint-gating</span>
+            <span className="text-4xs font-bold uppercase tracking-wide text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">Mint-gating</span>
           )}
           {isWaived && (
-            <span className="text-[9px] font-semibold uppercase tracking-wide text-violet-700 bg-violet-50 border border-violet-200 px-1.5 py-0.5 rounded">Waived</span>
+            <span className="text-4xs font-semibold uppercase tracking-wide text-violet-700 bg-violet-50 border border-violet-200 px-1.5 py-0.5 rounded">Waived</span>
           )}
           {waiver?.status === 'PENDING' && (
-            <span className="text-[9px] font-semibold uppercase tracking-wide text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">Waiver Pending</span>
+            <span className="text-4xs font-semibold uppercase tracking-wide text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">Waiver Pending</span>
           )}
           {req.hadRegression && req.status !== 'CLOSED' && (
-            <span className="flex items-center gap-1 text-[9px] text-red-600"><RotateCcw className="size-2.5" />Reopened</span>
+            <span className="flex items-center gap-1 text-4xs text-red-600"><RotateCcw className="size-2.5" />Reopened</span>
           )}
           {req.status === 'BLOCKED' && req.dependsOn && (
-            <span className="flex items-center gap-1 text-[9px] text-red-600"><Link2Off className="size-2.5" />Waiting: {req.dependsOn}</span>
+            <span className="flex items-center gap-1 text-4xs text-red-600"><Link2Off className="size-2.5" />Waiting: {req.dependsOn}</span>
           )}
         </div>
 
         {/* Footer: meta + SLA */}
         <div className="flex items-center justify-between gap-2 mt-auto pl-3.5">
-          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground min-w-0">
+          <div className="flex items-center gap-1.5 text-3xs text-muted-foreground min-w-0">
             {req.assignee ? (
               <span className="flex items-center gap-1 truncate"><User className="size-2.5 shrink-0" />{req.assignee}</span>
             ) : (
@@ -223,7 +223,7 @@ function RequirementCard({
             {req.slaDate && ACTIVE_STATUSES.has(req.status) && <SlaChip slaDate={req.slaDate} />}
             {showFooter && onWaiveClick && (
               <button type="button" onClick={(e) => { e.stopPropagation(); onWaiveClick(req); }}
-                className="text-[9px] font-semibold text-violet-700 hover:text-violet-900 underline underline-offset-2">
+                className="text-4xs font-semibold text-violet-700 hover:text-violet-900 underline underline-offset-2">
                 {waiver?.status === 'PENDING' ? 'Review' : 'Waive'}
               </button>
             )}
@@ -337,16 +337,16 @@ function RequirementDrawer({
         <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
           {/* Type */}
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-1">
+            <p className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
               Requirement Type
             </p>
             <p className="text-base font-semibold text-foreground">{req.label}</p>
-            <p className="text-[10px] text-muted-foreground font-mono mt-0.5">{req.typeKey}</p>
+            <p className="text-3xs text-muted-foreground font-mono mt-0.5">{req.typeKey}</p>
           </div>
 
           {/* Status */}
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-1.5">
+            <p className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground mb-1.5">
               Status
             </p>
             <span className={cn('inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-medium', chip.cls)}>
@@ -358,7 +358,7 @@ function RequirementDrawer({
           {/* Assignee */}
           {req.assignee && (
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-1">
+              <p className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
                 Assignee
               </p>
               <p className="flex items-center gap-2 text-sm text-foreground">
@@ -370,7 +370,7 @@ function RequirementDrawer({
           {/* Dependency */}
           {req.status === 'BLOCKED' && req.dependsOn && (
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-1">
+              <p className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
                 Blocked On
               </p>
               <p className="flex items-center gap-2 text-sm text-foreground">
@@ -382,7 +382,7 @@ function RequirementDrawer({
           {/* SLA */}
           {req.slaDate && (
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-1">
+              <p className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
                 SLA Date
               </p>
               <div className="flex items-center gap-2">
@@ -394,7 +394,7 @@ function RequirementDrawer({
 
           {/* Last computed */}
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-1">
+            <p className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
               Last Computed
             </p>
             <p className="text-sm text-foreground">{relTime(req.lastComputedAt)}</p>
@@ -411,7 +411,7 @@ function RequirementDrawer({
           {/* Workbench — Document Collection */}
           {req.typeKey === 'DOCUMENT_COLLECTION' && (
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-3">
+              <p className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground mb-3">
                 Document Collection
               </p>
               <DocCollectionWorkbench
@@ -433,7 +433,7 @@ function RequirementDrawer({
           {/* Workbench — KYC / Party Verification */}
           {req.typeKey === 'KYC_VERIFICATION' && (
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-3">
+              <p className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground mb-3">
                 Party Verification
               </p>
               <PartyVerifWorkbench
@@ -450,14 +450,14 @@ function RequirementDrawer({
             <div className="mt-4 px-4 py-5 rounded-xl border border-dashed border-border/60 bg-muted/10 flex flex-col items-center gap-2 text-center">
               <Filter className="size-5 text-muted-foreground/40" />
               <p className="text-xs font-medium text-muted-foreground">Full step-by-step workbench</p>
-              <p className="text-[10px] text-muted-foreground/70">Separate build.</p>
+              <p className="text-3xs text-muted-foreground/70">Separate build.</p>
             </div>
           )}
 
           {/* Waiver section */}
           {(req.status !== 'BLOCKED' && req.status !== 'CANCELLED' && req.status !== 'CLOSED') && (
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-3">
+              <p className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground mb-3">
                 Authority Waiver
               </p>
               <WaiverSection
@@ -580,7 +580,7 @@ export function RequirementsTab({
                 {group.label}
               </span>
               <span className={cn(
-                'text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded-full min-w-[18px] text-center',
+                'text-3xs font-semibold tabular-nums px-1.5 py-0.5 rounded-full min-w-[18px] text-center',
                 isActive ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground',
               )}>
                 {count}

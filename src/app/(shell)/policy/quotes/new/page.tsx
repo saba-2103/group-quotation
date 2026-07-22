@@ -96,7 +96,7 @@ function Stepper({ current, visitedSteps, form, onStep }: {
             )}
           >
             <span className={cn(
-              'flex size-5 items-center justify-center rounded-full text-[10px] font-bold shrink-0',
+              'flex size-5 items-center justify-center rounded-full text-3xs font-bold shrink-0',
               isCurrent ? 'bg-primary/15 text-foreground' :
               isDone ? 'bg-primary/20 text-primary' : 'bg-muted/30 text-muted-foreground/40',
             )}>
@@ -169,7 +169,7 @@ function LiveSummary({ form, visitedSteps, stepsDone, allComplete }: { form: Wiz
               <p className="text-xs text-muted-foreground mt-0.5 truncate">{form.industry}</p>
             )}
             {form.quoteSegment && (
-              <span className="inline-block mt-1.5 text-[10px] bg-muted border border-border rounded-full px-2 py-0.5 font-medium">
+              <span className="inline-block mt-1.5 text-3xs bg-muted border border-border rounded-full px-2 py-0.5 font-medium">
                 {form.quoteSegment}
               </span>
             )}
@@ -178,12 +178,12 @@ function LiveSummary({ form, visitedSteps, stepsDone, allComplete }: { form: Wiz
         {(form.brokerName || form.channel) && (
           <div className="mt-3 pt-3 border-t border-border/40 flex flex-wrap gap-1.5">
             {form.brokerName && (
-              <span className="text-[10px] bg-background border border-border rounded px-1.5 py-0.5 truncate max-w-full">
+              <span className="text-3xs bg-background border border-border rounded px-1.5 py-0.5 truncate max-w-full">
                 {form.brokerName}{form.brokerCode ? ` · ${form.brokerCode}` : ''}
               </span>
             )}
             {form.channel && (
-              <span className="text-[10px] bg-background border border-border rounded px-1.5 py-0.5">
+              <span className="text-3xs bg-background border border-border rounded px-1.5 py-0.5">
                 {form.channel.replace('_', ' ')}
               </span>
             )}
@@ -195,12 +195,12 @@ function LiveSummary({ form, visitedSteps, stepsDone, allComplete }: { form: Wiz
 
       {/* ── Business type ────────────────────────────── */}
       <div className="px-5 py-4">
-        <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Business</p>
+        <p className="text-4xs font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Business</p>
         {step1Done ? (
           <div className="space-y-2">
             {form.businessType && (
               <span className={cn(
-                'inline-flex items-center gap-1.5 text-[11px] font-semibold rounded-lg px-2.5 py-1 border',
+                'inline-flex items-center gap-1.5 text-2xs font-semibold rounded-lg px-2.5 py-1 border',
                 form.businessType === BusinessType.NEW
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                   : form.businessType === BusinessType.RENEWAL
@@ -214,7 +214,7 @@ function LiveSummary({ form, visitedSteps, stepsDone, allComplete }: { form: Wiz
               </span>
             )}
             {isRenewalOrTakeover && form.priorInsurer && (
-              <p className="text-[11px] text-muted-foreground mt-0.5">{form.priorInsurer}</p>
+              <p className="text-2xs text-muted-foreground mt-0.5">{form.priorInsurer}</p>
             )}
             {isRenewalOrTakeover && form.priorPremium && (
               <p className="text-2xl font-bold tabular-nums tracking-tight text-foreground leading-none">
@@ -222,7 +222,7 @@ function LiveSummary({ form, visitedSteps, stepsDone, allComplete }: { form: Wiz
               </p>
             )}
             {isRenewalOrTakeover && form.priorLossRatio && (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-2xs text-muted-foreground">
                 LR {(Number(form.priorLossRatio) * 100).toFixed(0)}%
               </p>
             )}
@@ -236,7 +236,7 @@ function LiveSummary({ form, visitedSteps, stepsDone, allComplete }: { form: Wiz
 
       {/* ── Policy period ────────────────────────────── */}
       <div className="px-5 py-4">
-        <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Policy period</p>
+        <p className="text-4xs font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Policy period</p>
         {step2Done ? (
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
@@ -245,7 +245,7 @@ function LiveSummary({ form, visitedSteps, stepsDone, allComplete }: { form: Wiz
               <span className="text-sm font-semibold tabular-nums">{form.policyPeriodEnd || '—'}</span>
             </div>
             {form.pricingBasis && (
-              <p className="text-[11px] text-muted-foreground capitalize">
+              <p className="text-2xs text-muted-foreground capitalize">
                 {form.pricingBasis.toLowerCase()} pricing
               </p>
             )}
@@ -259,21 +259,21 @@ function LiveSummary({ form, visitedSteps, stepsDone, allComplete }: { form: Wiz
 
       {/* ── Plan structure ───────────────────────────── */}
       <div className="px-5 py-4">
-        <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Plan structure</p>
+        <p className="text-4xs font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Plan structure</p>
         {step3Done ? (
           <div className="space-y-1.5">
             {form.planStructure && (
               <p className="text-sm font-semibold">{form.planStructure.replace('_', ' ')}</p>
             )}
             {form.sumAssuredBasis && (
-              <p className="text-[11px] text-muted-foreground">{form.sumAssuredBasis.replace(/_/g, ' ')}</p>
+              <p className="text-2xs text-muted-foreground">{form.sumAssuredBasis.replace(/_/g, ' ')}</p>
             )}
             <div className="flex flex-wrap gap-1.5 mt-0.5">
               {form.gradeMapping && (
-                <span className="text-[10px] bg-muted/60 border border-border/40 rounded px-1.5 py-0.5 text-muted-foreground">Grade mapping</span>
+                <span className="text-3xs bg-muted/60 border border-border/40 rounded px-1.5 py-0.5 text-muted-foreground">Grade mapping</span>
               )}
               {form.planStructure === PlanStructure.MULTI_PLAN && form.defaultPlanCount && (
-                <span className="text-[10px] bg-muted/60 border border-border/40 rounded px-1.5 py-0.5 text-muted-foreground">{form.defaultPlanCount} plans</span>
+                <span className="text-3xs bg-muted/60 border border-border/40 rounded px-1.5 py-0.5 text-muted-foreground">{form.defaultPlanCount} plans</span>
               )}
             </div>
           </div>
@@ -286,10 +286,10 @@ function LiveSummary({ form, visitedSteps, stepsDone, allComplete }: { form: Wiz
 
       {/* ── Auto-seeded ──────────────────────────────── */}
       <div className="px-5 py-4">
-        <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Auto-seeded</p>
+        <p className="text-4xs font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Auto-seeded</p>
         <div className="flex flex-wrap gap-1.5">
           {(['GTL', 'EMPLOYER OBLIGATORY', 'LEVEL', 'MEMBER ONLY'] as const).map((tag) => (
-            <span key={tag} className="text-[10px] text-muted-foreground bg-muted/50 border border-border/40 rounded px-1.5 py-0.5">
+            <span key={tag} className="text-3xs text-muted-foreground bg-muted/50 border border-border/40 rounded px-1.5 py-0.5">
               {tag}
             </span>
           ))}
@@ -452,14 +452,14 @@ export default function NewRfqPage() {
                         )}
                       >
                         <span className="text-xs font-semibold">{label}</span>
-                        <span className="text-[10px] text-muted-foreground leading-tight">{sub}</span>
+                        <span className="text-3xs text-muted-foreground leading-tight">{sub}</span>
                       </button>
                     ))}
                   </div>
                 </Field>
                 <div className="flex items-center gap-3 my-1">
                   <div className="h-px flex-1 bg-border/50" />
-                  <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Via</span>
+                  <span className="text-3xs font-medium text-muted-foreground uppercase tracking-wider">Via</span>
                   <div className="h-px flex-1 bg-border/50" />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
@@ -517,7 +517,7 @@ export default function NewRfqPage() {
                     >
                       <Icon className={cn('size-4', form.businessType === value ? 'text-foreground' : 'text-muted-foreground')} />
                       <span className="text-xs font-semibold text-foreground">{label}</span>
-                      <span className="text-[10px] text-muted-foreground leading-tight">{sub}</span>
+                      <span className="text-3xs text-muted-foreground leading-tight">{sub}</span>
                     </button>
                   ))}
                 </div>
@@ -568,7 +568,7 @@ export default function NewRfqPage() {
                       <Input type="date" value={form.policyPeriodEnd} onChange={(e) => set({ policyPeriodEnd: e.target.value })} className="text-sm" />
                     </Field>
                   </div>
-                  <p className="text-[10px] text-muted-foreground/60">Period end auto-sets to 1 year from start date.</p>
+                  <p className="text-3xs text-muted-foreground/60">Period end auto-sets to 1 year from start date.</p>
                 </div>
                 <Field label="Pricing basis">
                   <div className="grid grid-cols-3 gap-2">
@@ -588,7 +588,7 @@ export default function NewRfqPage() {
                         )}
                       >
                         <span className="text-xs font-semibold">{label}</span>
-                        <span className="text-[10px] text-muted-foreground leading-tight">{sub}</span>
+                        <span className="text-3xs text-muted-foreground leading-tight">{sub}</span>
                       </button>
                     ))}
                   </div>
@@ -617,7 +617,7 @@ export default function NewRfqPage() {
                       >
                         <Icon className={cn('size-4', form.planStructure === value ? 'text-foreground' : 'text-muted-foreground')} />
                         <span className="text-xs font-semibold text-foreground">{label}</span>
-                        <span className="text-[10px] text-muted-foreground leading-tight">{sub}</span>
+                        <span className="text-3xs text-muted-foreground leading-tight">{sub}</span>
                       </button>
                     ))}
                   </div>
@@ -641,7 +641,7 @@ export default function NewRfqPage() {
                       >
                         <Icon className={cn('size-4', form.sumAssuredBasis === value ? 'text-foreground' : 'text-muted-foreground')} />
                         <span className="text-xs font-semibold text-foreground">{label}</span>
-                        <span className="text-[10px] text-muted-foreground leading-tight">{sub}</span>
+                        <span className="text-3xs text-muted-foreground leading-tight">{sub}</span>
                       </button>
                     ))}
                   </div>
@@ -649,7 +649,7 @@ export default function NewRfqPage() {
                 <div className="flex items-center justify-between rounded-xl border bg-card px-4 py-3">
                   <div>
                     <p className="text-xs font-medium">Grade mapping</p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">Map census grades to plan variants</p>
+                    <p className="text-3xs text-muted-foreground mt-0.5">Map census grades to plan variants</p>
                   </div>
                   <button
                     type="button"

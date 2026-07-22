@@ -99,7 +99,7 @@ const DOC_TYPE_VARIANT: Record<string, React.ComponentProps<typeof Badge>['varia
 
 function DocTypeBadge({ typeId, typeName }: { typeId: string; typeName: string }) {
   return (
-    <Badge variant={DOC_TYPE_VARIANT[typeId] ?? 'secondary'} className="text-[11px]">
+    <Badge variant={DOC_TYPE_VARIANT[typeId] ?? 'secondary'} className="text-2xs">
       {typeName}
     </Badge>
   );
@@ -217,7 +217,7 @@ function AttachDocumentModal({
                 {errors.fileName && (
                   <p className="text-xs text-destructive">{errors.fileName}</p>
                 )}
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-2xs text-muted-foreground">
                   Enter the filename — upload is mocked.
                 </p>
               </div>
@@ -317,11 +317,11 @@ export function VersionDocumentsTab({
 
       {/* Allowed types info for current state */}
       {canAttach && (
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-1.5 text-2xs text-muted-foreground">
           <span>Allowed in this state:</span>
           {availableDocTypes(version.status).length > 0 ? (
             availableDocTypes(version.status).map((t) => (
-              <Badge key={t.id} variant={DOC_TYPE_VARIANT[t.id] ?? 'secondary'} className="text-[11px]">
+              <Badge key={t.id} variant={DOC_TYPE_VARIANT[t.id] ?? 'secondary'} className="text-2xs">
                 {t.label}
               </Badge>
             ))
@@ -372,7 +372,7 @@ export function VersionDocumentsTab({
                     <TableCell>
                       <span className="text-sm font-medium">{doc.fileName}</span>
                       {doc.sizeBytes && (
-                        <span className="ml-2 text-[11px] text-muted-foreground">
+                        <span className="ml-2 text-2xs text-muted-foreground">
                           {formatFileSize(doc.sizeBytes)}
                         </span>
                       )}
@@ -389,7 +389,7 @@ export function VersionDocumentsTab({
                       </span>
                     </TableCell>
                     <TableCell>
-                      <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                      <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-3xs text-muted-foreground">
                         {version.status}
                       </span>
                     </TableCell>

@@ -134,7 +134,7 @@ function EventRow({ event, isLast }: EventRowProps) {
         <div className="flex flex-wrap items-baseline gap-2">
           <span className="text-sm font-medium leading-snug">{event.title}</span>
           {event.versionNumber !== undefined && (
-            <span className="rounded bg-muted px-1 font-mono text-[10px] text-muted-foreground">
+            <span className="rounded bg-muted px-1 font-mono text-3xs text-muted-foreground">
               v{event.versionNumber}
             </span>
           )}
@@ -143,9 +143,9 @@ function EventRow({ event, isLast }: EventRowProps) {
           <p className="mt-0.5 text-xs text-muted-foreground">{event.description}</p>
         )}
         <div className="mt-1 flex items-center gap-1.5">
-          <span className="text-[11px] text-muted-foreground">{event.actor}</span>
-          <span className="text-[11px] text-muted-foreground">·</span>
-          <span className="text-[11px] text-muted-foreground">{formatDateTime(event.timestamp)}</span>
+          <span className="text-2xs text-muted-foreground">{event.actor}</span>
+          <span className="text-2xs text-muted-foreground">·</span>
+          <span className="text-2xs text-muted-foreground">{formatDateTime(event.timestamp)}</span>
         </div>
       </div>
     </div>
@@ -160,7 +160,7 @@ function DateSeparator({ label }: { label: string }) {
   return (
     <div className="relative flex items-center py-3">
       <div className="flex-1 border-t border-border/60" />
-      <span className="mx-3 shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+      <span className="mx-3 shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-2xs font-medium text-muted-foreground">
         {label}
       </span>
       <div className="flex-1 border-t border-border/60" />

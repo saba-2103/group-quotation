@@ -44,7 +44,7 @@ function Field({
         {required && <span className="text-destructive ml-0.5">*</span>}
       </Label>
       {children}
-      {note && <p className="text-[11px] text-muted-foreground leading-snug">{note}</p>}
+      {note && <p className="text-2xs text-muted-foreground leading-snug">{note}</p>}
     </div>
   );
 }
@@ -67,7 +67,7 @@ const EVIDENCE_SHORT: Record<EvidencePack, string> = {
 function SectionDivider({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-2 pt-1">
-      <span className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground/60 shrink-0">
+      <span className="text-4xs font-semibold uppercase tracking-widest text-muted-foreground/60 shrink-0">
         {label}
       </span>
       <div className="flex-1 h-px bg-border/40" />
@@ -80,8 +80,8 @@ function SectionDivider({ label }: { label: string }) {
 function KVRow({ label, value, mono }: { label: string; value?: string; mono?: boolean }) {
   return (
     <div className="flex gap-3 py-1.5 border-b border-border/30 last:border-0">
-      <span className="text-[10px] text-muted-foreground w-24 shrink-0 leading-[1.6]">{label}</span>
-      <span className={cn('text-[11px] text-foreground flex-1 leading-[1.6]', mono && 'font-mono')}>{value || '—'}</span>
+      <span className="text-3xs text-muted-foreground w-24 shrink-0 leading-[1.6]">{label}</span>
+      <span className={cn('text-2xs text-foreground flex-1 leading-[1.6]', mono && 'font-mono')}>{value || '—'}</span>
     </div>
   );
 }
@@ -109,7 +109,7 @@ function LiveSummaryV1({
 
   return (
     <div className="text-xs">
-      <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground/60 mb-3">
+      <p className="text-4xs font-semibold uppercase tracking-widest text-muted-foreground/60 mb-3">
         Template details
       </p>
       <div>
@@ -118,19 +118,19 @@ function LiveSummaryV1({
         {productCode && <KVRow label="Product code" value={productCode} mono />}
         {tags.length > 0 && <KVRow label="Tags" value={tags.join(', ')} />}
       </div>
-      <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground/50 mt-4 mb-1.5">Plan shape</p>
+      <p className="text-4xs font-semibold uppercase tracking-widest text-muted-foreground/50 mt-4 mb-1.5">Plan shape</p>
       <div>
         <KVRow label="SA basis" value={step1Done ? basisMeta.label : undefined} />
         <KVRow label="Default cover" value={step1Done ? basisValue : undefined} />
       </div>
-      <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground/50 mt-4 mb-1.5">UW seeds</p>
+      <p className="text-4xs font-semibold uppercase tracking-widest text-muted-foreground/50 mt-4 mb-1.5">UW seeds</p>
       <div>
         <KVRow label="FCL threshold" value={step2Done ? `₹${fclThreshold.toLocaleString('en-IN')}` : undefined} />
         <KVRow label="FCL mode" value={step2Done ? (censusAware ? 'BY_GRADE' : 'BY_PLAN') : undefined} />
         <KVRow label="Evidence pack" value={step2Done ? EVIDENCE_SHORT[evidencePackRef] : undefined} />
         <KVRow label="UW method" value={step2Done ? 'STP' : undefined} />
       </div>
-      <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground/50 mt-4 mb-1.5">Eligibility</p>
+      <p className="text-4xs font-semibold uppercase tracking-widest text-muted-foreground/50 mt-4 mb-1.5">Eligibility</p>
       <div>
         <KVRow label="Entry age" value={step2Done ? '18–65' : undefined} />
         <KVRow label="Cessation age" value={step2Done ? '70' : undefined} />
@@ -168,7 +168,7 @@ function LiveSummaryV2({
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground/60 mb-2">Live preview</p>
+        <p className="text-4xs font-semibold uppercase tracking-widest text-muted-foreground/60 mb-2">Live preview</p>
         <div className="space-y-1.5">
           {name ? (
             <h2 className="text-base font-bold leading-tight text-foreground break-words">{name}</h2>
@@ -180,12 +180,12 @@ function LiveSummaryV2({
           )}
           <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
             {productCode && (
-              <span className="inline-flex items-center rounded-md border bg-muted/50 px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">
+              <span className="inline-flex items-center rounded-md border bg-muted/50 px-1.5 py-0.5 text-3xs font-mono text-muted-foreground">
                 {productCode}
               </span>
             )}
             {tags.map((t) => (
-              <Badge key={t} variant="secondary" className="text-[10px] px-1.5 py-0 font-normal">{t}</Badge>
+              <Badge key={t} variant="secondary" className="text-3xs px-1.5 py-0 font-normal">{t}</Badge>
             ))}
           </div>
         </div>
@@ -200,7 +200,7 @@ function LiveSummaryV2({
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold text-foreground leading-tight">{basisMeta.label}</p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">{basisMeta.sub}</p>
+            <p className="text-3xs text-muted-foreground mt-0.5">{basisMeta.sub}</p>
             {basisValue && (
               <p className="text-lg font-bold text-foreground mt-1.5 leading-none tabular-nums">
                 {basisValue}
@@ -210,7 +210,7 @@ function LiveSummaryV2({
               </p>
             )}
             {censusAware && (
-              <p className="text-[10px] text-muted-foreground/70 mt-1.5 italic">Slab list seeded at wizard use</p>
+              <p className="text-3xs text-muted-foreground/70 mt-1.5 italic">Slab list seeded at wizard use</p>
             )}
           </div>
         </div>
@@ -223,20 +223,20 @@ function LiveSummaryV2({
       {step2Done ? (
         <div className="space-y-2.5">
           <div>
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">FCL threshold</p>
+            <p className="text-3xs text-muted-foreground uppercase tracking-wider">FCL threshold</p>
             <p className="text-sm font-semibold tabular-nums">
               ₹{fclThreshold.toLocaleString('en-IN')}
-              <span className="text-[10px] font-normal text-muted-foreground ml-1.5">
+              <span className="text-3xs font-normal text-muted-foreground ml-1.5">
                 · {censusAware ? 'BY_GRADE' : 'BY_PLAN'}
               </span>
             </p>
           </div>
           <div>
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Evidence pack</p>
+            <p className="text-3xs text-muted-foreground uppercase tracking-wider">Evidence pack</p>
             <p className="text-sm font-semibold">{EVIDENCE_SHORT[evidencePackRef]}</p>
           </div>
           <div>
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">UW method</p>
+            <p className="text-3xs text-muted-foreground uppercase tracking-wider">UW method</p>
             <p className="text-sm font-semibold">STP</p>
           </div>
         </div>
@@ -248,7 +248,7 @@ function LiveSummaryV2({
 
       {step2Done ? (
         <div className="rounded-xl border border-dashed border-border/60 bg-muted/10 px-3 py-2.5">
-          <p className="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider mb-1.5">
+          <p className="text-3xs font-semibold text-muted-foreground/70 uppercase tracking-wider mb-1.5">
             GTL standard defaults
           </p>
           <div className="grid grid-cols-2 gap-x-2 gap-y-1">
@@ -261,8 +261,8 @@ function LiveSummaryV2({
               ['UW method', 'STP'],
             ] as const).map(([k, v]) => (
               <div key={k}>
-                <p className="text-[9px] text-muted-foreground/60 uppercase tracking-wider">{k}</p>
-                <p className="text-[11px] font-medium text-muted-foreground">{v}</p>
+                <p className="text-4xs text-muted-foreground/60 uppercase tracking-wider">{k}</p>
+                <p className="text-2xs font-medium text-muted-foreground">{v}</p>
               </div>
             ))}
           </div>
@@ -340,17 +340,17 @@ function LiveSummaryV3({
 
         <div className="flex flex-wrap items-center gap-1.5 mt-3">
           {productCode && (
-            <span className="inline-flex items-center rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground/80">
+            <span className="inline-flex items-center rounded border bg-background px-1.5 py-0.5 text-3xs font-mono text-muted-foreground/80">
               {productCode}
             </span>
           )}
           {tags.map((t) => (
-            <Badge key={t} variant="secondary" className="text-[10px] px-2 py-0 font-normal rounded-full">
+            <Badge key={t} variant="secondary" className="text-3xs px-2 py-0 font-normal rounded-full">
               {t}
             </Badge>
           ))}
           {!productCode && tags.length === 0 && (
-            <span className="text-[10px] text-muted-foreground/50 italic">No tags yet</span>
+            <span className="text-3xs text-muted-foreground/50 italic">No tags yet</span>
           )}
         </div>
       </div>
@@ -359,7 +359,7 @@ function LiveSummaryV3({
 
       {/* ── Plan shape ─────────────────────────────── */}
       <div className="px-5 py-4">
-        <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-3">
+        <p className="text-4xs font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-3">
           Plan shape
         </p>
 
@@ -371,13 +371,13 @@ function LiveSummaryV3({
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-foreground">{basisMeta.label}</p>
-                <p className="text-[10px] text-muted-foreground leading-snug">{basisMeta.sub}</p>
+                <p className="text-3xs text-muted-foreground leading-snug">{basisMeta.sub}</p>
               </div>
             </div>
 
             {basisValue && (
               <div className="mt-4 rounded-xl bg-muted/30 px-4 py-3">
-                <p className="text-[9px] uppercase tracking-widest text-muted-foreground/70 mb-0.5">
+                <p className="text-4xs uppercase tracking-widest text-muted-foreground/70 mb-0.5">
                   {sumAssuredBasis === SumAssuredBasis.FLAT ? 'Default cover' : 'Salary multiple'}
                 </p>
                 <p className="text-3xl font-bold tabular-nums tracking-tight text-foreground leading-none">
@@ -391,7 +391,7 @@ function LiveSummaryV3({
 
             {censusAware && (
               <div className="mt-4 rounded-xl bg-muted/30 px-4 py-3">
-                <p className="text-[9px] uppercase tracking-widest text-muted-foreground/70 mb-0.5">Slab list</p>
+                <p className="text-4xs uppercase tracking-widest text-muted-foreground/70 mb-0.5">Slab list</p>
                 <p className="text-xs text-muted-foreground italic">Seeded from census at wizard use</p>
               </div>
             )}
@@ -405,27 +405,27 @@ function LiveSummaryV3({
 
       {/* ── UW seeds ────────────────────────────────── */}
       <div className="px-5 py-4">
-        <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-3">
+        <p className="text-4xs font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-3">
           UW seeds
         </p>
         {step2Done ? (
           <div className="space-y-3">
             <div className="flex items-baseline justify-between gap-2">
-              <p className="text-[10px] text-muted-foreground shrink-0">FCL threshold</p>
+              <p className="text-3xs text-muted-foreground shrink-0">FCL threshold</p>
               <p className="text-xs font-semibold tabular-nums text-right">
                 ₹{fclThreshold.toLocaleString('en-IN')}
               </p>
             </div>
             <div className="flex items-baseline justify-between gap-2">
-              <p className="text-[10px] text-muted-foreground shrink-0">FCL mode</p>
+              <p className="text-3xs text-muted-foreground shrink-0">FCL mode</p>
               <p className="text-xs font-semibold">{censusAware ? 'BY_GRADE' : 'BY_PLAN'}</p>
             </div>
             <div className="flex items-baseline justify-between gap-2">
-              <p className="text-[10px] text-muted-foreground shrink-0">Evidence pack</p>
+              <p className="text-3xs text-muted-foreground shrink-0">Evidence pack</p>
               <p className="text-xs font-semibold text-right">{EVIDENCE_SHORT[evidencePackRef]}</p>
             </div>
             <div className="flex items-baseline justify-between gap-2">
-              <p className="text-[10px] text-muted-foreground shrink-0">UW method</p>
+              <p className="text-3xs text-muted-foreground shrink-0">UW method</p>
               <p className="text-xs font-semibold">STP</p>
             </div>
           </div>
@@ -438,7 +438,7 @@ function LiveSummaryV3({
 
       {/* ── Eligibility stamp ─────────────────────────── */}
       <div className="px-5 py-4">
-        <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-3">
+        <p className="text-4xs font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-3">
           Eligibility — auto-stamped
         </p>
         {step2Done ? (
@@ -453,8 +453,8 @@ function LiveSummaryV3({
                 ['UW method',  'STP'],
               ] as const).map(([k, v]) => (
                 <div key={k}>
-                  <p className="text-[9px] uppercase tracking-wider text-muted-foreground/60">{k}</p>
-                  <p className="text-[11px] font-medium text-muted-foreground">{v}</p>
+                  <p className="text-4xs uppercase tracking-wider text-muted-foreground/60">{k}</p>
+                  <p className="text-2xs font-medium text-muted-foreground">{v}</p>
                 </div>
               ))}
             </div>
@@ -520,7 +520,7 @@ function Stepper({
           >
             <span
               className={cn(
-                'flex size-5 items-center justify-center rounded-full text-[10px] font-bold shrink-0',
+                'flex size-5 items-center justify-center rounded-full text-3xs font-bold shrink-0',
                 isCurrent
                   ? 'bg-primary/15 text-foreground'
                   : isDone
@@ -723,7 +723,7 @@ export default function NewPlanTemplatePage() {
                       />
                       {nameError
                         ? <p className="text-xs text-destructive">{nameError}</p>
-                        : <p className="text-[10px] text-muted-foreground">Saved as <code className="font-mono">custom-&#123;slug&#125;</code></p>
+                        : <p className="text-3xs text-muted-foreground">Saved as <code className="font-mono">custom-&#123;slug&#125;</code></p>
                       }
                     </Field>
 
@@ -774,7 +774,7 @@ export default function NewPlanTemplatePage() {
                         .filter((t) => !tags.includes(t))
                         .map((t) => (
                           <button key={t} type="button" onClick={() => setTags((p) => [...p, t])}
-                            className="inline-flex items-center gap-0.5 text-[10px] border rounded-full px-2 py-0.5 text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-colors">
+                            className="inline-flex items-center gap-0.5 text-3xs border rounded-full px-2 py-0.5 text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-colors">
                             + {t}
                           </button>
                         ))}
@@ -811,7 +811,7 @@ export default function NewPlanTemplatePage() {
                             <Input type="number" min={0} step={100_000} placeholder="1000000" value={flatSi}
                               onChange={(e) => setFlatSi(Number(e.target.value))} className="pl-7 text-sm" />
                           </div>
-                          <p className="text-[10px] text-muted-foreground">= ₹{flatSi.toLocaleString('en-IN')}</p>
+                          <p className="text-3xs text-muted-foreground">= ₹{flatSi.toLocaleString('en-IN')}</p>
                         </Field>
                       )}
                       {sumAssuredBasis === SumAssuredBasis.SALARY_MULTIPLE && (
@@ -821,7 +821,7 @@ export default function NewPlanTemplatePage() {
                               onChange={(e) => setSalaryMultiple(Number(e.target.value))} className="pr-[4.5rem] text-sm" />
                             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground select-none">× salary</span>
                           </div>
-                          <p className="text-[10px] text-muted-foreground">Member cover = {salaryMultiple}× annual salary</p>
+                          <p className="text-3xs text-muted-foreground">Member cover = {salaryMultiple}× annual salary</p>
                         </Field>
                       )}
                       {sumAssuredBasis === SumAssuredBasis.GRADE_SLAB && (
@@ -851,7 +851,7 @@ export default function NewPlanTemplatePage() {
                               <Icon className={cn('size-5', selected ? 'text-foreground' : 'text-muted-foreground')} />
                               <div>
                                 <p className="text-xs font-semibold text-foreground">{label}</p>
-                                <p className="text-[10px] text-muted-foreground mt-0.5 leading-snug">{desc}</p>
+                                <p className="text-3xs text-muted-foreground mt-0.5 leading-snug">{desc}</p>
                               </div>
                             </button>
                           );
@@ -866,7 +866,7 @@ export default function NewPlanTemplatePage() {
                               <Input type="number" min={0} step={100_000} placeholder="1000000" value={flatSi}
                                 onChange={(e) => setFlatSi(Number(e.target.value))} className="pl-7 text-sm" />
                             </div>
-                            <p className="text-[10px] text-muted-foreground">= ₹{flatSi.toLocaleString('en-IN')}</p>
+                            <p className="text-3xs text-muted-foreground">= ₹{flatSi.toLocaleString('en-IN')}</p>
                           </Field>
                         </div>
                       )}
@@ -879,7 +879,7 @@ export default function NewPlanTemplatePage() {
                                 onChange={(e) => setSalaryMultiple(Number(e.target.value))} className="pr-[4.5rem] text-sm" />
                               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground select-none">× salary</span>
                             </div>
-                            <p className="text-[10px] text-muted-foreground">Member cover = {salaryMultiple}× annual salary</p>
+                            <p className="text-3xs text-muted-foreground">Member cover = {salaryMultiple}× annual salary</p>
                           </Field>
                         </div>
                       )}
@@ -908,7 +908,7 @@ export default function NewPlanTemplatePage() {
 
                   {/* Auto-stamped read-only fields */}
                   <div className="rounded-xl border border-dashed border-border/50 bg-muted/20 p-4 space-y-3">
-                    <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60">
+                    <p className="text-3xs font-semibold uppercase tracking-widest text-muted-foreground/60">
                       Auto-stamped
                     </p>
                     <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">
@@ -923,7 +923,7 @@ export default function NewPlanTemplatePage() {
                         { label: 'Min group',     value: '25 lives'                     },
                       ].map(({ label, value }) => (
                         <div key={label} className="flex flex-col gap-1">
-                          <span className="text-[10px] font-medium text-muted-foreground/70">{label}</span>
+                          <span className="text-3xs font-medium text-muted-foreground/70">{label}</span>
                           <div className="h-8 rounded-md border border-border/40 bg-muted/30 px-3 flex items-center">
                             <span className="text-xs text-muted-foreground font-medium">{value}</span>
                           </div>
@@ -938,7 +938,7 @@ export default function NewPlanTemplatePage() {
                       <Input type="number" min={0} step={100_000} placeholder="5000000" value={fclThreshold}
                         onChange={(e) => setFclThreshold(Number(e.target.value))} className="pl-7 text-sm" />
                     </div>
-                    <p className="text-[10px] text-muted-foreground">= ₹{fclThreshold.toLocaleString('en-IN')}</p>
+                    <p className="text-3xs text-muted-foreground">= ₹{fclThreshold.toLocaleString('en-IN')}</p>
                   </Field>
 
                   {version === 1 ? (
@@ -973,7 +973,7 @@ export default function NewPlanTemplatePage() {
                               )}
                             >
                               <p className="text-xs font-semibold text-foreground">{label}</p>
-                              <p className="text-[10px] text-muted-foreground leading-snug">{desc}</p>
+                              <p className="text-3xs text-muted-foreground leading-snug">{desc}</p>
                             </button>
                           );
                         })}

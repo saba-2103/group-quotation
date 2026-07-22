@@ -270,13 +270,13 @@ export default function RfqsPage() {
                     <TableCell className="text-xs">
                       <span className="font-mono font-medium">{rfq.rfqId}</span>
                       {rfq.intermediaryCode && (
-                        <div className="text-muted-foreground text-[10px]">{rfq.intermediaryCode}</div>
+                        <div className="text-muted-foreground text-3xs">{rfq.intermediaryCode}</div>
                       )}
                     </TableCell>
                     <TableCell className="text-xs">
                       <span className="font-medium">{rfq.employerName}</span>
                       {rfq.industry && (
-                        <div className="text-muted-foreground text-[10px]">{rfq.industry}</div>
+                        <div className="text-muted-foreground text-3xs">{rfq.industry}</div>
                       )}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
@@ -290,7 +290,7 @@ export default function RfqsPage() {
                       {rfq.censusSummary?.totalLives?.toLocaleString() ?? '—'}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={STATUS_VARIANT[rfq.statusStage]} className="text-[10px] whitespace-nowrap">
+                      <Badge variant={STATUS_VARIANT[rfq.statusStage]} className="text-3xs whitespace-nowrap">
                         {STATUS_LABELS[rfq.statusStage]}
                       </Badge>
                     </TableCell>
@@ -299,7 +299,7 @@ export default function RfqsPage() {
                     </TableCell>
                     <TableCell>
                       {census ? (
-                        <Badge variant={CENSUS_VARIANT[census]} className="text-[10px]">
+                        <Badge variant={CENSUS_VARIANT[census]} className="text-3xs">
                           {CENSUS_LABELS[census]}
                         </Badge>
                       ) : (

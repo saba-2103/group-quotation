@@ -185,7 +185,7 @@ export default function FreezeVersionPage() {
                       uniqueCodes.map((c) => (
                         <span
                           key={c}
-                          className="font-mono bg-background border border-border rounded px-1.5 py-0.5 text-[10px]"
+                          className="font-mono bg-background border border-border rounded px-1.5 py-0.5 text-3xs"
                         >
                           {c}
                         </span>

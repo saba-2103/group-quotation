@@ -49,7 +49,7 @@ interface VersionsTabProps {
 function PathChip({ label, value }: { label: string; value: 'AUTO' | 'MANUAL' }) {
   return (
     <span
-      className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${
+      className={`inline-flex items-center rounded px-1.5 py-0.5 text-3xs font-semibold ring-1 ring-inset ${
         value === 'AUTO'
           ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
           : 'bg-orange-50 text-orange-700 ring-orange-200'
@@ -188,7 +188,7 @@ function AddVersionModal({ open, onClose, quote, onCreateVersion }: AddVersionMo
                     </span>
                     <span>
                       <span className="font-medium">{t.productName}</span>
-                      <span className="ml-1.5 font-mono text-[10px] text-muted-foreground">
+                      <span className="ml-1.5 font-mono text-3xs text-muted-foreground">
                         {t.productCode}
                       </span>
                     </span>
@@ -268,7 +268,7 @@ export function VersionsTab({ quote, onCreateVersion, onWithdrawVersion }: Versi
                     <div className="flex flex-col">
                       <span className="text-sm font-semibold">v{v.version_number}</span>
                       {v.version_label && (
-                        <span className="text-[11px] text-muted-foreground">{v.version_label}</span>
+                        <span className="text-2xs text-muted-foreground">{v.version_label}</span>
                       )}
                     </div>
                   </TableCell>

@@ -225,7 +225,7 @@ function DocTypeRow({
           )}>
             <Icon className={cn('size-4', cfg.iconCls)} />
           </div>
-          <span className={cn('text-[11px] font-medium px-2 py-0.5 rounded-full border shrink-0', cfg.badgeCls)}>
+          <span className={cn('text-2xs font-medium px-2 py-0.5 rounded-full border shrink-0', cfg.badgeCls)}>
             {stateBadgeLabel}
           </span>
         </div>
@@ -236,10 +236,10 @@ function DocTypeRow({
             {item.label}
           </p>
           {item.description && (
-            <p className="text-[10px] text-muted-foreground/70 mt-0.5 leading-relaxed">{item.description}</p>
+            <p className="text-3xs text-muted-foreground/70 mt-0.5 leading-relaxed">{item.description}</p>
           )}
           {completionRule !== 'required-set' && (
-            <p className="text-[10px] text-muted-foreground/60 italic mt-0.5">
+            <p className="text-3xs text-muted-foreground/60 italic mt-0.5">
               {completionRule === 'at-least-one' ? 'At least one' : 'One per entity'}
             </p>
           )}
@@ -249,14 +249,14 @@ function DocTypeRow({
         {record.fileName && (
           <div className="flex items-center gap-1.5 bg-muted/40 rounded-md px-2 py-1.5 min-w-0">
             <File className="size-3 text-muted-foreground/60 shrink-0" />
-            <span className="text-[11px] text-foreground/60 font-mono truncate flex-1 min-w-0">{record.fileName}</span>
+            <span className="text-2xs text-foreground/60 font-mono truncate flex-1 min-w-0">{record.fileName}</span>
             {record.hasWetSig && (
-              <span className="shrink-0 inline-flex items-center gap-0.5 text-[10px] font-medium text-blue-700 bg-blue-50 border border-blue-200 px-1 py-0 rounded">
+              <span className="shrink-0 inline-flex items-center gap-0.5 text-3xs font-medium text-blue-700 bg-blue-50 border border-blue-200 px-1 py-0 rounded">
                 <PenLine className="size-2.5" /> Wet
               </span>
             )}
             {record.signedOn && (
-              <span className="shrink-0 text-[10px] text-muted-foreground/60">{fmtDate(record.signedOn)}</span>
+              <span className="shrink-0 text-3xs text-muted-foreground/60">{fmtDate(record.signedOn)}</span>
             )}
           </div>
         )}
@@ -265,7 +265,7 @@ function DocTypeRow({
         {record.rejectReason && (
           <div className="flex items-start gap-1.5 px-2 py-1.5 rounded-lg bg-red-50 border border-red-100">
             <AlertTriangle className="size-3 text-red-500 shrink-0 mt-0.5" />
-            <p className="text-[10px] text-red-700 leading-relaxed">
+            <p className="text-3xs text-red-700 leading-relaxed">
               <span className="font-medium">Rejection reason:</span>{' '}{record.rejectReason}
             </p>
           </div>
@@ -275,14 +275,14 @@ function DocTypeRow({
         {record.waiveReason && (
           <div className="flex items-start gap-1.5 px-2 py-1.5 rounded-lg bg-blue-50 border border-blue-100">
             <Ban className="size-3 text-blue-500 shrink-0 mt-0.5" />
-            <p className="text-[10px] text-blue-700 leading-relaxed">
+            <p className="text-3xs text-blue-700 leading-relaxed">
               <span className="font-medium">Waiver reason:</span>{' '}{record.waiveReason}
             </p>
           </div>
         )}
 
         {/* Approver note */}
-        <p className="text-[10px] text-muted-foreground mt-auto">{approverLabel}</p>
+        <p className="text-3xs text-muted-foreground mt-auto">{approverLabel}</p>
       </div>
 
       {/* ── Actions footer ── */}
@@ -301,11 +301,11 @@ function DocTypeRow({
           {canApprove && docState === 'WAITING_APPROVAL' && (
             <>
               <button onClick={onApprove}
-                className="flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-green-700 border border-green-200 bg-green-50 rounded-md hover:bg-green-100 transition-colors">
+                className="flex items-center gap-1 px-2 py-1 text-2xs font-medium text-green-700 border border-green-200 bg-green-50 rounded-md hover:bg-green-100 transition-colors">
                 <ThumbsUp className="size-3" /> Approve
               </button>
               <button onClick={() => setActiveForm('reject')}
-                className="flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-red-700 border border-red-200 bg-red-50 rounded-md hover:bg-red-100 transition-colors">
+                className="flex items-center gap-1 px-2 py-1 text-2xs font-medium text-red-700 border border-red-200 bg-red-50 rounded-md hover:bg-red-100 transition-colors">
                 <ThumbsDown className="size-3" /> Reject
               </button>
             </>
@@ -313,11 +313,11 @@ function DocTypeRow({
           {canApprove && docState === 'WAIVED_PENDING' && (
             <>
               <button onClick={onApproveWaive}
-                className="flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-violet-700 border border-violet-200 bg-violet-50 rounded-md hover:bg-violet-100 transition-colors">
+                className="flex items-center gap-1 px-2 py-1 text-2xs font-medium text-violet-700 border border-violet-200 bg-violet-50 rounded-md hover:bg-violet-100 transition-colors">
                 <ThumbsUp className="size-3" /> Approve waive
               </button>
               <button onClick={() => setActiveForm('reject-waive')}
-                className="flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-red-700 border border-red-200 bg-red-50 rounded-md hover:bg-red-100 transition-colors">
+                className="flex items-center gap-1 px-2 py-1 text-2xs font-medium text-red-700 border border-red-200 bg-red-50 rounded-md hover:bg-red-100 transition-colors">
                 <ThumbsDown className="size-3" /> Reject
               </button>
             </>
@@ -339,8 +339,8 @@ function DocTypeRow({
       {activeForm === 'upload' && (
         <div className="border-t border-border/40 px-3 pb-3 pt-2.5 flex flex-col gap-2.5 bg-muted/10">
           <div className="flex items-center justify-between">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Upload Document</p>
-            <button onClick={closeForm} className="text-[11px] text-muted-foreground hover:text-foreground transition-colors">Cancel</button>
+            <p className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground">Upload Document</p>
+            <button onClick={closeForm} className="text-2xs text-muted-foreground hover:text-foreground transition-colors">Cancel</button>
           </div>
           <div onClick={() => fileRef.current?.click()}
             className={cn(
@@ -353,7 +353,7 @@ function DocTypeRow({
                 <p className="text-xs font-medium text-foreground flex items-center gap-1.5">
                   <File className="size-3 shrink-0" />{uploadFile}
                 </p>
-                <p className="text-[10px] text-muted-foreground">Click to change</p>
+                <p className="text-3xs text-muted-foreground">Click to change</p>
               </div>
             ) : (
               <p className="text-xs text-muted-foreground">Click to choose a file</p>
@@ -363,12 +363,12 @@ function DocTypeRow({
           {hasWetSig && (
             <div className="flex flex-col gap-2">
               <div className="flex flex-col gap-1">
-                <label className="text-[10px] font-medium text-foreground">Signed On</label>
+                <label className="text-3xs font-medium text-foreground">Signed On</label>
                 <input type="date" value={signedOn} onChange={e => setSignedOn(e.target.value)}
                   className="text-xs border border-border rounded-md px-2 py-1.5 bg-background focus:outline-none focus:ring-1 focus:ring-ring" />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-[10px] font-medium text-foreground">Signer</label>
+                <label className="text-3xs font-medium text-foreground">Signer</label>
                 {signers && signers.length > 0 ? (
                   <Select value={signerName} onValueChange={setSignerName}>
                     <SelectTrigger className="h-7 text-xs">
@@ -384,8 +384,8 @@ function DocTypeRow({
                   </Select>
                 ) : (
                   <div className="flex items-center justify-between px-2 py-1.5 rounded-md border border-border/60 bg-muted/30">
-                    <p className="text-[10px] text-muted-foreground">No signers frozen</p>
-                    <a href="?tab=config" className="text-[10px] font-medium text-primary hover:underline shrink-0">Go to config →</a>
+                    <p className="text-3xs text-muted-foreground">No signers frozen</p>
+                    <a href="?tab=config" className="text-3xs font-medium text-primary hover:underline shrink-0">Go to config →</a>
                   </div>
                 )}
               </div>
@@ -408,13 +408,13 @@ function DocTypeRow({
       {activeForm === 'waive' && (
         <div className="border-t border-border/40 px-3 pb-3 pt-2.5 flex flex-col gap-2 bg-muted/10">
           <div className="flex items-center justify-between">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Request Waiver</p>
-            <button onClick={closeForm} className="text-[11px] text-muted-foreground hover:text-foreground transition-colors">Cancel</button>
+            <p className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground">Request Waiver</p>
+            <button onClick={closeForm} className="text-2xs text-muted-foreground hover:text-foreground transition-colors">Cancel</button>
           </div>
           {policy !== 'none' && (
             <div className="flex items-start gap-2 px-2.5 py-2 rounded-lg bg-blue-50 border border-blue-100">
               <Info className="size-3.5 text-blue-500 shrink-0 mt-0.5" />
-              <p className="text-[11px] text-blue-700">This waiver request will be routed to Senior Ops for approval.</p>
+              <p className="text-2xs text-blue-700">This waiver request will be routed to Senior Ops for approval.</p>
             </div>
           )}
           <textarea rows={2} value={waiveReason} onChange={e => setWaiveReason(e.target.value)}
@@ -436,10 +436,10 @@ function DocTypeRow({
       {activeForm === 'reject' && (
         <div className="border-t border-red-100 px-3 pb-3 pt-2.5 flex flex-col gap-2 bg-red-50/30">
           <div className="flex items-center justify-between">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-red-700">
+            <p className="text-3xs font-semibold uppercase tracking-wide text-red-700">
               Rejection Reason <span className="text-red-500">*</span>
             </p>
-            <button onClick={closeForm} className="text-[11px] text-muted-foreground hover:text-foreground transition-colors">Cancel</button>
+            <button onClick={closeForm} className="text-2xs text-muted-foreground hover:text-foreground transition-colors">Cancel</button>
           </div>
           <textarea rows={2} value={rejectReason} onChange={e => setRejectReason(e.target.value)}
             placeholder="Reason for rejection — visible to Ops (required)…"
@@ -458,8 +458,8 @@ function DocTypeRow({
       {activeForm === 'reject-waive' && (
         <div className="border-t border-red-100 px-3 pb-3 pt-2.5 flex flex-col gap-2 bg-red-50/30">
           <div className="flex items-center justify-between">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-red-700">Reject Waiver Request</p>
-            <button onClick={closeForm} className="text-[11px] text-muted-foreground hover:text-foreground transition-colors">Cancel</button>
+            <p className="text-3xs font-semibold uppercase tracking-wide text-red-700">Reject Waiver Request</p>
+            <button onClick={closeForm} className="text-2xs text-muted-foreground hover:text-foreground transition-colors">Cancel</button>
           </div>
           <textarea rows={2} value={rejectReason} onChange={e => setRejectReason(e.target.value)}
             placeholder="Optional reason — visible to Ops…"

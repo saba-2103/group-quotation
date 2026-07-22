@@ -166,8 +166,8 @@ function GovernancePill({
   return (
     <div className="flex items-center gap-1.5 shrink-0">
       <Icon className="size-3 text-muted-foreground shrink-0" />
-      <span className="text-[11px] text-muted-foreground whitespace-nowrap">{label}:</span>
-      <span className="text-[11px] font-medium text-foreground whitespace-nowrap">{value}</span>
+      <span className="text-2xs text-muted-foreground whitespace-nowrap">{label}:</span>
+      <span className="text-2xs font-medium text-foreground whitespace-nowrap">{value}</span>
     </div>
   );
 }
@@ -224,13 +224,13 @@ function MilestonesStrip({ milestones }: { milestones: Milestone[] }) {
             >
               <div
                 className={cn(
-                  'flex size-4 items-center justify-center rounded-full text-[9px] font-semibold ring-2 transition-colors shrink-0',
+                  'flex size-4 items-center justify-center rounded-full text-4xs font-semibold ring-2 transition-colors shrink-0',
                   circleCls
                 )}
               >
                 {isDone ? <Check className="size-2" /> : m.milestoneNo}
               </div>
-              <span className={cn('whitespace-nowrap text-[10px]', labelCls)}>
+              <span className={cn('whitespace-nowrap text-3xs', labelCls)}>
                 {m.label}
               </span>
             </div>
@@ -272,16 +272,16 @@ function ReadinessPanel({
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
         {report.failingCount > 0 ? (
-          <span className="text-[11px] font-medium text-destructive">
+          <span className="text-2xs font-medium text-destructive">
             {report.failingCount} bucket{report.failingCount !== 1 ? 's' : ''} failing
           </span>
         ) : (
-          <span className="text-[11px] font-medium text-green-600 flex items-center gap-1">
+          <span className="text-2xs font-medium text-green-600 flex items-center gap-1">
             <CheckCircle2 className="size-3" /> All gates passing
           </span>
         )}
         {report.issuanceReady && (
-          <span className="text-[9px] bg-green-50 text-green-700 border border-green-200 rounded-full px-1.5 py-0.5">
+          <span className="text-4xs bg-green-50 text-green-700 border border-green-200 rounded-full px-1.5 py-0.5">
             Ready to issue
           </span>
         )}
@@ -292,10 +292,10 @@ function ReadinessPanel({
           <div key={bucket.bucketNo} className="flex flex-col gap-1">
             <div className="flex items-center gap-1.5">
               <GateIcon status={bucket.overall} />
-              <span className="text-[11px] font-semibold text-foreground flex-1">
+              <span className="text-2xs font-semibold text-foreground flex-1">
                 {bucket.label}
               </span>
-              <Link href={fixRoute} className="text-[10px] text-primary hover:underline shrink-0">
+              <Link href={fixRoute} className="text-3xs text-primary hover:underline shrink-0">
                 Open →
               </Link>
             </div>
@@ -307,20 +307,20 @@ function ReadinessPanel({
                     <div className="flex items-start gap-1">
                       <span
                         className={cn(
-                          'text-[10px] leading-4 flex-1',
+                          'text-3xs leading-4 flex-1',
                           g.status === GateStatus.PASS ? 'text-muted-foreground' : 'text-foreground'
                         )}
                       >
                         {g.label}
                       </span>
                       {g.status === GateStatus.FAIL && (
-                        <Link href={fixRoute} className="text-[10px] text-primary hover:underline shrink-0 leading-4">
+                        <Link href={fixRoute} className="text-3xs text-primary hover:underline shrink-0 leading-4">
                           Fix
                         </Link>
                       )}
                     </div>
                     {g.status !== GateStatus.PASS && g.detail && (
-                      <span className="text-[9px] text-muted-foreground">{g.detail}</span>
+                      <span className="text-4xs text-muted-foreground">{g.detail}</span>
                     )}
                   </div>
                 </div>
@@ -352,7 +352,7 @@ function DocumentsPanel({ documents }: { documents: Document[] }) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 py-10 text-center">
         <FileText className="size-8 text-muted-foreground/40" />
-        <p className="text-[11px] text-muted-foreground">No documents yet.</p>
+        <p className="text-2xs text-muted-foreground">No documents yet.</p>
       </div>
     );
   }
@@ -370,14 +370,14 @@ function DocumentsPanel({ documents }: { documents: Document[] }) {
                   : <Cpu className="size-3 text-violet-400" />}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[11px] font-medium leading-tight truncate">{doc.name}</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">{DOC_TYPE_LABEL[doc.type]}</p>
+                <p className="text-2xs font-medium leading-tight truncate">{doc.name}</p>
+                <p className="text-3xs text-muted-foreground mt-0.5">{DOC_TYPE_LABEL[doc.type]}</p>
               </div>
-              <span className={cn('shrink-0 text-[9px] font-medium border rounded-full px-1.5 py-0.5', meta.className)}>
+              <span className={cn('shrink-0 text-4xs font-medium border rounded-full px-1.5 py-0.5', meta.className)}>
                 {meta.label}
               </span>
             </div>
-            <p className="text-[9px] text-muted-foreground pl-5">
+            <p className="text-4xs text-muted-foreground pl-5">
               {new Date(doc.uploadedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
             </p>
           </div>
@@ -467,13 +467,13 @@ function CompactVersionCard({
       {hasBadge && (
         <div className="px-1.5 flex items-center gap-2">
           {isMostCompetitive && (
-            <span className="text-[9px] font-bold text-emerald-700 uppercase tracking-wide">↓ Lowest Premium</span>
+            <span className="text-4xs font-bold text-emerald-700 uppercase tracking-wide">↓ Lowest Premium</span>
           )}
           {isMostCompetitive && isMostProfitable && (
-            <span className="text-[9px] text-emerald-400">&middot;</span>
+            <span className="text-4xs text-emerald-400">&middot;</span>
           )}
           {isMostProfitable && (
-            <span className={cn('text-[9px] font-bold uppercase tracking-wide', isMostCompetitive ? 'text-emerald-700' : 'text-indigo-700')}>↑ Max Profit</span>
+            <span className={cn('text-4xs font-bold uppercase tracking-wide', isMostCompetitive ? 'text-emerald-700' : 'text-indigo-700')}>↑ Max Profit</span>
           )}
         </div>
       )}
@@ -501,7 +501,7 @@ function CompactVersionCard({
           </div>
           <div className="flex items-center gap-1 shrink-0">
             {meta && (
-              <span className={cn('text-[9px] font-semibold border rounded-full px-1.5 py-0.5 uppercase tracking-wide leading-none', meta.className)}>
+              <span className={cn('text-4xs font-semibold border rounded-full px-1.5 py-0.5 uppercase tracking-wide leading-none', meta.className)}>
                 {meta.label}
               </span>
             )}
@@ -519,7 +519,7 @@ function CompactVersionCard({
         <p className={cn('text-[12px] font-semibold line-clamp-2 leading-snug', isActive ? 'text-foreground' : 'text-muted-foreground')}>{version.name}</p>
         {/* Collapsed metrics strip */}
         {!isExpanded && metricParts.length > 0 && (
-          <p className="text-[10px] text-muted-foreground mt-1 leading-snug">{metricParts.join(' · ')}</p>
+          <p className="text-3xs text-muted-foreground mt-1 leading-snug">{metricParts.join(' · ')}</p>
         )}
       </div>{/* end header div */}
 
@@ -527,32 +527,32 @@ function CompactVersionCard({
       {isExpanded && (
         <div className="grid grid-cols-2 border-t border-border/40">
           <div className="px-3 py-2.5">
-            <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground mb-1 whitespace-nowrap">Premium</p>
+            <p className="text-4xs font-semibold uppercase tracking-widest text-muted-foreground mb-1 whitespace-nowrap">Premium</p>
             {priceEntry ? (
               <p className={cn('text-[12px] font-semibold tabular-nums leading-none', isMostCompetitive ? 'text-emerald-600' : isHighestPremium ? 'text-red-500' : isActive ? 'text-foreground' : 'text-muted-foreground')}>
                 ₹{(priceEntry.finalPremiumInclGst / 100000).toFixed(1)}L
               </p>
-            ) : <p className="text-[11px] text-muted-foreground">—</p>}
+            ) : <p className="text-2xs text-muted-foreground">—</p>}
           </div>
           <div className="px-3 py-2.5">
-            <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground mb-1 whitespace-nowrap">Plans</p>
+            <p className="text-4xs font-semibold uppercase tracking-widest text-muted-foreground mb-1 whitespace-nowrap">Plans</p>
             {planCount > 0 ? (
               <p className={cn('text-[12px] font-semibold tabular-nums leading-none', isActive ? 'text-foreground' : 'text-muted-foreground')}>{planCount}</p>
-            ) : <p className="text-[11px] text-muted-foreground">—</p>}
+            ) : <p className="text-2xs text-muted-foreground">—</p>}
           </div>
           <div className="px-3 py-2.5">
-            <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground mb-1 whitespace-nowrap">LR</p>
+            <p className="text-4xs font-semibold uppercase tracking-widest text-muted-foreground mb-1 whitespace-nowrap">LR</p>
             {priceEntry ? (
               <p className={cn('text-[12px] font-semibold tabular-nums leading-none', isMostProfitable ? 'text-emerald-600' : isLowestLR ? 'text-red-500' : isActive ? 'text-foreground' : 'text-muted-foreground')}>
                 {(priceEntry.modelFactor * 100).toFixed(0)}%
               </p>
-            ) : <p className="text-[11px] text-muted-foreground">—</p>}
+            ) : <p className="text-2xs text-muted-foreground">—</p>}
           </div>
           <div className="px-3 py-2.5">
-            <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground mb-1 whitespace-nowrap">Discount</p>
+            <p className="text-4xs font-semibold uppercase tracking-widest text-muted-foreground mb-1 whitespace-nowrap">Discount</p>
             {discountPct != null ? (
               <p className={cn('text-[12px] font-semibold tabular-nums leading-none', isActive ? 'text-foreground' : 'text-muted-foreground')}>{discountPct}%</p>
-            ) : <p className="text-[11px] text-muted-foreground">—</p>}
+            ) : <p className="text-2xs text-muted-foreground">—</p>}
           </div>
         </div>
       )}
@@ -565,7 +565,7 @@ function CompactVersionCard({
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2 mt-4 first:mt-0">
+    <p className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 mt-4 first:mt-0">
       {children}
     </p>
   );
@@ -673,18 +673,18 @@ function SubsidiariesPanel({ subsidiaries }: { subsidiaries: Subsidiary[] }) {
       {/* KPI row */}
       <div className="grid grid-cols-2 gap-3 mb-4">
         <div className="rounded-xl border border-border bg-card px-4 py-3">
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Subsidiaries</p>
+          <p className="text-3xs text-muted-foreground uppercase tracking-wide">Subsidiaries</p>
           <p className="text-xl font-semibold tabular-nums mt-0.5">{subsidiaries.length}</p>
         </div>
         <div className="rounded-xl border border-border bg-card px-4 py-3">
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Active</p>
+          <p className="text-3xs text-muted-foreground uppercase tracking-wide">Active</p>
           <p className="text-xl font-semibold tabular-nums mt-0.5">{activeSubs}</p>
         </div>
       </div>
 
       {/* Table */}
       <div className="rounded-xl border border-border bg-card overflow-hidden">
-        <div className="grid grid-cols-[auto_1fr_auto_auto] px-4 py-1.5 text-[10px] font-semibold text-muted-foreground border-b border-border/40 uppercase tracking-wide">
+        <div className="grid grid-cols-[auto_1fr_auto_auto] px-4 py-1.5 text-3xs font-semibold text-muted-foreground border-b border-border/40 uppercase tracking-wide">
           <span className="mr-3">Code</span>
           <span>Name</span>
           <span className="text-right mr-4">Split</span>
@@ -696,7 +696,7 @@ function SubsidiariesPanel({ subsidiaries }: { subsidiaries: Subsidiary[] }) {
               <span className="font-mono font-semibold text-foreground">{s.code}</span>
             </div>
             <span className="font-medium truncate">{s.name}</span>
-            <span className="text-muted-foreground text-[10px] font-mono mr-4">{s.billingSplitRule}</span>
+            <span className="text-muted-foreground text-3xs font-mono mr-4">{s.billingSplitRule}</span>
             <span className="font-semibold tabular-nums text-right">{s.status}</span>
           </div>
         ))}
@@ -740,7 +740,7 @@ function MemberMappingPanel({
         <KVRow label="Total Lives" value={totalLives.toLocaleString('en-IN')} />
         {qualityMeta && (
           <KVRow label="Census Quality" value={
-            <span className={cn('text-[10px] font-medium border rounded-full px-2 py-0.5', qualityMeta.className)}>{qualityMeta.label}</span>
+            <span className={cn('text-3xs font-medium border rounded-full px-2 py-0.5', qualityMeta.className)}>{qualityMeta.label}</span>
           } />
         )}
       </div>
@@ -763,7 +763,7 @@ function MemberMappingPanel({
         <>
           <SectionLabel>Headcount by Grade</SectionLabel>
           <div className="rounded-xl border border-border bg-card overflow-hidden">
-            <div className="grid grid-cols-4 gap-0 px-3 py-1.5 text-[10px] font-semibold text-muted-foreground border-b border-border/40">
+            <div className="grid grid-cols-4 gap-0 px-3 py-1.5 text-3xs font-semibold text-muted-foreground border-b border-border/40">
               <span>Grade</span>
               <span className="text-right">Lives</span>
               <span className="text-right">Avg Salary</span>
@@ -788,18 +788,18 @@ function MemberMappingPanel({
           <div className="rounded-xl border border-border bg-card overflow-hidden">
             {members.slice(0, 50).map((m, i) => (
               <div key={m.memberNumber} className={cn('flex items-center gap-3 px-3 py-2 text-xs', i !== 0 && 'border-t border-border/40')}>
-                <div className="size-6 rounded-full bg-muted flex items-center justify-center shrink-0 text-[9px] font-semibold text-muted-foreground">
+                <div className="size-6 rounded-full bg-muted flex items-center justify-center shrink-0 text-4xs font-semibold text-muted-foreground">
                   {m.name.charAt(0)}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-medium truncate">{m.name}</p>
-                  <p className="text-[10px] text-muted-foreground">{m.grade} · {m.gender} · {new Date(m.dateOfBirth).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+                  <p className="text-3xs text-muted-foreground">{m.grade} · {m.gender} · {new Date(m.dateOfBirth).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
                 </div>
                 <span className="text-right tabular-nums text-muted-foreground shrink-0">{fmtINRPanel(m.sumAssured)}</span>
               </div>
             ))}
             {members.length > 50 && (
-              <p className="text-center text-[10px] text-muted-foreground py-2">+{members.length - 50} more</p>
+              <p className="text-center text-3xs text-muted-foreground py-2">+{members.length - 50} more</p>
             )}
           </div>
         </>
@@ -824,7 +824,7 @@ function ClaimsPanel({ claimsExperience }: { claimsExperience?: ClaimsExperience
     <div className="flex flex-col">
       <SectionLabel>Year-on-Year Experience</SectionLabel>
       <div className="rounded-xl border border-border bg-card overflow-hidden mb-4">
-        <div className="grid grid-cols-5 px-3 py-1.5 text-[10px] font-semibold text-muted-foreground border-b border-border/40">
+        <div className="grid grid-cols-5 px-3 py-1.5 text-3xs font-semibold text-muted-foreground border-b border-border/40">
           <span>Year</span>
           <span className="text-right">Lives</span>
           <span className="text-right">Premium</span>
@@ -842,7 +842,7 @@ function ClaimsPanel({ claimsExperience }: { claimsExperience?: ClaimsExperience
             </span>
           </div>
         ))}
-        <div className="grid grid-cols-5 px-3 py-1.5 text-[10px] font-semibold bg-muted/40 border-t border-border/40">
+        <div className="grid grid-cols-5 px-3 py-1.5 text-3xs font-semibold bg-muted/40 border-t border-border/40">
           <span className="col-span-4 text-muted-foreground">Avg Loss Ratio</span>
           <span className={cn('text-right tabular-nums', avgLR >= 0.85 ? 'text-red-600' : avgLR >= 0.7 ? 'text-amber-600' : 'text-green-600')}>
             {(avgLR * 100).toFixed(0)}%
@@ -860,7 +860,7 @@ function ClaimsPanel({ claimsExperience }: { claimsExperience?: ClaimsExperience
                   <span className="text-xs font-semibold text-amber-800">{ll.cause}</span>
                   <span className="text-xs font-bold tabular-nums text-amber-700">{fmtINRPanel(ll.amount)}</span>
                 </div>
-                <div className="flex items-center gap-2 text-[10px] text-amber-600">
+                <div className="flex items-center gap-2 text-3xs text-amber-600">
                   <span>{ll.year}</span>
                   {ll.note && <span>· {ll.note}</span>}
                 </div>
@@ -1021,7 +1021,7 @@ function PlanAllocationPanel({
             <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 flex flex-col gap-2.5">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="size-3.5 shrink-0 text-amber-600" />
-                <p className="text-[11px] font-semibold text-amber-800 tracking-wide flex-1">
+                <p className="text-2xs font-semibold text-amber-800 tracking-wide flex-1">
                   {failCount} required field{failCount > 1 ? 's' : ''} missing — allocation can&apos;t be completed
                 </p>
               </div>
@@ -1031,7 +1031,7 @@ function PlanAllocationPanel({
                     key={c.chip}
                     title={c.title}
                     className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium cursor-default',
+                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-2xs font-medium cursor-default',
                       c.ok
                         ? 'bg-white border-emerald-200 text-emerald-700'
                         : 'bg-white border-amber-200 text-amber-700',
@@ -1050,7 +1050,7 @@ function PlanAllocationPanel({
           <div className="rounded-xl border border-dashed border-border bg-card px-4 py-12 text-center">
             <Users className="size-5 text-muted-foreground/40 mx-auto mb-2" />
             <p className="text-xs font-medium text-muted-foreground">No headcount data yet</p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">Add employee grades and headcount to allocate lives to plans</p>
+            <p className="text-3xs text-muted-foreground mt-0.5">Add employee grades and headcount to allocate lives to plans</p>
           </div>
         ) : (
           <div className="flex flex-col gap-3">
@@ -1063,7 +1063,7 @@ function PlanAllocationPanel({
               ].map((kpi) => (
                 <div key={kpi.label} className="rounded-xl border border-border bg-card px-4 py-3.5 text-center">
                   <p className={cn('text-2xl font-black tabular-nums leading-none', kpi.amber ? 'text-amber-600' : kpi.value === '—' ? 'text-muted-foreground/40' : 'text-foreground')}>{kpi.value}</p>
-                  <p className="text-[10px] font-semibold text-muted-foreground mt-2 uppercase tracking-widest">{kpi.label}</p>
+                  <p className="text-3xs font-semibold text-muted-foreground mt-2 uppercase tracking-widest">{kpi.label}</p>
                 </div>
               ))}
             </div>
@@ -1071,7 +1071,7 @@ function PlanAllocationPanel({
             <div className="rounded-xl border border-border bg-card overflow-hidden">
               <div className="grid grid-cols-[1fr_1fr_1fr_1fr_2fr] gap-3 px-5 py-2.5 border-b border-border/40 bg-muted/20">
                 {['Grade','Lives','Avg Salary','Avg SI','Allocated to'].map((h) => (
-                  <p key={h} className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">{h}</p>
+                  <p key={h} className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">{h}</p>
                 ))}
               </div>
               <div className="px-5 pt-3 pb-4 flex flex-col gap-1.5">
@@ -1088,7 +1088,7 @@ function PlanAllocationPanel({
                         <div>
                           <div className="flex items-center gap-2 mb-1.5">
                             <span className="text-xs font-medium tabular-nums">{row.lives.toLocaleString()}</span>
-                            <span className="text-[10px] text-muted-foreground">{pct}%</span>
+                            <span className="text-3xs text-muted-foreground">{pct}%</span>
                           </div>
                           <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                             <div className="h-full rounded-full bg-foreground/25 transition-all" style={{ width: `${barW}%` }} />
@@ -1098,7 +1098,7 @@ function PlanAllocationPanel({
                         <p className="text-xs font-medium">{row.avgSI ? fmtINR(row.avgSI) : '—'}</p>
                         <div>
                           {plans.length === 0 ? (
-                            <span className="text-[10px] text-muted-foreground/70 italic">No plans yet</span>
+                            <span className="text-3xs text-muted-foreground/70 italic">No plans yet</span>
                           ) : isFrozen ? (
                             <span className={cn('text-xs', isUnalloc ? 'text-amber-600 italic' : 'text-foreground')}>
                               {isUnalloc ? 'Unallocated' : allocName ?? row.allocatedTo}
@@ -1191,13 +1191,13 @@ function PlansPanel({
         <div className="px-4 border-b border-border/40 shrink-0 flex items-center justify-between gap-2 min-h-[46px]">
           <div className="min-w-0">
             <h3 className="text-sm font-semibold text-foreground leading-none">Plans</h3>
-            <p className="text-[10px] text-muted-foreground leading-none mt-0.5">
+            <p className="text-3xs text-muted-foreground leading-none mt-0.5">
               {filteredPlans.length} plan{filteredPlans.length !== 1 ? 's' : ''} on this version
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             {isFrozen ? (
-              <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground bg-muted rounded-md px-2.5 py-1 border border-border/40">
+              <div className="flex items-center gap-1.5 text-3xs text-muted-foreground bg-muted rounded-md px-2.5 py-1 border border-border/40">
                 <Lock className="size-3 shrink-0" /><span>Frozen</span>
               </div>
             ) : (
@@ -1219,7 +1219,7 @@ function PlansPanel({
                       <DropdownMenuItem key={t.id} className="flex flex-col items-start gap-0.5 py-2.5 cursor-pointer"
                         onClick={() => router.push(`/policy/quotes/${rfqId}/plans/new?versionId=${versionId}&template=${t.id}`)}>
                         <span className="text-xs font-semibold text-foreground">{t.name}</span>
-                        <span className="text-[11px] text-muted-foreground leading-snug">{t.description}</span>
+                        <span className="text-2xs text-muted-foreground leading-snug">{t.description}</span>
                       </DropdownMenuItem>
                     ))}
                   </DropdownMenuContent>
@@ -1241,13 +1241,13 @@ function PlansPanel({
             >
               <div className="flex items-center gap-2">
                 <AlertTriangle className="size-3.5 text-amber-500 shrink-0" />
-                <p className="text-[11px] font-semibold text-amber-800 tracking-wide flex-1">
+                <p className="text-2xs font-semibold text-amber-800 tracking-wide flex-1">
                   1 required field missing — pricing can&apos;t be dispatched
                 </p>
                 <ChevronRight className="size-3.5 text-amber-500 shrink-0" />
               </div>
               <div className="flex flex-wrap gap-1.5">
-                <span title="Add at least one plan to this version" className="inline-flex items-center gap-1.5 rounded-full bg-white border border-amber-200 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 cursor-default">
+                <span title="Add at least one plan to this version" className="inline-flex items-center gap-1.5 rounded-full bg-white border border-amber-200 px-2.5 py-0.5 text-2xs font-medium text-amber-700 cursor-default">
                   <span className="size-1.5 rounded-full bg-amber-400 shrink-0" />
                   Plans
                 </span>
@@ -1281,27 +1281,27 @@ function PlansPanel({
                     {/* Identity */}
                     <div className="px-5 py-3.5 border-r border-border/40 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
-                        {plan.planNumber && <span className="text-[10px] font-mono text-muted-foreground/50">{plan.planNumber}</span>}
-                        <span className={cn('text-[9px] font-semibold rounded-full px-2 py-0.5 border', routeMeta.cls)}>{routeMeta.label}</span>
+                        {plan.planNumber && <span className="text-3xs font-mono text-muted-foreground/50">{plan.planNumber}</span>}
+                        <span className={cn('text-4xs font-semibold rounded-full px-2 py-0.5 border', routeMeta.cls)}>{routeMeta.label}</span>
                       </div>
                       <p className="text-sm font-bold text-foreground leading-tight">{plan.name}</p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">
+                      <p className="text-3xs text-muted-foreground mt-0.5">
                         {subName}{plan.productCode ? ` · ${plan.productCode}` : ''}
                       </p>
                     </div>
                     {/* Badges */}
                     <div className="px-3 py-3.5 border-r border-border/40 flex flex-col items-start justify-center gap-1.5">
-                      <span className="text-[9px] font-medium bg-muted border border-border/40 rounded px-1.5 py-0.5 text-muted-foreground whitespace-nowrap leading-tight">{plan.coverPattern}</span>
-                      <span className="text-[9px] font-medium bg-muted border border-border/40 rounded px-1.5 py-0.5 text-muted-foreground whitespace-nowrap leading-tight">{plan.sumAssuredBasis.replace(/_/g, ' ')}</span>
+                      <span className="text-4xs font-medium bg-muted border border-border/40 rounded px-1.5 py-0.5 text-muted-foreground whitespace-nowrap leading-tight">{plan.coverPattern}</span>
+                      <span className="text-4xs font-medium bg-muted border border-border/40 rounded px-1.5 py-0.5 text-muted-foreground whitespace-nowrap leading-tight">{plan.sumAssuredBasis.replace(/_/g, ' ')}</span>
                     </div>
                     {/* Lives */}
                     <div className="px-4 py-3.5 border-r border-border/40 flex flex-col justify-center gap-1">
-                      <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Lives</p>
+                      <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">Lives</p>
                       <p className={cn('text-base font-black tabular-nums leading-none', livesFor ? 'text-foreground' : 'text-muted-foreground/25')}>{livesFor ? livesFor.toLocaleString() : '—'}</p>
                     </div>
                     {/* Est. Premium */}
                     <div className="px-4 py-3.5 flex flex-col justify-center gap-1">
-                      <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground whitespace-nowrap">Est. Premium</p>
+                      <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground whitespace-nowrap">Est. Premium</p>
                       <p className={cn('text-base font-black tabular-nums leading-none', planPriceItem ? 'text-foreground' : 'text-muted-foreground/25')}>{planPriceItem ? fmtINR(planPriceItem.premium) : '—'}</p>
                     </div>
                     {/* Actions */}
@@ -1330,7 +1330,7 @@ function PlansPanel({
               <div className="rounded-xl border border-dashed border-border bg-card/50 px-4 py-12 flex flex-col items-center justify-center text-center">
                 <Layers className="size-8 text-muted-foreground/20 mb-3" />
                 <p className="text-sm font-medium text-muted-foreground">No plans yet</p>
-                <p className="text-[11px] text-muted-foreground/60 mt-1">Use the Add plan button above to get started</p>
+                <p className="text-2xs text-muted-foreground/60 mt-1">Use the Add plan button above to get started</p>
               </div>
             )}
           </div>
@@ -1366,30 +1366,30 @@ function PlansPanel({
             <div className="px-5 pt-5 pb-4 bg-gradient-to-b from-muted/40 to-transparent">
               <h2 className="text-lg font-bold leading-snug text-foreground break-words">{selectedPlan.name}</h2>
               <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                {selectedPlan.planNumber && <span className="inline-flex items-center rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground/80">{selectedPlan.planNumber}</span>}
-                {selectedPlan.productCode && <span className="inline-flex items-center rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground/80">{selectedPlan.productCode}</span>}
+                {selectedPlan.planNumber && <span className="inline-flex items-center rounded border bg-background px-1.5 py-0.5 text-3xs font-mono text-muted-foreground/80">{selectedPlan.planNumber}</span>}
+                {selectedPlan.productCode && <span className="inline-flex items-center rounded border bg-background px-1.5 py-0.5 text-3xs font-mono text-muted-foreground/80">{selectedPlan.productCode}</span>}
               </div>
               {(selectedPlan.effectiveFrom || selectedPlan.effectiveTo) && (
                 <div className="mt-3 flex items-center gap-2">
                   {selectedPlan.effectiveFrom && (
                     <div className="flex-1 rounded-xl border bg-muted/20 px-3 py-2">
-                      <span className="text-[9px] uppercase tracking-wider text-muted-foreground/60 block mb-1">From</span>
+                      <span className="text-4xs uppercase tracking-wider text-muted-foreground/60 block mb-1">From</span>
                       <div className="flex items-baseline gap-1 leading-none">
                         <span className="text-2xl font-bold tabular-nums text-foreground">{new Date(selectedPlan.effectiveFrom).toLocaleDateString('en-GB', { day: '2-digit' })}</span>
                         <span className="text-xs font-medium text-muted-foreground">{new Date(selectedPlan.effectiveFrom).toLocaleDateString('en-GB', { month: 'short' })}</span>
                       </div>
-                      <span className="text-[10px] text-muted-foreground/70 block mt-0.5">{new Date(selectedPlan.effectiveFrom).toLocaleDateString('en-GB', { year: 'numeric' })}</span>
+                      <span className="text-3xs text-muted-foreground/70 block mt-0.5">{new Date(selectedPlan.effectiveFrom).toLocaleDateString('en-GB', { year: 'numeric' })}</span>
                     </div>
                   )}
                   <span className="text-muted-foreground/30 text-base shrink-0">→</span>
                   {selectedPlan.effectiveTo ? (
                     <div className="flex-1 rounded-xl border bg-muted/20 px-3 py-2">
-                      <span className="text-[9px] uppercase tracking-wider text-muted-foreground/60 block mb-1">To</span>
+                      <span className="text-4xs uppercase tracking-wider text-muted-foreground/60 block mb-1">To</span>
                       <div className="flex items-baseline gap-1 leading-none">
                         <span className="text-2xl font-bold tabular-nums text-foreground">{new Date(selectedPlan.effectiveTo).toLocaleDateString('en-GB', { day: '2-digit' })}</span>
                         <span className="text-xs font-medium text-muted-foreground">{new Date(selectedPlan.effectiveTo).toLocaleDateString('en-GB', { month: 'short' })}</span>
                       </div>
-                      <span className="text-[10px] text-muted-foreground/70 block mt-0.5">{new Date(selectedPlan.effectiveTo).toLocaleDateString('en-GB', { year: 'numeric' })}</span>
+                      <span className="text-3xs text-muted-foreground/70 block mt-0.5">{new Date(selectedPlan.effectiveTo).toLocaleDateString('en-GB', { year: 'numeric' })}</span>
                     </div>
                   ) : <span className="text-xl font-bold text-muted-foreground/30">—</span>}
                 </div>
@@ -1400,7 +1400,7 @@ function PlansPanel({
 
             {/* Coverage */}
             <div className="px-5 py-4">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2.5">Coverage</p>
+              <p className="text-4xs font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2.5">Coverage</p>
               <div className="flex items-center gap-2.5 mb-3">
                 <div className="rounded-lg border bg-muted/30 p-1.5 shrink-0">
                   {selectedPlan.sumAssuredBasis === SumAssuredBasis.FLAT
@@ -1415,18 +1415,18 @@ function PlansPanel({
                       : selectedPlan.sumAssuredBasis === SumAssuredBasis.SALARY_MULTIPLE ? 'Salary multiple'
                       : 'Grade slab'}
                   </p>
-                  <p className="text-[10px] text-muted-foreground">{selectedPlan.coverPattern?.replace(/_/g, ' ')}</p>
+                  <p className="text-3xs text-muted-foreground">{selectedPlan.coverPattern?.replace(/_/g, ' ')}</p>
                 </div>
               </div>
               {selectedPlan.sumAssuredBasis === SumAssuredBasis.FLAT && selectedPlan.flatSi && (
                 <div className="rounded-xl bg-muted/30 px-3 py-2 mb-2.5">
-                  <p className="text-[9px] uppercase tracking-widest text-muted-foreground/70 mb-0.5">Default cover</p>
+                  <p className="text-4xs uppercase tracking-widest text-muted-foreground/70 mb-0.5">Default cover</p>
                   <p className="text-3xl font-bold tabular-nums tracking-tight text-foreground leading-none">₹{Number(selectedPlan.flatSi).toLocaleString('en-IN')}</p>
                 </div>
               )}
               {selectedPlan.sumAssuredBasis === SumAssuredBasis.SALARY_MULTIPLE && selectedPlan.salaryMultiple && (
                 <div className="rounded-xl bg-muted/30 px-3 py-2 mb-2.5">
-                  <p className="text-[9px] uppercase tracking-widest text-muted-foreground/70 mb-0.5">Salary multiple</p>
+                  <p className="text-4xs uppercase tracking-widest text-muted-foreground/70 mb-0.5">Salary multiple</p>
                   <p className="text-3xl font-bold tabular-nums tracking-tight text-foreground leading-none">
                     {selectedPlan.salaryMultiple}×<span className="text-base font-normal text-muted-foreground ml-1.5">salary</span>
                   </p>
@@ -1435,10 +1435,10 @@ function PlansPanel({
               {(selectedPlan.benefits?.length ?? 0) > 0 && (
                 <div className="flex flex-wrap gap-1">
                   {selectedPlan.benefits!.slice(0, 3).map((b) => (
-                    <span key={b} className="text-[9px] rounded-full bg-muted border px-2 py-0.5 text-muted-foreground">{b}</span>
+                    <span key={b} className="text-4xs rounded-full bg-muted border px-2 py-0.5 text-muted-foreground">{b}</span>
                   ))}
                   {selectedPlan.benefits!.length > 3 && (
-                    <span className="text-[9px] text-muted-foreground/60">+{selectedPlan.benefits!.length - 3} more</span>
+                    <span className="text-4xs text-muted-foreground/60">+{selectedPlan.benefits!.length - 3} more</span>
                   )}
                 </div>
               )}
@@ -1448,7 +1448,7 @@ function PlansPanel({
 
             {/* Eligibility */}
             <div className="px-5 py-4">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2.5">Eligibility</p>
+              <p className="text-4xs font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2.5">Eligibility</p>
               <div className="rounded-xl border border-dashed border-border/60 bg-muted/25 p-2.5">
                 <div className="grid grid-cols-2 gap-x-2 gap-y-2">
                   {([
@@ -1458,8 +1458,8 @@ function PlansPanel({
                     ['Employment', selectedPlan.allowedEmploymentTypes?.length ? `${selectedPlan.allowedEmploymentTypes.length} types` : '—'],
                   ] as const).map(([k, v]) => (
                     <div key={k}>
-                      <p className="text-[9px] uppercase tracking-wider text-muted-foreground/60">{k}</p>
-                      <p className="text-[11px] font-semibold text-foreground">{v}</p>
+                      <p className="text-4xs uppercase tracking-wider text-muted-foreground/60">{k}</p>
+                      <p className="text-2xs font-semibold text-foreground">{v}</p>
                     </div>
                   ))}
                 </div>
@@ -1470,23 +1470,23 @@ function PlansPanel({
 
             {/* UW & Rate card */}
             <div className="px-5 py-4">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2.5">UW & Rate card</p>
+              <p className="text-4xs font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2.5">UW & Rate card</p>
               <div className="space-y-2">
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="text-[10px] text-muted-foreground shrink-0">UW method</p>
+                  <p className="text-3xs text-muted-foreground shrink-0">UW method</p>
                   <p className="text-xs font-semibold">{selectedPlan.uwMethod ?? '—'}</p>
                 </div>
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="text-[10px] text-muted-foreground shrink-0">FCL</p>
+                  <p className="text-3xs text-muted-foreground shrink-0">FCL</p>
                   <p className="text-xs font-semibold">{selectedPlan.fclInherited ? 'Inherited' : (selectedPlan.fclPatternOverride?.replace(/_/g, ' ') ?? '—')}</p>
                 </div>
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="text-[10px] text-muted-foreground shrink-0">Evidence</p>
+                  <p className="text-3xs text-muted-foreground shrink-0">Evidence</p>
                   <p className="text-xs font-semibold text-right truncate max-w-[110px]">{selectedPlan.evidencePack?.replace(/_/g, ' ') ?? '—'}</p>
                 </div>
                 {rateCard && (
                   <div className="flex items-baseline justify-between gap-2">
-                    <p className="text-[10px] text-muted-foreground shrink-0">Rate card</p>
+                    <p className="text-3xs text-muted-foreground shrink-0">Rate card</p>
                     <p className="text-xs font-semibold text-right truncate max-w-[110px]">{rateCard.name}</p>
                   </div>
                 )}
@@ -1498,23 +1498,23 @@ function PlansPanel({
               <>
                 <div className="h-px bg-border/40" />
                 <div className="px-5 py-4">
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2.5">Pricing</p>
+                  <p className="text-4xs font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2.5">Pricing</p>
                   <div className="space-y-2">
                     {livesForPlan > 0 && (
                       <div className="flex items-baseline justify-between gap-2">
-                        <p className="text-[10px] text-muted-foreground shrink-0">Allocated lives</p>
+                        <p className="text-3xs text-muted-foreground shrink-0">Allocated lives</p>
                         <p className="text-xs font-semibold tabular-nums">{livesForPlan.toLocaleString('en-IN')}</p>
                       </div>
                     )}
                     {planPrice && (
                       <div className="flex items-baseline justify-between gap-2">
-                        <p className="text-[10px] text-muted-foreground shrink-0">Est. premium</p>
+                        <p className="text-3xs text-muted-foreground shrink-0">Est. premium</p>
                         <p className="text-xs font-semibold tabular-nums">{fmtINR(planPrice.premium)}</p>
                       </div>
                     )}
                     {planPrice?.effectiveDiscountPct != null && (
                       <div className="flex items-baseline justify-between gap-2">
-                        <p className="text-[10px] text-muted-foreground shrink-0">Discount</p>
+                        <p className="text-3xs text-muted-foreground shrink-0">Discount</p>
                         <p className="text-xs font-semibold tabular-nums">{planPrice.effectiveDiscountPct}%</p>
                       </div>
                     )}
@@ -1568,21 +1568,21 @@ function PricingPanel({
               <div key={plan.planId} className="rounded-xl border border-border bg-card px-4 py-3 flex flex-col gap-2">
                 <div className="flex items-start gap-2">
                   <span className="flex-1 text-sm font-medium leading-tight">{plan.name}</span>
-                  <span className={cn('shrink-0 text-[10px] font-medium rounded-full px-2 py-0.5', meta.className)}>{meta.label}</span>
+                  <span className={cn('shrink-0 text-3xs font-medium rounded-full px-2 py-0.5', meta.className)}>{meta.label}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
                     <div className={cn('h-full rounded-full', plan.completeness >= 100 ? 'bg-green-500' : plan.completeness >= 60 ? 'bg-amber-400' : 'bg-red-400')} style={{ width: `${plan.completeness}%` }} />
                   </div>
-                  <span className="text-[10px] text-muted-foreground w-8 text-right">{plan.completeness}%</span>
+                  <span className="text-3xs text-muted-foreground w-8 text-right">{plan.completeness}%</span>
                 </div>
                 {plan.benefits.length > 0 && (
                   <div className="flex flex-wrap gap-1">
-                    {plan.benefits.map((b) => <span key={b} className="text-[10px] bg-muted text-muted-foreground rounded px-1.5 py-0.5">{b}</span>)}
+                    {plan.benefits.map((b) => <span key={b} className="text-3xs bg-muted text-muted-foreground rounded px-1.5 py-0.5">{b}</span>)}
                   </div>
                 )}
                 {plan.excludedClauses.length > 0 && (
-                  <p className="text-[10px] text-amber-600">{plan.excludedClauses.length} exclusion{plan.excludedClauses.length > 1 ? 's' : ''}: {plan.excludedClauses.map((e) => e.label).join(', ')}</p>
+                  <p className="text-3xs text-amber-600">{plan.excludedClauses.length} exclusion{plan.excludedClauses.length > 1 ? 's' : ''}: {plan.excludedClauses.map((e) => e.label).join(', ')}</p>
                 )}
               </div>
             );
@@ -1616,7 +1616,7 @@ function PricingPanel({
           </div>
           {Object.keys(priceRun.byPlan).length > 0 && (
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">By Plan</p>
+              <p className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">By Plan</p>
               <div className="rounded-xl border border-border bg-card overflow-hidden">
                 {Object.entries(priceRun.byPlan).map(([planId, entry], i, arr) => {
                   const planName = plans.find((p) => p.planId === planId)?.name ?? planId;
@@ -1704,7 +1704,7 @@ function ScenariosPanel({
     <div className="flex flex-col">
       <SectionLabel>Version Comparison</SectionLabel>
       <div className="rounded-xl border border-border bg-card overflow-hidden mb-4">
-        <div className="grid grid-cols-4 px-3 py-1.5 text-[10px] font-semibold text-muted-foreground border-b border-border/40">
+        <div className="grid grid-cols-4 px-3 py-1.5 text-3xs font-semibold text-muted-foreground border-b border-border/40">
           <span className="col-span-2">Version</span>
           <span className="text-right">Final Premium</span>
           <span className="text-right">vs Ref</span>
@@ -1774,11 +1774,11 @@ function NegotiationPanel({ rounds }: { rounds: NegotiationRound[] }) {
         return (
           <div key={round.roundNo} className="rounded-xl border border-border bg-card px-4 py-3 flex flex-col gap-2">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[10px] font-semibold text-muted-foreground">Round {round.roundNo}</span>
-              <span className={cn('text-[10px] font-medium border rounded-full px-2 py-0.5 flex items-center gap-1', kindMeta.className)}>
+              <span className="text-3xs font-semibold text-muted-foreground">Round {round.roundNo}</span>
+              <span className={cn('text-3xs font-medium border rounded-full px-2 py-0.5 flex items-center gap-1', kindMeta.className)}>
                 <Icon className="size-2.5" />{kindMeta.label}
               </span>
-              <span className="ml-auto text-[10px] text-muted-foreground/60">{new Date(round.at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+              <span className="ml-auto text-3xs text-muted-foreground/60">{new Date(round.at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
             </div>
             <div className="flex items-center gap-3 text-xs">
               <span className={cn('font-medium', isBroker ? 'text-sky-600' : 'text-violet-600')}>{isBroker ? 'Broker' : 'Insurer'}</span>
@@ -1790,7 +1790,7 @@ function NegotiationPanel({ rounds }: { rounds: NegotiationRound[] }) {
                 <span className="ml-auto shrink-0 font-semibold tabular-nums">{fmtINRPanel(round.askPremium)}</span>
               )}
             </div>
-            {round.note && <p className="text-[11px] text-muted-foreground leading-snug">{round.note}</p>}
+            {round.note && <p className="text-2xs text-muted-foreground leading-snug">{round.note}</p>}
           </div>
         );
       })}
@@ -1947,7 +1947,7 @@ function VersionJourney({
 
   return (
     <div className="px-4 py-4">
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-4">Version Journey</p>
+      <p className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground mb-4">Version Journey</p>
       <div className="flex flex-col">
         {stages.map((stage, idx) => {
           const isLast = idx === stages.length - 1;
@@ -1972,12 +1972,12 @@ function VersionJourney({
               <div className={cn('flex-1 min-w-0 pb-4', isLast && 'pb-0')}>
                 <p className={cn('text-xs leading-tight', style.label)}>{stage.label}</p>
                 {stage.sublabel && (
-                  <p className={cn('text-[10px] mt-0.5 leading-snug', stage.state === 'current' ? 'text-primary' : 'text-muted-foreground')}>
+                  <p className={cn('text-3xs mt-0.5 leading-snug', stage.state === 'current' ? 'text-primary' : 'text-muted-foreground')}>
                     {stage.sublabel}
                   </p>
                 )}
                 {stage.detail && stage.state !== 'pending' && (
-                  <p className="text-[10px] text-muted-foreground/70 mt-0.5 leading-snug">{stage.detail}</p>
+                  <p className="text-3xs text-muted-foreground/70 mt-0.5 leading-snug">{stage.detail}</p>
                 )}
               </div>
             </div>
@@ -2168,7 +2168,7 @@ function VersionLifecycle({
 
   return (
     <div className="px-6 py-5 flex flex-col gap-1">
-      <h2 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-4">
+      <h2 className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground mb-4">
         Version Lifecycle
       </h2>
 
@@ -2197,15 +2197,15 @@ function VersionLifecycle({
                     {ev.title}
                   </span>
                   {ev.badge && (
-                    <span className={cn('shrink-0 text-[9px] font-medium border rounded-full px-1.5 py-0.5', ev.badge.className)}>
+                    <span className={cn('shrink-0 text-4xs font-medium border rounded-full px-1.5 py-0.5', ev.badge.className)}>
                       {ev.badge.label}
                     </span>
                   )}
                 </div>
                 {ev.subtitle && (
-                  <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">{ev.subtitle}</p>
+                  <p className="text-2xs text-muted-foreground mt-0.5 leading-snug">{ev.subtitle}</p>
                 )}
-                <p className="text-[10px] text-muted-foreground/60 mt-1">{fmtDateTime(ev.timestamp)}</p>
+                <p className="text-3xs text-muted-foreground/60 mt-1">{fmtDateTime(ev.timestamp)}</p>
               </div>
             </div>
           );
@@ -2391,7 +2391,7 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                   </div>
                   {activeVersion.status && (
                     <span className={cn(
-                      'inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-semibold shrink-0',
+                      'inline-flex items-center rounded border px-2 py-0.5 text-2xs font-semibold shrink-0',
                       verStatusCls[activeVersion.status] ?? 'bg-muted text-muted-foreground',
                     )}>
                       {verStatusLabel[activeVersion.status] ?? activeVersion.status}
@@ -2402,37 +2402,37 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                 {/* Stats grid */}
                 <div className="grid grid-cols-3 gap-4 pt-3 border-t border-border/40">
                   <div>
-                    <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Lives</p>
+                    <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground mb-1">Lives</p>
                     <p className="text-xl font-black text-foreground tabular-nums leading-none">
                       {bundle.censusSummary?.totalLives?.toLocaleString() ?? '—'}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Annual Premium</p>
+                    <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground mb-1">Annual Premium</p>
                     <p className="text-xl font-black text-foreground tabular-nums leading-none">
                       {priceRun ? `₹${(priceRun.finalPremiumInclGst / 100000).toFixed(1)}L` : '—'}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Per Life</p>
+                    <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground mb-1">Per Life</p>
                     <p className="text-xl font-black text-foreground tabular-nums leading-none">
                       {priceRun ? `₹${priceRun.perLifePremium.toLocaleString('en-IN')}` : '—'}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Plans</p>
+                    <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground mb-1">Plans</p>
                     <p className="text-xl font-black text-foreground tabular-nums leading-none">
                       {versionPlans.length}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Neg. Rounds</p>
+                    <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground mb-1">Neg. Rounds</p>
                     <p className="text-xl font-black text-foreground tabular-nums leading-none">
                       {versionNegRounds.length}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Loss Ratio</p>
+                    <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground mb-1">Loss Ratio</p>
                     <p className="text-xl font-black text-foreground tabular-nums leading-none">
                       {priceRun ? `${(priceRun.modelFactor * 100).toFixed(0)}%` : '—'}
                     </p>
@@ -2451,10 +2451,10 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
           {versionPlans.length > 0 && (
             <div>
               <div className="flex items-center justify-between mb-3">
-                <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Plans</p>
+                <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">Plans</p>
                 <button
                   onClick={() => setVersionTab('plans')}
-                  className="text-[10px] text-muted-foreground hover:text-foreground transition-colors flex items-center gap-0.5"
+                  className="text-3xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-0.5"
                 >
                   All plans <ChevronRight className="size-2.5" />
                 </button>
@@ -2484,7 +2484,7 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                         className="flex-[2] min-w-0 px-4 py-3.5 text-left hover:bg-muted/30 transition-colors flex flex-col justify-center gap-1 group"
                       >
                         {plan.planNumber && (
-                          <span className="text-[9px] font-mono text-muted-foreground/50 uppercase tracking-wider leading-none">
+                          <span className="text-4xs font-mono text-muted-foreground/50 uppercase tracking-wider leading-none">
                             {plan.planNumber}
                           </span>
                         )}
@@ -2492,13 +2492,13 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                           {plan.name}
                         </p>
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-[10px] text-muted-foreground capitalize">
+                          <span className="text-3xs text-muted-foreground capitalize">
                             {plan.sumAssuredBasis.replace(/_/g, ' ').toLowerCase()}
                           </span>
                           {planPrice && (
                             <>
-                              <span className="text-[10px] text-border">·</span>
-                              <span className="text-[10px] text-muted-foreground tabular-nums">
+                              <span className="text-3xs text-border">·</span>
+                              <span className="text-3xs text-muted-foreground tabular-nums">
                                 {planPrice.lives.toLocaleString('en-IN')} lives
                               </span>
                             </>
@@ -2512,15 +2512,15 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                         onClick={() => setVersionTab('pricing')}
                         className="flex-[1.2] min-w-0 px-4 py-3.5 text-left hover:bg-muted/30 transition-colors flex flex-col justify-center gap-1.5"
                       >
-                        <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground leading-none">
+                        <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground leading-none">
                           Underwriting
                         </p>
-                        <span className={cn('text-[11px] font-semibold leading-none', uwStatusCls)}>
+                        <span className={cn('text-2xs font-semibold leading-none', uwStatusCls)}>
                           {meta.label}
                         </span>
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className={cn(
-                            'text-[10px] tabular-nums',
+                            'text-3xs tabular-nums',
                             plan.completeness >= 80 ? 'text-muted-foreground'
                             : plan.completeness >= 40 ? 'text-amber-600'
                             : 'text-red-500',
@@ -2529,8 +2529,8 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                           </span>
                           {plan.excludedClauses.length > 0 && (
                             <>
-                              <span className="text-[10px] text-border">·</span>
-                              <span className="text-[10px] text-amber-600">
+                              <span className="text-3xs text-border">·</span>
+                              <span className="text-3xs text-amber-600">
                                 {plan.excludedClauses.length} excl.
                               </span>
                             </>
@@ -2544,7 +2544,7 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                         onClick={() => setVersionTab('pricing')}
                         className="flex-[1.2] min-w-0 px-4 py-3.5 text-left hover:bg-muted/30 transition-colors flex flex-col justify-center gap-1.5"
                       >
-                        <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground leading-none">
+                        <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground leading-none">
                           Pricing
                         </p>
                         {hasPricing ? (
@@ -2554,14 +2554,14 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                             </p>
                             <div className="flex items-center gap-1.5 flex-wrap">
                               {lossRatio !== null && (
-                                <span className="text-[10px] text-muted-foreground tabular-nums">
+                                <span className="text-3xs text-muted-foreground tabular-nums">
                                   LR {(lossRatio * 100).toFixed(0)}%
                                 </span>
                               )}
                               {(planPrice.effectiveDiscountPct ?? 0) > 0 && (
                                 <>
-                                  <span className="text-[10px] text-border">·</span>
-                                  <span className="text-[10px] text-muted-foreground tabular-nums">
+                                  <span className="text-3xs text-border">·</span>
+                                  <span className="text-3xs text-muted-foreground tabular-nums">
                                     −{planPrice.effectiveDiscountPct}% disc.
                                   </span>
                                 </>
@@ -2569,7 +2569,7 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                             </div>
                           </>
                         ) : (
-                          <p className="text-[11px] text-muted-foreground italic">Not yet priced</p>
+                          <p className="text-2xs text-muted-foreground italic">Not yet priced</p>
                         )}
                       </button>
                     </div>
@@ -2585,11 +2585,11 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
               <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold text-emerald-800">Validated</p>
-                <p className="text-[10px] text-emerald-700 font-mono truncate">
+                <p className="text-3xs text-emerald-700 font-mono truncate">
                   {activeVersion.validationReceipt.configHash}
                 </p>
               </div>
-              <p className="text-[10px] text-emerald-600 shrink-0">
+              <p className="text-3xs text-emerald-600 shrink-0">
                 {formatDate(activeVersion.validationReceipt.validatedAt)}
               </p>
             </div>
@@ -2627,12 +2627,12 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
               <div key={key}>
                 <div className="flex items-center gap-2 mb-2">
                   <span className={cn(
-                    'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold',
+                    'inline-flex items-center rounded-full border px-2.5 py-0.5 text-3xs font-semibold',
                     group.cls,
                   )}>
                     {group.label}
                   </span>
-                  <span className="text-[10px] text-muted-foreground">{group.plans.length} plan{group.plans.length !== 1 ? 's' : ''}</span>
+                  <span className="text-3xs text-muted-foreground">{group.plans.length} plan{group.plans.length !== 1 ? 's' : ''}</span>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   {group.plans.map((plan) => (
@@ -2641,10 +2641,10 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                         <Layers className="size-3.5 text-muted-foreground shrink-0" />
                         <p className="text-[13px] font-semibold text-foreground flex-1 truncate">{plan.name}</p>
                         {plan.productCode && (
-                          <span className="text-[10px] font-mono text-muted-foreground shrink-0">{plan.productCode}</span>
+                          <span className="text-3xs font-mono text-muted-foreground shrink-0">{plan.productCode}</span>
                         )}
                       </div>
-                      <div className="grid grid-cols-2 gap-2 text-[11px]">
+                      <div className="grid grid-cols-2 gap-2 text-2xs">
                         <div>
                           <span className="text-muted-foreground">UW Method: </span>
                           <span className="font-medium">{plan.uwMethod ?? '—'}</span>
@@ -2657,7 +2657,7 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                         </div>
                       </div>
                       {plan.excludedClauses.length > 0 && (
-                        <p className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1">
+                        <p className="text-3xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1">
                           {plan.excludedClauses.length} exclusion{plan.excludedClauses.length !== 1 ? 's' : ''}
                           {plan.excludedClauses.slice(0, 2).map((c) => ` · ${c.label}`).join('')}
                         </p>
@@ -2771,10 +2771,10 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                         {activeVersion.name}
                       </h2>
                     )}
-                    {!isEditing && isLowestPremium  && <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 uppercase tracking-wide"><ArrowDown className="size-2.5" />Lowest Premium</span>}
-                    {!isEditing && isHighestPremium && <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-2 py-0.5 rounded-full bg-red-50 border border-red-200 text-red-600 uppercase tracking-wide"><ArrowUp className="size-2.5" />Highest Premium</span>}
-                    {!isEditing && isHighestLR      && <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 uppercase tracking-wide"><ArrowUp className="size-2.5" />Max Profit</span>}
-                    {!isEditing && isLowestLR       && <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-2 py-0.5 rounded-full bg-red-50 border border-red-200 text-red-600 uppercase tracking-wide"><ArrowDown className="size-2.5" />Min Profit</span>}
+                    {!isEditing && isLowestPremium  && <span className="inline-flex items-center gap-0.5 text-4xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 uppercase tracking-wide"><ArrowDown className="size-2.5" />Lowest Premium</span>}
+                    {!isEditing && isHighestPremium && <span className="inline-flex items-center gap-0.5 text-4xs font-semibold px-2 py-0.5 rounded-full bg-red-50 border border-red-200 text-red-600 uppercase tracking-wide"><ArrowUp className="size-2.5" />Highest Premium</span>}
+                    {!isEditing && isHighestLR      && <span className="inline-flex items-center gap-0.5 text-4xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 uppercase tracking-wide"><ArrowUp className="size-2.5" />Max Profit</span>}
+                    {!isEditing && isLowestLR       && <span className="inline-flex items-center gap-0.5 text-4xs font-semibold px-2 py-0.5 rounded-full bg-red-50 border border-red-200 text-red-600 uppercase tracking-wide"><ArrowDown className="size-2.5" />Min Profit</span>}
                   </div>
                   {editNote !== null ? (
                     <textarea
@@ -2825,7 +2825,7 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-48">
-                          <DropdownMenuLabel className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Version actions</DropdownMenuLabel>
+                          <DropdownMenuLabel className="text-3xs font-semibold uppercase tracking-widest text-muted-foreground">Version actions</DropdownMenuLabel>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem className="gap-2 text-sm">
                             <PlusCircle className="size-3.5 text-muted-foreground" />
@@ -2897,7 +2897,7 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
               <div className="flex flex-col gap-3">
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-semibold text-foreground">Data Required</h3>
-                  <span className="inline-flex items-center justify-center min-w-[1rem] h-4 px-1 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold">
+                  <span className="inline-flex items-center justify-center min-w-[1rem] h-4 px-1 rounded-full bg-amber-100 text-amber-700 text-3xs font-bold">
                     {dataActions.length}
                   </span>
                 </div>
@@ -2910,8 +2910,8 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded border border-transparent bg-secondary text-secondary-foreground shrink-0">{action.tabLabel}</span>
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 shrink-0">Data required</span>
+                          <span className="text-4xs font-semibold px-1.5 py-0.5 rounded border border-transparent bg-secondary text-secondary-foreground shrink-0">{action.tabLabel}</span>
+                          <span className="text-3xs font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 shrink-0">Data required</span>
                         </div>
                         <Button variant="secondary" size="xs" onClick={(e) => { e.stopPropagation(); action.onAction(); }}>
                           {action.ctaLabel} <ArrowRight />
@@ -2938,7 +2938,7 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
             {/* Premium */}
             <div className="rounded-xl border border-border bg-card px-4 py-3 flex flex-col h-24">
               <div className="flex items-center justify-between">
-                <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground whitespace-nowrap">Total Premium</p>
+                <p className="text-4xs font-semibold uppercase tracking-widest text-muted-foreground whitespace-nowrap">Total Premium</p>
                 {isLowestPremium  && <span className="text-[8px] font-bold bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-full px-1.5 py-0.5 uppercase tracking-wide">Lowest</span>}
                 {isHighestPremium && <span className="text-[8px] font-bold bg-red-50 border border-red-200 text-red-600 rounded-full px-1.5 py-0.5 uppercase tracking-wide">Highest</span>}
               </div>
@@ -2949,20 +2949,20 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                   {priceRun ? `₹${(priceRun.finalPremiumInclGst / 100000).toFixed(1)}L` : '—'}
                 </p>
               </div>
-              <p className="text-[10px] text-muted-foreground">/ year, incl. GST</p>
+              <p className="text-3xs text-muted-foreground">/ year, incl. GST</p>
             </div>
             {/* Lives */}
             <div className="rounded-xl border border-border bg-card px-4 py-3 flex flex-col h-24">
-              <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground whitespace-nowrap">Total Lives</p>
+              <p className="text-4xs font-semibold uppercase tracking-widest text-muted-foreground whitespace-nowrap">Total Lives</p>
               <div className="flex-1 flex items-center">
                 <p className="text-xl font-black tabular-nums text-foreground">{lives > 0 ? lives.toLocaleString('en-IN') : '—'}</p>
               </div>
-              <p className="text-[10px] text-muted-foreground">total covered</p>
+              <p className="text-3xs text-muted-foreground">total covered</p>
             </div>
             {/* LR */}
             <div className="rounded-xl border border-border bg-card px-4 py-3 flex flex-col h-24">
               <div className="flex items-center justify-between">
-                <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground whitespace-nowrap">Loss Ratio</p>
+                <p className="text-4xs font-semibold uppercase tracking-widest text-muted-foreground whitespace-nowrap">Loss Ratio</p>
                 {isHighestLR && <span className="text-[8px] font-bold bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-full px-1.5 py-0.5 uppercase tracking-wide">Max</span>}
                 {isLowestLR  && <span className="text-[8px] font-bold bg-red-50 border border-red-200 text-red-600 rounded-full px-1.5 py-0.5 uppercase tracking-wide">Min</span>}
               </div>
@@ -2974,25 +2974,25 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                 </p>
               </div>
               {priceRun ? (
-                <p className={cn('text-[10px]', priceRun.feasible ? 'text-emerald-600' : 'text-red-500')}>
+                <p className={cn('text-3xs', priceRun.feasible ? 'text-emerald-600' : 'text-red-500')}>
                   {priceRun.feasible ? '✓ Feasible' : '✗ Not feasible'}
                 </p>
               ) : (
-                <p className="text-[10px] text-muted-foreground">model factor</p>
+                <p className="text-3xs text-muted-foreground">model factor</p>
               )}
             </div>
             {/* Discount */}
             <div className="rounded-xl border border-border bg-card px-4 py-3 flex flex-col h-24">
-              <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground whitespace-nowrap">Discount</p>
+              <p className="text-4xs font-semibold uppercase tracking-widest text-muted-foreground whitespace-nowrap">Discount</p>
               <div className="flex-1 flex items-center">
                 <p className="text-xl font-black tabular-nums text-foreground">{discPct !== null ? `${discPct}%` : '—'}</p>
               </div>
               {priceRun?.pricedAt ? (
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-3xs text-muted-foreground">
                   Priced {new Date(priceRun.pricedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
                 </p>
               ) : (
-                <p className="text-[10px] text-muted-foreground">off technical</p>
+                <p className="text-3xs text-muted-foreground">off technical</p>
               )}
             </div>
           </div>
@@ -3028,7 +3028,7 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                       <DropdownMenuItem key={t.id} className="flex flex-col items-start gap-0.5 py-2.5 cursor-pointer"
                         onClick={() => router.push(`/policy/quotes/${rfqId}/plans/new?versionId=${versionId}&template=${t.id}`)}>
                         <span className="text-xs font-semibold text-foreground">{t.name}</span>
-                        <span className="text-[11px] text-muted-foreground leading-snug">{t.description}</span>
+                        <span className="text-2xs text-muted-foreground leading-snug">{t.description}</span>
                       </DropdownMenuItem>
                     ))}
                   </DropdownMenuContent>
@@ -3042,15 +3042,15 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                 <div className="flex items-center gap-1.5">
                   {/* UW badge */}
                   {anyUwRef ? (
-                    <span className="text-[10px] font-semibold border border-sky-200 bg-sky-50 text-sky-700 rounded-full px-2 py-0.5">UW: Referred</span>
+                    <span className="text-3xs font-semibold border border-sky-200 bg-sky-50 text-sky-700 rounded-full px-2 py-0.5">UW: Referred</span>
                   ) : appetite ? (
-                    <span className="text-[10px] font-semibold border border-emerald-200 bg-emerald-50 text-emerald-700 rounded-full px-2 py-0.5">UW: STP</span>
+                    <span className="text-3xs font-semibold border border-emerald-200 bg-emerald-50 text-emerald-700 rounded-full px-2 py-0.5">UW: STP</span>
                   ) : null}
                   {/* Pricing badge */}
                   {routing === 'STP' ? (
-                    <span className="text-[10px] font-semibold border border-emerald-200 bg-emerald-50 text-emerald-700 rounded-full px-2 py-0.5">Pricing: Auto</span>
+                    <span className="text-3xs font-semibold border border-emerald-200 bg-emerald-50 text-emerald-700 rounded-full px-2 py-0.5">Pricing: Auto</span>
                   ) : routing === 'REFER' ? (
-                    <span className="text-[10px] font-semibold border border-amber-200 bg-amber-50 text-amber-700 rounded-full px-2 py-0.5">Pricing: Manual</span>
+                    <span className="text-3xs font-semibold border border-amber-200 bg-amber-50 text-amber-700 rounded-full px-2 py-0.5">Pricing: Manual</span>
                   ) : null}
                   <Button variant="ghost" size="sm" className="h-8 text-xs gap-1.5 text-muted-foreground hover:text-foreground" onClick={() => setVersionTab('plans')}>
                     All plans <ArrowRight className="size-3" />
@@ -3090,21 +3090,21 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                         className="flex-[2] min-w-0 px-4 py-3.5 text-left hover:bg-muted/30 transition-colors flex flex-col justify-center gap-1"
                       >
                         {p.planNumber && (
-                          <span className="text-[9px] font-mono text-muted-foreground/50 uppercase tracking-wider leading-none">
+                          <span className="text-4xs font-mono text-muted-foreground/50 uppercase tracking-wider leading-none">
                             {p.planNumber}
                           </span>
                         )}
                         <p className="text-[13px] font-bold text-foreground leading-snug">{p.name}</p>
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-[10px] text-muted-foreground">{saLabel}</span>
-                          <span className="text-[10px] text-border">·</span>
-                          <span className="text-[10px] text-muted-foreground">
+                          <span className="text-3xs text-muted-foreground">{saLabel}</span>
+                          <span className="text-3xs text-border">·</span>
+                          <span className="text-3xs text-muted-foreground">
                             {p.benefits.length} benefit{p.benefits.length !== 1 ? 's' : ''}
                           </span>
                           {(p.lives ?? 0) > 0 && (
                             <>
-                              <span className="text-[10px] text-border">·</span>
-                              <span className="text-[10px] text-muted-foreground tabular-nums">
+                              <span className="text-3xs text-border">·</span>
+                              <span className="text-3xs text-muted-foreground tabular-nums">
                                 {p.lives!.toLocaleString('en-IN')} lives
                               </span>
                             </>
@@ -3118,44 +3118,44 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                         onClick={() => setVersionTab('uw-evaluation')}
                         className="flex-[1.2] min-w-0 px-4 py-3.5 text-left hover:bg-muted/30 transition-colors flex flex-col justify-center gap-1"
                       >
-                        <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground leading-none mb-0.5">
+                        <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground leading-none mb-0.5">
                           Underwriting
                         </p>
                         {p.routingVerdict === 'PRE_APPROVED_STP' ? (
-                          <span className="inline-flex items-center text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5 w-fit">
+                          <span className="inline-flex items-center text-3xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5 w-fit">
                             UW: STP
                           </span>
                         ) : p.uwHandoffStatus === 'APPROVED' ? (
                           <>
-                            <span className="text-[11px] font-semibold text-green-600 leading-none">Approved ✓</span>
-                            <span className="text-[10px] text-muted-foreground mt-0.5">Standard terms</span>
+                            <span className="text-2xs font-semibold text-green-600 leading-none">Approved ✓</span>
+                            <span className="text-3xs text-muted-foreground mt-0.5">Standard terms</span>
                           </>
                         ) : p.uwHandoffStatus === 'APPROVED_WITH_CONDITIONS' ? (
                           <>
-                            <span className="text-[11px] font-semibold text-green-600 leading-none">Approved ✓</span>
-                            <span className="text-[10px] text-amber-600 mt-0.5">With conditions</span>
+                            <span className="text-2xs font-semibold text-green-600 leading-none">Approved ✓</span>
+                            <span className="text-3xs text-amber-600 mt-0.5">With conditions</span>
                           </>
                         ) : p.uwHandoffStatus === 'DECLINED' ? (
                           <>
-                            <span className="text-[11px] font-semibold text-red-600 leading-none">Declined ✗</span>
-                            <span className="text-[10px] text-muted-foreground mt-0.5">See UW evaluation</span>
+                            <span className="text-2xs font-semibold text-red-600 leading-none">Declined ✗</span>
+                            <span className="text-3xs text-muted-foreground mt-0.5">See UW evaluation</span>
                           </>
                         ) : p.uwHandoffStatus === 'UW_REFERRED' ? (
                           <>
-                            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-600">
+                            <span className="inline-flex items-center gap-1.5 text-2xs font-semibold text-blue-600">
                               <span className="size-1.5 rounded-full bg-blue-500 animate-pulse shrink-0" />
                               With underwriter
                             </span>
                             {p.uwProposedTerms && (
-                              <span className="text-[10px] text-muted-foreground mt-0.5">
+                              <span className="text-3xs text-muted-foreground mt-0.5">
                                 Proposed: {p.uwProposedTerms === 'STANDARD' ? 'Std. terms' : 'With conditions'}
                               </span>
                             )}
                           </>
                         ) : p.uwHandoffStatus === 'RETURNED' ? (
-                          <span className="text-[11px] font-semibold text-amber-600">Rework needed</span>
+                          <span className="text-2xs font-semibold text-amber-600">Rework needed</span>
                         ) : (
-                          <span className="text-[11px] text-muted-foreground">Not referred</span>
+                          <span className="text-2xs text-muted-foreground">Not referred</span>
                         )}
                       </button>
 
@@ -3165,41 +3165,41 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                         onClick={() => setVersionTab('pricing')}
                         className="flex-[1.2] min-w-0 px-4 py-3.5 text-left hover:bg-muted/30 transition-colors flex flex-col justify-center gap-1"
                       >
-                        <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground leading-none mb-0.5">
+                        <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground leading-none mb-0.5">
                           Pricing
                         </p>
                         {p.handoffStatus === PlanHandoffStatus.PRICED && richPrice ? (
                           <>
                             <p className="text-[14px] font-black text-green-600 tabular-nums leading-none">
                               ₹{(richPrice.actuaryPremium / 100000).toFixed(2)}L
-                              <span className="text-[10px] font-normal text-muted-foreground ml-1">/ yr</span>
+                              <span className="text-3xs font-normal text-muted-foreground ml-1">/ yr</span>
                             </p>
-                            <span className="text-[10px] text-muted-foreground">
+                            <span className="text-3xs text-muted-foreground">
                               Model factor {(richPrice.modelFactor * 100).toFixed(0)}%
                             </span>
-                            <span className="inline-flex items-center gap-1 text-[9px] font-bold text-green-700 bg-green-50 border border-green-200 rounded-full px-1.5 py-0.5 w-fit mt-0.5">
+                            <span className="inline-flex items-center gap-1 text-4xs font-bold text-green-700 bg-green-50 border border-green-200 rounded-full px-1.5 py-0.5 w-fit mt-0.5">
                               Priced ✓
                             </span>
                           </>
                         ) : p.handoffStatus === PlanHandoffStatus.PRICING_REQUESTED ? (
                           <>
-                            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-600">
+                            <span className="inline-flex items-center gap-1.5 text-2xs font-semibold text-blue-600">
                               <span className="size-1.5 rounded-full bg-blue-500 animate-pulse shrink-0" />
                               With actuary
                             </span>
                             {submittedPrem && (
-                              <span className="text-[10px] text-muted-foreground mt-0.5">Submitted: {submittedPrem} tech</span>
+                              <span className="text-3xs text-muted-foreground mt-0.5">Submitted: {submittedPrem} tech</span>
                             )}
                           </>
                         ) : p.handoffStatus === PlanHandoffStatus.RETURNED ? (
                           <>
-                            <span className="text-[11px] font-semibold text-amber-600">Rework needed</span>
+                            <span className="text-2xs font-semibold text-amber-600">Rework needed</span>
                             {submittedPrem && (
-                              <span className="text-[10px] text-muted-foreground mt-0.5">Submitted: {submittedPrem} tech</span>
+                              <span className="text-3xs text-muted-foreground mt-0.5">Submitted: {submittedPrem} tech</span>
                             )}
                           </>
                         ) : (
-                          <span className="text-[11px] text-muted-foreground">Not dispatched</span>
+                          <span className="text-2xs text-muted-foreground">Not dispatched</span>
                         )}
                       </button>
                     </div>
@@ -3288,7 +3288,7 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                   : `${Math.floor(sinceDays)}d`;
                 const sinceCls = sinceDays < 1 ? 'text-emerald-600' : sinceDays < 3 ? 'text-amber-500' : 'text-red-500';
                 const SinceTag = () => (
-                  <span className={cn('text-[10px] font-semibold tabular-nums whitespace-nowrap', sinceCls)}>
+                  <span className={cn('text-3xs font-semibold tabular-nums whitespace-nowrap', sinceCls)}>
                     since {sinceLabel}
                   </span>
                 );
@@ -3315,7 +3315,7 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                               <DropdownMenuItem key={t.id} className="flex flex-col items-start gap-0.5 py-2.5 cursor-pointer"
                                 onClick={() => router.push(`/policy/quotes/${rfqId}/plans/new?versionId=${versionId}&template=${t.id}`)}>
                                 <span className="text-xs font-semibold text-foreground">{t.name}</span>
-                                <span className="text-[11px] text-muted-foreground leading-snug">{t.description}</span>
+                                <span className="text-2xs text-muted-foreground leading-snug">{t.description}</span>
                               </DropdownMenuItem>
                             ))}
                           </DropdownMenuContent>
@@ -3391,14 +3391,14 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
         <div className="flex items-center justify-between px-4 pb-3 gap-4 border-b border-border/40">
           <div className="flex items-center gap-2">
             {salesOwner && (
-              <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
+              <span className="inline-flex items-center gap-1 text-3xs px-2 py-0.5 rounded-full border border-border/40">
                 <ShieldUser className="size-2.5 text-muted-foreground" />
                 <span className="text-muted-foreground">Owner</span>
                 <span className="font-medium text-foreground">{salesOwner.name}</span>
               </span>
             )}
             {brokerName && (
-              <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
+              <span className="inline-flex items-center gap-1 text-3xs px-2 py-0.5 rounded-full border border-border/40">
                 <User className="size-2.5 text-muted-foreground" />
                 <span className="text-muted-foreground">Broker</span>
                 <span className="font-medium text-foreground">{brokerName}</span>
@@ -3408,18 +3408,18 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
           <div className="flex items-center gap-5">
             <div className="flex items-center gap-1">
               <Calendar className="size-3 text-muted-foreground shrink-0" />
-              <span className="text-[10px] text-muted-foreground">Created on</span>
-              <span className="text-[10px] font-medium text-foreground">{bundle.createdAt ? new Date(bundle.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}</span>
+              <span className="text-3xs text-muted-foreground">Created on</span>
+              <span className="text-3xs font-medium text-foreground">{bundle.createdAt ? new Date(bundle.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}</span>
             </div>
             <div className="flex items-center gap-1">
               <Clock4 className="size-3 text-muted-foreground shrink-0" />
-              <span className="text-[10px] text-muted-foreground">Expires in</span>
-              <span className="text-[10px] font-medium text-foreground">{effectiveDate ? (() => { const d = Math.ceil((new Date(effectiveDate).getTime() - Date.now()) / 86400000); return d > 0 ? `${d}d` : 'Expired'; })() : '—'}</span>
+              <span className="text-3xs text-muted-foreground">Expires in</span>
+              <span className="text-3xs font-medium text-foreground">{effectiveDate ? (() => { const d = Math.ceil((new Date(effectiveDate).getTime() - Date.now()) / 86400000); return d > 0 ? `${d}d` : 'Expired'; })() : '—'}</span>
             </div>
             <div className="flex items-center gap-1">
               <Clock className="size-3 text-muted-foreground shrink-0" />
-              <span className="text-[10px] text-muted-foreground">Last updated</span>
-              <span className="text-[10px] font-medium text-foreground">{bundle.updatedAt ? (() => { const s = Math.floor((Date.now() - new Date(bundle.updatedAt).getTime()) / 1000); if (s < 60) return 'just now'; if (s < 3600) return `${Math.floor(s/60)}m ago`; if (s < 86400) return `${Math.floor(s/3600)}h ago`; return `${Math.floor(s/86400)}d ago`; })() : '—'}</span>
+              <span className="text-3xs text-muted-foreground">Last updated</span>
+              <span className="text-3xs font-medium text-foreground">{bundle.updatedAt ? (() => { const s = Math.floor((Date.now() - new Date(bundle.updatedAt).getTime()) / 1000); if (s < 60) return 'just now'; if (s < 3600) return `${Math.floor(s/60)}m ago`; if (s < 86400) return `${Math.floor(s/3600)}h ago`; return `${Math.floor(s/86400)}d ago`; })() : '—'}</span>
             </div>
           </div>
         </div>
@@ -3823,28 +3823,28 @@ function VersionTriageStrip({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h3 className="text-sm font-semibold text-foreground">Pending actions</h3>
-          <span className="text-[10px] font-medium text-muted-foreground bg-muted rounded-full px-2 py-0.5 tabular-nums">
+          <span className="text-3xs font-medium text-muted-foreground bg-muted rounded-full px-2 py-0.5 tabular-nums">
             {totalCount}
           </span>
         </div>
         <div className="flex items-center gap-1.5">
           {actuaryCount > 0 && (
-            <span className="flex items-center gap-1 text-[9px] font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground">
+            <span className="flex items-center gap-1 text-4xs font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground">
               ACTUARY <span className="font-bold tabular-nums">{actuaryCount}</span>
             </span>
           )}
           {uwCount > 0 && (
-            <span className="flex items-center gap-1 text-[9px] font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground">
+            <span className="flex items-center gap-1 text-4xs font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground">
               UW <span className="font-bold tabular-nums">{uwCount}</span>
             </span>
           )}
           {discountCount > 0 && (
-            <span className="flex items-center gap-1 text-[9px] font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground">
+            <span className="flex items-center gap-1 text-4xs font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground">
               DISCOUNT <span className="font-bold tabular-nums">{discountCount}</span>
             </span>
           )}
           {freezeCount > 0 && (
-            <span className="flex items-center gap-1 text-[9px] font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground">
+            <span className="flex items-center gap-1 text-4xs font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground">
               FREEZE <span className="font-bold tabular-nums">{freezeCount}</span>
             </span>
           )}
@@ -3859,16 +3859,16 @@ function VersionTriageStrip({
               {/* Top row: chip + status + time left, CTAs right */}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground shrink-0">
+                  <span className="text-4xs font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground shrink-0">
                     ACTUARY
                   </span>
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                  <span className="text-3xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
                     Pricing published
                   </span>
-                  <span className="text-[10px] text-muted-foreground truncate">{relTime(task.publishedAt)}</span>
+                  <span className="text-3xs text-muted-foreground truncate">{relTime(task.publishedAt)}</span>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <Button size="sm" variant="outline" className="h-6 text-[11px] gap-1 px-2" onClick={() => void acceptPricing(task)}>
+                  <Button size="sm" variant="outline" className="h-6 text-2xs gap-1 px-2" onClick={() => void acceptPricing(task)}>
                     <CheckCircle2 className="size-3" /> Accept
                   </Button>
                   <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-muted-foreground" onClick={() => onTabSwitch('pricing')}>
@@ -3909,16 +3909,16 @@ function VersionTriageStrip({
               {/* Top row: chip + status + time left, CTAs right */}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground shrink-0">
+                  <span className="text-4xs font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground shrink-0">
                     ACTUARY
                   </span>
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                  <span className="text-3xs font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
                     Returned for rework
                   </span>
-                  <span className="text-[10px] text-muted-foreground truncate">{relTime(task.returnedAt)}</span>
+                  <span className="text-3xs text-muted-foreground truncate">{relTime(task.returnedAt)}</span>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <Button size="sm" variant="outline" className="h-6 text-[11px] px-2" onClick={() => acknowledgeReturn(task)}>
+                  <Button size="sm" variant="outline" className="h-6 text-2xs px-2" onClick={() => acknowledgeReturn(task)}>
                     Clear
                   </Button>
                   <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-muted-foreground" onClick={() => onTabSwitch('pricing')}>
@@ -3947,17 +3947,17 @@ function VersionTriageStrip({
               {/* Top row: chip + status + time left, CTA right */}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground shrink-0">
+                  <span className="text-4xs font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground shrink-0">
                     DISCOUNT
                   </span>
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                  <span className="text-3xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
                     Approved
                   </span>
-                  <span className="text-[10px] text-muted-foreground truncate">
+                  <span className="text-3xs text-muted-foreground truncate">
                     by {esc.decidedBy} · {relTime(esc.decidedAt)}
                   </span>
                 </div>
-                <Button size="sm" variant="outline" className="h-6 text-[11px] gap-1 px-2 shrink-0" onClick={() => onTabSwitch('negotiation')}>
+                <Button size="sm" variant="outline" className="h-6 text-2xs gap-1 px-2 shrink-0" onClick={() => onTabSwitch('negotiation')}>
                   Negotiate <ArrowRight className="size-3" />
                 </Button>
               </div>
@@ -3986,17 +3986,17 @@ function VersionTriageStrip({
               {/* Top row: chip + status + time left, CTA right */}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground shrink-0">
+                  <span className="text-4xs font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground shrink-0">
                     FREEZE
                   </span>
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                  <span className="text-3xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
                     Approved
                   </span>
-                  <span className="text-[10px] text-muted-foreground truncate">
+                  <span className="text-3xs text-muted-foreground truncate">
                     by {esc.decidedBy} · {relTime(esc.decidedAt)}
                   </span>
                 </div>
-                <Button size="sm" variant="outline" className="h-6 text-[11px] gap-1 px-2 shrink-0" onClick={() => dismiss(esc.id)}>
+                <Button size="sm" variant="outline" className="h-6 text-2xs gap-1 px-2 shrink-0" onClick={() => dismiss(esc.id)}>
                   <Lock className="size-3" /> Freeze
                 </Button>
               </div>
@@ -4025,10 +4025,10 @@ function VersionTriageStrip({
               const isActuary = task.kind === HandoffKind.ACTUARY;
               return (
                 <div key={task.taskId} className="px-4 py-2.5 flex items-center gap-3">
-                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground shrink-0">
+                  <span className="text-4xs font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground shrink-0">
                     {isActuary ? 'ACTUARY' : 'UW'}
                   </span>
-                  <p className="text-[11px] text-muted-foreground flex-1 min-w-0 truncate">
+                  <p className="text-2xs text-muted-foreground flex-1 min-w-0 truncate">
                     <span className="font-medium text-foreground">
                       {pName(task.planId, task.planName)}
                     </span>
@@ -4047,10 +4047,10 @@ function VersionTriageStrip({
             })}
             {t2PendDisc.map((esc) => (
               <div key={esc.id} className="px-4 py-2.5 flex items-center gap-3">
-                <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground shrink-0">
+                <span className="text-4xs font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground shrink-0">
                   DISCOUNT
                 </span>
-                <p className="text-[11px] text-muted-foreground flex-1 min-w-0 truncate">
+                <p className="text-2xs text-muted-foreground flex-1 min-w-0 truncate">
                   {esc.askedPct}% override · with supervisor · {relTime(esc.requestedAt)}
                 </p>
                 <Button size="sm" variant="ghost" className="size-6 p-0 shrink-0 text-muted-foreground" onClick={() => onTabSwitch('negotiation')}>
@@ -4060,10 +4060,10 @@ function VersionTriageStrip({
             ))}
             {t2PendFreeze.map((esc) => (
               <div key={esc.id} className="px-4 py-2.5 flex items-center gap-3">
-                <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground shrink-0">
+                <span className="text-4xs font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground shrink-0">
                   FREEZE
                 </span>
-                <p className="text-[11px] text-muted-foreground flex-1 min-w-0 truncate">
+                <p className="text-2xs text-muted-foreground flex-1 min-w-0 truncate">
                   Freeze approval pending · with supervisor · {relTime(esc.requestedAt)}
                 </p>
                 <Button size="sm" variant="ghost" className="size-6 p-0 shrink-0 text-muted-foreground">
@@ -4082,7 +4082,7 @@ function VersionTriageStrip({
             className="w-full px-4 py-2.5 flex items-center justify-between hover:bg-muted/30 transition-colors"
             onClick={() => setTier3Open((o) => !o)}
           >
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-2xs text-muted-foreground">
               {tier3Count} item{tier3Count !== 1 ? 's' : ''} need attention
             </p>
             <ChevronDown className={cn('size-3.5 text-muted-foreground transition-transform', tier3Open && 'rotate-180')} />
@@ -4091,12 +4091,12 @@ function VersionTriageStrip({
             <div className="border-t border-border/40 flex flex-col divide-y divide-border/40">
               {t3RejDisc.map((esc) => (
                 <div key={esc.id} className="px-4 py-3 flex flex-col gap-1.5">
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-2xs text-muted-foreground">
                     <span className="text-foreground font-medium">{esc.askedPct}% discount override</span>
                     {' '}rejected · {relTime(esc.decidedAt)}
                   </p>
                   {esc.decisionNote && (
-                    <p className="text-[11px] text-muted-foreground leading-snug">
+                    <p className="text-2xs text-muted-foreground leading-snug">
                       {esc.decisionNote}
                     </p>
                   )}
@@ -4298,7 +4298,7 @@ function NegotiationTabContent({ rfqId, versionId }: { rfqId: string; versionId:
             <span className="text-sm font-semibold">{activeVersion?.name ?? versionId}</span>
             {activeVersion && (
               <span className={cn(
-                'text-[9px] font-semibold border rounded-full px-1.5 py-0.5 uppercase tracking-wide',
+                'text-4xs font-semibold border rounded-full px-1.5 py-0.5 uppercase tracking-wide',
                 activeVersion.status === VersionStatus.DRAFT    ? 'bg-slate-100 text-slate-600 border-slate-200' :
                 activeVersion.status === VersionStatus.SHARED   ? 'bg-blue-50 text-blue-700 border-blue-200' :
                 activeVersion.status === VersionStatus.SELECTED ? 'bg-amber-50 text-amber-700 border-amber-200' :
@@ -4318,10 +4318,10 @@ function NegotiationTabContent({ rfqId, versionId }: { rfqId: string; versionId:
         <div className="flex flex-col items-end gap-1">
           {appetite ? (
             <>
-              <span className="text-[10px] font-medium bg-muted border border-border/40 rounded-full px-2 py-0.5">
+              <span className="text-3xs font-medium bg-muted border border-border/40 rounded-full px-2 py-0.5">
                 {appetite.category} · {appetite.uwAuthorityBand.replace(/_/g, ' ')}
               </span>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-2xs text-muted-foreground">
                 Buffer: <span className="font-semibold text-foreground">{bufferPct}%</span>
                 {' · '}UW band: {appetite.uwAuthorityBand}
               </p>
@@ -4329,7 +4329,7 @@ function NegotiationTabContent({ rfqId, versionId }: { rfqId: string; versionId:
           ) : (
             <div className="flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5">
               <AlertTriangle className="size-3 text-amber-600 shrink-0" />
-              <p className="text-[11px] text-amber-700">No appetite on file — every ask requires escalation</p>
+              <p className="text-2xs text-amber-700">No appetite on file — every ask requires escalation</p>
             </div>
           )}
         </div>
@@ -4345,7 +4345,7 @@ function NegotiationTabContent({ rfqId, versionId }: { rfqId: string; versionId:
                 {repricingTask.publishedPremium != null && <span>Premium: <span className="font-bold">{fmtINR(repricingTask.publishedPremium)}</span></span>}
                 {repricingTask.publishedDiscountPct != null && <span>Discount: <span className="font-bold">{repricingTask.publishedDiscountPct}%</span></span>}
               </div>
-              {repricingTask.publishedNote && <p className="text-[11px] text-teal-700/70 italic mt-0.5">{repricingTask.publishedNote}</p>}
+              {repricingTask.publishedNote && <p className="text-2xs text-teal-700/70 italic mt-0.5">{repricingTask.publishedNote}</p>}
             </div>
             {loopOpen ? (
               <Button size="sm" variant="outline"
@@ -4354,7 +4354,7 @@ function NegotiationTabContent({ rfqId, versionId }: { rfqId: string; versionId:
                 Log as my counter to the broker
               </Button>
             ) : (
-              <p className="text-[11px] text-muted-foreground italic shrink-0">Loop is closed — {closedAccept ? 'Accepted' : 'Declined'}</p>
+              <p className="text-2xs text-muted-foreground italic shrink-0">Loop is closed — {closedAccept ? 'Accepted' : 'Declined'}</p>
             )}
           </div>
         </div>
@@ -4365,7 +4365,7 @@ function NegotiationTabContent({ rfqId, versionId }: { rfqId: string; versionId:
         <div className="px-4 py-3 border-b border-border/40 flex items-center justify-between">
           <h3 className="text-sm font-semibold">Negotiation Log</h3>
           {versionRounds.length > 0 && (
-            <span className="text-[10px] text-muted-foreground">{versionRounds.length} round{versionRounds.length !== 1 ? 's' : ''}</span>
+            <span className="text-3xs text-muted-foreground">{versionRounds.length} round{versionRounds.length !== 1 ? 's' : ''}</span>
           )}
         </div>
         {versionRounds.length === 0 ? (
@@ -4382,30 +4382,30 @@ function NegotiationTabContent({ rfqId, versionId }: { rfqId: string; versionId:
                   isAccept ? 'bg-green-50/50' : isDecline ? 'bg-red-50/40' : ''
                 )}>
                   <div className="flex flex-col items-center gap-1 pt-0.5 shrink-0">
-                    <span className="text-[10px] font-bold tabular-nums text-muted-foreground bg-muted border border-border/40 rounded px-1.5 py-0.5">#{i + 1}</span>
+                    <span className="text-3xs font-bold tabular-nums text-muted-foreground bg-muted border border-border/40 rounded px-1.5 py-0.5">#{i + 1}</span>
                     {i < versionRounds.length - 1 && (
                       <div className={cn('w-px flex-1 min-h-[16px]', isBroker ? 'bg-sky-200' : 'bg-slate-200')} />
                     )}
                   </div>
                   <div className={cn('flex-1 min-w-0', !isBroker && 'flex flex-col items-end text-right')}>
                     <div className={cn('flex items-center gap-1.5 mb-1 flex-wrap', !isBroker && 'justify-end')}>
-                      <span className={cn('text-[9px] font-bold border rounded-full px-1.5 py-0.5 uppercase tracking-wide',
+                      <span className={cn('text-4xs font-bold border rounded-full px-1.5 py-0.5 uppercase tracking-wide',
                         isBroker ? 'bg-sky-50 text-sky-700 border-sky-200' : 'bg-slate-50 text-slate-700 border-slate-200')}>
                         {isBroker ? 'Broker' : 'Insurer'}
                       </span>
-                      {isAccept && <span className="text-[9px] font-semibold bg-green-50 text-green-700 border border-green-200 rounded-full px-1.5 py-0.5">✓ Aligned</span>}
-                      {isDecline && <span className="text-[9px] font-semibold bg-red-50 text-red-700 border border-red-200 rounded-full px-1.5 py-0.5">✗ Declined</span>}
+                      {isAccept && <span className="text-4xs font-semibold bg-green-50 text-green-700 border border-green-200 rounded-full px-1.5 py-0.5">✓ Aligned</span>}
+                      {isDecline && <span className="text-4xs font-semibold bg-red-50 text-red-700 border border-red-200 rounded-full px-1.5 py-0.5">✗ Declined</span>}
                       {r.kind === NegotiationKind.COUNTER && r.askDiscountPct !== undefined && (
                         <span className={cn('text-xs font-black tabular-nums', isBroker ? 'text-sky-700' : 'text-slate-700')}>
                           {r.askDiscountPct}% discount
                         </span>
                       )}
                       {r.kind === NegotiationKind.COUNTER && r.askPremium !== undefined && (
-                        <span className="text-[11px] text-muted-foreground tabular-nums">₹{r.askPremium.toLocaleString('en-IN')}</span>
+                        <span className="text-2xs text-muted-foreground tabular-nums">₹{r.askPremium.toLocaleString('en-IN')}</span>
                       )}
                     </div>
-                    {r.note && <p className="text-[11px] text-muted-foreground italic leading-snug mb-1">"{r.note}"</p>}
-                    <p className="text-[10px] text-muted-foreground/60">{r.by} · {formatRoundDate(r.at)}</p>
+                    {r.note && <p className="text-2xs text-muted-foreground italic leading-snug mb-1">"{r.note}"</p>}
+                    <p className="text-3xs text-muted-foreground/60">{r.by} · {formatRoundDate(r.at)}</p>
                   </div>
                 </div>
               );
@@ -4419,19 +4419,19 @@ function NegotiationTabContent({ rfqId, versionId }: { rfqId: string; versionId:
         <div className="rounded-xl border border-border bg-card overflow-hidden">
           <div className="px-4 py-3 border-b border-border/40">
             <h3 className="text-sm font-semibold">Log Broker Counter</h3>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Record the broker's latest position on this version.</p>
+            <p className="text-2xs text-muted-foreground mt-0.5">Record the broker's latest position on this version.</p>
           </div>
           <div className="px-4 py-4 flex flex-col gap-3">
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
-                <label className="text-[11px] font-medium text-muted-foreground">Broker asking discount %</label>
+                <label className="text-2xs font-medium text-muted-foreground">Broker asking discount %</label>
                 <Input type="number" min="0" max="100" step="0.1" placeholder="e.g. 14"
                   value={brokerDiscountPct}
                   onChange={(e) => { setBrokerDiscountPct(e.target.value); setFormError(''); }}
                   className="h-8 text-sm" />
               </div>
               <div className="flex flex-col gap-1.5">
-                <label className="text-[11px] font-medium text-muted-foreground">Broker's target premium (₹, incl GST)</label>
+                <label className="text-2xs font-medium text-muted-foreground">Broker's target premium (₹, incl GST)</label>
                 <Input type="number" min="0" step="1000" placeholder="e.g. 980000"
                   value={brokerPremium}
                   onChange={(e) => { setBrokerPremium(e.target.value); setFormError(''); }}
@@ -4439,13 +4439,13 @@ function NegotiationTabContent({ rfqId, versionId }: { rfqId: string; versionId:
               </div>
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-[11px] font-medium text-muted-foreground">Note (optional)</label>
+              <label className="text-2xs font-medium text-muted-foreground">Note (optional)</label>
               <Textarea placeholder="Competing quote, budget cap, client pressure…"
                 value={brokerNote} onChange={(e) => setBrokerNote(e.target.value)}
                 className="resize-none text-sm min-h-[64px]" />
             </div>
             {formError && (
-              <p className="text-[11px] text-destructive flex items-center gap-1">
+              <p className="text-2xs text-destructive flex items-center gap-1">
                 <AlertTriangle className="size-3 shrink-0" /> {formError}
               </p>
             )}
@@ -4473,20 +4473,20 @@ function NegotiationTabContent({ rfqId, versionId }: { rfqId: string; versionId:
           <div className="px-4 py-4">
             <div className="grid grid-cols-2 gap-4 mb-4">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Broker asking</p>
+                <p className="text-3xs font-bold uppercase tracking-widest text-muted-foreground mb-1">Broker asking</p>
                 {latestBrokerAsk.askDiscountPct !== undefined ? (
                   <p className="text-2xl font-black tabular-nums text-sky-700">{latestBrokerAsk.askDiscountPct}%</p>
                 ) : (
                   <>
                     <p className="text-2xl font-black tabular-nums text-sky-700">₹{latestBrokerAsk.askPremium?.toLocaleString('en-IN') ?? '—'}</p>
-                    <p className="text-[10px] text-muted-foreground">discount % not specified</p>
+                    <p className="text-3xs text-muted-foreground">discount % not specified</p>
                   </>
                 )}
               </div>
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Your authority</p>
+                <p className="text-3xs font-bold uppercase tracking-widest text-muted-foreground mb-1">Your authority</p>
                 <p className="text-2xl font-black tabular-nums text-foreground">{effectiveAuthority}%</p>
-                <div className="text-[10px] text-muted-foreground mt-0.5 space-y-0.5">
+                <div className="text-3xs text-muted-foreground mt-0.5 space-y-0.5">
                   <p>Buffer: {bufferPct}%</p>
                   {approvedOverride && (
                     <p className="text-green-700">+ Override: {approvedOverride.askedPct}% (by {approvedOverride.decidedBy ?? 'supervisor'})</p>
@@ -4507,7 +4507,7 @@ function NegotiationTabContent({ rfqId, versionId }: { rfqId: string; versionId:
                       </div>
                     );
                   })()}
-                  <div className="flex justify-between mt-1 text-[9px] text-muted-foreground">
+                  <div className="flex justify-between mt-1 text-4xs text-muted-foreground">
                     <span>0%</span>
                     <span className="text-green-600">Buffer {bufferPct}%</span>
                     <span className={withinAuthority ? 'text-sky-600' : 'text-destructive'}>Ask {latestAsk}%</span>
@@ -4540,21 +4540,21 @@ function NegotiationTabContent({ rfqId, versionId }: { rfqId: string; versionId:
               <div className="flex flex-col gap-3">
                 <div className="rounded-lg bg-green-50 border border-green-200 px-3 py-2.5">
                   <p className="text-xs font-medium text-green-800">Within your authority — you can counter up to {effectiveAuthority}%</p>
-                  {approvedOverride && <p className="text-[11px] text-green-700 mt-0.5">Override active — authority extended to {approvedOverride.askedPct}%</p>}
+                  {approvedOverride && <p className="text-2xs text-green-700 mt-0.5">Override active — authority extended to {approvedOverride.askedPct}%</p>}
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[11px] font-medium text-muted-foreground">
+                    <label className="text-2xs font-medium text-muted-foreground">
                       Counter discount % <span className="text-muted-foreground/60">(max {authCap}%)</span>
                     </label>
                     <Input type="number" min="0.1" max={authCap} step="0.1" placeholder={`0–${authCap}`}
                       value={counterPct} onChange={(e) => setCounterPct(e.target.value)} className="h-8 text-sm" />
                     {counterPct && parseFloat(counterPct) > authCap && (
-                      <p className="text-[10px] text-destructive">Exceeds your authority cap of {authCap}% — reduce the offer</p>
+                      <p className="text-3xs text-destructive">Exceeds your authority cap of {authCap}% — reduce the offer</p>
                     )}
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[11px] font-medium text-muted-foreground">Note (optional)</label>
+                    <label className="text-2xs font-medium text-muted-foreground">Note (optional)</label>
                     <Input placeholder="Counter rationale…" value={counterNote} onChange={(e) => setCounterNote(e.target.value)} className="h-8 text-sm" />
                   </div>
                 </div>
@@ -4577,13 +4577,13 @@ function NegotiationTabContent({ rfqId, versionId }: { rfqId: string; versionId:
                     <ShieldCheck className="size-3.5 text-muted-foreground" />
                     <p className="text-xs font-semibold">Request supervisor override</p>
                   </div>
-                  <p className="text-[11px] text-muted-foreground leading-snug">
+                  <p className="text-2xs text-muted-foreground leading-snug">
                     A supervisor (L4+) can approve responding up to {latestAsk}%. The decision happens on the Sales Cockpit.
                   </p>
                   {(!override || override.status === EscalationStatus.REJECTED) && (
                     <>
                       {override?.status === EscalationStatus.REJECTED && (
-                        <p className="text-[11px] text-amber-700 italic">{override.decidedBy}: {override.decisionNote ?? 'Rejected'}</p>
+                        <p className="text-2xs text-amber-700 italic">{override.decidedBy}: {override.decisionNote ?? 'Rejected'}</p>
                       )}
                       <Button size="sm" variant="outline" className="h-7 text-xs w-fit" onClick={handleRequestOverride}>
                         Request override ({latestAsk}%)
@@ -4592,15 +4592,15 @@ function NegotiationTabContent({ rfqId, versionId }: { rfqId: string; versionId:
                   )}
                   {override?.status === EscalationStatus.PENDING && (
                     <div>
-                      <p className="text-[11px] text-muted-foreground">Override requested by {override.requestedBy} — awaiting supervisor decision</p>
-                      <p className="text-[10px] text-muted-foreground/60 mt-0.5">
+                      <p className="text-2xs text-muted-foreground">Override requested by {override.requestedBy} — awaiting supervisor decision</p>
+                      <p className="text-3xs text-muted-foreground/60 mt-0.5">
                         Requested {new Date(override.requestedAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
                       </p>
                     </div>
                   )}
                   {override?.status === EscalationStatus.APPROVED && (override.askedPct ?? 0) < latestAsk && (
                     <>
-                      <p className="text-[11px] text-amber-700">Override approved at {override.askedPct}% — this ask is {latestAsk}%, which exceeds the grant</p>
+                      <p className="text-2xs text-amber-700">Override approved at {override.askedPct}% — this ask is {latestAsk}%, which exceeds the grant</p>
                       <Button size="sm" variant="outline" className="h-7 text-xs w-fit" onClick={handleRequestOverride}>
                         Request higher override ({latestAsk}%)
                       </Button>
@@ -4613,7 +4613,7 @@ function NegotiationTabContent({ rfqId, versionId }: { rfqId: string; versionId:
                     <Calculator className="size-3.5 text-muted-foreground" />
                     <p className="text-xs font-semibold">Refer to actuary for repricing</p>
                   </div>
-                  <p className="text-[11px] text-muted-foreground leading-snug">
+                  <p className="text-2xs text-muted-foreground leading-snug">
                     Ask the actuary to reprice this version. Their published result returns here to log as your counter.
                   </p>
                   {!repricingTask ? (
@@ -4621,10 +4621,10 @@ function NegotiationTabContent({ rfqId, versionId }: { rfqId: string; versionId:
                       Refer to actuary for repricing
                     </Button>
                   ) : repricingTask.status === HandoffStatus.PUBLISHED ? (
-                    <p className="text-[11px] text-teal-700 font-medium">Actuary has responded — log their position above ↑</p>
+                    <p className="text-2xs text-teal-700 font-medium">Actuary has responded — log their position above ↑</p>
                   ) : (
                     <div>
-                      <p className="text-[11px] text-muted-foreground">Repricing referral {repricingTask.status.toLowerCase()} — actuary has this version</p>
+                      <p className="text-2xs text-muted-foreground">Repricing referral {repricingTask.status.toLowerCase()} — actuary has this version</p>
                       <Button size="sm" variant="outline" className="h-7 text-xs mt-1" disabled>Referral already open</Button>
                     </div>
                   )}
@@ -4729,17 +4729,17 @@ function DispatchTimeline({ task }: { task: HandoffTask }) {
   return (
     <div>
       <div className="flex items-center justify-between mb-2">
-        <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground">Dispatch Timeline</p>
+        <p className="text-4xs font-black uppercase tracking-[0.12em] text-muted-foreground">Dispatch Timeline</p>
         {diffH !== null && (
           <span className={cn(
-            'text-[9px] font-bold px-2 py-0.5 rounded-full border',
+            'text-4xs font-bold px-2 py-0.5 rounded-full border',
             withinSla ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-red-50 border-red-200 text-red-600',
           )}>
             {withinSla ? `✓ ${diffH}h within SLA` : `⚠ ${diffH}h over SLA`}
           </span>
         )}
         {pendingBad && doneMs === null && (
-          <span className="text-[9px] font-bold px-2 py-0.5 rounded-full border bg-red-50 border-red-200 text-red-600">⚠ Overdue</span>
+          <span className="text-4xs font-bold px-2 py-0.5 rounded-full border bg-red-50 border-red-200 text-red-600">⚠ Overdue</span>
         )}
       </div>
 
@@ -4771,10 +4771,10 @@ function DispatchTimeline({ task }: { task: HandoffTask }) {
                     slaBad ? 'bg-red-400 border-red-500' : withinSla ? 'bg-emerald-400 border-emerald-500' : 'bg-muted-foreground/30 border-border',
                   )} />
                   <p className={cn(
-                    'text-[9px] font-bold text-center leading-tight uppercase tracking-wide',
+                    'text-4xs font-bold text-center leading-tight uppercase tracking-wide',
                     slaBad ? 'text-red-600' : withinSla ? 'text-emerald-600' : 'text-muted-foreground',
                   )}>{evt.label}</p>
-                  <p className="text-[9px] text-muted-foreground text-center leading-tight mt-0.5 tabular-nums">{fmtTs(evt.ms)}</p>
+                  <p className="text-4xs text-muted-foreground text-center leading-tight mt-0.5 tabular-nums">{fmtTs(evt.ms)}</p>
                 </div>
               );
             }
@@ -4784,8 +4784,8 @@ function DispatchTimeline({ task }: { task: HandoffTask }) {
                   'size-3.5 rounded-full border-2 border-background shrink-0 shadow-sm mb-1',
                   afterSla && !withinSla ? 'bg-amber-500' : (dotCls[evt.kind] ?? 'bg-muted-foreground/30'),
                 )} />
-                <p className={cn('text-[10px] font-semibold text-center leading-tight', afterSla && !withinSla ? 'text-amber-700' : 'text-foreground')}>{evt.label}</p>
-                <p className="text-[9px] text-muted-foreground text-center leading-tight mt-0.5 tabular-nums">{fmtTs(evt.ms)}</p>
+                <p className={cn('text-3xs font-semibold text-center leading-tight', afterSla && !withinSla ? 'text-amber-700' : 'text-foreground')}>{evt.label}</p>
+                <p className="text-4xs text-muted-foreground text-center leading-tight mt-0.5 tabular-nums">{fmtTs(evt.ms)}</p>
               </div>
             );
           })}
@@ -4947,12 +4947,12 @@ function PricingTabContent({ rfqId, versionId }: { rfqId: string; versionId: str
         <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 flex flex-col gap-2">
           <div className="flex items-center gap-2">
             <AlertTriangle className="size-3.5 text-amber-500 shrink-0" />
-            <p className="text-[11px] font-semibold text-amber-800 tracking-wide flex-1">
+            <p className="text-2xs font-semibold text-amber-800 tracking-wide flex-1">
               1 required field missing — actuary pricing can&apos;t be dispatched
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5">
-            <span title="Add plans in the Plans tab first" className="inline-flex items-center gap-1.5 rounded-full bg-white border border-amber-200 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 cursor-default">
+            <span title="Add plans in the Plans tab first" className="inline-flex items-center gap-1.5 rounded-full bg-white border border-amber-200 px-2.5 py-0.5 text-2xs font-medium text-amber-700 cursor-default">
               <span className="size-1.5 rounded-full bg-amber-400 shrink-0" />
               Plans
             </span>
@@ -4974,12 +4974,12 @@ function PricingTabContent({ rfqId, versionId }: { rfqId: string; versionId: str
           <div className="mx-3 mt-3 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2.5 flex flex-col gap-1.5 shrink-0">
             <div className="flex items-center gap-2">
               <AlertTriangle className="size-3 text-amber-500 shrink-0" />
-              <p className="text-[10px] font-semibold text-amber-800 tracking-wide leading-snug flex-1">
+              <p className="text-3xs font-semibold text-amber-800 tracking-wide leading-snug flex-1">
                 {unpricedCount} plan{unpricedCount !== 1 ? 's' : ''} unpriced — version can&apos;t be submitted
               </p>
             </div>
             <div className="flex flex-wrap gap-1">
-              <span className="inline-flex items-center gap-1 rounded-full bg-white border border-amber-200 px-2 py-0.5 text-[10px] font-medium text-amber-700 cursor-default">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white border border-amber-200 px-2 py-0.5 text-3xs font-medium text-amber-700 cursor-default">
                 <span className="size-1.5 rounded-full bg-amber-400 shrink-0" />
                 Pricing
               </span>
@@ -4990,7 +4990,7 @@ function PricingTabContent({ rfqId, versionId }: { rfqId: string; versionId: str
         <div className="px-4 py-2 shrink-0 border-b border-border/40 flex items-center">
           <div className="py-1.5 min-w-0">
             <h3 className="text-sm font-semibold text-foreground leading-tight">Plans</h3>
-            <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">
+            <p className="text-3xs text-muted-foreground leading-tight mt-0.5">
               {scopedPlans.length} plan{scopedPlans.length !== 1 ? 's' : ''} on this version
             </p>
           </div>
@@ -5020,13 +5020,13 @@ function PricingTabContent({ rfqId, versionId }: { rfqId: string; versionId: str
                 <div className="px-4 pt-3.5 pb-3 flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 mb-0.5">
-                      {plan.planNumber && <span className="text-[10px] font-mono text-muted-foreground">{plan.planNumber}</span>}
-                      {plan.productCode && <span className="text-[9px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-muted border border-border/40 text-muted-foreground">{plan.productCode}</span>}
+                      {plan.planNumber && <span className="text-3xs font-mono text-muted-foreground">{plan.planNumber}</span>}
+                      {plan.productCode && <span className="text-4xs font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-muted border border-border/40 text-muted-foreground">{plan.productCode}</span>}
                     </div>
                     <p className="text-sm font-semibold text-foreground leading-snug line-clamp-2">{plan.name || plan.planId}</p>
-                    <p className="text-[10px] text-muted-foreground mt-1.5">{pRoundCount} round{pRoundCount !== 1 ? 's' : ''}</p>
+                    <p className="text-3xs text-muted-foreground mt-1.5">{pRoundCount} round{pRoundCount !== 1 ? 's' : ''}</p>
                   </div>
-                  <span className={cn('text-[9px] font-bold px-2 py-0.5 rounded-full border shrink-0 mt-0.5', sl.cls)}>{sl.text}</span>
+                  <span className={cn('text-4xs font-bold px-2 py-0.5 rounded-full border shrink-0 mt-0.5', sl.cls)}>{sl.text}</span>
                 </div>
               </button>
             );
@@ -5042,7 +5042,7 @@ function PricingTabContent({ rfqId, versionId }: { rfqId: string; versionId: str
           {/* Chips */}
           <div className="flex items-center gap-1.5 flex-1 min-w-0">
             {planRounds.length === 0 ? (
-              <p className="text-[11px] text-muted-foreground italic py-1">No rounds dispatched for this plan yet</p>
+              <p className="text-2xs text-muted-foreground italic py-1">No rounds dispatched for this plan yet</p>
             ) : (
               planRounds.map((round) => {
                 const roundNo   = planLocalRoundMap.get(round.roundId) ?? 1;
@@ -5070,7 +5070,7 @@ function PricingTabContent({ rfqId, versionId }: { rfqId: string; versionId: str
                     )}
                   >
                     <span className="text-xs font-bold leading-tight">R{roundNo}</span>
-                    <span className={cn('mt-0.5 text-[9px] font-semibold leading-tight whitespace-nowrap px-1.5 py-0.5 rounded border', sl.cls)}>{sl.text}</span>
+                    <span className={cn('mt-0.5 text-4xs font-semibold leading-tight whitespace-nowrap px-1.5 py-0.5 rounded border', sl.cls)}>{sl.text}</span>
                   </button>
                 );
               })
@@ -5080,32 +5080,32 @@ function PricingTabContent({ rfqId, versionId }: { rfqId: string; versionId: str
           {!isFrozen && selectedPlan && (
             <div className="flex items-center gap-1.5 shrink-0">
               {displayStatus === 'DRAFT' && !showDispatchForm && (
-                <Button size="sm" className="h-7 text-[11px] gap-1 px-2.5" onClick={() => setShowDispatchForm(true)}>
+                <Button size="sm" className="h-7 text-2xs gap-1 px-2.5" onClick={() => setShowDispatchForm(true)}>
                   <Send className="size-3" /> Dispatch
                 </Button>
               )}
               {(displayStatus === 'REQUESTED' || displayStatus === 'IN_PROGRESS') && (
-                <Button size="sm" variant="outline" className="h-7 text-[11px] px-2.5" onClick={pHandleCancel}>
+                <Button size="sm" variant="outline" className="h-7 text-2xs px-2.5" onClick={pHandleCancel}>
                   Cancel
                 </Button>
               )}
               {displayStatus === 'PUBLISHED' && (
                 <>
-                  <Button size="sm" className="h-7 text-[11px] gap-1 px-2.5 bg-teal-600 hover:bg-teal-700 text-white" onClick={pHandleAccept}>
+                  <Button size="sm" className="h-7 text-2xs gap-1 px-2.5 bg-teal-600 hover:bg-teal-700 text-white" onClick={pHandleAccept}>
                     <CheckCircle2 className="size-3" /> Accept
                   </Button>
-                  <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2.5" onClick={pHandleRedispatch}>
+                  <Button size="sm" variant="outline" className="h-7 text-2xs gap-1 px-2.5" onClick={pHandleRedispatch}>
                     <RotateCcw className="size-3" /> Re-dispatch
                   </Button>
                 </>
               )}
               {displayStatus === 'RETURNED' && (
-                <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2.5" onClick={pHandleRedispatch}>
+                <Button size="sm" variant="outline" className="h-7 text-2xs gap-1 px-2.5" onClick={pHandleRedispatch}>
                   <RotateCcw className="size-3" /> Re-dispatch
                 </Button>
               )}
               {displayStatus === 'PRICED' && (
-                <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2.5" onClick={pHandleRedispatch}>
+                <Button size="sm" variant="outline" className="h-7 text-2xs gap-1 px-2.5" onClick={pHandleRedispatch}>
                   <RotateCcw className="size-3" /> Re-open for revision
                 </Button>
               )}
@@ -5126,10 +5126,10 @@ function PricingTabContent({ rfqId, versionId }: { rfqId: string; versionId: str
                   const benefits = selectedPlan?.benefits ?? [];
                   const BenefitPills = benefits.length > 0 ? (
                     <div className="pt-3 border-t border-border/30">
-                      <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground/60 mb-1.5">Benefits</p>
+                      <p className="text-4xs font-black uppercase tracking-[0.12em] text-muted-foreground/60 mb-1.5">Benefits</p>
                       <div className="flex flex-wrap gap-1">
                         {benefits.map(b => (
-                          <span key={b} className="text-[9px] font-medium px-1.5 py-0.5 rounded border border-border/50 bg-transparent text-muted-foreground">{b}</span>
+                          <span key={b} className="text-4xs font-medium px-1.5 py-0.5 rounded border border-border/50 bg-transparent text-muted-foreground">{b}</span>
                         ))}
                       </div>
                     </div>
@@ -5150,13 +5150,13 @@ function PricingTabContent({ rfqId, versionId }: { rfqId: string; versionId: str
                         )}>
                           <div className="px-5 pt-4 pb-5 flex flex-col h-full">
                             <div className="flex items-start justify-between gap-2">
-                              <p className={cn('text-[9px] font-black uppercase tracking-[0.12em]',
+                              <p className={cn('text-4xs font-black uppercase tracking-[0.12em]',
                                 displayStatus === 'PRICED' ? 'text-green-700' : 'text-teal-600',
                               )}>
                                 {displayStatus === 'PRICED' ? 'Accepted Premium' : 'Proposed Premium'}
                               </p>
                               {selectedTask.publishedAt && (
-                                <p className="text-[9px] text-muted-foreground/60 shrink-0 tabular-nums">{formatDate(selectedTask.publishedAt)}</p>
+                                <p className="text-4xs text-muted-foreground/60 shrink-0 tabular-nums">{formatDate(selectedTask.publishedAt)}</p>
                               )}
                             </div>
                             <p className={cn('text-[32px] font-black tabular-nums leading-none tracking-tight mt-1',
@@ -5166,7 +5166,7 @@ function PricingTabContent({ rfqId, versionId }: { rfqId: string; versionId: str
                             </p>
                             {selectedTask.publishedDiscountPct != null && selectedTask.publishedDiscountPct > 0 && (
                               <div className="mt-2 self-start inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-muted border border-transparent">
-                                <span className="text-[10px] font-bold text-muted-foreground tabular-nums">{selectedTask.publishedDiscountPct}% Discount</span>
+                                <span className="text-3xs font-bold text-muted-foreground tabular-nums">{selectedTask.publishedDiscountPct}% Discount</span>
                               </div>
                             )}
                             {selectedTask.publishedNote ? (
@@ -5186,9 +5186,9 @@ function PricingTabContent({ rfqId, versionId }: { rfqId: string; versionId: str
                         <div className="flex-1 rounded-2xl border border-red-200 bg-gradient-to-br from-red-50 to-rose-50/50 overflow-hidden">
                           <div className="px-5 pt-4 pb-5 flex flex-col h-full">
                             <div className="flex items-start justify-between gap-2">
-                              <p className="text-[9px] font-black uppercase tracking-[0.12em] text-red-600">Returned</p>
+                              <p className="text-4xs font-black uppercase tracking-[0.12em] text-red-600">Returned</p>
                               {selectedTask.returnedAt && (
-                                <p className="text-[9px] text-muted-foreground/60 shrink-0 tabular-nums">{formatDate(selectedTask.returnedAt)}</p>
+                                <p className="text-4xs text-muted-foreground/60 shrink-0 tabular-nums">{formatDate(selectedTask.returnedAt)}</p>
                               )}
                             </div>
                             <p className="text-[32px] font-black leading-none tracking-tight mt-1 text-red-700">—</p>
@@ -5208,11 +5208,11 @@ function PricingTabContent({ rfqId, versionId }: { rfqId: string; versionId: str
                         <div className="flex-1 rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50/60 to-yellow-50/30 overflow-hidden">
                           <div className="px-5 pt-4 pb-5 flex flex-col h-full">
                             <div className="flex items-start justify-between gap-2">
-                              <p className="text-[9px] font-black uppercase tracking-[0.12em] text-amber-600">
+                              <p className="text-4xs font-black uppercase tracking-[0.12em] text-amber-600">
                                 {displayStatus === 'IN_PROGRESS' ? 'In Review' : 'Awaiting Pricing'}
                               </p>
                               {selectedTask.requestedAt && (
-                                <p className="text-[9px] text-muted-foreground/60 shrink-0 tabular-nums">{formatDate(selectedTask.requestedAt)}</p>
+                                <p className="text-4xs text-muted-foreground/60 shrink-0 tabular-nums">{formatDate(selectedTask.requestedAt)}</p>
                               )}
                             </div>
                             <p className="text-[32px] font-black leading-none tracking-tight mt-1 text-amber-700/40">—</p>
@@ -5220,10 +5220,10 @@ function PricingTabContent({ rfqId, versionId }: { rfqId: string; versionId: str
                               {displayStatus === 'IN_PROGRESS' && (
                                 <div className="flex items-center gap-2">
                                   <span className="size-1.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
-                                  <p className="text-[11px] font-semibold text-amber-800">Actuary is actively reviewing</p>
+                                  <p className="text-2xs font-semibold text-amber-800">Actuary is actively reviewing</p>
                                 </div>
                               )}
-                              <p className="text-[11px] text-amber-700/70 leading-snug">
+                              <p className="text-2xs text-amber-700/70 leading-snug">
                                 Rate card will be available once actuary publishes pricing.
                               </p>
                             </div>
@@ -5244,11 +5244,11 @@ function PricingTabContent({ rfqId, versionId }: { rfqId: string; versionId: str
                       )}>
                         <div className="px-5 pt-4 pb-5 flex flex-col h-full">
                           <div className="flex items-start justify-between gap-2">
-                            <p className={cn('text-[9px] font-black uppercase tracking-[0.12em]', displayStatus === 'PRICED' ? 'text-muted-foreground' : 'text-foreground/60')}>
+                            <p className={cn('text-4xs font-black uppercase tracking-[0.12em]', displayStatus === 'PRICED' ? 'text-muted-foreground' : 'text-foreground/60')}>
                               {hasActuaryPremium ? 'Proposed Premium' : 'Est. Premium'}
                             </p>
                             {selectedTask.requestedAt && (
-                              <p className="text-[9px] text-muted-foreground/60 shrink-0 tabular-nums">{formatDate(selectedTask.requestedAt)}</p>
+                              <p className="text-4xs text-muted-foreground/60 shrink-0 tabular-nums">{formatDate(selectedTask.requestedAt)}</p>
                             )}
                           </div>
                           {estimatedPremium != null ? (
@@ -5258,7 +5258,7 @@ function PricingTabContent({ rfqId, versionId }: { rfqId: string; versionId: str
                               </p>
                               {discPct != null && discPct > 0 && (
                                 <div className="mt-2 self-start inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border/60 bg-transparent">
-                                  <span className={cn('text-[10px] font-bold tabular-nums', displayStatus === 'PRICED' ? 'text-muted-foreground' : 'text-foreground/70')}>Est. {discPct}% Discount</span>
+                                  <span className={cn('text-3xs font-bold tabular-nums', displayStatus === 'PRICED' ? 'text-muted-foreground' : 'text-foreground/70')}>Est. {discPct}% Discount</span>
                                 </div>
                               )}
                             </>
@@ -5289,7 +5289,7 @@ function PricingTabContent({ rfqId, versionId }: { rfqId: string; versionId: str
                     )}
                     {displayStatus === 'DRAFT' && showDispatchForm && (
                       <div className="flex flex-col gap-2.5 p-4 rounded-xl border bg-muted/20">
-                        <p className="text-[11px] font-semibold text-foreground">Dispatch note <span className="text-muted-foreground font-normal">(optional)</span></p>
+                        <p className="text-2xs font-semibold text-foreground">Dispatch note <span className="text-muted-foreground font-normal">(optional)</span></p>
                         <Textarea value={dispatchNote} onChange={e => setDispatchNote(e.target.value)} placeholder="Reason / notes for actuary…" className="text-xs resize-none h-[68px]" />
                         <div className="flex gap-2">
                           <Button size="sm" className="h-8 text-xs gap-1.5 flex-1" onClick={pHandleDispatch} disabled={submitting}>
@@ -5303,7 +5303,7 @@ function PricingTabContent({ rfqId, versionId }: { rfqId: string; versionId: str
                       <div className="flex items-center justify-between gap-3 p-4 rounded-xl border bg-amber-50/50 border-amber-100">
                         <div className="flex items-center gap-2 min-w-0">
                           <Clock className="size-3.5 text-amber-500 shrink-0 animate-pulse" />
-                          <p className="text-[11px] text-amber-800 truncate">Queued with actuarial desk</p>
+                          <p className="text-2xs text-amber-800 truncate">Queued with actuarial desk</p>
                         </div>
                         <Button size="sm" variant="outline" className="h-7 text-xs shrink-0" onClick={pHandleCancel}>Cancel</Button>
                       </div>
@@ -5326,12 +5326,12 @@ function PricingTabContent({ rfqId, versionId }: { rfqId: string; versionId: str
                 {(displayStatus === 'PUBLISHED' || displayStatus === 'PRICED') && (() => {
                   const rcResult = bundle.actuaryPricing?.rateCards?.[versionId]?.[effectivePlanId ?? ''] ?? null;
                   if (!rcResult || rcResult.roundId !== effectiveRoundId) {
-                    return <p className="text-[11px] text-muted-foreground italic">No pricing result for this round.</p>;
+                    return <p className="text-2xs text-muted-foreground italic">No pricing result for this round.</p>;
                   }
                   return <RateCardSection result={rcResult} rfqId={rfqId} />;
                 })()}
                 {(displayStatus === 'REQUESTED' || displayStatus === 'IN_PROGRESS') && (
-                  <p className="text-[11px] text-muted-foreground italic">Rate card will be available once actuary publishes pricing.</p>
+                  <p className="text-2xs text-muted-foreground italic">Rate card will be available once actuary publishes pricing.</p>
                 )}
                 {bundle.mphAppetite && (() => {
                   const max = bundle.mphAppetite.maxDiscountPct;
@@ -5343,12 +5343,12 @@ function PricingTabContent({ rfqId, versionId }: { rfqId: string; versionId: str
                     <div className="rounded-xl border border-border/40 bg-muted/20 overflow-hidden">
                       {/* Header row */}
                       <div className="flex items-center justify-between px-4 py-2.5 border-b border-border/30">
-                        <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground">MPH Appetite</p>
+                        <p className="text-4xs font-black uppercase tracking-[0.12em] text-muted-foreground">MPH Appetite</p>
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded border bg-background border-border/40 text-muted-foreground">{bundle.mphAppetite.category}</span>
-                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded border bg-background border-border/40 text-muted-foreground">{bundle.mphAppetite.uwAuthorityBand}</span>
+                          <span className="text-4xs font-semibold px-1.5 py-0.5 rounded border bg-background border-border/40 text-muted-foreground">{bundle.mphAppetite.category}</span>
+                          <span className="text-4xs font-semibold px-1.5 py-0.5 rounded border bg-background border-border/40 text-muted-foreground">{bundle.mphAppetite.uwAuthorityBand}</span>
                           {bundle.mphAppetite.preapprovedCardRef && (
-                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded border bg-emerald-50 border-emerald-200 text-emerald-700">{bundle.mphAppetite.preapprovedCardRef}</span>
+                            <span className="text-4xs font-bold px-1.5 py-0.5 rounded border bg-emerald-50 border-emerald-200 text-emerald-700">{bundle.mphAppetite.preapprovedCardRef}</span>
                           )}
                         </div>
                       </div>
@@ -5357,17 +5357,17 @@ function PricingTabContent({ rfqId, versionId }: { rfqId: string; versionId: str
                         {/* 3-col stat strip */}
                         <div className="grid grid-cols-3 gap-2">
                           <div>
-                            <p className="text-[9px] text-muted-foreground/60 mb-0.5">Max Discount</p>
+                            <p className="text-4xs text-muted-foreground/60 mb-0.5">Max Discount</p>
                             <p className="text-sm font-bold text-foreground tabular-nums">{max}%</p>
                           </div>
                           <div>
-                            <p className="text-[9px] text-muted-foreground/60 mb-0.5">Used</p>
+                            <p className="text-4xs text-muted-foreground/60 mb-0.5">Used</p>
                             <p className={cn('text-sm font-bold tabular-nums', overConsumed ? 'text-red-600' : actual > 0 ? 'text-foreground' : 'text-muted-foreground/40')}>
                               {actual > 0 ? `${actual}%` : '—'}
                             </p>
                           </div>
                           <div>
-                            <p className="text-[9px] text-muted-foreground/60 mb-0.5">Remaining</p>
+                            <p className="text-4xs text-muted-foreground/60 mb-0.5">Remaining</p>
                             <p className={cn('text-sm font-bold tabular-nums', overConsumed ? 'text-red-600' : 'text-emerald-600')}>
                               {overConsumed ? 'Over limit' : `${remaining}%`}
                             </p>
@@ -5384,7 +5384,7 @@ function PricingTabContent({ rfqId, versionId }: { rfqId: string; versionId: str
                           )}
                         </div>
                         {overConsumed && (
-                          <p className="text-[9px] text-red-600 font-semibold">Exceeds MPH authority — override required</p>
+                          <p className="text-4xs text-red-600 font-semibold">Exceeds MPH authority — override required</p>
                         )}
                       </div>
                     </div>
@@ -5400,7 +5400,7 @@ function PricingTabContent({ rfqId, versionId }: { rfqId: string; versionId: str
                   if (olderRounds.length === 0) return null;
                   return (
                     <div>
-                      <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground mb-3">Previous Rounds</p>
+                      <p className="text-4xs font-black uppercase tracking-[0.12em] text-muted-foreground mb-3">Previous Rounds</p>
                       <div className="flex flex-col gap-2">
                         {olderRounds.map((round) => {
                           const rNo    = planLocalRoundMap.get(round.roundId) ?? 0;
@@ -5419,14 +5419,14 @@ function PricingTabContent({ rfqId, versionId }: { rfqId: string; versionId: str
                               onClick={() => setSelectedRoundId(round.roundId)}
                               className="w-full text-left rounded-xl border border-border/50 bg-muted/20 px-4 py-2.5 flex items-center gap-3 hover:bg-muted/40 transition-colors"
                             >
-                              <span className="text-[10px] font-black text-muted-foreground w-6 shrink-0">R{rNo}</span>
-                              <span className={cn('text-[9px] font-bold px-2 py-0.5 rounded-full border shrink-0', rSt.cls)}>{rSt.label}</span>
+                              <span className="text-3xs font-black text-muted-foreground w-6 shrink-0">R{rNo}</span>
+                              <span className={cn('text-4xs font-bold px-2 py-0.5 rounded-full border shrink-0', rSt.cls)}>{rSt.label}</span>
                               <div className="flex-1 min-w-0">
-                                {rTask?.returnNote && <p className="text-[10px] text-muted-foreground truncate italic">"{rTask.returnNote}"</p>}
-                                {rTask?.publishedPremium != null && <p className="text-[10px] text-muted-foreground truncate tabular-nums">{fmtINR(rTask.publishedPremium)}{rTask.publishedDiscountPct ? ` · ${rTask.publishedDiscountPct}% disc.` : ''}</p>}
-                                {!rTask?.returnNote && rTask?.publishedPremium == null && rTask?.reason && <p className="text-[10px] text-muted-foreground truncate italic">"{rTask.reason}"</p>}
+                                {rTask?.returnNote && <p className="text-3xs text-muted-foreground truncate italic">"{rTask.returnNote}"</p>}
+                                {rTask?.publishedPremium != null && <p className="text-3xs text-muted-foreground truncate tabular-nums">{fmtINR(rTask.publishedPremium)}{rTask.publishedDiscountPct ? ` · ${rTask.publishedDiscountPct}% disc.` : ''}</p>}
+                                {!rTask?.returnNote && rTask?.publishedPremium == null && rTask?.reason && <p className="text-3xs text-muted-foreground truncate italic">"{rTask.reason}"</p>}
                               </div>
-                              <span className="text-[9px] text-muted-foreground shrink-0">{rTask?.requestedAt ? pRelTime(rTask.requestedAt) : '—'}</span>
+                              <span className="text-4xs text-muted-foreground shrink-0">{rTask?.requestedAt ? pRelTime(rTask.requestedAt) : '—'}</span>
                             </button>
                           );
                         })}
@@ -5556,12 +5556,12 @@ function UwTabContent({ rfqId, versionId }: { rfqId: string; versionId: string }
       <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 flex flex-col gap-2">
         <div className="flex items-center gap-2">
           <AlertTriangle className="size-3.5 text-amber-500 shrink-0" />
-          <p className="text-[11px] font-semibold text-amber-800 tracking-wide flex-1">
+          <p className="text-2xs font-semibold text-amber-800 tracking-wide flex-1">
             1 required field missing — UW evaluation can&apos;t be requested
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          <span title="Add plans in the Plans tab first" className="inline-flex items-center gap-1.5 rounded-full bg-white border border-amber-200 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 cursor-default">
+          <span title="Add plans in the Plans tab first" className="inline-flex items-center gap-1.5 rounded-full bg-white border border-amber-200 px-2.5 py-0.5 text-2xs font-medium text-amber-700 cursor-default">
             <span className="size-1.5 rounded-full bg-amber-400 shrink-0" />
             Plans
           </span>
@@ -5591,7 +5591,7 @@ function UwTabContent({ rfqId, versionId }: { rfqId: string; versionId: string }
         <div className="px-4 py-2 shrink-0 border-b border-border/40 flex items-center">
           <div className="py-1.5 min-w-0">
             <h3 className="text-sm font-semibold text-foreground leading-tight">Plans</h3>
-            <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">{scopedPlans.length} plan{scopedPlans.length !== 1 ? 's' : ''} on this version</p>
+            <p className="text-3xs text-muted-foreground leading-tight mt-0.5">{scopedPlans.length} plan{scopedPlans.length !== 1 ? 's' : ''} on this version</p>
           </div>
         </div>
         {/* Missing data ribbon — UW pending */}
@@ -5599,12 +5599,12 @@ function UwTabContent({ rfqId, versionId }: { rfqId: string; versionId: string }
           <div className="mx-3 mt-3 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2.5 flex flex-col gap-1.5 shrink-0">
             <div className="flex items-center gap-2">
               <AlertTriangle className="size-3 text-amber-500 shrink-0" />
-              <p className="text-[10px] font-semibold text-amber-800 tracking-wide leading-snug flex-1">
+              <p className="text-3xs font-semibold text-amber-800 tracking-wide leading-snug flex-1">
                 {uwPendingCount} plan{uwPendingCount !== 1 ? 's' : ''} pending UW clearance
               </p>
             </div>
             <div className="flex flex-wrap gap-1">
-              <span className="inline-flex items-center gap-1 rounded-full bg-white border border-amber-200 px-2 py-0.5 text-[10px] font-medium text-amber-700 cursor-default">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white border border-amber-200 px-2 py-0.5 text-3xs font-medium text-amber-700 cursor-default">
                 <span className="size-1.5 rounded-full bg-amber-400 shrink-0" />
                 UW Evaluation
               </span>
@@ -5632,11 +5632,11 @@ function UwTabContent({ rfqId, versionId }: { rfqId: string; versionId: string }
                 className={cn('w-full text-left rounded-xl border overflow-hidden flex flex-col transition-all shrink-0', isSelected ? 'bg-muted border-border' : 'border-border/40 hover:bg-muted/50 hover:border-border/40')}>
                 <div className="px-4 pt-3.5 pb-3 flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    {plan.planNumber && <span className="text-[10px] font-mono text-muted-foreground block mb-0.5">{plan.planNumber}</span>}
+                    {plan.planNumber && <span className="text-3xs font-mono text-muted-foreground block mb-0.5">{plan.planNumber}</span>}
                     <p className="text-sm font-semibold text-foreground leading-snug line-clamp-2">{plan.name}</p>
-                    <p className="text-[10px] text-muted-foreground mt-1.5">{plan.lives ?? 0} lives · {plan.uwMethod ?? 'Full UW'}</p>
+                    <p className="text-3xs text-muted-foreground mt-1.5">{plan.lives ?? 0} lives · {plan.uwMethod ?? 'Full UW'}</p>
                   </div>
-                  <span className={cn('text-[9px] font-bold px-2 py-0.5 rounded-full border shrink-0 mt-0.5', pm.cls)}>{pm.text}</span>
+                  <span className={cn('text-4xs font-bold px-2 py-0.5 rounded-full border shrink-0 mt-0.5', pm.cls)}>{pm.text}</span>
                 </div>
               </button>
             );
@@ -5651,7 +5651,7 @@ function UwTabContent({ rfqId, versionId }: { rfqId: string; versionId: string }
         <div className="px-4 py-2 border-b border-border/40 shrink-0 flex items-center justify-between gap-2 min-h-[46px]">
           <div className="flex items-center gap-1.5 flex-1 min-w-0">
             {planUwRounds.length === 0
-              ? <p className="text-[11px] text-muted-foreground italic py-1">No UW referrals for this plan yet</p>
+              ? <p className="text-2xs text-muted-foreground italic py-1">No UW referrals for this plan yet</p>
               : planUwRounds.map(round => {
                   const rNo   = planRoundMap.get(round.roundId) ?? 1;
                   const isSel = round.roundId === effectiveRoundId;
@@ -5672,7 +5672,7 @@ function UwTabContent({ rfqId, versionId }: { rfqId: string; versionId: string }
                       className={cn('w-[88px] shrink-0 flex flex-col items-start px-3 py-1.5 rounded-md border transition-all',
                         isSel ? 'bg-muted border-border text-foreground' : 'border-border/40 text-muted-foreground hover:bg-muted/50 hover:border-border/40')}>
                       <span className="text-xs font-bold leading-tight">R{rNo}</span>
-                      <span className={cn('mt-0.5 text-[9px] font-semibold leading-tight whitespace-nowrap px-1.5 py-0.5 rounded border', sl.cls)}>{sl.text}</span>
+                      <span className={cn('mt-0.5 text-4xs font-semibold leading-tight whitespace-nowrap px-1.5 py-0.5 rounded border', sl.cls)}>{sl.text}</span>
                     </button>
                   );
                 })}
@@ -5681,17 +5681,17 @@ function UwTabContent({ rfqId, versionId }: { rfqId: string; versionId: string }
           {!isFrozen && selectedPlan && (
             <div className="flex items-center gap-1.5 shrink-0">
               {uwStatus === 'NOT_REFERRED' && !showReferForm && (
-                <Button size="sm" className="h-7 text-[11px] gap-1 px-2.5" onClick={() => setShowReferForm(true)}>
+                <Button size="sm" className="h-7 text-2xs gap-1 px-2.5" onClick={() => setShowReferForm(true)}>
                   <ShieldCheck className="size-3" /> Refer to UW
                 </Button>
               )}
               {(uwStatus === 'APPROVED' || uwStatus === 'CONDITIONS') && (
-                <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2.5" onClick={() => setShowReferForm(true)}>
+                <Button size="sm" variant="outline" className="h-7 text-2xs gap-1 px-2.5" onClick={() => setShowReferForm(true)}>
                   <RotateCcw className="size-3" /> Re-refer
                 </Button>
               )}
               {(uwStatus === 'DECLINED' || uwStatus === 'RETURNED') && (
-                <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2.5" onClick={() => setShowReferForm(true)}>
+                <Button size="sm" variant="outline" className="h-7 text-2xs gap-1 px-2.5" onClick={() => setShowReferForm(true)}>
                   <RotateCcw className="size-3" /> Re-refer
                 </Button>
               )}
@@ -5707,7 +5707,7 @@ function UwTabContent({ rfqId, versionId }: { rfqId: string; versionId: string }
               {/* Refer form */}
               {showReferForm && (
                 <div className="flex flex-col gap-2.5 p-4 rounded-xl border bg-muted/20">
-                  <p className="text-[11px] font-semibold text-foreground">Referral note <span className="text-muted-foreground font-normal">(optional)</span></p>
+                  <p className="text-2xs font-semibold text-foreground">Referral note <span className="text-muted-foreground font-normal">(optional)</span></p>
                   <Textarea value={referNote} onChange={e => setReferNote(e.target.value)} placeholder="Reason for UW referral…" className="text-xs resize-none h-[68px]" />
                   <div className="flex gap-2">
                     <Button size="sm" className="h-8 text-xs gap-1.5 flex-1" onClick={handleRefer} disabled={submitting}>
@@ -5724,25 +5724,25 @@ function UwTabContent({ rfqId, versionId }: { rfqId: string; versionId: string }
                 <div className={cn('flex-1 rounded-2xl border overflow-hidden', sm.cardCls)}>
                   <div className="px-5 pt-4 pb-5 flex flex-col h-full">
                     <div className="flex items-start justify-between gap-2">
-                      <p className={cn('text-[9px] font-black uppercase tracking-[0.12em]', sm.labelCls)}>{sm.label}</p>
-                      {selectedTask?.requestedAt && <p className="text-[9px] text-muted-foreground/60 shrink-0 tabular-nums">{formatDate(selectedTask.requestedAt)}</p>}
+                      <p className={cn('text-4xs font-black uppercase tracking-[0.12em]', sm.labelCls)}>{sm.label}</p>
+                      {selectedTask?.requestedAt && <p className="text-4xs text-muted-foreground/60 shrink-0 tabular-nums">{formatDate(selectedTask.requestedAt)}</p>}
                     </div>
                     <p className={cn('text-[32px] font-black leading-none tracking-tight mt-1', sm.labelCls, 'opacity-40')}>{sm.symbol}</p>
                     <div className="mt-4 flex-1 flex flex-col justify-center gap-2">
                       {uwStatus === 'REVIEWING' && (
                         <div className="flex items-center gap-2">
                           <span className="size-1.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
-                          <p className="text-[11px] font-semibold text-amber-800">Underwriter is actively reviewing</p>
+                          <p className="text-2xs font-semibold text-amber-800">Underwriter is actively reviewing</p>
                         </div>
                       )}
                       {uwStatus === 'QUEUED' && (
                         <div className="flex items-center gap-2">
                           <Clock className="size-3.5 text-amber-500 shrink-0" />
-                          <p className="text-[11px] font-semibold text-amber-800">Queued with underwriting desk</p>
+                          <p className="text-2xs font-semibold text-amber-800">Queued with underwriting desk</p>
                         </div>
                       )}
                       {(uwStatus === 'QUEUED' || uwStatus === 'REVIEWING') && (
-                        <p className="text-[11px] text-amber-700/70 leading-snug">UW decision will appear here once published.</p>
+                        <p className="text-2xs text-amber-700/70 leading-snug">UW decision will appear here once published.</p>
                       )}
                       {selectedTask?.note && uwStatus !== 'QUEUED' && uwStatus !== 'REVIEWING' && (
                         <div className="flex-1 flex items-center">
@@ -5769,8 +5769,8 @@ function UwTabContent({ rfqId, versionId }: { rfqId: string; versionId: string }
                 <div className={cn('flex-1 rounded-2xl border overflow-hidden', uwStatus === 'QUEUED' || uwStatus === 'REVIEWING' ? 'border-border bg-muted' : 'border-border/40 bg-card')}>
                   <div className="px-5 pt-4 pb-5 flex flex-col h-full">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground">Risk Profile</p>
-                      <p className="text-[9px] text-muted-foreground/60 shrink-0">{selectedPlan.planNumber}</p>
+                      <p className="text-4xs font-black uppercase tracking-[0.12em] text-muted-foreground">Risk Profile</p>
+                      <p className="text-4xs text-muted-foreground/60 shrink-0">{selectedPlan.planNumber}</p>
                     </div>
                     <p className="text-[32px] font-black tabular-nums leading-none tracking-tight text-foreground mt-1">
                       {(selectedPlan.lives ?? 0).toLocaleString('en-IN')}
@@ -5784,21 +5784,21 @@ function UwTabContent({ rfqId, versionId }: { rfqId: string; versionId: string }
                         ['FCL',         '—'],
                       ].map(([k, v]) => (
                         <div key={k} className="flex items-center justify-between">
-                          <span className="text-[10px] text-muted-foreground">{k}</span>
-                          <span className="text-[10px] font-semibold text-foreground">{v}</span>
+                          <span className="text-3xs text-muted-foreground">{k}</span>
+                          <span className="text-3xs font-semibold text-foreground">{v}</span>
                         </div>
                       ))}
                     </div>
                     {slaOverdue && (
                       <div className="mt-3 flex items-center gap-1.5 self-start px-2.5 py-1 rounded-full bg-red-50 border border-red-200">
                         <AlertTriangle className="size-3 text-red-600" />
-                        <span className="text-[9px] font-bold text-red-600">SLA Breached</span>
+                        <span className="text-4xs font-bold text-red-600">SLA Breached</span>
                       </div>
                     )}
                     {slaDue && !slaOverdue && uwStatus !== 'APPROVED' && uwStatus !== 'CONDITIONS' && uwStatus !== 'DECLINED' && (
                       <div className="mt-3 flex items-center gap-1.5 self-start px-2.5 py-1 rounded-full bg-muted border border-border/40">
                         <Clock className="size-3 text-muted-foreground" />
-                        <span className="text-[9px] font-medium text-muted-foreground">
+                        <span className="text-4xs font-medium text-muted-foreground">
                           Due {slaDue.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
                         </span>
                       </div>
@@ -5810,7 +5810,7 @@ function UwTabContent({ rfqId, versionId }: { rfqId: string; versionId: string }
               {/* UW Timeline */}
               {selectedTask && (
                 <div>
-                  <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground mb-3">UW Timeline</p>
+                  <p className="text-4xs font-black uppercase tracking-[0.12em] text-muted-foreground mb-3">UW Timeline</p>
                   <div className="relative flex items-start gap-0">
                     <div className="absolute left-[7px] right-[7px] top-[7px] h-px bg-border/50 z-0" />
                     {([
@@ -5821,8 +5821,8 @@ function UwTabContent({ rfqId, versionId }: { rfqId: string; versionId: string }
                     ] as { label: string; sub: string; done: boolean; color: string; warn: boolean }[]).map((step, i) => (
                       <div key={i} className="relative z-10 flex flex-col items-center flex-1 min-w-0">
                         <span className={cn('size-3.5 rounded-full border-2 border-background shrink-0 shadow-sm mb-1.5', step.done ? step.color : 'bg-muted border-border/60')} />
-                        <p className={cn('text-[10px] font-semibold leading-snug text-center', step.warn ? 'text-red-600' : 'text-foreground')}>{step.label}</p>
-                        <p className="text-[9px] text-muted-foreground text-center leading-tight mt-0.5">{step.sub}</p>
+                        <p className={cn('text-3xs font-semibold leading-snug text-center', step.warn ? 'text-red-600' : 'text-foreground')}>{step.label}</p>
+                        <p className="text-4xs text-muted-foreground text-center leading-tight mt-0.5">{step.sub}</p>
                       </div>
                     ))}
                   </div>
@@ -5832,17 +5832,17 @@ function UwTabContent({ rfqId, versionId }: { rfqId: string; versionId: string }
               {/* Exclusions */}
               {selectedPlan.excludedClauses.length > 0 && (
                 <div>
-                  <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground mb-2">Exclusions</p>
+                  <p className="text-4xs font-black uppercase tracking-[0.12em] text-muted-foreground mb-2">Exclusions</p>
                   <div className="flex flex-col gap-1.5">
                     {selectedPlan.excludedClauses.map(c => (
                       <div key={c.code} className="flex items-start gap-2 rounded-lg border border-border/40 bg-muted/20 px-3 py-2">
                         <span className="size-1.5 rounded-full bg-orange-400 shrink-0 mt-1.5" />
                         <div>
-                          <p className="text-[11px] font-semibold text-foreground">{c.label}</p>
-                          <p className="text-[10px] font-mono text-muted-foreground">{c.code}</p>
-                          {c.reason && <p className="text-[10px] text-muted-foreground italic mt-0.5">"{c.reason}"</p>}
+                          <p className="text-2xs font-semibold text-foreground">{c.label}</p>
+                          <p className="text-3xs font-mono text-muted-foreground">{c.code}</p>
+                          {c.reason && <p className="text-3xs text-muted-foreground italic mt-0.5">"{c.reason}"</p>}
                         </div>
-                        <span className="ml-auto text-[9px] font-bold px-1.5 py-0.5 rounded border bg-muted border-border/40 text-muted-foreground shrink-0">{c.byDesk}</span>
+                        <span className="ml-auto text-4xs font-bold px-1.5 py-0.5 rounded border bg-muted border-border/40 text-muted-foreground shrink-0">{c.byDesk}</span>
                       </div>
                     ))}
                   </div>
@@ -6165,7 +6165,7 @@ function DispatchTabContent({ rfqId, versionId }: { rfqId: string; versionId: st
         <div className="flex items-center justify-between px-4 h-[56px] shrink-0">
           <div className="min-w-0">
             <h3 className="text-sm font-semibold text-foreground">Dispatch rounds</h3>
-            <p className="text-[10px] text-muted-foreground leading-none mt-0.5">
+            <p className="text-3xs text-muted-foreground leading-none mt-0.5">
               {rounds.length} round{rounds.length !== 1 ? 's' : ''} · {inFlightCount} in flight
             </p>
           </div>
@@ -6200,7 +6200,7 @@ function DispatchTabContent({ rfqId, versionId }: { rfqId: string; versionId: st
                 className={cn(planFilter === null && 'font-semibold text-foreground')}
               >
                 <span>All plans</span>
-                <span className="ml-auto text-[10px] text-muted-foreground tabular-nums">{scopedPlans.length}</span>
+                <span className="ml-auto text-3xs text-muted-foreground tabular-nums">{scopedPlans.length}</span>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               {scopedPlans.map(plan => (
@@ -6210,7 +6210,7 @@ function DispatchTabContent({ rfqId, versionId }: { rfqId: string; versionId: st
                   className={cn(planFilter === plan.planId && 'font-semibold text-foreground')}
                 >
                   <span className="truncate">{plan.name || plan.planId}</span>
-                  {plan.planNumber && <span className="ml-auto text-[10px] font-mono text-muted-foreground shrink-0">{plan.planNumber}</span>}
+                  {plan.planNumber && <span className="ml-auto text-3xs font-mono text-muted-foreground shrink-0">{plan.planNumber}</span>}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
@@ -6222,11 +6222,11 @@ function DispatchTabContent({ rfqId, versionId }: { rfqId: string; versionId: st
           {noRoundsYet ? (
             <div className="px-4 py-10 text-center flex flex-col items-center gap-2">
               <Calculator className="size-7 text-muted-foreground/25" />
-              <p className="text-[11px] text-muted-foreground italic">No dispatch rounds yet.</p>
+              <p className="text-2xs text-muted-foreground italic">No dispatch rounds yet.</p>
             </div>
           ) : visibleRounds.length === 0 ? (
             <div className="px-4 py-10 text-center flex flex-col items-center gap-2">
-              <p className="text-[11px] text-muted-foreground italic">No rounds match the selected plan filter.</p>
+              <p className="text-2xs text-muted-foreground italic">No rounds match the selected plan filter.</p>
             </div>
           ) : (
             <div className="flex flex-col gap-4 p-4">
@@ -6287,20 +6287,20 @@ function DispatchTabContent({ rfqId, versionId }: { rfqId: string; versionId: st
                           <span className="text-sm font-semibold text-foreground leading-none">
                             Round {roundNo}
                           </span>
-                          <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
+                          <span className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">
                             {round.kind}
                           </span>
                         </div>
-                        <p className="text-[10px] text-muted-foreground mt-1">{relTime(round.dispatchedAt)}</p>
+                        <p className="text-3xs text-muted-foreground mt-1">{relTime(round.dispatchedAt)}</p>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0 mt-0.5">
                         {round.overallStatus === 'IN_FLIGHT' ? (
-                          <span className="inline-flex items-center gap-1.5 text-[9px] font-bold px-2 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                          <span className="inline-flex items-center gap-1.5 text-4xs font-bold px-2 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
                             <span className="size-1.5 rounded-full bg-blue-500 animate-pulse" />
                             IN FLIGHT
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 text-[9px] font-bold px-2 py-1 rounded-full bg-green-50 text-green-700 border border-green-200">
+                          <span className="inline-flex items-center gap-1.5 text-4xs font-bold px-2 py-1 rounded-full bg-green-50 text-green-700 border border-green-200">
                             <span className="size-1.5 rounded-full bg-green-500" />
                             RESOLVED
                           </span>
@@ -6340,23 +6340,23 @@ function DispatchTabContent({ rfqId, versionId }: { rfqId: string; versionId: st
                             {/* Text */}
                             <div className="flex-1 min-w-0">
                               <div className="flex items-start justify-between gap-2">
-                                <p className="text-[11px] font-semibold text-foreground leading-tight flex-1 min-w-0 line-clamp-1">
+                                <p className="text-2xs font-semibold text-foreground leading-tight flex-1 min-w-0 line-clamp-1">
                                   {plan?.name ?? planId}
                                 </p>
-                                <span className={cn('text-[9px] font-bold uppercase tracking-wide shrink-0', sl.cls)}>
+                                <span className={cn('text-4xs font-bold uppercase tracking-wide shrink-0', sl.cls)}>
                                   {sl.text}
                                 </span>
                               </div>
                               {task?.publishedPremium != null && (
-                                <p className="text-[10px] text-teal-600 font-semibold tabular-nums mt-0.5">
+                                <p className="text-3xs text-teal-600 font-semibold tabular-nums mt-0.5">
                                   {fmtINR(task.publishedPremium)}{task.publishedDiscountPct != null ? ` · ${task.publishedDiscountPct}% disc` : ''}
                                 </p>
                               )}
                               {st === 'RETURNED' && task?.returnNote && (
-                                <p className="text-[10px] text-muted-foreground italic mt-0.5 line-clamp-1">{task.returnNote}</p>
+                                <p className="text-3xs text-muted-foreground italic mt-0.5 line-clamp-1">{task.returnNote}</p>
                               )}
                               {(st === 'REQUESTED' || st === 'IN_PROGRESS') && (
-                                <p className="text-[10px] text-muted-foreground mt-0.5">
+                                <p className="text-3xs text-muted-foreground mt-0.5">
                                   {st === 'IN_PROGRESS' ? 'Actuary reviewing…' : 'Queued with actuary desk'}
                                 </p>
                               )}
@@ -6409,7 +6409,7 @@ function DispatchTabContent({ rfqId, versionId }: { rfqId: string; versionId: st
                     {plan.planNumber ?? `Plan ${idx + 1}`}
                   </span>
                   <span className={cn(
-                    'text-[9px] font-semibold shrink-0 leading-none',
+                    'text-4xs font-semibold shrink-0 leading-none',
                     plan.handoffStatus === PlanHandoffStatus.PRICED           ? 'text-green-600'
                     : plan.handoffStatus === PlanHandoffStatus.UW_REFERRED    ? 'text-orange-600'
                     : plan.handoffStatus === PlanHandoffStatus.RETURNED       ? 'text-red-600'
@@ -6423,7 +6423,7 @@ function DispatchTabContent({ rfqId, versionId }: { rfqId: string; versionId: st
                     : 'Draft'}
                   </span>
                 </div>
-                <p className="text-[10px] text-muted-foreground leading-tight line-clamp-2">
+                <p className="text-3xs text-muted-foreground leading-tight line-clamp-2">
                   {plan.name || plan.planId}
                 </p>
               </button>
@@ -6451,14 +6451,14 @@ function DispatchTabContent({ rfqId, versionId }: { rfqId: string; versionId: st
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-semibold text-green-800">Pricing accepted</p>
                   {selectedTask?.publishedPremium != null && (
-                    <p className="text-[11px] text-green-700 mt-0.5 tabular-nums">
+                    <p className="text-2xs text-green-700 mt-0.5 tabular-nums">
                       Final: <span className="font-bold">{fmtINR(selectedTask.publishedPremium)}</span>
                       {selectedTask.publishedDiscountPct != null && ` · ${selectedTask.publishedDiscountPct}% discount`}
                     </p>
                   )}
                 </div>
                 {!isFrozen && (
-                  <Button size="sm" variant="outline" className="h-7 text-[11px] shrink-0" onClick={handleRedispatch}>
+                  <Button size="sm" variant="outline" className="h-7 text-2xs shrink-0" onClick={handleRedispatch}>
                     <RotateCcw className="size-3 mr-1" /> Re-open
                   </Button>
                 )}
@@ -6468,7 +6468,7 @@ function DispatchTabContent({ rfqId, versionId }: { rfqId: string; versionId: st
             {/* Plan Identity */}
             <div className="rounded-xl border bg-card overflow-hidden">
               <div className="px-4 py-2.5 bg-muted/30 border-b border-border/40">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Plan Identity</p>
+                <p className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground">Plan Identity</p>
               </div>
               {[
                 { label: 'Plan ID',      value: selectedPlan.planId },
@@ -6477,7 +6477,7 @@ function DispatchTabContent({ rfqId, versionId }: { rfqId: string; versionId: st
                 { label: 'Completeness', value: `${selectedPlan.completeness}%` },
               ].map(r => (
                 <div key={r.label} className="flex items-center justify-between px-4 py-2 border-t border-border/40">
-                  <span className="text-[11px] text-muted-foreground">{r.label}</span>
+                  <span className="text-2xs text-muted-foreground">{r.label}</span>
                   <span className="text-[12px] font-semibold text-foreground tabular-nums">{r.value}</span>
                 </div>
               ))}
@@ -6486,11 +6486,11 @@ function DispatchTabContent({ rfqId, versionId }: { rfqId: string; versionId: st
             {/* Pricing Status */}
             <div className="rounded-xl border bg-card overflow-hidden">
               <div className="px-4 py-2.5 bg-muted/30 border-b border-border/40">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Pricing Status</p>
+                <p className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground">Pricing Status</p>
               </div>
               <div className="flex items-center justify-between px-4 py-2 border-t border-border/40">
                 <span className="text-muted-foreground">Status</span>
-                <span className={cn('text-[10px] font-semibold px-2 py-0.5 rounded-full border', {
+                <span className={cn('text-3xs font-semibold px-2 py-0.5 rounded-full border', {
                   'bg-slate-50 text-slate-500 border-slate-200':   displayStatus === 'DRAFT',
                   'bg-sky-50 text-sky-700 border-sky-200':          displayStatus === 'REQUESTED',
                   'bg-amber-50 text-amber-700 border-amber-200':    displayStatus === 'IN_PROGRESS',
@@ -6512,7 +6512,7 @@ function DispatchTabContent({ rfqId, versionId }: { rfqId: string; versionId: st
                 { label: 'Assigned Desk', value: 'Actuarial Desk' as React.ReactNode },
               ].map((r, i) => (
                 <div key={i} className="flex items-center justify-between px-4 py-2 border-t border-border/40">
-                  <span className="text-[11px] text-muted-foreground">{r.label}</span>
+                  <span className="text-2xs text-muted-foreground">{r.label}</span>
                   <span className="text-[12px] font-semibold text-foreground">{r.value}</span>
                 </div>
               ))}
@@ -6525,7 +6525,7 @@ function DispatchTabContent({ rfqId, versionId }: { rfqId: string; versionId: st
                 displayStatus === 'PUBLISHED' ? 'bg-teal-50/40 border-teal-200' : 'bg-red-50/30 border-red-200',
               )}>
                 <div className="px-4 py-2.5 bg-muted/20 border-b border-border/40">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Latest Response</p>
+                  <p className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground">Latest Response</p>
                 </div>
                 {displayStatus === 'PUBLISHED' ? (
                   <div className="px-4 pb-4 flex flex-col gap-1.5">
@@ -6535,22 +6535,22 @@ function DispatchTabContent({ rfqId, versionId }: { rfqId: string; versionId: st
                       </p>
                     )}
                     {selectedTask.publishedDiscountPct != null && (
-                      <p className="text-[11px] text-muted-foreground">{selectedTask.publishedDiscountPct}% discount applied</p>
+                      <p className="text-2xs text-muted-foreground">{selectedTask.publishedDiscountPct}% discount applied</p>
                     )}
                     {selectedTask.publishedNote && (
-                      <p className="text-[11px] text-teal-800/80 italic leading-snug">{selectedTask.publishedNote}</p>
+                      <p className="text-2xs text-teal-800/80 italic leading-snug">{selectedTask.publishedNote}</p>
                     )}
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-3xs text-muted-foreground">
                       Returned by Actuarial Desk · {formatDate(selectedTask.publishedAt)}
                     </p>
                   </div>
                 ) : (
                   <div className="px-4 pb-4 flex flex-col gap-1.5">
-                    <p className="text-[11px] font-semibold text-red-700">Plan returned without pricing</p>
+                    <p className="text-2xs font-semibold text-red-700">Plan returned without pricing</p>
                     {selectedTask.returnNote && (
-                      <p className="text-[11px] text-muted-foreground italic leading-snug">{selectedTask.returnNote}</p>
+                      <p className="text-2xs text-muted-foreground italic leading-snug">{selectedTask.returnNote}</p>
                     )}
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-3xs text-muted-foreground">
                       Returned by Actuarial Desk · {formatDate(selectedTask.returnedAt)}
                     </p>
                   </div>
@@ -6562,7 +6562,7 @@ function DispatchTabContent({ rfqId, versionId }: { rfqId: string; versionId: st
             {bundle.mphAppetite && (
               <div className="rounded-xl border bg-card overflow-hidden">
                 <div className="px-4 py-2.5 bg-muted/30 border-b border-border/40">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Appetite Context</p>
+                <p className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground">Appetite Context</p>
               </div>
                 {[
                   { label: 'Category',         value: bundle.mphAppetite.category },
@@ -6572,7 +6572,7 @@ function DispatchTabContent({ rfqId, versionId }: { rfqId: string; versionId: st
                   { label: 'Evaluated',        value: formatDate(bundle.mphAppetite.evaluatedAt) },
                 ].map(r => (
                   <div key={r.label} className="flex items-center justify-between px-4 py-2 border-t border-border/40">
-                    <span className="text-[11px] text-muted-foreground">{r.label}</span>
+                    <span className="text-2xs text-muted-foreground">{r.label}</span>
                     <span className="text-[12px] font-semibold text-foreground max-w-[55%] text-right truncate">{r.value}</span>
                   </div>
                 ))}
@@ -6582,7 +6582,7 @@ function DispatchTabContent({ rfqId, versionId }: { rfqId: string; versionId: st
             {/* Actions */}
             {!isFrozen && displayStatus !== 'PRICED' && (
               <div className="rounded-xl border bg-card p-4 flex flex-col gap-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Actions</p>
+                <p className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground">Actions</p>
 
                 {displayStatus === 'DRAFT' && !showDispatchForm && (
                   <Button size="sm" className="h-8 text-xs gap-1.5 self-start" onClick={() => setShowDispatchForm(true)}>
@@ -6612,7 +6612,7 @@ function DispatchTabContent({ rfqId, versionId }: { rfqId: string; versionId: st
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2 min-w-0">
                       <Clock className="size-3.5 text-amber-500 shrink-0" />
-                      <p className="text-[11px] text-muted-foreground truncate">
+                      <p className="text-2xs text-muted-foreground truncate">
                         {displayStatus === 'IN_PROGRESS' ? 'Actuary is reviewing this plan' : 'Queued with the actuarial desk'}
                       </p>
                     </div>
@@ -6649,9 +6649,9 @@ function DispatchTabContent({ rfqId, versionId }: { rfqId: string; versionId: st
                 return (
                   <div className="rounded-xl border bg-card overflow-hidden">
                     <div className="px-4 py-2.5 bg-muted/30 border-b border-border/40">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Rate Card</p>
+                      <p className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground">Rate Card</p>
                     </div>
-                    <p className="px-4 py-4 text-[11px] text-muted-foreground italic">No pricing result for this round.</p>
+                    <p className="px-4 py-4 text-2xs text-muted-foreground italic">No pricing result for this round.</p>
                   </div>
                 );
               }
@@ -6661,9 +6661,9 @@ function DispatchTabContent({ rfqId, versionId }: { rfqId: string; versionId: st
             {(displayStatus === 'REQUESTED' || displayStatus === 'IN_PROGRESS') && (
               <div className="rounded-xl border bg-card overflow-hidden">
                 <div className="px-4 py-2.5 bg-muted/30 border-b border-border/40">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Rate Card</p>
+                  <p className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground">Rate Card</p>
                 </div>
-                <p className="px-4 py-4 text-[11px] text-muted-foreground italic">
+                <p className="px-4 py-4 text-2xs text-muted-foreground italic">
                   Rate card available once actuary publishes pricing.
                 </p>
               </div>
@@ -6723,17 +6723,17 @@ function RateCardSection({ result, rfqId }: { result: RateCardResult; rfqId: str
     <div className="rounded-xl border bg-card overflow-hidden">
       {/* Header */}
       <div className="px-4 py-2.5 bg-muted/30 border-b border-border/40 flex items-center justify-between gap-3">
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Rate Card</p>
+        <p className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground">Rate Card</p>
         <div className="flex items-center gap-2">
           <span className={cn(
-            'text-[9px] font-bold px-1.5 py-0.5 rounded-full border',
+            'text-4xs font-bold px-1.5 py-0.5 rounded-full border',
             result.isLiveRun
               ? 'bg-green-50 text-green-700 border-green-200'
               : 'bg-amber-50 text-amber-700 border-amber-200',
           )}>
             {result.isLiveRun ? 'LIVE RUN' : 'SEED DATA'}
           </span>
-          <span className="text-[10px] text-muted-foreground">Priced {relTimeLocal(result.pricedAt)}</span>
+          <span className="text-3xs text-muted-foreground">Priced {relTimeLocal(result.pricedAt)}</span>
         </div>
       </div>
 
@@ -6741,12 +6741,12 @@ function RateCardSection({ result, rfqId }: { result: RateCardResult; rfqId: str
       <div className="border-b border-border/40">
         {card.isAllocated && (
           <div className="px-4 py-2 bg-emerald-50/60 border-b border-emerald-100 flex flex-wrap gap-x-3 gap-y-0.5">
-            <span className="text-[10px] font-semibold text-emerald-700">Allocated card</span>
-            <span className="text-[10px] text-emerald-600">Gross-up ×{card.grossUpFactor}</span>
-            <span className="text-[10px] text-emerald-600">GST {card.gstPct}%</span>
-            <span className="text-[10px] text-emerald-600">MPH blended {card.mphBlendedPermille}‰</span>
+            <span className="text-3xs font-semibold text-emerald-700">Allocated card</span>
+            <span className="text-3xs text-emerald-600">Gross-up ×{card.grossUpFactor}</span>
+            <span className="text-3xs text-emerald-600">GST {card.gstPct}%</span>
+            <span className="text-3xs text-emerald-600">MPH blended {card.mphBlendedPermille}‰</span>
             {card.allocatedAt && (
-              <span className="text-[10px] text-emerald-500">Allocated {relTimeLocal(card.allocatedAt)}</span>
+              <span className="text-3xs text-emerald-500">Allocated {relTimeLocal(card.allocatedAt)}</span>
             )}
           </div>
         )}
@@ -6757,8 +6757,8 @@ function RateCardSection({ result, rfqId }: { result: RateCardResult; rfqId: str
               i % 2 === 0 ? 'border-r' : '',
               i < identityRows.length - 2 ? 'border-b' : '',
             )}>
-              <span className="text-[10px] text-muted-foreground">{r.label}</span>
-              <span className="text-[11px] font-medium text-foreground leading-snug">{r.value}</span>
+              <span className="text-3xs text-muted-foreground">{r.label}</span>
+              <span className="text-2xs font-medium text-foreground leading-snug">{r.value}</span>
             </div>
           ))}
         </div>
@@ -6774,19 +6774,19 @@ function RateCardSection({ result, rfqId }: { result: RateCardResult; rfqId: str
             { label: 'Per Life',    value: `₹${perPlan.perLife.toLocaleString('en-IN')}`, sub: `${perPlan.lives} lives` },
           ].map(t => (
             <div key={t.label} className="px-3 py-2.5 flex flex-col gap-0.5">
-              <span className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">{t.label}</span>
+              <span className="text-4xs font-semibold uppercase tracking-wider text-muted-foreground">{t.label}</span>
               <span className="text-sm font-bold text-foreground tabular-nums leading-tight">{t.value}</span>
-              {t.sub && <span className="text-[10px] text-muted-foreground">{t.sub}</span>}
+              {t.sub && <span className="text-3xs text-muted-foreground">{t.sub}</span>}
             </div>
           ))}
         </div>
         <div className="px-4 py-2 border-t border-border/40 flex items-center gap-3">
           {perPlan.feasibility === 'FEASIBLE' ? (
-            <span className="text-[10px] font-semibold text-green-700 bg-green-50 border border-green-200 rounded-full px-2 py-0.5">FEASIBLE ✓</span>
+            <span className="text-3xs font-semibold text-green-700 bg-green-50 border border-green-200 rounded-full px-2 py-0.5">FEASIBLE ✓</span>
           ) : (
-            <span className="text-[10px] font-semibold text-red-700 bg-red-50 border border-red-200 rounded-full px-2 py-0.5">BELOW FLOOR ✗</span>
+            <span className="text-3xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-full px-2 py-0.5">BELOW FLOOR ✗</span>
           )}
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-3xs text-muted-foreground">
             Floor: {fmtINRLocal(perPlan.breakEvenFloor)}
             {' '}(factor {(perPlan.breakEvenFloor / perPlan.technicalPremium).toFixed(2)})
           </span>
@@ -6799,7 +6799,7 @@ function RateCardSection({ result, rfqId }: { result: RateCardResult; rfqId: str
           className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-muted/20 transition-colors"
           onClick={() => setWaterfallOpen(o => !o)}
         >
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground">
             Rate build-up · per representative life
           </span>
           <ChevronDown className={cn('size-3.5 text-muted-foreground transition-transform', waterfallOpen && 'rotate-180')} />
@@ -6815,20 +6815,20 @@ function RateCardSection({ result, rfqId }: { result: RateCardResult; rfqId: str
                 { label: 'Hazard',      value: waterfallPickers.hazardClass },
                 { label: 'Sum assured', value: `₹${waterfallPickers.sumAssured.toLocaleString('en-IN')}` },
               ].map(p => (
-                <span key={p.label} className="text-[10px] text-muted-foreground">
+                <span key={p.label} className="text-3xs text-muted-foreground">
                   {p.label}: <span className="font-medium text-foreground">{p.value}</span>
                 </span>
               ))}
             </div>
 
             {/* Table */}
-            <table className="w-full text-[11px]">
+            <table className="w-full text-2xs">
               <thead>
                 <tr className="border-b border-border/40 bg-muted/10">
-                  <th className="text-left px-4 py-1.5 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">Layer</th>
-                  <th className="text-right px-3 py-1.5 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">/mille</th>
-                  <th className="text-right px-4 py-1.5 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">₹ Premium</th>
-                  <th className="text-left px-3 py-1.5 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">Note</th>
+                  <th className="text-left px-4 py-1.5 text-4xs font-semibold uppercase tracking-wider text-muted-foreground">Layer</th>
+                  <th className="text-right px-3 py-1.5 text-4xs font-semibold uppercase tracking-wider text-muted-foreground">/mille</th>
+                  <th className="text-right px-4 py-1.5 text-4xs font-semibold uppercase tracking-wider text-muted-foreground">₹ Premium</th>
+                  <th className="text-left px-3 py-1.5 text-4xs font-semibold uppercase tracking-wider text-muted-foreground">Note</th>
                 </tr>
               </thead>
               <tbody>
@@ -6842,7 +6842,7 @@ function RateCardSection({ result, rfqId }: { result: RateCardResult; rfqId: str
                     <td className={cn('px-4 py-2 text-right tabular-nums', row.isFinal ? 'text-foreground font-bold' : 'text-muted-foreground')}>
                       ₹{row.premium.toLocaleString('en-IN')}
                     </td>
-                    <td className="px-3 py-2 text-muted-foreground italic text-[10px]">{row.note ?? ''}</td>
+                    <td className="px-3 py-2 text-muted-foreground italic text-3xs">{row.note ?? ''}</td>
                   </tr>
                 ))}
               </tbody>
@@ -6855,7 +6855,7 @@ function RateCardSection({ result, rfqId }: { result: RateCardResult; rfqId: str
       <div className="px-4 py-2.5 border-t border-border/40">
         <a
           href={`/rfqs/${rfqId}/commercial-rate-card`}
-          className="text-[11px] text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
+          className="text-2xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
         >
           View full rate card <ArrowRight className="size-3" />
         </a>

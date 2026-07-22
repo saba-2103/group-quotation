@@ -93,7 +93,7 @@ function EP({ label, children, panelRef, className }: {
 }) {
   return (
     <div ref={panelRef} className={cn('rounded-xl bg-white border border-border/50 px-6 py-5 flex flex-col gap-4 shadow-sm', className)}>
-      <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">{label}</p>
+      <p className="text-2xs font-medium uppercase tracking-[0.08em] text-muted-foreground">{label}</p>
       {children}
     </div>
   );
@@ -132,11 +132,11 @@ function SignalBar({ bundle, task, plan, censusPanelRef, decided }: {
           hazardClass === 'SPECIAL' ? 'border-purple-200 bg-purple-50/40' :
           'border-emerald-200 bg-emerald-50/40'
         )}>
-          <span className="text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Risk Class</span>
+          <span className="text-3xs font-medium uppercase tracking-[0.08em] text-muted-foreground">Risk Class</span>
           <span className={cn('text-[20px] font-bold leading-none tracking-tight', hazardTextCls[hazardClass] ?? 'text-foreground')}>
             {hazardClass}
           </span>
-          <span className="text-[11px] text-muted-foreground">{hazardClass} hazard</span>
+          <span className="text-2xs text-muted-foreground">{hazardClass} hazard</span>
         </div>
 
         {/* Authority */}
@@ -144,14 +144,14 @@ function SignalBar({ bundle, task, plan, censusPanelRef, decided }: {
           'flex-1 rounded-lg border px-4 py-3 flex flex-col gap-1',
           withinAuthority ? 'border-emerald-200 bg-emerald-50/40' : 'border-red-200 bg-red-50/40'
         )}>
-          <span className="text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Authority</span>
+          <span className="text-3xs font-medium uppercase tracking-[0.08em] text-muted-foreground">Authority</span>
           <span className={cn('flex items-center gap-1.5 text-[13px] font-semibold leading-none mt-0.5', withinAuthority ? 'text-emerald-700' : 'text-destructive')}>
             {withinAuthority
               ? <><CheckCircle2 className="size-3.5 shrink-0" /> Within authority</>
               : <><XCircle className="size-3.5 shrink-0" /> Escalate to Chief</>
             }
           </span>
-          <span className="text-[11px] text-muted-foreground">Req: {authorityRequired} · You: SENIOR</span>
+          <span className="text-2xs text-muted-foreground">Req: {authorityRequired} · You: SENIOR</span>
         </div>
 
         {/* SLA */}
@@ -162,11 +162,11 @@ function SignalBar({ bundle, task, plan, censusPanelRef, decided }: {
           sla.hRemaining <= 12 ? 'border-amber-200 bg-amber-50/40' :
           'border-emerald-200 bg-emerald-50/40'
         )}>
-          <span className="text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">SLA</span>
+          <span className="text-3xs font-medium uppercase tracking-[0.08em] text-muted-foreground">SLA</span>
           <span className={cn('text-[13px] font-semibold leading-none mt-0.5 tabular-nums', decided ? 'text-emerald-600' : slaTextCls)}>
             {decided ? 'Decided ✓' : sla.label}
           </span>
-          <span className="text-[11px] text-muted-foreground">{task.slaHours}h window from referral</span>
+          <span className="text-2xs text-muted-foreground">{task.slaHours}h window from referral</span>
         </div>
 
         {/* Census */}
@@ -174,7 +174,7 @@ function SignalBar({ bundle, task, plan, censusPanelRef, decided }: {
           'flex-1 rounded-lg border px-4 py-3 flex flex-col gap-1',
           censusGood ? 'border-emerald-200 bg-emerald-50/40' : 'border-red-200 bg-red-50/40'
         )}>
-          <span className="text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Census</span>
+          <span className="text-3xs font-medium uppercase tracking-[0.08em] text-muted-foreground">Census</span>
           <button
             className="text-left mt-0.5"
             onClick={() => censusPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
@@ -186,7 +186,7 @@ function SignalBar({ bundle, task, plan, censusPanelRef, decided }: {
               }
             </span>
           </button>
-          <span className="text-[11px] text-muted-foreground">↑ jump to census</span>
+          <span className="text-2xs text-muted-foreground">↑ jump to census</span>
         </div>
 
       </div>
@@ -220,17 +220,17 @@ function HumanContextZone({ task, plan, bundle }: { task: HandoffTask; plan: Pla
       <div className="flex items-start gap-12">
         <div>
           <p className="text-[28px] font-semibold tabular-nums leading-none">{totalSaCr > 0 ? fmtCr(totalSaCr) : '—'}</p>
-          <p className="text-[11px] uppercase tracking-[0.06em] text-muted-foreground mt-2">Total Sum Assured</p>
+          <p className="text-2xs uppercase tracking-[0.06em] text-muted-foreground mt-2">Total Sum Assured</p>
         </div>
         <div className="h-10 w-px bg-border/40 self-stretch mt-1" />
         <div>
           <p className="text-[28px] font-semibold tabular-nums leading-none">{fclReq ? fmtINR(fclReq) : '—'}</p>
-          <p className="text-[11px] uppercase tracking-[0.06em] text-muted-foreground mt-2">FCL Requested</p>
+          <p className="text-2xs uppercase tracking-[0.06em] text-muted-foreground mt-2">FCL Requested</p>
         </div>
         <div className="h-10 w-px bg-border/40 self-stretch mt-1" />
         <div>
           <p className="text-[28px] font-semibold tabular-nums leading-none">—</p>
-          <p className="text-[11px] uppercase tracking-[0.06em] text-muted-foreground mt-2">NML Requested</p>
+          <p className="text-2xs uppercase tracking-[0.06em] text-muted-foreground mt-2">NML Requested</p>
         </div>
       </div>
       <p className="text-[12px] italic text-muted-foreground -mt-2">Sales-requested limits — UW sets governing limits in the decision panel.</p>
@@ -275,8 +275,8 @@ function PanelA_RiskProfile({ bundle }: { bundle: RfqBundle }) {
 
         {/* Right: occupation bar */}
         <div className="flex flex-col gap-2 w-56 shrink-0">
-          <p className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground">Occupation Mix</p>
-          <div className="h-7 rounded-full overflow-hidden flex text-[11px] font-semibold">
+          <p className="text-2xs uppercase tracking-[0.08em] text-muted-foreground">Occupation Mix</p>
+          <div className="h-7 rounded-full overflow-hidden flex text-2xs font-semibold">
             <div className="flex items-center justify-center bg-emerald-100 text-emerald-800 overflow-hidden" style={{ width: `${p.whiteCollarPct}%` }}>
               {p.whiteCollarPct >= 15 ? `${p.whiteCollarPct}%` : null}
             </div>
@@ -292,7 +292,7 @@ function PanelA_RiskProfile({ bundle }: { bundle: RfqBundle }) {
           <p className="text-[12px] text-muted-foreground leading-relaxed">
             White-collar {p.whiteCollarPct}% · Blue-collar {p.blueCollarPct}%{hazardousEst > 0 ? ` · Hazardous ${hazardousEst}%` : ''}
           </p>
-          <div className="flex flex-col gap-1 text-[11px]">
+          <div className="flex flex-col gap-1 text-2xs">
             <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-emerald-200 shrink-0" />White-collar</span>
             <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-amber-200 shrink-0" />Blue-collar</span>
             {hazardousEst > 0 && <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-red-200 shrink-0" />Hazardous</span>}
@@ -340,7 +340,7 @@ function PanelB_Census({ bundle, panelRef }: { bundle: RfqBundle; panelRef: Reac
 
       {hc && hc.grades.length > 0 && (
         <div className="pt-3 border-t border-border/30">
-          <p className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground mb-2">Grade Distribution</p>
+          <p className="text-2xs uppercase tracking-[0.08em] text-muted-foreground mb-2">Grade Distribution</p>
           {/* Mini stacked bar for occupational mix by grade */}
           <div className="flex flex-col gap-1.5 text-[13px]">
             {hc.grades.map(g => (
@@ -386,7 +386,7 @@ function PanelC_Claims({ bundle }: { bundle: RfqBundle }) {
       {/* Overall LR — large number above table */}
       <div>
         <p className={cn('text-[28px] font-semibold tabular-nums leading-none', lrColor)}>{avgLr.toFixed(1)}%</p>
-        <p className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground mt-1.5">
+        <p className="text-2xs uppercase tracking-[0.08em] text-muted-foreground mt-1.5">
           Overall Loss Ratio ({cx.years.length}-year average)
         </p>
       </div>
@@ -397,7 +397,7 @@ function PanelC_Claims({ bundle }: { bundle: RfqBundle }) {
             <thead>
               <tr className="bg-muted/30">
                 {['Policy year', 'Premium (₹)', 'Claims (₹)', 'Loss ratio'].map(h => (
-                  <th key={h} className="px-4 py-2 text-left text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">{h}</th>
+                  <th key={h} className="px-4 py-2 text-left text-2xs font-medium uppercase tracking-[0.06em] text-muted-foreground">{h}</th>
                 ))}
               </tr>
             </thead>
@@ -421,7 +421,7 @@ function PanelC_Claims({ bundle }: { bundle: RfqBundle }) {
 
       {cx.largeLosses.length > 0 && (
         <div className="pt-3 border-t border-border/30">
-          <p className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground mb-2">Large losses ({cx.largeLosses.length})</p>
+          <p className="text-2xs uppercase tracking-[0.08em] text-muted-foreground mb-2">Large losses ({cx.largeLosses.length})</p>
           {cx.largeLosses.map(ll => (
             <div key={ll.id} className="flex items-start gap-4 text-[13px] mb-1.5">
               <span className="text-muted-foreground w-12 shrink-0">{ll.year}</span>
@@ -467,10 +467,10 @@ function PanelD_PlanStructure({ plan }: { plan: Plan | undefined }) {
       </div>
       {plan.benefits.length > 0 && (
         <div className="pt-3 border-t border-border/30">
-          <p className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground mb-2">Benefits</p>
+          <p className="text-2xs uppercase tracking-[0.08em] text-muted-foreground mb-2">Benefits</p>
           <div className="flex flex-wrap gap-1">
             {plan.benefits.map(b => (
-              <span key={b} className="text-[11px] bg-muted border border-border/40 px-1.5 py-0.5 rounded text-muted-foreground">{b.replace(/_/g, ' ')}</span>
+              <span key={b} className="text-2xs bg-muted border border-border/40 px-1.5 py-0.5 rounded text-muted-foreground">{b.replace(/_/g, ' ')}</span>
             ))}
           </div>
         </div>
@@ -588,7 +588,7 @@ function UwDecisionForm({ task, rfqId, onRecorded }: {
             {dt === 'APPROVE' ? 'Approve' : dt === 'APPROVE_WITH_CONDITIONS' ? 'Approve with conditions' : 'Return for information'}
           </label>
         ))}
-        {errors.decisionType && <p className="text-[11px] text-destructive">{errors.decisionType}</p>}
+        {errors.decisionType && <p className="text-2xs text-destructive">{errors.decisionType}</p>}
       </div>
 
       {(decisionType === 'APPROVE' || decisionType === 'APPROVE_WITH_CONDITIONS') && (
@@ -596,14 +596,14 @@ function UwDecisionForm({ task, rfqId, onRecorded }: {
           <div>
             <label className="text-[12px] font-medium block mb-1">Free Cover Limit (₹) <span className="text-red-500">*</span></label>
             <input type="number" value={fcl} onChange={e => setFcl(e.target.value)} placeholder="e.g. 5000000" className={inp} />
-            <p className="text-[11px] text-muted-foreground mt-0.5">No evidence below this amount.</p>
-            {errors.fcl && <p className="text-[11px] text-destructive mt-0.5">{errors.fcl}</p>}
+            <p className="text-2xs text-muted-foreground mt-0.5">No evidence below this amount.</p>
+            {errors.fcl && <p className="text-2xs text-destructive mt-0.5">{errors.fcl}</p>}
           </div>
           <div>
             <label className="text-[12px] font-medium block mb-1">Non-Medical Limit (₹) <span className="text-red-500">*</span></label>
             <input type="number" value={nml} onChange={e => setNml(e.target.value)} placeholder="e.g. 10000000" className={inp} />
-            <p className="text-[11px] text-muted-foreground mt-0.5">Simplified evidence between FCL and NML.</p>
-            {errors.nml && <p className="text-[11px] text-destructive mt-0.5">{errors.nml}</p>}
+            <p className="text-2xs text-muted-foreground mt-0.5">Simplified evidence between FCL and NML.</p>
+            {errors.nml && <p className="text-2xs text-destructive mt-0.5">{errors.nml}</p>}
           </div>
           {decisionType === 'APPROVE_WITH_CONDITIONS' && (
             <div>
@@ -615,13 +615,13 @@ function UwDecisionForm({ task, rfqId, onRecorded }: {
                 </div>
               ))}
               <button type="button" className="flex items-center gap-1 text-[12px] text-primary hover:underline mt-0.5" onClick={() => setConditions(c => [...c, ''])}><Plus className="size-3" /> Add condition</button>
-              {errors.conditions && <p className="text-[11px] text-destructive mt-0.5">{errors.conditions}</p>}
+              {errors.conditions && <p className="text-2xs text-destructive mt-0.5">{errors.conditions}</p>}
             </div>
           )}
           <div>
             <label className="text-[12px] font-medium block mb-1">Decision note <span className="text-red-500">*</span></label>
             <textarea value={decisionNote} onChange={e => setDecisionNote(e.target.value)} rows={3} placeholder="e.g. Standard group, low hazard. FCL ₹50L, NML ₹1Cr." className={cn(inp, 'resize-none')} />
-            {errors.decisionNote && <p className="text-[11px] text-destructive">{errors.decisionNote}</p>}
+            {errors.decisionNote && <p className="text-2xs text-destructive">{errors.decisionNote}</p>}
           </div>
           <Button className="w-full gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white" onClick={handleSubmit} disabled={submitting}>
             <CheckCircle2 className="size-4" />{submitting ? 'Recording…' : 'Record decision'}
@@ -640,12 +640,12 @@ function UwDecisionForm({ task, rfqId, onRecorded }: {
               </label>
             ))}
             {missingItems.includes('other') && <input value={otherText} onChange={e => setOtherText(e.target.value)} placeholder="Specify…" className={cn(inp, 'mb-1')} />}
-            {errors.missingItems && <p className="text-[11px] text-destructive">{errors.missingItems}</p>}
+            {errors.missingItems && <p className="text-2xs text-destructive">{errors.missingItems}</p>}
           </div>
           <div>
             <label className="text-[12px] font-medium block mb-1">Return note <span className="text-red-500">*</span></label>
             <textarea value={returnNote} onChange={e => { setReturnNote(e.target.value); setReturnNoteTouched(true); }} rows={4} placeholder="Describe what is needed." className={cn(inp, 'resize-none')} />
-            {errors.returnNote && <p className="text-[11px] text-destructive">{errors.returnNote}</p>}
+            {errors.returnNote && <p className="text-2xs text-destructive">{errors.returnNote}</p>}
           </div>
           <Button className="w-full gap-1.5 bg-amber-600 hover:bg-amber-700 text-white" onClick={handleSubmit} disabled={submitting}>
             <RotateCcw className="size-4" />{submitting ? 'Returning…' : 'Return to Sales'}
@@ -690,7 +690,7 @@ function StatusMirror({ task, role }: { task: HandoffTask; role: string }) {
         </div>
         {task.publishedNote && (
           <div className="rounded-lg bg-muted/30 border border-border/40 px-3 py-2.5">
-            <p className="text-[11px] uppercase tracking-[0.06em] text-muted-foreground mb-1">Decision note</p>
+            <p className="text-2xs uppercase tracking-[0.06em] text-muted-foreground mb-1">Decision note</p>
             <p className="text-[13px] text-foreground">{task.publishedNote}</p>
           </div>
         )}
@@ -709,7 +709,7 @@ function StatusMirror({ task, role }: { task: HandoffTask; role: string }) {
         </div>
         {task.returnNote && (
           <div className="rounded-lg bg-amber-50/60 border border-amber-200 px-3 py-2.5">
-            <p className="text-[11px] uppercase tracking-[0.06em] text-amber-600 mb-1">Return note</p>
+            <p className="text-2xs uppercase tracking-[0.06em] text-amber-600 mb-1">Return note</p>
             <p className="text-[13px] text-foreground">{task.returnNote}</p>
           </div>
         )}
@@ -743,7 +743,7 @@ function DecisionAside({ task, rfqId, role }: { task: HandoffTask; rfqId: string
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+      <p className="text-2xs font-medium uppercase tracking-[0.08em] text-muted-foreground">
         {isUw ? 'UW Decision' : 'Decision Status'}
       </p>
 
@@ -906,7 +906,7 @@ function UwCaseViewInner({ rfqId, taskId }: { rfqId: string; taskId: string }) {
                   {priorDecisions.map(t => (
                     <div key={t.taskId} className={cn('rounded-lg border px-4 py-3 text-[13px] flex flex-col gap-1', t.status === HandoffStatus.PUBLISHED ? 'border-emerald-200 bg-emerald-50/30' : 'border-amber-200 bg-amber-50/30')}>
                       <div className="flex items-center gap-2">
-                        <span className={cn('text-[10px] font-bold px-2 py-0.5 rounded-full border', t.status === HandoffStatus.PUBLISHED ? 'border-emerald-200 text-emerald-700 bg-emerald-50' : 'border-amber-200 text-amber-700 bg-amber-50')}>
+                        <span className={cn('text-3xs font-bold px-2 py-0.5 rounded-full border', t.status === HandoffStatus.PUBLISHED ? 'border-emerald-200 text-emerald-700 bg-emerald-50' : 'border-amber-200 text-amber-700 bg-amber-50')}>
                           {t.status === HandoffStatus.PUBLISHED ? 'Approved' : 'Returned'}
                         </span>
                         <span className="text-[12px] text-muted-foreground">{fmtDate(t.publishedAt ?? t.returnedAt)}</span>

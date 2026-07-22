@@ -310,7 +310,7 @@ export const DmnRulesEditor: React.FC<DmnRulesEditorProps> = ({
               {inputs.map((i) => (
                 <TableHead key={`hin-${i.id}`}>
                   {i.label ?? i.id}
-                  <span className="ml-1 font-mono text-[10px] text-muted-foreground">
+                  <span className="ml-1 font-mono text-3xs text-muted-foreground">
                     ({i.id})
                   </span>
                 </TableHead>
@@ -319,7 +319,7 @@ export const DmnRulesEditor: React.FC<DmnRulesEditorProps> = ({
                 <TableHead key={`hout-${o.id}`} className="bg-accent/30">
                   {o.label ?? o.id}
                   {o.id !== DEFAULT_OUTPUT_ID && (
-                    <span className="ml-1 font-mono text-[10px] text-muted-foreground">
+                    <span className="ml-1 font-mono text-3xs text-muted-foreground">
                       ({o.id})
                     </span>
                   )}

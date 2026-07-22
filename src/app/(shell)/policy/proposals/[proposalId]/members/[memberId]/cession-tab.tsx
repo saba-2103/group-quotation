@@ -129,7 +129,7 @@ function PanelCard({
   return (
     <div className="rounded-xl overflow-hidden border border-border/40">
       <div className="px-4 py-2.5 border-b border-border/20 bg-muted/20 flex items-center justify-between gap-3">
-        <h4 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+        <h4 className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">
           {title}
         </h4>
         {badge}
@@ -149,7 +149,7 @@ function KVRow({ label, value, mono }: {
       <span className="text-muted-foreground shrink-0">{label}</span>
       <span className={cn(
         'font-medium text-foreground text-right max-w-[65%]',
-        mono && 'font-mono text-[11px]',
+        mono && 'font-mono text-2xs',
       )}>
         {value ?? '—'}
       </span>
@@ -218,7 +218,7 @@ function CaseStatusPanel({ cc }: { cc: MemberCessionCase }) {
       title="Cession Case"
       badge={
         <span className={cn(
-          'text-[10px] font-medium px-1.5 py-0.5 rounded border',
+          'text-3xs font-medium px-1.5 py-0.5 rounded border',
           isOpen
             ? 'bg-blue-50 text-blue-800 border-blue-200'
             : 'bg-muted text-muted-foreground border-border',
@@ -275,11 +275,11 @@ function OutcomePanel({ outcome }: { outcome: CessionOutcome }) {
       cfg.borderCls,
     )}>
       <div className="px-4 py-2.5 border-b border-border/20 bg-muted/20 flex items-center justify-between gap-3">
-        <h4 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+        <h4 className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">
           Outcome
         </h4>
         <span className={cn(
-          'text-[10px] font-semibold px-1.5 py-0.5 rounded border',
+          'text-3xs font-semibold px-1.5 py-0.5 rounded border',
           cfg.badgeCls,
         )}>
           {cfg.label}
@@ -308,7 +308,7 @@ function OutcomePanel({ outcome }: { outcome: CessionOutcome }) {
         {/* Structured terms — four fields */}
         {(outcome.termsRate || outcome.termsCapacity || outcome.termsSpecialConditions || outcome.termsEffective) && (
           <div className="py-2.5">
-            <p className="text-[10px] text-muted-foreground mb-2 flex items-center gap-1 uppercase tracking-wide font-medium">
+            <p className="text-3xs text-muted-foreground mb-2 flex items-center gap-1 uppercase tracking-wide font-medium">
               <FileText className="size-3 shrink-0" />
               Agreement Terms
             </p>
@@ -320,7 +320,7 @@ function OutcomePanel({ outcome }: { outcome: CessionOutcome }) {
                 ['Effective Terms',    outcome.termsEffective],
               ] as [string, string | undefined][]).filter(([, v]) => v).map(([label, value]) => (
                 <div key={label} className="flex flex-col gap-0.5">
-                  <span className="text-[9px] text-muted-foreground/80 uppercase tracking-wide">{label}</span>
+                  <span className="text-4xs text-muted-foreground/80 uppercase tracking-wide">{label}</span>
                   <span className="text-xs text-foreground">{value}</span>
                 </div>
               ))}
@@ -331,7 +331,7 @@ function OutcomePanel({ outcome }: { outcome: CessionOutcome }) {
         {/* Legacy single termsNote fallback */}
         {!outcome.termsRate && !outcome.termsCapacity && !outcome.termsSpecialConditions && !outcome.termsEffective && outcome.mode === 'FACULTATIVE' && outcome.termsNote && (
           <div className="py-2.5">
-            <p className="text-[10px] text-muted-foreground mb-1 flex items-center gap-1">
+            <p className="text-3xs text-muted-foreground mb-1 flex items-center gap-1">
               <FileText className="size-3 shrink-0" />
               Agreement Terms
             </p>
@@ -368,11 +368,11 @@ function PlacementFailedRecord({ outcome }: { outcome: CessionOutcome }) {
     <div className="rounded-xl overflow-hidden border border-red-200 border-l-4 border-l-red-500">
       <div className="px-4 py-2.5 border-b border-red-200 bg-red-50 flex items-center gap-2">
         <AlertTriangle className="size-3.5 text-red-600 shrink-0" />
-        <h4 className="text-[10px] font-semibold text-red-800 uppercase tracking-wider flex-1">
+        <h4 className="text-3xs font-semibold text-red-800 uppercase tracking-wider flex-1">
           Placement Failed
         </h4>
         <span className={cn(
-          'text-[10px] font-semibold px-1.5 py-0.5 rounded border',
+          'text-3xs font-semibold px-1.5 py-0.5 rounded border',
           cfg.badgeCls,
         )}>
           {cfg.label}
@@ -392,7 +392,7 @@ function PlacementFailedRecord({ outcome }: { outcome: CessionOutcome }) {
 
         {outcome.failureReason && (
           <div className="py-2.5">
-            <p className="text-[10px] text-red-700 mb-1 uppercase tracking-wide font-medium">
+            <p className="text-3xs text-red-700 mb-1 uppercase tracking-wide font-medium">
               Failure reason
             </p>
             <p className="text-xs text-red-900">{outcome.failureReason}</p>
@@ -412,7 +412,7 @@ function PlacementFailedRecord({ outcome }: { outcome: CessionOutcome }) {
       </div>
 
       <div className="px-4 py-3 border-t border-red-200 bg-red-50 flex items-center justify-between gap-3">
-        <p className="text-[11px] text-red-700">
+        <p className="text-2xs text-red-700">
           This case has been returned to underwriting — a new assessment decision is required
           before cover can be placed.
         </p>
@@ -441,7 +441,7 @@ function AwaitingActuaryBanner() {
     <div className="rounded-xl border border-border/40 px-4 py-6 flex flex-col items-center gap-1.5 text-muted-foreground">
       <Clock className="size-5 text-muted-foreground/30" />
       <p className="text-xs font-medium">Awaiting actuary decision</p>
-      <p className="text-[11px] text-muted-foreground/70 text-center max-w-xs">
+      <p className="text-2xs text-muted-foreground/70 text-center max-w-xs">
         The cession case is open. The actuary is reviewing placement options.
         The outcome will appear here once recorded.
       </p>
@@ -507,7 +507,7 @@ function RecordCessionForm({
   return (
     <form onSubmit={handleSubmit} className="rounded-xl border border-border/40 overflow-hidden">
       <div className="px-4 py-2.5 border-b border-border/20 bg-muted/20">
-        <h4 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+        <h4 className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">
           Record Cession Outcome
         </h4>
       </div>
@@ -560,7 +560,7 @@ function RecordCessionForm({
         {isExternal && (
           <div className="rounded-lg border border-border/60 bg-muted/10 overflow-hidden">
             <div className="px-3 py-2 border-b border-border/30 bg-muted/30">
-              <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <p className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">
                 Agreement Terms
               </p>
             </div>
@@ -572,7 +572,7 @@ function RecordCessionForm({
                 { key: 'eff',   label: 'Effective Terms',    val: termsEffective,  set: setTermsEffective,  ph: 'e.g. Co-terminus with policy year' },
               ]).map(({ key, label, val, set, ph }) => (
                 <div key={key} className="flex flex-col gap-1">
-                  <label className="text-[10px] text-muted-foreground">{label}</label>
+                  <label className="text-3xs text-muted-foreground">{label}</label>
                   <input
                     type="text"
                     value={val}
@@ -633,7 +633,7 @@ function RecordCessionForm({
         {/* Recorder identity */}
         <div className="flex items-center gap-2 py-1.5 border-t border-border/20">
           <User className="size-3 text-muted-foreground shrink-0" />
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-2xs text-muted-foreground">
             Recording as{' '}
             <span className="font-medium text-foreground">{userName ?? 'Kiran Joshi'}</span>
             {' '}·{' '}{role ?? 'Actuary'}
@@ -730,7 +730,7 @@ export function MemberCessionTab({ member }: { member: CessionMember }) {
         <div className="rounded-xl overflow-hidden border border-orange-200">
           <div className="px-4 py-2.5 bg-orange-50 border-b border-orange-200 flex items-center gap-2">
             <AlertTriangle className="size-3.5 text-orange-600 shrink-0" />
-            <h4 className="text-[10px] font-semibold text-orange-800 uppercase tracking-wider">
+            <h4 className="text-3xs font-semibold text-orange-800 uppercase tracking-wider">
               Prior Placement Attempts — {priorFailures.length} failed
             </h4>
           </div>
@@ -738,15 +738,15 @@ export function MemberCessionTab({ member }: { member: CessionMember }) {
             {priorFailures.map((r, i) => (
               <div key={i} className="px-4 py-3">
                 <div className="flex items-start justify-between gap-3 mb-1.5">
-                  <span className="text-[10px] font-semibold text-orange-700 uppercase tracking-wide">
+                  <span className="text-3xs font-semibold text-orange-700 uppercase tracking-wide">
                     Round {i + 1} — {r.reinsurerName ?? MODE_CFG[r.mode]?.label ?? r.mode}
                   </span>
-                  <span className="text-[10px] text-orange-600">{fmtDate(r.recordedAt)}</span>
+                  <span className="text-3xs text-orange-600">{fmtDate(r.recordedAt)}</span>
                 </div>
                 {r.failureReason && (
                   <p className="text-xs text-orange-900">{r.failureReason}</p>
                 )}
-                <p className="text-[10px] text-orange-600 mt-1">
+                <p className="text-3xs text-orange-600 mt-1">
                   Recorded by {r.recorder} · {r.recorderRole}
                 </p>
               </div>

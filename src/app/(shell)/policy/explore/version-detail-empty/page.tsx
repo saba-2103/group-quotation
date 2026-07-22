@@ -54,7 +54,7 @@ export default function ExploreVersionDetailEmptyPage() {
             <div className="flex items-start justify-between">
               <div className="flex flex-col gap-2">
                 <div className="flex items-center gap-3">
-                  <h2 className="text-xl font-semibold text-[#1B2B5E]">V{data.versionNumber} — {data.label}</h2>
+                  <h2 className="text-xl font-semibold text-brand">V{data.versionNumber} — {data.label}</h2>
                   <Badge className="bg-gray-100 text-gray-600 border-gray-200 text-xs font-semibold">DRAFT</Badge>
                 </div>
                 <div className="flex items-center gap-4 text-sm text-muted-foreground">
@@ -65,10 +65,10 @@ export default function ExploreVersionDetailEmptyPage() {
                   <span className="text-xs text-muted-foreground italic">{data.basedOnLabel}</span>
                 </div>
                 <div className="flex items-center gap-2 mt-2">
-                  <span className="text-[10px] px-2 py-0.5 rounded bg-white/60 border border-[#D6DCE8] text-[#1B2B5E] font-medium">Single Plan</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded bg-white/60 border border-[#D6DCE8] text-[#1B2B5E] font-medium">SA: Flat</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded bg-white/60 border border-[#D6DCE8] text-[#1B2B5E] font-medium">Pricing: Manual</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded bg-white/60 border border-[#D6DCE8] text-[#1B2B5E] font-medium">Lives: Member Only</span>
+                  <span className="text-3xs px-2 py-0.5 rounded bg-white/60 border border-[#D6DCE8] text-brand font-medium">Single Plan</span>
+                  <span className="text-3xs px-2 py-0.5 rounded bg-white/60 border border-[#D6DCE8] text-brand font-medium">SA: Flat</span>
+                  <span className="text-3xs px-2 py-0.5 rounded bg-white/60 border border-[#D6DCE8] text-brand font-medium">Pricing: Manual</span>
+                  <span className="text-3xs px-2 py-0.5 rounded bg-white/60 border border-[#D6DCE8] text-brand font-medium">Lives: Member Only</span>
                 </div>
               </div>
 
@@ -113,7 +113,7 @@ export default function ExploreVersionDetailEmptyPage() {
 
             {/* Rate Card Panel */}
             <div className="col-span-4">
-              <Card title="Commercial Rate Card" action={<Badge className="bg-gray-100 text-gray-600 border-gray-200 text-[10px]">Awaiting Pricing</Badge>}>
+              <Card title="Commercial Rate Card" action={<Badge className="bg-gray-100 text-gray-600 border-gray-200 text-3xs">Awaiting Pricing</Badge>}>
                 <EmptyPlaceholder
                   icon={BarChart3}
                   message="Rate card will be available after actuary pricing is received. Add plans and dispatch to actuary first."
@@ -154,8 +154,8 @@ function Card({ title, action, children }: { title: string; action?: React.React
 function StatTile({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-border/40 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.08)] px-4 py-3 flex flex-col items-center gap-0.5">
-      <span className="text-[11px] text-muted-foreground">{label}</span>
-      <span className={cn('text-base font-bold', value === '—' || value === '0' ? 'text-muted-foreground' : 'text-[#1B2B5E]')}>{value}</span>
+      <span className="text-2xs text-muted-foreground">{label}</span>
+      <span className={cn('text-base font-bold', value === '—' || value === '0' ? 'text-muted-foreground' : 'text-brand')}>{value}</span>
     </div>
   );
 }

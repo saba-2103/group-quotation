@@ -58,7 +58,7 @@ function SchemeChip({ scheme }: { scheme: string }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold ring-1 ring-inset',
+        'inline-flex items-center rounded px-1.5 py-0.5 text-3xs font-semibold ring-1 ring-inset',
         SCHEME_CHIP[scheme] ?? 'bg-muted text-muted-foreground ring-border',
       )}
     >
@@ -72,7 +72,7 @@ function PriorityChip({ priority }: { priority: UWCasePriority }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-full border px-1.5 py-0.5 text-[10px] font-semibold leading-none',
+        'inline-flex items-center rounded-full border px-1.5 py-0.5 text-3xs font-semibold leading-none',
         s.className,
       )}
     >

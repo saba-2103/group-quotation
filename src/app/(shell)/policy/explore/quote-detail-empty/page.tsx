@@ -31,7 +31,7 @@ function DealProfileHero() {
       <div className="grid grid-cols-12 gap-6">
         {/* Left block */}
         <div className="col-span-5 flex flex-col gap-2">
-          <h2 className="text-xl font-semibold text-[#1B2B5E] leading-tight">{mockQuoteEmpty.dealName}</h2>
+          <h2 className="text-xl font-semibold text-brand leading-tight">{mockQuoteEmpty.dealName}</h2>
           <div className="flex flex-col gap-1.5 mt-1">
             <ProfileRow label="Policy Type" value={d.policyType} />
             <ProfileRow label="Inception Date" value={d.inceptionDate} />
@@ -89,7 +89,7 @@ function HighlightRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline justify-between">
       <span className="text-xs text-muted-foreground">{label}</span>
-      <span className={cn('text-sm font-semibold', value === '—' ? 'text-muted-foreground' : 'text-[#1B2B5E]')}>{value}</span>
+      <span className={cn('text-sm font-semibold', value === '—' ? 'text-muted-foreground' : 'text-brand')}>{value}</span>
     </div>
   );
 }
@@ -196,7 +196,7 @@ function QuoteVersionsSection() {
           >
             <div className="flex items-center justify-between">
               <span className="text-sm font-semibold">{v.label}</span>
-              <Badge className="bg-gray-100 text-gray-600 border-gray-200 text-[10px] gap-1">
+              <Badge className="bg-gray-100 text-gray-600 border-gray-200 text-3xs gap-1">
                 <Circle className="size-2.5 fill-gray-400" /> DRAFT
               </Badge>
             </div>
@@ -258,7 +258,7 @@ export default function ExploreQuoteDetailEmptyPage() {
                 <div
                   key={m.label}
                   className={cn(
-                    'flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border',
+                    'flex items-center gap-1 px-2 py-0.5 rounded-full text-3xs font-medium border',
                     m.status === 'done' && 'bg-green-50 text-green-700 border-green-200',
                     m.status === 'in_progress' && 'bg-amber-50 text-amber-700 border-amber-200',
                     m.status === 'pending' && 'bg-muted text-muted-foreground border-border/40',

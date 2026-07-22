@@ -77,7 +77,7 @@ function SlaTag({ task }: { task: HandoffTask }) {
   // Resolved tasks — SLA countdown is irrelevant, show completion state
   if (task.status === HandoffStatus.PUBLISHED) {
     return (
-      <span className="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded-full border text-emerald-700 bg-emerald-50 border-emerald-200">
+      <span className="inline-flex items-center gap-1 text-2xs font-medium px-1.5 py-0.5 rounded-full border text-emerald-700 bg-emerald-50 border-emerald-200">
         <CheckCircle2 className="size-3 shrink-0" />
         Published
       </span>
@@ -85,7 +85,7 @@ function SlaTag({ task }: { task: HandoffTask }) {
   }
   if (task.status === HandoffStatus.RETURNED) {
     return (
-      <span className="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded-full border text-amber-700 bg-amber-50 border-amber-200">
+      <span className="inline-flex items-center gap-1 text-2xs font-medium px-1.5 py-0.5 rounded-full border text-amber-700 bg-amber-50 border-amber-200">
         <RotateCcw className="size-3 shrink-0" />
         Returned
       </span>
@@ -101,7 +101,7 @@ function SlaTag({ task }: { task: HandoffTask }) {
     ? 'text-amber-700 bg-amber-50 border-amber-200'
     : 'text-muted-foreground bg-muted border-border/40';
   return (
-    <span className={cn('inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded-full border', cls)}>
+    <span className={cn('inline-flex items-center gap-1 text-2xs font-medium px-1.5 py-0.5 rounded-full border', cls)}>
       <Clock className="size-3 shrink-0" />
       {overdue ? 'Overdue' : `${Math.round(remainingH)}h left`}
     </span>
@@ -120,7 +120,7 @@ function TaskCard({ task, onOpen }: { task: TaskRow; onOpen: () => void }) {
       <div className="flex flex-col p-3 gap-1.5">
         {/* Top row: badge left, expand button right */}
         <div className="flex items-center justify-between gap-2">
-          <Badge variant={DESK_VARIANT[task.kind]} className="text-[10px] px-1.5 py-0">
+          <Badge variant={DESK_VARIANT[task.kind]} className="text-3xs px-1.5 py-0">
             {task.kind}
           </Badge>
           <button
@@ -146,7 +146,7 @@ function TaskCard({ task, onOpen }: { task: TaskRow; onOpen: () => void }) {
       {!expanded && (
         <div className="flex items-center justify-between gap-2 px-3 pb-2.5">
           <SlaTag task={task} />
-          <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+          <div className="flex items-center gap-1 text-2xs text-muted-foreground">
             {task.lives > 0 && <><span className="tabular-nums">{task.lives.toLocaleString('en-IN')}</span><span>lives</span><span className="opacity-40">·</span></>}
             <RelativeTime iso={task.requestedAt} />
           </div>
@@ -159,11 +159,11 @@ function TaskCard({ task, onOpen }: { task: TaskRow; onOpen: () => void }) {
           {/* Version + RFQ */}
           <div className="flex items-center gap-1.5 flex-wrap">
             {task.versionName && (
-              <span className="font-mono text-[10px] text-muted-foreground/70 bg-muted px-1.5 py-0.5 rounded">
+              <span className="font-mono text-3xs text-muted-foreground/70 bg-muted px-1.5 py-0.5 rounded">
                 {task.versionName}
               </span>
             )}
-            <span className="font-mono text-[10px] text-muted-foreground/60">{task.rfqId}</span>
+            <span className="font-mono text-3xs text-muted-foreground/60">{task.rfqId}</span>
           </div>
 
           {/* Reason */}
@@ -174,14 +174,14 @@ function TaskCard({ task, onOpen }: { task: TaskRow; onOpen: () => void }) {
           {/* Published premium */}
           {task.publishedPremium != null && (
             <div className="rounded-lg bg-emerald-50 border border-emerald-100 px-2.5 py-1.5">
-              <p className="text-[10px] font-medium uppercase tracking-wide text-emerald-600 mb-0.5">Published Premium</p>
+              <p className="text-3xs font-medium uppercase tracking-wide text-emerald-600 mb-0.5">Published Premium</p>
               <p className="text-sm font-bold tabular-nums text-emerald-800">{fmtINR(task.publishedPremium)}</p>
             </div>
           )}
 
           {/* Return note */}
           {task.returnNote && (
-            <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5 line-clamp-3">
+            <p className="text-2xs text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5 line-clamp-3">
               {task.returnNote}
             </p>
           )}
@@ -189,7 +189,7 @@ function TaskCard({ task, onOpen }: { task: TaskRow; onOpen: () => void }) {
           {/* SLA + lives + time */}
           <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/20">
             <SlaTag task={task} />
-            <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+            <div className="flex items-center gap-1 text-2xs text-muted-foreground">
               {task.lives > 0 && <><span className="tabular-nums">{task.lives.toLocaleString('en-IN')}</span><span>lives</span><span className="opacity-40">·</span></>}
               <RelativeTime iso={task.requestedAt} />
             </div>
@@ -260,7 +260,7 @@ function KanbanBoard({ filtered, router }: { filtered: TaskRow[]; router: Return
               {/* Column header */}
               <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-black/5">
                 <span className={cn('text-sm font-semibold', col.headerCls)}>{col.label}</span>
-                <span className={cn('text-[11px] font-bold px-2 py-0.5 rounded-full', col.countCls)}>
+                <span className={cn('text-2xs font-bold px-2 py-0.5 rounded-full', col.countCls)}>
                   {colTasks.length}
                 </span>
               </div>
@@ -463,7 +463,7 @@ export default function ReferralsPage() {
           { label: 'Published',     value: kpis.published  },
         ].map(({ label, value }) => (
           <div key={label} className="rounded-xl border border-border/20 bg-card px-4 py-3">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
+            <p className="text-2xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
             <p className="text-2xl font-bold tabular-nums mt-0.5">{value}</p>
           </div>
         ))}
@@ -597,7 +597,7 @@ export default function ReferralsPage() {
                       {task.status.replace('_', ' ')}
                     </Badge>
                     {task.publishedPremium != null && (
-                      <div className="text-[10px] text-green-700 mt-0.5">
+                      <div className="text-3xs text-green-700 mt-0.5">
                         {new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(task.publishedPremium)}
                       </div>
                     )}

@@ -192,7 +192,7 @@ export default function PolicyConfigPage() {
                 className="size-4 rounded border-border accent-primary"
               />
               <span className="text-sm">Subsidiaries enabled</span>
-              <span className="text-[11px] text-muted-foreground">(makes the subsidiaries step required)</span>
+              <span className="text-2xs text-muted-foreground">(makes the subsidiaries step required)</span>
             </label>
             <label className="flex items-center gap-3 cursor-pointer">
               <input
@@ -203,13 +203,13 @@ export default function PolicyConfigPage() {
                 className="size-4 rounded border-border accent-primary"
               />
               <span className="text-sm">Multi-currency</span>
-              <span className="text-[11px] text-muted-foreground">(optional)</span>
+              <span className="text-2xs text-muted-foreground">(optional)</span>
             </label>
           </div>
         </div>
 
         {!isSales && (
-          <p className="text-[11px] text-muted-foreground italic">
+          <p className="text-2xs text-muted-foreground italic">
             Read-only — only SALES can edit policy configuration.
           </p>
         )}

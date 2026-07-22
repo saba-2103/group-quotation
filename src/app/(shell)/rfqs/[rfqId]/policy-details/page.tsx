@@ -167,7 +167,7 @@ export default function PolicyDetailsPage() {
         </div>
 
         {!isSales && (
-          <p className="text-[11px] text-muted-foreground italic">
+          <p className="text-2xs text-muted-foreground italic">
             Read-only — only SALES can edit policy details.
           </p>
         )}

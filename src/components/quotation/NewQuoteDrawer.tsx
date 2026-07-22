@@ -464,7 +464,7 @@ export function NewQuoteDrawer({ open, onOpenChange, onSubmit }: NewQuoteDrawerP
                         <span className="font-medium">
                           {p.productName}
                         </span>
-                        <span className="ml-2 rounded bg-muted px-1 py-0.5 text-[10px] font-mono text-muted-foreground">
+                        <span className="ml-2 rounded bg-muted px-1 py-0.5 text-3xs font-mono text-muted-foreground">
                           {p.productCode}
                         </span>
                         <span className="block text-xs text-muted-foreground mt-0.5">

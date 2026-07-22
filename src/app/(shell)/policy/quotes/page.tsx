@@ -310,7 +310,7 @@ function KanbanBoard({ rfqs, onCardClick }: { rfqs: RfqBase[]; onCardClick: (rfq
               {/* Column header */}
               <div className="flex items-center justify-between px-2 py-1.5 mb-2">
                 <span className="text-xs font-semibold text-foreground">{col.label}</span>
-                <span className="text-[10px] font-medium text-muted-foreground bg-white/70 rounded-full px-1.5 py-0.5 border border-border/30">
+                <span className="text-3xs font-medium text-muted-foreground bg-white/70 rounded-full px-1.5 py-0.5 border border-border/30">
                   {cards.length}
                 </span>
               </div>
@@ -323,20 +323,20 @@ function KanbanBoard({ rfqs, onCardClick }: { rfqs: RfqBase[]; onCardClick: (rfq
                     className="w-full text-left bg-white rounded-lg border border-border/40 p-3 shadow-[0_1px_3px_rgba(0,0,0,0.06)] hover:shadow-md hover:border-border transition-all cursor-pointer"
                   >
                     <div className="flex items-center justify-between gap-1 mb-1.5">
-                      <span className="text-[10px] font-mono text-muted-foreground truncate">{rfq.rfqId}</span>
-                      <Badge variant={STATUS_VARIANT[rfq.statusStage]} className="text-[9px] px-1.5 py-0 h-4 shrink-0">
+                      <span className="text-3xs font-mono text-muted-foreground truncate">{rfq.rfqId}</span>
+                      <Badge variant={STATUS_VARIANT[rfq.statusStage]} className="text-4xs px-1.5 py-0 h-4 shrink-0">
                         {STATUS_LABELS[rfq.statusStage]}
                       </Badge>
                     </div>
                     <p className="text-sm font-medium text-foreground truncate leading-tight">{rfq.employerName}</p>
                     {rfq.industry && (
-                      <p className="text-[11px] text-muted-foreground truncate mt-0.5">{rfq.industry}</p>
+                      <p className="text-2xs text-muted-foreground truncate mt-0.5">{rfq.industry}</p>
                     )}
                     <div className="flex items-center justify-between mt-2 pt-2 border-t border-border/20">
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-3xs text-muted-foreground">
                         {rfq.censusSummary?.totalLives ? `${rfq.censusSummary.totalLives.toLocaleString()} lives` : '—'}
                       </span>
-                      <span className="text-[10px] text-muted-foreground">{rfq.salesOwner?.name ?? '—'}</span>
+                      <span className="text-3xs text-muted-foreground">{rfq.salesOwner?.name ?? '—'}</span>
                     </div>
                   </button>
                 ))}
@@ -513,7 +513,7 @@ export default function Rfq2ListPage() {
             Needs Attention
             {needsAttentionCount > 0 && (
               <span className={cn(
-                'inline-flex items-center justify-center min-w-[18px] h-[18px] rounded-full text-[11px] font-semibold px-1 transition-colors',
+                'inline-flex items-center justify-center min-w-[18px] h-[18px] rounded-full text-2xs font-semibold px-1 transition-colors',
                 needsAttention
                   ? 'bg-amber-500 text-white'
                   : 'bg-amber-100 text-amber-700',

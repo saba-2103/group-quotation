@@ -165,7 +165,7 @@ export default function SalesCockpitPage() {
                   <td className="px-4 py-3 font-medium">{rfq.employerName}</td>
                   <td className="px-4 py-3">
                     <span className={cn(
-                      'text-[10px] font-medium px-2 py-0.5 rounded-full',
+                      'text-3xs font-medium px-2 py-0.5 rounded-full',
                       STAGE_STYLES[rfq.statusStage] ?? 'bg-muted text-muted-foreground'
                     )}>
                       {rfq.statusStage.replace(/_/g, ' ')}
@@ -201,33 +201,33 @@ export default function SalesCockpitPage() {
                   <div className="flex items-start gap-3 px-4 py-3">
                     <div className="flex-1 min-w-0 grid grid-cols-2 sm:grid-cols-5 gap-x-3 gap-y-0.5 text-xs">
                       <div>
-                        <span className="text-muted-foreground block text-[10px]">Kind</span>
+                        <span className="text-muted-foreground block text-3xs">Kind</span>
                         <span className="font-medium">{ESC_KIND_LABELS[esc.kind] ?? esc.kind}</span>
                       </div>
                       <div>
-                        <span className="text-muted-foreground block text-[10px]">Client</span>
+                        <span className="text-muted-foreground block text-3xs">Client</span>
                         <span className="font-medium truncate">{rfq?.employerName ?? esc.rfqId}</span>
                       </div>
                       <div>
-                        <span className="text-muted-foreground block text-[10px]">Version</span>
+                        <span className="text-muted-foreground block text-3xs">Version</span>
                         <span>{esc.versionId ?? '—'}</span>
                       </div>
                       <div>
-                        <span className="text-muted-foreground block text-[10px]">Requested by</span>
+                        <span className="text-muted-foreground block text-3xs">Requested by</span>
                         <span>{esc.requestedBy}</span>
                       </div>
                       <div>
-                        <span className="text-muted-foreground block text-[10px]">Date</span>
+                        <span className="text-muted-foreground block text-3xs">Date</span>
                         <span>{new Date(esc.requestedAt).toLocaleDateString('en-IN')}</span>
                       </div>
                       {(esc.askedPct !== undefined || esc.bufferPct !== undefined) && (
                         <>
                           <div>
-                            <span className="text-muted-foreground block text-[10px]">Asked %</span>
+                            <span className="text-muted-foreground block text-3xs">Asked %</span>
                             <span>{esc.askedPct !== undefined ? `${esc.askedPct}%` : '—'}</span>
                           </div>
                           <div>
-                            <span className="text-muted-foreground block text-[10px]">Buffer %</span>
+                            <span className="text-muted-foreground block text-3xs">Buffer %</span>
                             <span>{esc.bufferPct !== undefined ? `${esc.bufferPct}%` : '—'}</span>
                           </div>
                         </>
@@ -239,7 +239,7 @@ export default function SalesCockpitPage() {
                     {canDecide && (
                       <Button
                         size="sm" variant="outline"
-                        className="shrink-0 text-[11px] h-7 px-2"
+                        className="shrink-0 text-2xs h-7 px-2"
                         onClick={() => setOpenDecide(isOpen ? null : esc.id)}
                       >
                         {isOpen ? 'Cancel' : 'Decide'}

@@ -166,7 +166,7 @@ export function SalesDashboard({ level }: Props) {
           <ul className="space-y-1.5">
             {coachingLines.map((line, i) => (
               <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
-                <span className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">{i + 1}</span>
+                <span className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-primary/10 text-3xs font-bold text-primary">{i + 1}</span>
                 {line}
               </li>
             ))}

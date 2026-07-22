@@ -142,7 +142,7 @@ function EP({ label, children, panelRef, className }: {
 }) {
   return (
     <div ref={panelRef} className={cn('rounded-lg bg-muted/20 border border-border/30 px-6 py-5 flex flex-col gap-4', className)}>
-      <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">{label}</p>
+      <p className="text-2xs font-medium uppercase tracking-[0.08em] text-muted-foreground">{label}</p>
       {children}
     </div>
   );
@@ -192,21 +192,21 @@ function Zone1SignalBar({ bundle, task, censusPanelRef, claimsPanelRef }: {
     <div className="shrink-0 flex items-center border-b border-border/40 bg-card">
       {/* Weighted average age */}
       <div className="flex flex-col gap-0.5 px-6 py-4 min-w-[210px]">
-        <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Weighted Avg. Age</span>
+        <span className="text-2xs font-medium uppercase tracking-[0.08em] text-muted-foreground">Weighted Avg. Age</span>
         <div className="flex items-baseline gap-1.5 mt-1">
           <span className="text-[38px] font-semibold leading-none tabular-nums text-foreground">
             {avgAge ?? '—'}
           </span>
           {avgAge != null && <span className="text-[18px] font-semibold leading-none text-muted-foreground">years</span>}
         </div>
-        <span className="text-[11px] text-muted-foreground mt-0.5">Primary mortality anchor</span>
+        <span className="text-2xs text-muted-foreground mt-0.5">Primary mortality anchor</span>
       </div>
 
       <div className="self-stretch w-px bg-border/40 my-3 shrink-0" />
 
       {/* Mortality loading */}
       <div className="flex flex-col gap-0.5 px-6 py-4 min-w-[200px]">
-        <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Mortality Loading</span>
+        <span className="text-2xs font-medium uppercase tracking-[0.08em] text-muted-foreground">Mortality Loading</span>
         <div className="mt-1.5 flex flex-col gap-1">
           <HazardChip cls={hazardClass} />
           <span className="text-[13px] text-muted-foreground mt-0.5">{mortalityLoading(hazardClass)}</span>
@@ -217,20 +217,20 @@ function Zone1SignalBar({ bundle, task, censusPanelRef, claimsPanelRef }: {
 
       {/* Experience credibility */}
       <div className="flex flex-col gap-0.5 px-6 py-4 min-w-[210px]">
-        <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Experience Credibility</span>
+        <span className="text-2xs font-medium uppercase tracking-[0.08em] text-muted-foreground">Experience Credibility</span>
         <button className="mt-1.5 text-left" onClick={() => claimsPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
           <span className={cn('inline-flex items-center gap-1.5 text-[14px] font-medium px-3 py-1 rounded-full border', credChipCls(credibility))}>
             {credLabel(credibility)}
           </span>
         </button>
-        <span className="text-[11px] text-muted-foreground mt-0.5">{credNote(credibility)}</span>
+        <span className="text-2xs text-muted-foreground mt-0.5">{credNote(credibility)}</span>
       </div>
 
       <div className="self-stretch w-px bg-border/40 my-3 shrink-0" />
 
       {/* Census */}
       <div className="flex flex-col gap-0.5 px-6 py-4">
-        <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Census</span>
+        <span className="text-2xs font-medium uppercase tracking-[0.08em] text-muted-foreground">Census</span>
         <button className="mt-1.5 text-left" onClick={() => censusPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
           {censusGood ? (
             <span className="inline-flex items-center gap-1.5 text-[14px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1">
@@ -244,7 +244,7 @@ function Zone1SignalBar({ bundle, task, censusPanelRef, claimsPanelRef }: {
             </span>
           )}
         </button>
-        <span className="text-[11px] text-muted-foreground mt-0.5">Click to see census data</span>
+        <span className="text-2xs text-muted-foreground mt-0.5">Click to see census data</span>
       </div>
     </div>
   );
@@ -273,7 +273,7 @@ function UwDecisionBlock({ planId, versionId, tasks }: { planId: string; version
     <div className="border-l-[3px] border-blue-400 bg-blue-50/30 px-5 py-4 rounded-r-lg flex flex-col gap-3">
       <div className="flex items-center gap-2.5">
         <span className="text-[15px] font-semibold">UW: {decisionLabel.toUpperCase()}</span>
-        <span className={cn('text-[10px] font-bold px-2 py-0.5 rounded-full border', chipCls)}>{decisionLabel}</span>
+        <span className={cn('text-3xs font-bold px-2 py-0.5 rounded-full border', chipCls)}>{decisionLabel}</span>
       </div>
 
       {(parsed.fcl || parsed.nml) && (
@@ -281,13 +281,13 @@ function UwDecisionBlock({ planId, versionId, tasks }: { planId: string; version
           {parsed.fcl && (
             <div>
               <p className="text-[22px] font-semibold tabular-nums leading-none">{fmtINR(parsed.fcl)}</p>
-              <p className="text-[11px] uppercase tracking-[0.06em] text-muted-foreground mt-1.5">FCL per life</p>
+              <p className="text-2xs uppercase tracking-[0.06em] text-muted-foreground mt-1.5">FCL per life</p>
             </div>
           )}
           {parsed.nml && (
             <div>
               <p className="text-[22px] font-semibold tabular-nums leading-none">{fmtINR(parsed.nml)}</p>
-              <p className="text-[11px] uppercase tracking-[0.06em] text-muted-foreground mt-1.5">NML per life</p>
+              <p className="text-2xs uppercase tracking-[0.06em] text-muted-foreground mt-1.5">NML per life</p>
             </div>
           )}
         </div>
@@ -295,7 +295,7 @@ function UwDecisionBlock({ planId, versionId, tasks }: { planId: string; version
 
       {hasConditions && (
         <div>
-          <p className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground mb-1.5">Conditions</p>
+          <p className="text-2xs uppercase tracking-[0.08em] text-muted-foreground mb-1.5">Conditions</p>
           <ul className="flex flex-col gap-1">
             {parsed.conditions!.map((c, i) => (
               <li key={i} className="flex items-start gap-1.5 text-[13px] text-foreground">
@@ -349,17 +349,17 @@ function Zone2ConstraintsExposure({ task, plan, bundle, rfqTasks }: {
       <div className="flex items-start gap-12">
         <div>
           <p className="text-[28px] font-semibold tabular-nums leading-none">{totalSaCr > 0 ? fmtCr(totalSaCr) : '—'}</p>
-          <p className="text-[11px] uppercase tracking-[0.06em] text-muted-foreground mt-2">Total Sum Assured</p>
+          <p className="text-2xs uppercase tracking-[0.06em] text-muted-foreground mt-2">Total Sum Assured</p>
         </div>
         <div className="h-10 w-px bg-border/40 self-stretch mt-1" />
         <div>
           <p className="text-[28px] font-semibold tabular-nums leading-none">{eligibleLives.toLocaleString('en-IN')}</p>
-          <p className="text-[11px] uppercase tracking-[0.06em] text-muted-foreground mt-2">Eligible Lives</p>
+          <p className="text-2xs uppercase tracking-[0.06em] text-muted-foreground mt-2">Eligible Lives</p>
         </div>
         <div className="h-10 w-px bg-border/40 self-stretch mt-1" />
         <div>
           <p className="text-[28px] font-semibold tabular-nums leading-none">{cessionCr > 0 ? fmtCr(cessionCr) : '—'}</p>
-          <p className="text-[11px] uppercase tracking-[0.06em] text-muted-foreground mt-2">Est. Cession</p>
+          <p className="text-2xs uppercase tracking-[0.06em] text-muted-foreground mt-2">Est. Cession</p>
         </div>
       </div>
       <p className="text-[12px] italic text-muted-foreground -mt-2">
@@ -398,7 +398,7 @@ function PanelA_Census({ bundle, plan, credibility, panelRef }: {
       {/* Age band distribution */}
       {bands.length > 0 && (
         <div>
-          <p className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground mb-3">Age Distribution</p>
+          <p className="text-2xs uppercase tracking-[0.08em] text-muted-foreground mb-3">Age Distribution</p>
           <div className="flex flex-col gap-2">
             {bands.map(b => {
               const isDominant = b.band === maxBand.band;
@@ -409,12 +409,12 @@ function PanelA_Census({ bundle, plan, credibility, panelRef }: {
                     <div className={cn('h-full rounded-full', isDominant ? 'bg-blue-500' : 'bg-blue-300')} style={{ width: `${b.pct}%` }} />
                   </div>
                   <span className="text-[13px] tabular-nums w-24 text-right text-muted-foreground">{b.count.toLocaleString('en-IN')} ({b.pct}%)</span>
-                  {isDominant && <span className="text-[10px] font-bold text-blue-700 bg-blue-100 border border-blue-200 px-1.5 py-0.5 rounded-full shrink-0">Dominant</span>}
+                  {isDominant && <span className="text-3xs font-bold text-blue-700 bg-blue-100 border border-blue-200 px-1.5 py-0.5 rounded-full shrink-0">Dominant</span>}
                 </div>
               );
             })}
           </div>
-          <p className="text-[11px] text-muted-foreground mt-2 italic">Estimated from headcount profile. Exact age banding available post census processing.</p>
+          <p className="text-2xs text-muted-foreground mt-2 italic">Estimated from headcount profile. Exact age banding available post census processing.</p>
         </div>
       )}
 
@@ -422,7 +422,7 @@ function PanelA_Census({ bundle, plan, credibility, panelRef }: {
       {hc && plan?.sumAssuredBasis === SumAssuredBasis.SALARY_MULTIPLE && (
         <div className="pt-3 border-t border-border/30">
           <p className="text-[22px] font-semibold tabular-nums leading-none">{fmtINR(hc.grades.reduce((s, g) => s + g.avgSalary * g.lives, 0) / hc.totalLives)}</p>
-          <p className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground mt-1.5 mb-3">Avg. Salary</p>
+          <p className="text-2xs uppercase tracking-[0.08em] text-muted-foreground mt-1.5 mb-3">Avg. Salary</p>
           <div className="flex flex-col gap-1.5 text-[13px]">
             {hc.grades.map(g => (
               <div key={g.grade} className="flex items-center justify-between gap-4">
@@ -438,7 +438,7 @@ function PanelA_Census({ bundle, plan, credibility, panelRef }: {
       {/* Grade distribution */}
       {hc && hc.grades.length > 0 && plan?.sumAssuredBasis !== SumAssuredBasis.SALARY_MULTIPLE && (
         <div className="pt-3 border-t border-border/30">
-          <p className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground mb-2">Grade Distribution</p>
+          <p className="text-2xs uppercase tracking-[0.08em] text-muted-foreground mb-2">Grade Distribution</p>
           <div className="flex flex-col gap-1.5 text-[13px]">
             {hc.grades.map(g => (
               <div key={g.grade} className="flex items-center gap-3">
@@ -507,7 +507,7 @@ function PanelB_Claims({ bundle, credibility, panelRef }: {
       {/* Overall LR */}
       <div>
         <p className={cn('text-[28px] font-semibold tabular-nums leading-none', lrColor)}>{avgLr.toFixed(1)}%</p>
-        <p className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground mt-1.5">
+        <p className="text-2xs uppercase tracking-[0.08em] text-muted-foreground mt-1.5">
           Overall Loss Ratio ({cx.years.length}-year avg.)
         </p>
       </div>
@@ -519,7 +519,7 @@ function PanelB_Claims({ bundle, credibility, panelRef }: {
             <thead>
               <tr className="bg-muted/30">
                 {['Policy year', 'Premium (₹)', 'Claims (₹)', 'Loss ratio'].map(h => (
-                  <th key={h} className="px-4 py-2 text-left text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">{h}</th>
+                  <th key={h} className="px-4 py-2 text-left text-2xs font-medium uppercase tracking-[0.06em] text-muted-foreground">{h}</th>
                 ))}
               </tr>
             </thead>
@@ -543,7 +543,7 @@ function PanelB_Claims({ bundle, credibility, panelRef }: {
 
       {cx.largeLosses.length > 0 && (
         <div className="pt-3 border-t border-border/30">
-          <p className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground mb-2">Large losses ({cx.largeLosses.length})</p>
+          <p className="text-2xs uppercase tracking-[0.08em] text-muted-foreground mb-2">Large losses ({cx.largeLosses.length})</p>
           {cx.largeLosses.map(ll => (
             <div key={ll.id} className="flex items-start gap-4 text-[13px] mb-1.5">
               <span className="text-muted-foreground w-12 shrink-0">{ll.year}</span>
@@ -580,7 +580,7 @@ function PanelC_RateCard({ bundle, versionId, planId, rfqId, router }: {
         <>
           <div className="flex items-center gap-2.5">
             <p className="text-[15px] font-semibold">{rc.ref}</p>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-200 text-emerald-700 bg-emerald-50">RATED</span>
+            <span className="text-3xs font-bold px-2 py-0.5 rounded-full border border-emerald-200 text-emerald-700 bg-emerald-50">RATED</span>
           </div>
           <div className="flex flex-col gap-1.5 text-[13px]">
             <div className="flex items-center justify-between"><span className="text-muted-foreground">Insurer</span><span>{rc.insurer}</span></div>
@@ -593,7 +593,7 @@ function PanelC_RateCard({ bundle, versionId, planId, rfqId, router }: {
           {/* Retention threshold */}
           <div className="pt-3 border-t border-border/30">
             <p className="text-[15px] font-semibold tabular-nums">₹50,00,000</p>
-            <p className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground mt-1">Retention Threshold</p>
+            <p className="text-2xs uppercase tracking-[0.08em] text-muted-foreground mt-1">Retention Threshold</p>
             <p className="text-[12px] text-muted-foreground mt-0.5">per life — excess ceded to re-insurer</p>
           </div>
         </>
@@ -601,15 +601,15 @@ function PanelC_RateCard({ bundle, versionId, planId, rfqId, router }: {
 
       {rateGrid && rateGrid.cells.length > 0 && (
         <div className="pt-3 border-t border-border/30">
-          <p className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground mb-2">Rate Factors (per mille)</p>
+          <p className="text-2xs uppercase tracking-[0.08em] text-muted-foreground mb-2">Rate Factors (per mille)</p>
           <div className="rounded-lg overflow-hidden border border-border/30">
             <table className="w-full text-[12px]">
               <thead>
                 <tr className="bg-muted/30">
-                  <th className="px-3 py-1.5 text-left text-[11px] font-medium text-muted-foreground">Age band</th>
-                  <th className="px-3 py-1.5 text-left text-[11px] font-medium text-muted-foreground">Gender</th>
-                  <th className="px-3 py-1.5 text-right text-[11px] font-medium text-muted-foreground">Filed</th>
-                  <th className="px-3 py-1.5 text-right text-[11px] font-medium text-muted-foreground">Final</th>
+                  <th className="px-3 py-1.5 text-left text-2xs font-medium text-muted-foreground">Age band</th>
+                  <th className="px-3 py-1.5 text-left text-2xs font-medium text-muted-foreground">Gender</th>
+                  <th className="px-3 py-1.5 text-right text-2xs font-medium text-muted-foreground">Filed</th>
+                  <th className="px-3 py-1.5 text-right text-2xs font-medium text-muted-foreground">Final</th>
                 </tr>
               </thead>
               <tbody>
@@ -669,10 +669,10 @@ function PanelD_PlanStructure({ plan, uwTask }: { plan: Plan | undefined; uwTask
       </div>
       {plan.benefits.length > 0 && (
         <div className="pt-3 border-t border-border/30">
-          <p className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground mb-2">Benefits</p>
+          <p className="text-2xs uppercase tracking-[0.08em] text-muted-foreground mb-2">Benefits</p>
           <div className="flex flex-wrap gap-1">
             {plan.benefits.map(b => (
-              <span key={b} className="text-[11px] bg-muted border border-border/40 px-1.5 py-0.5 rounded text-muted-foreground">{b.replace(/_/g, ' ')}</span>
+              <span key={b} className="text-2xs bg-muted border border-border/40 px-1.5 py-0.5 rounded text-muted-foreground">{b.replace(/_/g, ' ')}</span>
             ))}
           </div>
         </div>
@@ -758,7 +758,7 @@ function ActPricingForm({ task, bundle, initialBasis, credibility, onPublished }
           </label>
         ))}
         {credibility === 'PARTIAL' && basis === 'EXPERIENCE_RATED' && (
-          <p className="text-[11px] text-amber-700 px-1">Partial credibility — blended pricing recommended.</p>
+          <p className="text-2xs text-amber-700 px-1">Partial credibility — blended pricing recommended.</p>
         )}
       </div>
 
@@ -767,43 +767,43 @@ function ActPricingForm({ task, bundle, initialBasis, credibility, onPublished }
         <div>
           <label className="text-[12px] font-medium block mb-1">Gross premium / life / p.a. (₹) <span className="text-red-500">*</span></label>
           <input type="number" value={gross} onChange={e => setGross(e.target.value)} placeholder="e.g. 2500" className={inp} />
-          <p className="text-[11px] text-muted-foreground mt-0.5">Before reinsurance and discount.</p>
-          {errors.gross && <p className="text-[11px] text-destructive mt-0.5">{errors.gross}</p>}
+          <p className="text-2xs text-muted-foreground mt-0.5">Before reinsurance and discount.</p>
+          {errors.gross && <p className="text-2xs text-destructive mt-0.5">{errors.gross}</p>}
         </div>
         <div>
           <label className="text-[12px] font-medium block mb-1">Net premium / life / p.a. (₹) <span className="text-red-500">*</span></label>
           <input type="number" value={net} onChange={e => setNet(e.target.value)} placeholder="e.g. 2100" className={inp} />
-          <p className="text-[11px] text-muted-foreground mt-0.5">After reinsurance recovery, before discount.</p>
-          {errors.net && <p className="text-[11px] text-destructive mt-0.5">{errors.net}</p>}
+          <p className="text-2xs text-muted-foreground mt-0.5">After reinsurance recovery, before discount.</p>
+          {errors.net && <p className="text-2xs text-destructive mt-0.5">{errors.net}</p>}
         </div>
         <div>
           <label className="text-[12px] font-medium block mb-1">Client discount (%)</label>
           <input type="number" value={discount} onChange={e => setDiscount(e.target.value)} placeholder="0" min="0" max="100" className={inp} />
-          <p className="text-[11px] text-muted-foreground mt-0.5">Pre-approved buffer: up to {appetiteBuffer}%.{discount ? ` You are entering ${discount}%.` : ''}</p>
-          {discountExceedsBuffer && <p className="text-[11px] text-amber-700 mt-0.5 flex items-center gap-1"><AlertTriangle className="size-3.5 shrink-0" />Exceeds pre-approved buffer. Exception flag will be set.</p>}
-          {errors.discount && <p className="text-[11px] text-destructive mt-0.5">{errors.discount}</p>}
+          <p className="text-2xs text-muted-foreground mt-0.5">Pre-approved buffer: up to {appetiteBuffer}%.{discount ? ` You are entering ${discount}%.` : ''}</p>
+          {discountExceedsBuffer && <p className="text-2xs text-amber-700 mt-0.5 flex items-center gap-1"><AlertTriangle className="size-3.5 shrink-0" />Exceeds pre-approved buffer. Exception flag will be set.</p>}
+          {errors.discount && <p className="text-2xs text-destructive mt-0.5">{errors.discount}</p>}
         </div>
 
         <div>
           <label className="text-[12px] font-medium block mb-1">Pricing note <span className="text-red-500">*</span></label>
           <textarea value={note} onChange={e => setNote(e.target.value)} rows={3} placeholder="e.g. Standard GTL rates applied. Age band 35–44 dominant. No hazard loading." className={cn(inp, 'resize-none')} />
-          {errors.note && <p className="text-[11px] text-destructive">{errors.note}</p>}
+          {errors.note && <p className="text-2xs text-destructive">{errors.note}</p>}
         </div>
 
         {basis === 'MANUAL' && (
           <div>
             <label className="text-[12px] font-medium block mb-1">Override rationale <span className="text-red-500">*</span></label>
             <textarea value={overrideRationale} onChange={e => setOverrideRationale(e.target.value)} rows={3} placeholder="Reason for departing from table rates." className={cn(inp, 'resize-none')} />
-            {errors.overrideRationale && <p className="text-[11px] text-destructive">{errors.overrideRationale}</p>}
+            {errors.overrideRationale && <p className="text-2xs text-destructive">{errors.overrideRationale}</p>}
           </div>
         )}
 
         {/* Total premium — prominent at bottom */}
         {totalPremium > 0 && (
           <div className="rounded-lg border border-border/30 bg-muted/20 px-4 py-3">
-            <p className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground mb-1">Total Annual Premium</p>
+            <p className="text-2xs uppercase tracking-[0.08em] text-muted-foreground mb-1">Total Annual Premium</p>
             <p className="text-[20px] font-semibold tabular-nums">{fmtINR(totalPremium)}</p>
-            <p className="text-[11px] text-muted-foreground mt-0.5">{eligibleLives.toLocaleString('en-IN')} lives × ₹{net}/life × {(1 - Number(discount || 0) / 100).toFixed(2)}</p>
+            <p className="text-2xs text-muted-foreground mt-0.5">{eligibleLives.toLocaleString('en-IN')} lives × ₹{net}/life × {(1 - Number(discount || 0) / 100).toFixed(2)}</p>
           </div>
         )}
 
@@ -849,7 +849,7 @@ function PricingStatusMirror({ task, role }: { task: HandoffTask; role: string }
         </div>
         {task.publishedPremium != null && (
           <div className="rounded-lg border border-border/30 bg-muted/20 px-4 py-3">
-            <p className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground mb-1">Total Annual Premium</p>
+            <p className="text-2xs uppercase tracking-[0.08em] text-muted-foreground mb-1">Total Annual Premium</p>
             <p className="text-[20px] font-semibold tabular-nums">{fmtINR(task.publishedPremium)}</p>
           </div>
         )}
@@ -861,7 +861,7 @@ function PricingStatusMirror({ task, role }: { task: HandoffTask; role: string }
         )}
         {task.publishedNote && (
           <div className="rounded-lg bg-muted/30 border border-border/40 px-3 py-2.5">
-            <p className="text-[11px] uppercase tracking-[0.06em] text-muted-foreground mb-1">Pricing note</p>
+            <p className="text-2xs uppercase tracking-[0.06em] text-muted-foreground mb-1">Pricing note</p>
             <p className="text-[13px] text-foreground">{task.publishedNote}</p>
           </div>
         )}
@@ -890,7 +890,7 @@ function PricingAside({ task, bundle, role, rfqId }: { task: HandoffTask; bundle
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+      <p className="text-2xs font-medium uppercase tracking-[0.08em] text-muted-foreground">
         {isAct ? 'Pricing' : 'Pricing Status'}
       </p>
 
@@ -915,7 +915,7 @@ function PricingAside({ task, bundle, role, rfqId }: { task: HandoffTask; bundle
             <div><p className="text-[13px] font-semibold text-emerald-700">Pricing published</p><p className="text-[12px] text-emerald-600 mt-0.5">Sales has been notified.</p></div>
           </div>
           <div className="rounded-lg border border-border/30 bg-muted/20 px-4 py-3">
-            <p className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground mb-1">Total Annual Premium</p>
+            <p className="text-2xs uppercase tracking-[0.08em] text-muted-foreground mb-1">Total Annual Premium</p>
             <p className="text-[20px] font-semibold tabular-nums">{fmtINR(publishedData.total)}</p>
           </div>
           <div className="flex flex-col gap-1 text-[13px]">

@@ -77,7 +77,7 @@ function StatusChipAtom({ status }: { status: string }) {
   };
   const m = meta[status] ?? { text: status, cls: 'bg-muted text-muted-foreground border-border' };
   return (
-    <span className={cn('inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full border', m.cls)}>
+    <span className={cn('inline-flex items-center text-3xs font-bold px-2 py-0.5 rounded-full border', m.cls)}>
       {status === 'IN_PROGRESS' && <span className="size-1.5 rounded-full bg-sky-500 animate-pulse mr-1" />}
       {m.text}
     </span>
@@ -99,7 +99,7 @@ function SLACountdownAtom({ hoursRemaining }: { hoursRemaining: number }) {
     ? 'bg-amber-50 text-amber-700 border-amber-200'
     : 'bg-muted text-muted-foreground border-border/50';
   return (
-    <span className={cn('inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded border', cls)}>
+    <span className={cn('inline-flex items-center gap-1 text-3xs font-semibold px-2 py-0.5 rounded border', cls)}>
       <Clock className="size-3" />
       {label}
     </span>
@@ -124,9 +124,9 @@ function LRBadgeAtom({ pct, feasible }: { pct: number; feasible: 'feasible' | 't
 // ─── Atom: DeviationBadge ─────────────────────────────────────────────────────
 
 function DeviationBadgeAtom({ count }: { count: number }) {
-  if (count === 0) return <span className="text-[10px] text-muted-foreground/40 italic">no deviations</span>;
+  if (count === 0) return <span className="text-3xs text-muted-foreground/40 italic">no deviations</span>;
   return (
-    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border bg-orange-50 text-orange-700 border-orange-200">
+    <span className="inline-flex items-center gap-1 text-3xs font-bold px-2 py-0.5 rounded-full border bg-orange-50 text-orange-700 border-orange-200">
       <AlertTriangle className="size-3" />
       {count} deviation{count !== 1 ? 's' : ''}
     </span>
@@ -137,11 +137,11 @@ function DeviationBadgeAtom({ count }: { count: number }) {
 
 function FeasibilityVerdictAtom({ verdict }: { verdict: 'FEASIBLE' | 'BELOW_FLOOR' }) {
   return verdict === 'FEASIBLE' ? (
-    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border bg-green-50 text-green-700 border-green-200">
+    <span className="inline-flex items-center gap-1 text-3xs font-bold px-2 py-0.5 rounded-full border bg-green-50 text-green-700 border-green-200">
       <CheckCircle2 className="size-3" /> FEASIBLE ✓
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border bg-red-50 text-red-700 border-red-200">
+    <span className="inline-flex items-center gap-1 text-3xs font-bold px-2 py-0.5 rounded-full border bg-red-50 text-red-700 border-red-200">
       <X className="size-3" /> BELOW FLOOR ✗
     </span>
   );
@@ -151,11 +151,11 @@ function FeasibilityVerdictAtom({ verdict }: { verdict: 'FEASIBLE' | 'BELOW_FLOO
 
 function LivenessChipAtom({ live }: { live: boolean }) {
   return live ? (
-    <span className="inline-flex items-center gap-1 text-[9px] font-black px-2 py-0.5 rounded-full border bg-violet-50 text-violet-700 border-violet-200 uppercase tracking-wide">
+    <span className="inline-flex items-center gap-1 text-4xs font-black px-2 py-0.5 rounded-full border bg-violet-50 text-violet-700 border-violet-200 uppercase tracking-wide">
       <Zap className="size-2.5" /> Live Run
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-full border bg-muted text-muted-foreground border-border uppercase tracking-wide">
+    <span className="inline-flex items-center gap-1 text-4xs font-bold px-2 py-0.5 rounded-full border bg-muted text-muted-foreground border-border uppercase tracking-wide">
       Seed Data
     </span>
   );
@@ -170,7 +170,7 @@ function ApprovalStatusChipAtom({ status }: { status: 'PENDING' | 'APPROVED' | '
     REJECTED: { text: 'Rejected',  cls: 'bg-red-50 text-red-700 border-red-200' },
   }[status];
   return (
-    <span className={cn('inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full border', meta.cls)}>
+    <span className={cn('inline-flex items-center text-3xs font-bold px-2 py-0.5 rounded-full border', meta.cls)}>
       {meta.text}
     </span>
   );
@@ -197,20 +197,20 @@ function PlanCardMolecule({ plan, premium, note }: {
     <div className="rounded-xl border border-border bg-card px-4 py-3 flex flex-col gap-2 w-64">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <span className="text-[10px] font-mono text-muted-foreground">{plan.planNumber}</span>
+          <span className="text-3xs font-mono text-muted-foreground">{plan.planNumber}</span>
           <p className="text-sm font-semibold text-foreground leading-snug mt-0.5 line-clamp-2">{plan.name}</p>
         </div>
-        <span className={cn('text-[9px] font-bold px-2 py-0.5 rounded-full border shrink-0 mt-0.5', sm.cls)}>{sm.text}</span>
+        <span className={cn('text-4xs font-bold px-2 py-0.5 rounded-full border shrink-0 mt-0.5', sm.cls)}>{sm.text}</span>
       </div>
       {premium != null && (
         <p className="text-sm font-black text-foreground tabular-nums">{fmtINR(premium)}</p>
       )}
-      {note && <p className="text-[10px] text-muted-foreground italic line-clamp-2">"{note}"</p>}
+      {note && <p className="text-3xs text-muted-foreground italic line-clamp-2">"{note}"</p>}
       <div className="flex items-center gap-2">
         <div className="flex-1 h-1 rounded-full bg-muted overflow-hidden">
           <div className={cn('h-full rounded-full', completenessColor)} style={{ width: `${plan.completeness}%` }} />
         </div>
-        <span className="text-[10px] text-muted-foreground tabular-nums">{plan.completeness}%</span>
+        <span className="text-3xs text-muted-foreground tabular-nums">{plan.completeness}%</span>
       </div>
     </div>
   );
@@ -237,11 +237,11 @@ function HandoffTaskRowMolecule({ task, slaLabel, overdue }: {
       <div className="flex-1 min-w-0">
         <p className="text-sm font-semibold text-foreground leading-snug truncate">{task.planName}</p>
         <div className="flex items-center gap-2 mt-0.5">
-          <span className="text-[10px] text-muted-foreground">{relTime(task.requestedAt)}</span>
+          <span className="text-3xs text-muted-foreground">{relTime(task.requestedAt)}</span>
           <SLACountdownAtom hoursRemaining={overdue ? -36 : (task.slaHours - 16)} />
         </div>
       </div>
-      <span className="text-[9px] font-bold text-muted-foreground">{sm.text}</span>
+      <span className="text-4xs font-bold text-muted-foreground">{sm.text}</span>
     </div>
   );
 }
@@ -260,16 +260,16 @@ function DispatchRoundRowMolecule({ roundNo, kind, status, planNames }: {
         <div>
           <div className="flex items-baseline gap-2">
             <span className="text-sm font-semibold text-foreground">Round {roundNo}</span>
-            <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">{kind}</span>
+            <span className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">{kind}</span>
           </div>
-          <p className="text-[10px] text-muted-foreground mt-1">2d ago</p>
+          <p className="text-3xs text-muted-foreground mt-1">2d ago</p>
         </div>
         {status === 'IN_FLIGHT' ? (
-          <span className="inline-flex items-center gap-1.5 text-[9px] font-bold px-2 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
+          <span className="inline-flex items-center gap-1.5 text-4xs font-bold px-2 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
             <span className="size-1.5 rounded-full bg-blue-500 animate-pulse" /> IN FLIGHT
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1.5 text-[9px] font-bold px-2 py-1 rounded-full bg-green-50 text-green-700 border border-green-200 shrink-0">
+          <span className="inline-flex items-center gap-1.5 text-4xs font-bold px-2 py-1 rounded-full bg-green-50 text-green-700 border border-green-200 shrink-0">
             <span className="size-1.5 rounded-full bg-green-500" /> RESOLVED
           </span>
         )}
@@ -278,7 +278,7 @@ function DispatchRoundRowMolecule({ roundNo, kind, status, planNames }: {
         {planNames.map((name, i) => (
           <div key={i} className="rounded-lg border border-border/40 bg-background px-2 py-1.5 flex gap-2 items-center">
             <div className={cn('w-0.5 self-stretch rounded-full shrink-0', status === 'IN_FLIGHT' ? 'bg-blue-400' : 'bg-teal-500')} />
-            <p className="text-[11px] font-semibold text-foreground flex-1 truncate">{name}</p>
+            <p className="text-2xs font-semibold text-foreground flex-1 truncate">{name}</p>
           </div>
         ))}
       </div>
@@ -321,15 +321,15 @@ function NegotiationRoundRowMolecule({ round }: { round: typeof bundle.negotiati
     )}>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-1">
-          <span className={cn('text-[9px] font-bold uppercase tracking-wide', isInsurer ? 'text-blue-600' : 'text-purple-600')}>
+          <span className={cn('text-4xs font-bold uppercase tracking-wide', isInsurer ? 'text-blue-600' : 'text-purple-600')}>
             {round.party}
           </span>
-          <span className={cn('text-[9px] font-bold px-1.5 py-0.5 rounded border', km.cls)}>{km.text}</span>
+          <span className={cn('text-4xs font-bold px-1.5 py-0.5 rounded border', km.cls)}>{km.text}</span>
         </div>
         <p className="text-sm font-black text-foreground tabular-nums">{round.askDiscountPct}% discount</p>
-        {round.note && <p className="text-[10px] text-muted-foreground italic mt-1 line-clamp-2">"{round.note}"</p>}
+        {round.note && <p className="text-3xs text-muted-foreground italic mt-1 line-clamp-2">"{round.note}"</p>}
       </div>
-      <span className="text-[10px] text-muted-foreground shrink-0">{round.by.split(' (')[0]}</span>
+      <span className="text-3xs text-muted-foreground shrink-0">{round.by.split(' (')[0]}</span>
     </div>
   );
 }
@@ -353,11 +353,11 @@ function DocumentRowMolecule({ doc, state }: {
       <FileText className="size-4 text-muted-foreground shrink-0" />
       <div className="flex-1 min-w-0">
         <p className="text-sm font-semibold text-foreground truncate">{doc.name}</p>
-        <p className="text-[10px] text-muted-foreground">{doc.source} · {relTime(doc.uploadedAt)}</p>
+        <p className="text-3xs text-muted-foreground">{doc.source} · {relTime(doc.uploadedAt)}</p>
       </div>
-      <span className={cn('text-[9px] font-bold px-2 py-0.5 rounded-full border shrink-0', meta.cls)}>{meta.text}</span>
+      <span className={cn('text-4xs font-bold px-2 py-0.5 rounded-full border shrink-0', meta.cls)}>{meta.text}</span>
       {meta.action && (
-        <Button size="sm" variant="outline" className="h-6 text-[10px] px-2 shrink-0">{meta.action}</Button>
+        <Button size="sm" variant="outline" className="h-6 text-3xs px-2 shrink-0">{meta.action}</Button>
       )}
     </div>
   );
@@ -383,26 +383,26 @@ function VersionCardMolecule({ version, marker }: {
       {marker === 'competitive' && (
         <div className="px-3 py-1 flex items-center gap-1 border-b border-emerald-200 bg-emerald-50">
           <TrendingDown className="size-3 text-emerald-600" />
-          <span className="text-[9px] font-bold text-emerald-700 uppercase tracking-wide">Lowest Premium</span>
+          <span className="text-4xs font-bold text-emerald-700 uppercase tracking-wide">Lowest Premium</span>
         </div>
       )}
       {marker === 'profitable' && (
         <div className="px-3 py-1 flex items-center gap-1 border-b border-indigo-200 bg-indigo-50">
           <TrendingUp className="size-3 text-indigo-600" />
-          <span className="text-[9px] font-bold text-indigo-700 uppercase tracking-wide">Max Profit</span>
+          <span className="text-4xs font-bold text-indigo-700 uppercase tracking-wide">Max Profit</span>
         </div>
       )}
       <div className="px-3 pt-2.5 pb-2">
         <div className="flex items-center justify-between gap-1 mb-1">
           <span className="text-base font-semibold tabular-nums text-foreground">V{version.versionNo}</span>
-          <span className={cn('text-[9px] font-semibold border rounded-full px-1.5 py-0.5 uppercase tracking-wide', sm.cls)}>{sm.text}</span>
+          <span className={cn('text-4xs font-semibold border rounded-full px-1.5 py-0.5 uppercase tracking-wide', sm.cls)}>{sm.text}</span>
         </div>
         <p className="text-[12px] font-semibold text-foreground line-clamp-2 leading-snug">{version.name}</p>
       </div>
-      <div className="grid grid-cols-2 border-t border-border/40 text-[11px]">
+      <div className="grid grid-cols-2 border-t border-border/40 text-2xs">
         {[['Premium', '₹5.5Cr'], ['Plans', '5'], ['LR', '90%'], ['Discount', '10%']].map(([k, v]) => (
           <div key={k} className="px-3 py-2">
-            <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground mb-0.5">{k}</p>
+            <p className="text-4xs font-semibold uppercase tracking-widest text-muted-foreground mb-0.5">{k}</p>
             <p className="font-semibold text-foreground tabular-nums">{v}</p>
           </div>
         ))}
@@ -416,8 +416,8 @@ function VersionCardMolecule({ version, marker }: {
 function ApprovalBlockMolecule({ state }: { state: 'none' | 'pending' | 'approved' | 'rejected' | 'below_floor' }) {
   if (state === 'none') return (
     <div className="rounded-xl border border-border bg-card px-4 py-3 w-64">
-      <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-2">Discount Override</p>
-      <p className="text-[11px] text-muted-foreground mb-2">No active override request.</p>
+      <p className="text-4xs font-black uppercase tracking-widest text-muted-foreground mb-2">Discount Override</p>
+      <p className="text-2xs text-muted-foreground mb-2">No active override request.</p>
       <Button size="sm" variant="outline" className="h-7 text-xs gap-1.5 w-full">Request Override</Button>
     </div>
   );
@@ -425,9 +425,9 @@ function ApprovalBlockMolecule({ state }: { state: 'none' | 'pending' | 'approve
     <div className="rounded-xl border border-red-200 bg-red-50/50 px-4 py-3 w-64">
       <div className="flex items-center gap-1.5 mb-1">
         <AlertTriangle className="size-3.5 text-red-600" />
-        <p className="text-[9px] font-black uppercase tracking-widest text-red-700">Below Floor</p>
+        <p className="text-4xs font-black uppercase tracking-widest text-red-700">Below Floor</p>
       </div>
-      <p className="text-[11px] text-red-700">Requested discount exceeds break-even floor. Escalation required.</p>
+      <p className="text-2xs text-red-700">Requested discount exceeds break-even floor. Escalation required.</p>
     </div>
   );
   const meta = {
@@ -438,8 +438,8 @@ function ApprovalBlockMolecule({ state }: { state: 'none' | 'pending' | 'approve
 
   return (
     <div className={cn('rounded-xl border px-4 py-3 w-64', meta.cls)}>
-      <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-1">{meta.label}</p>
-      <p className="text-[11px] text-foreground/80">{meta.text}</p>
+      <p className="text-4xs font-black uppercase tracking-widest text-muted-foreground mb-1">{meta.label}</p>
+      <p className="text-2xs text-foreground/80">{meta.text}</p>
     </div>
   );
 }
@@ -451,12 +451,12 @@ function ClauseCarveOutRowMolecule({ state }: { state: 'actuary' | 'none' | 'ope
   return (
     <div className="rounded-xl border border-border bg-card px-4 py-2.5 flex items-center gap-3 w-80">
       <div className="flex-1 min-w-0">
-        <p className="text-[11px] font-semibold text-foreground">{clause.label}</p>
-        <p className="text-[10px] font-mono text-muted-foreground">{clause.code}</p>
+        <p className="text-2xs font-semibold text-foreground">{clause.label}</p>
+        <p className="text-3xs font-mono text-muted-foreground">{clause.code}</p>
       </div>
-      {state === 'actuary' && <span className="text-[9px] font-bold px-2 py-0.5 rounded-full border bg-violet-50 text-violet-700 border-violet-200 shrink-0">Actuary</span>}
-      {state === 'none' && <Button size="sm" variant="outline" className="h-6 text-[10px] px-2 shrink-0 gap-1">+ Carve-out</Button>}
-      {state === 'open' && <span className="text-[9px] font-bold px-2 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-200 shrink-0">Requested</span>}
+      {state === 'actuary' && <span className="text-4xs font-bold px-2 py-0.5 rounded-full border bg-violet-50 text-violet-700 border-violet-200 shrink-0">Actuary</span>}
+      {state === 'none' && <Button size="sm" variant="outline" className="h-6 text-3xs px-2 shrink-0 gap-1">+ Carve-out</Button>}
+      {state === 'open' && <span className="text-4xs font-bold px-2 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-200 shrink-0">Requested</span>}
     </div>
   );
 }
@@ -480,8 +480,8 @@ function RateCardWaterfallMolecule({ belowFloor }: { belowFloor: boolean }) {
           'flex items-center justify-between px-4 py-1.5 border-b border-border/30 last:border-0',
           (l as { fail?: boolean }).fail ? 'bg-red-50' : (l as { final?: boolean }).final ? 'bg-muted/30' : '',
         )}>
-          <p className={cn('text-[11px]', (l as { fail?: boolean }).fail ? 'text-red-700' : 'text-foreground')}>{l.label}</p>
-          <span className={cn('text-[11px] font-bold tabular-nums', l.delta ? 'text-muted-foreground' : 'text-foreground', (l as { fail?: boolean }).fail ? 'text-red-700' : '')}>{l.value}</span>
+          <p className={cn('text-2xs', (l as { fail?: boolean }).fail ? 'text-red-700' : 'text-foreground')}>{l.label}</p>
+          <span className={cn('text-2xs font-bold tabular-nums', l.delta ? 'text-muted-foreground' : 'text-foreground', (l as { fail?: boolean }).fail ? 'text-red-700' : '')}>{l.value}</span>
         </div>
       ))}
     </div>
@@ -493,7 +493,7 @@ function RateCardWaterfallMolecule({ belowFloor }: { belowFloor: boolean }) {
 function TriageStripOrganism({ variant }: { variant: 'full' | 'inflight' | 'rejected' | 'empty' }) {
   if (variant === 'empty') return (
     <div className="rounded-xl border border-border/40 bg-muted/10 px-4 py-3">
-      <p className="text-[10px] text-muted-foreground/50 italic">Hidden — no items</p>
+      <p className="text-3xs text-muted-foreground/50 italic">Hidden — no items</p>
     </div>
   );
 
@@ -520,15 +520,15 @@ function TriageStripOrganism({ variant }: { variant: 'full' | 'inflight' | 'reje
           item.status === 'OVERDUE' ? 'border-red-200/50 bg-muted/20' :
           'border-border/40 bg-muted/10',
         )}>
-          <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground shrink-0 w-12">{item.type}</span>
+          <span className="text-4xs font-black uppercase tracking-widest text-muted-foreground shrink-0 w-12">{item.type}</span>
           <div className="flex-1 min-w-0">
-            <p className="text-[11px] font-semibold text-foreground truncate">{item.plan}</p>
-            {(item as { note?: string }).note && <p className="text-[10px] text-muted-foreground italic">"{(item as { note?: string }).note}"</p>}
+            <p className="text-2xs font-semibold text-foreground truncate">{item.plan}</p>
+            {(item as { note?: string }).note && <p className="text-3xs text-muted-foreground italic">"{(item as { note?: string }).note}"</p>}
           </div>
-          {(item as { premium?: string }).premium && <span className="text-[11px] font-bold text-teal-700 tabular-nums shrink-0">{(item as { premium?: string }).premium}</span>}
+          {(item as { premium?: string }).premium && <span className="text-2xs font-bold text-teal-700 tabular-nums shrink-0">{(item as { premium?: string }).premium}</span>}
           {(item as { sla?: string }).sla && <SLACountdownAtom hoursRemaining={(item as { sla?: string }).sla === 'OVERDUE' ? -36 : 12} />}
           {item.action && (
-            <Button size="sm" className={cn('h-6 text-[10px] px-2 shrink-0',
+            <Button size="sm" className={cn('h-6 text-3xs px-2 shrink-0',
               item.status === 'PUBLISHED' ? 'bg-teal-600 hover:bg-teal-700 text-white' : 'variant-outline',
             )}>{item.action}</Button>
           )}
@@ -545,7 +545,7 @@ function SalesDispatchQueueOrganism({ variant }: { variant: 'mixed' | 'resolved'
     <div className="rounded-xl border border-border/40 bg-muted/10 px-4 py-8 flex flex-col items-center gap-2 w-80 text-center">
       <CheckCheck className="size-6 text-muted-foreground/30" />
       <p className="text-sm font-medium text-muted-foreground">All requests resolved</p>
-      <p className="text-[11px] text-muted-foreground/60">No pending actuary or UW tasks.</p>
+      <p className="text-2xs text-muted-foreground/60">No pending actuary or UW tasks.</p>
     </div>
   );
 
@@ -572,15 +572,15 @@ function SalesDispatchQueueOrganism({ variant }: { variant: 'mixed' | 'resolved'
         <div key={i} className="rounded-xl border border-border bg-card px-4 py-3 flex items-center gap-3">
           <span className={cn('size-2 rounded-full shrink-0', dotCls[t.status] ?? 'bg-muted')} />
           <div className="flex-1 min-w-0">
-            <p className="text-[11px] font-semibold text-foreground truncate">{t.plan}</p>
+            <p className="text-2xs font-semibold text-foreground truncate">{t.plan}</p>
             <SLACountdownAtom hoursRemaining={t.sla} />
           </div>
-          {t.premium && <span className="text-[11px] font-bold text-teal-700 tabular-nums shrink-0">{t.premium}</span>}
+          {t.premium && <span className="text-2xs font-bold text-teal-700 tabular-nums shrink-0">{t.premium}</span>}
           {t.status === 'PUBLISHED' && (
-            <Button size="sm" className="h-6 text-[10px] px-2 bg-teal-600 hover:bg-teal-700 text-white shrink-0">Accept</Button>
+            <Button size="sm" className="h-6 text-3xs px-2 bg-teal-600 hover:bg-teal-700 text-white shrink-0">Accept</Button>
           )}
           {t.status === 'RETURNED' && (
-            <Button size="sm" variant="outline" className="h-6 text-[10px] px-2 shrink-0">Ack.</Button>
+            <Button size="sm" variant="outline" className="h-6 text-3xs px-2 shrink-0">Ack.</Button>
           )}
         </div>
       ))}

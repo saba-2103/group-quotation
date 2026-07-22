@@ -82,7 +82,7 @@ const STATUS_CONFIG: Record<IssuanceStatus, { label: string; cls: string }> = {
 function StatusChip({ status }: { status: IssuanceStatus }) {
   const { label, cls } = STATUS_CONFIG[status];
   return (
-    <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-medium', cls)}>
+    <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-2xs font-medium', cls)}>
       <FileCheck2 className="size-3 shrink-0" />
       {label}
     </span>
@@ -188,14 +188,14 @@ export default function IssuanceDetailPage() {
         <div className="flex items-center justify-between px-4 pb-3 gap-4 border-b border-border/40">
           <div className="flex items-center gap-2">
             {record.assignedTo && (
-              <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
+              <span className="inline-flex items-center gap-1 text-3xs px-2 py-0.5 rounded-full border border-border/40">
                 <User className="size-2.5 text-muted-foreground" />
                 <span className="text-muted-foreground">Assigned</span>
                 <span className="font-medium text-foreground">{record.assignedTo}</span>
               </span>
             )}
             {record.rfqId && (
-              <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
+              <span className="inline-flex items-center gap-1 text-3xs px-2 py-0.5 rounded-full border border-border/40">
                 <span className="text-muted-foreground">RFQ</span>
                 <span className="font-medium text-foreground">{record.rfqId}</span>
               </span>
@@ -204,8 +204,8 @@ export default function IssuanceDetailPage() {
 
           <div className="flex items-center gap-1">
             <Calendar className="size-3 text-muted-foreground shrink-0" />
-            <span className="text-[10px] text-muted-foreground">Inception</span>
-            <span className="text-[10px] font-medium text-foreground">{fmtDate(record.inceptionDate)}</span>
+            <span className="text-3xs text-muted-foreground">Inception</span>
+            <span className="text-3xs font-medium text-foreground">{fmtDate(record.inceptionDate)}</span>
           </div>
         </div>
       </div>

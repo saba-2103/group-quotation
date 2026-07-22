@@ -77,11 +77,11 @@ function FieldRow({ label, required, saveState, error, hint, children }: {
         </Label>
         {saveState === 'saving' && <Loader2 className="size-3 animate-spin text-muted-foreground" />}
         {saveState === 'saved' && <Check className="size-3 text-green-600" />}
-        {saveState === 'error' && <span className="text-[10px] text-destructive">Error</span>}
+        {saveState === 'error' && <span className="text-3xs text-destructive">Error</span>}
       </div>
       {children}
-      {error && <p className="text-[10px] text-destructive">{error}</p>}
-      {hint && <p className="text-[10px] text-muted-foreground">{hint}</p>}
+      {error && <p className="text-3xs text-destructive">{error}</p>}
+      {hint && <p className="text-3xs text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -93,7 +93,7 @@ function ReadOnlyField({ label, value, hint }: { label: string; value: string; h
       <div className="flex h-9 items-center px-3 rounded-md border border-border bg-muted/30 text-sm text-muted-foreground">
         {value}
       </div>
-      {hint && <p className="text-[10px] text-muted-foreground">{hint}</p>}
+      {hint && <p className="text-3xs text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -149,7 +149,7 @@ export default function KeyDataPage() {
     <div className="max-w-2xl mx-auto px-6 py-5 flex flex-col gap-0">
       {/* Breadcrumb */}
       <nav aria-label="breadcrumb" className="mb-3">
-        <ol className="flex items-center gap-1 text-[11px] text-muted-foreground flex-wrap">
+        <ol className="flex items-center gap-1 text-2xs text-muted-foreground flex-wrap">
           <li><Link href="/rfqs" className="hover:text-foreground transition-colors">RFQs</Link></li>
           <li><ChevronRight className="size-3" /></li>
           <li><Link href={`/policy/quotes/${rfqId}`} className="hover:text-foreground transition-colors">{bundle.employerName}</Link></li>
@@ -162,7 +162,7 @@ export default function KeyDataPage() {
       {/* Screen header */}
       <div className="mb-2 flex items-center gap-2">
         <h1 className="text-base font-semibold">Quote Key Data</h1>
-        <span className="inline-flex items-center rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground tracking-wider">S02</span>
+        <span className="inline-flex items-center rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 text-3xs font-semibold text-muted-foreground tracking-wider">S02</span>
       </div>
       <p className="text-xs text-muted-foreground -mt-1.5 mb-1">Intake · screen 2 of 21</p>
 
@@ -211,7 +211,7 @@ export default function KeyDataPage() {
             </SelectContent>
           </Select>
           {createdPriorPolicy && (
-            <p className="text-[10px] text-green-700 mt-1 flex items-center gap-1">
+            <p className="text-3xs text-green-700 mt-1 flex items-center gap-1">
               <Check className="size-3" /> A prior policy record has been created — fill in the details below.
             </p>
           )}
@@ -224,7 +224,7 @@ export default function KeyDataPage() {
             {saving['schemeType'] === 'saved' && <Check className="size-3 text-green-600" />}
           </div>
           {!isSelectableScheme && (
-            <div className="flex items-center gap-1.5 text-amber-700 text-[10px] bg-amber-50 border border-amber-200 rounded px-2 py-1">
+            <div className="flex items-center gap-1.5 text-amber-700 text-3xs bg-amber-50 border border-amber-200 rounded px-2 py-1">
               <AlertTriangle className="size-3 shrink-0" />
               Stored value &ldquo;{bundle.schemeType}&rdquo; is unrecognised — pick one above to canonicalise it
             </div>
@@ -246,7 +246,7 @@ export default function KeyDataPage() {
               <SelectItem value={SchemeType.MICRO}>Micro</SelectItem>
             </SelectContent>
           </Select>
-          {errors['schemeType'] && <p className="text-[10px] text-destructive">{errors['schemeType']}</p>}
+          {errors['schemeType'] && <p className="text-3xs text-destructive">{errors['schemeType']}</p>}
         </div>
 
         <ReadOnlyField

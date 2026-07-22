@@ -56,7 +56,7 @@ function PanelCard({
       leftBorderCls && `border-l-4 ${leftBorderCls}`,
     )}>
       <div className="px-4 py-2.5 border-b border-border/20 bg-muted/20 flex items-center justify-between gap-3">
-        <h4 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+        <h4 className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">
           {title}
         </h4>
         {badge}
@@ -76,7 +76,7 @@ function KVRow({ label, value, mono }: {
       <span className="text-muted-foreground shrink-0">{label}</span>
       <span className={cn(
         'font-medium text-foreground text-right truncate max-w-[60%]',
-        mono && 'font-mono text-[11px]',
+        mono && 'font-mono text-2xs',
       )}>
         {value ?? '—'}
       </span>
@@ -143,7 +143,7 @@ function BaseCoverCard({ member }: { member: CoverMember }) {
       title="Base Cover"
       leftBorderCls="border-l-green-500"
       badge={
-        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-800 border border-green-200 uppercase tracking-wide">
+        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-3xs font-bold bg-green-100 text-green-800 border border-green-200 uppercase tracking-wide">
           <Zap className="size-2.5" />
           Auto-Bound
         </span>
@@ -161,7 +161,7 @@ function BaseCoverCard({ member }: { member: CoverMember }) {
         <KVRow label="Grid Reference" value={member.limitGridRef} mono />
       )}
       <div className="py-2">
-        <p className="text-[10px] text-muted-foreground/60 italic">
+        <p className="text-3xs text-muted-foreground/60 italic">
           Base cover is always auto-bound — no review required, regardless of health classification.
         </p>
       </div>
@@ -179,8 +179,8 @@ function ExcessCoverCard({ member }: { member: CoverMember }) {
 
   const premiumCell = (() => {
     if (member.excessPremium != null) return fmtINR(member.excessPremium);
-    if (status === 'REVIEW_EXCESS')   return <span className="italic text-muted-foreground text-[11px]">Awaiting review outcome</span>;
-    if (status === 'REJECTED_EXCESS') return <span className="italic text-muted-foreground text-[11px]">— cover declined</span>;
+    if (status === 'REVIEW_EXCESS')   return <span className="italic text-muted-foreground text-2xs">Awaiting review outcome</span>;
+    if (status === 'REJECTED_EXCESS') return <span className="italic text-muted-foreground text-2xs">— cover declined</span>;
     return undefined;
   })();
 
@@ -189,7 +189,7 @@ function ExcessCoverCard({ member }: { member: CoverMember }) {
       title="Excess Cover"
       leftBorderCls={cfg.borderCls}
       badge={
-        <span className={cn('text-[10px] font-medium px-1.5 py-0.5 rounded border', cfg.badge)}>
+        <span className={cn('text-3xs font-medium px-1.5 py-0.5 rounded border', cfg.badge)}>
           {EXCESS_BADGE_LABELS[status]}
         </span>
       }
@@ -209,7 +209,7 @@ function ExcessCoverCard({ member }: { member: CoverMember }) {
           <span className="text-right">
             <span className="font-semibold text-amber-700">+{member.loadingPercent}%</span>
             {member.loadingBasis && (
-              <span className="block text-[10px] text-muted-foreground">{member.loadingBasis}</span>
+              <span className="block text-3xs text-muted-foreground">{member.loadingBasis}</span>
             )}
           </span>
         </div>
@@ -222,7 +222,7 @@ function ExcessCoverCard({ member }: { member: CoverMember }) {
           <span className="font-medium text-foreground text-right">
             {fmtINR(member.noEvidenceLimit)}
             {member.limitGridRef && (
-              <span className="ml-1.5 font-mono text-[10px] text-muted-foreground">
+              <span className="ml-1.5 font-mono text-3xs text-muted-foreground">
                 · {member.limitGridRef}
               </span>
             )}
@@ -314,11 +314,11 @@ function SingleCoverCard({ member }: { member: CoverMember }) {
       leftBorderCls={aboveLimit ? 'border-l-blue-400' : 'border-l-green-500'}
       badge={
         aboveLimit ? (
-          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded border bg-blue-50 text-blue-800 border-blue-200">
+          <span className="text-3xs font-medium px-1.5 py-0.5 rounded border bg-blue-50 text-blue-800 border-blue-200">
             Routed to Assessment
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-800 border border-green-200 uppercase tracking-wide">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-3xs font-bold bg-green-100 text-green-800 border border-green-200 uppercase tracking-wide">
             <Zap className="size-2.5" />
             Auto-Bound
           </span>

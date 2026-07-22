@@ -53,7 +53,7 @@ function SLABreachRow({ breach }: { breach: AdminSLABreach }) {
       <div className="mr-1 shrink-0">
         <span
           className={cn(
-            'inline-flex items-center rounded-full border px-1.5 py-0.5 text-[9px] font-bold leading-none',
+            'inline-flex items-center rounded-full border px-1.5 py-0.5 text-4xs font-bold leading-none',
             breach.role === 'UW'
               ? 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20'
               : 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/20',
@@ -245,7 +245,7 @@ function ApprovalRow({ approval, onApprove, onReject, action }: ApprovalRowProps
     >
       <span
         className={cn(
-          'inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold leading-none',
+          'inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-3xs font-semibold leading-none',
           APPROVAL_TYPE_STYLE[approval.type],
         )}
       >
@@ -269,7 +269,7 @@ function ApprovalRow({ approval, onApprove, onReject, action }: ApprovalRowProps
           >
             Approve
           </button>
-          <span className="text-[10px] text-muted-foreground/50">|</span>
+          <span className="text-3xs text-muted-foreground/50">|</span>
           <button
             type="button"
             onClick={() => onReject(approval.id)}
@@ -513,7 +513,7 @@ export function AdminDashboard() {
               </div>
             ) : (
               <>
-                <div className="mb-1 flex justify-end gap-4 pr-1 text-[10px] text-muted-foreground/70">
+                <div className="mb-1 flex justify-end gap-4 pr-1 text-3xs text-muted-foreground/70">
                   <span className="w-10 text-right">Count</span>
                   <span className="w-12 text-right">Conv %</span>
                 </div>
