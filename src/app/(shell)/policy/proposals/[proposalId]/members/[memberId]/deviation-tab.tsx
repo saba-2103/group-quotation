@@ -115,13 +115,13 @@ function KVRow({ label, value, mono }: {
 // ─── Kind config ──────────────────────────────────────────────────────────────
 
 const KIND_CFG: Record<DeviationKind, { label: string; badgeCls: string }> = {
-  BENEFIT_EXCLUSION:       { label: 'Benefit Exclusion',           badgeCls: 'bg-red-50 text-red-800 border-red-200'        },
-  RIDER_REMOVED:           { label: 'Rider Removed',               badgeCls: 'bg-amber-50 text-amber-800 border-amber-200'  },
-  SUM_CAPPED:              { label: 'Sum Capped',                  badgeCls: 'bg-amber-50 text-amber-800 border-amber-200'  },
-  CLAIM_CAUSE_SUPPRESSION: { label: 'Claim Cause Suppression',     badgeCls: 'bg-orange-50 text-orange-800 border-orange-200'},
-  WAITING_PERIOD:          { label: 'Waiting Period Applied',      badgeCls: 'bg-blue-50 text-blue-800 border-blue-200'     },
-  DEDUCTIBLE:              { label: 'Deductible Applied',          badgeCls: 'bg-violet-50 text-violet-800 border-violet-200'},
-  COPAY:                   { label: 'Co-payment Applied',          badgeCls: 'bg-violet-50 text-violet-800 border-violet-200'},
+  BENEFIT_EXCLUSION:       { label: 'Benefit Exclusion',           badgeCls: 'bg-destructive-subtle text-red-800 border-destructive-border'        },
+  RIDER_REMOVED:           { label: 'Rider Removed',               badgeCls: 'bg-warning-subtle text-amber-800 border-warning-border'  },
+  SUM_CAPPED:              { label: 'Sum Capped',                  badgeCls: 'bg-warning-subtle text-amber-800 border-warning-border'  },
+  CLAIM_CAUSE_SUPPRESSION: { label: 'Claim Cause Suppression',     badgeCls: 'bg-accent-3-subtle text-orange-800 border-accent-3-border'},
+  WAITING_PERIOD:          { label: 'Waiting Period Applied',      badgeCls: 'bg-info-subtle text-blue-800 border-info-border'     },
+  DEDUCTIBLE:              { label: 'Deductible Applied',          badgeCls: 'bg-accent-1-subtle text-violet-800 border-accent-1-border'},
+  COPAY:                   { label: 'Co-payment Applied',          badgeCls: 'bg-accent-1-subtle text-violet-800 border-accent-1-border'},
 };
 
 // ─── No-deviation null state ──────────────────────────────────────────────────
@@ -187,7 +187,7 @@ function BeforeAfterPanel({ record }: { record: MemberDeviationRecord }) {
 
         {/* After */}
         <div className="px-4 py-4">
-          <p className="text-3xs text-amber-700 uppercase tracking-wider mb-2 font-semibold">
+          <p className="text-3xs text-warning-emphasis uppercase tracking-wider mb-2 font-semibold">
             After (applied)
           </p>
           <p className="text-xs font-semibold text-foreground leading-relaxed">
@@ -212,14 +212,14 @@ function PremiumDeltaPanel({ record }: { record: MemberDeviationRecord }) {
   return (
     <div className={cn(
       'rounded-xl border overflow-hidden',
-      isIncrease  ? 'border-amber-200 bg-amber-50'  :
-      isReduction ? 'border-green-200 bg-green-50'  :
+      isIncrease  ? 'border-warning-border bg-warning-subtle'  :
+      isReduction ? 'border-success-border bg-success-subtle'  :
                     'border-border/40 bg-muted/10',
     )}>
       <div className={cn(
         'px-4 py-2.5 border-b flex items-center gap-2',
-        isIncrease  ? 'border-amber-200' :
-        isReduction ? 'border-green-200' :
+        isIncrease  ? 'border-warning-border' :
+        isReduction ? 'border-success-border' :
                       'border-border/20',
       )}>
         {isIncrease  && <TrendingUp   className="size-3.5 text-amber-600 shrink-0" />}
@@ -238,8 +238,8 @@ function PremiumDeltaPanel({ record }: { record: MemberDeviationRecord }) {
         <div className="flex items-baseline gap-2">
           <span className={cn(
             'text-xl font-bold',
-            isIncrease  ? 'text-amber-700' :
-            isReduction ? 'text-green-700' :
+            isIncrease  ? 'text-warning-emphasis' :
+            isReduction ? 'text-success-emphasis' :
                           'text-muted-foreground',
           )}>
             {isIncrease  && `+${fmtINR(premiumDelta)}`}
@@ -308,7 +308,7 @@ function ActorPanel({ record }: { record: MemberDeviationRecord }) {
         <>
           <div className={cn(
             'py-2.5 flex items-start justify-between gap-3',
-            isSamePerson && 'bg-red-50 -mx-4 px-4',
+            isSamePerson && 'bg-destructive-subtle -mx-4 px-4',
           )}>
             <div className="flex flex-col gap-0.5">
               <span className="text-3xs text-muted-foreground uppercase tracking-wider">
@@ -316,7 +316,7 @@ function ActorPanel({ record }: { record: MemberDeviationRecord }) {
               </span>
               <span className={cn(
                 'text-xs font-medium',
-                isSamePerson ? 'text-red-700' : 'text-foreground',
+                isSamePerson ? 'text-destructive-emphasis' : 'text-foreground',
               )}>
                 {record.secondaryApprover.name}
               </span>
@@ -333,7 +333,7 @@ function ActorPanel({ record }: { record: MemberDeviationRecord }) {
 
           {/* Integrity flag */}
           {isSamePerson && (
-            <div className="py-2 flex items-start gap-1.5 text-xs text-red-700">
+            <div className="py-2 flex items-start gap-1.5 text-xs text-destructive-emphasis">
               <AlertTriangle className="size-3 shrink-0 mt-0.5" />
               <span>
                 <strong>Data-integrity issue:</strong> the secondary approver is the same person
@@ -344,7 +344,7 @@ function ActorPanel({ record }: { record: MemberDeviationRecord }) {
           )}
         </>
       ) : (
-        <div className="py-2 flex items-center gap-1.5 text-xs text-amber-700">
+        <div className="py-2 flex items-center gap-1.5 text-xs text-warning-emphasis">
           <AlertTriangle className="size-3 shrink-0" />
           <span>Secondary approver not yet recorded — required before this deviation can be endorsed.</span>
         </div>
@@ -371,16 +371,16 @@ const STAGE_CFG: Record<EndorsementStage, {
   },
   STAGED: {
     Icon: FileText,
-    borderCls: 'border-amber-200',
-    headerCls: 'border-amber-200 bg-amber-50',
-    chipCls:   'bg-amber-50 text-amber-800 border-amber-200',
+    borderCls: 'border-warning-border',
+    headerCls: 'border-warning-border bg-warning-subtle',
+    chipCls:   'bg-warning-subtle text-amber-800 border-warning-border',
     label:     'Staged',
   },
   APPLIED: {
     Icon: CheckCircle2,
-    borderCls: 'border-green-200',
-    headerCls: 'border-green-200 bg-green-50',
-    chipCls:   'bg-green-50 text-green-800 border-green-200',
+    borderCls: 'border-success-border',
+    headerCls: 'border-success-border bg-success-subtle',
+    chipCls:   'bg-success-subtle text-green-800 border-success-border',
     label:     'Applied',
   },
 };
@@ -529,11 +529,11 @@ function RegisterDeviationForm({
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
       {/* Rejection notice (re-register flow) */}
       {rejectionReason && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 flex items-start gap-2.5">
+        <div className="rounded-xl border border-destructive-border bg-destructive-subtle px-4 py-3 flex items-start gap-2.5">
           <AlertTriangle className="size-4 text-red-500 shrink-0 mt-0.5" />
           <div>
             <p className="text-xs font-semibold text-red-800">UW Manager rejected this registration</p>
-            <p className="text-xs text-red-700 mt-0.5">{rejectionReason}</p>
+            <p className="text-xs text-destructive-emphasis mt-0.5">{rejectionReason}</p>
             <p className="text-3xs text-red-600 mt-1">Review the reason above and re-register with corrections.</p>
           </div>
         </div>
@@ -551,14 +551,14 @@ function RegisterDeviationForm({
           </div>
           <div className="flex items-center gap-2">
             <span className="text-muted-foreground w-28 shrink-0">Decision</span>
-            <span className="font-medium text-amber-700">Approved — with Exclusion</span>
+            <span className="font-medium text-warning-emphasis">Approved — with Exclusion</span>
           </div>
           {exclusionBenefits.length > 0 && (
             <div className="flex items-start gap-2">
               <span className="text-muted-foreground w-28 shrink-0 pt-0.5">Excluded</span>
               <div className="flex flex-wrap gap-1">
                 {exclusionBenefits.map((b) => (
-                  <span key={b} className="inline-flex px-1.5 py-0.5 rounded border text-3xs font-medium bg-amber-50 text-amber-800 border-amber-200">{b}</span>
+                  <span key={b} className="inline-flex px-1.5 py-0.5 rounded border text-3xs font-medium bg-warning-subtle text-amber-800 border-warning-border">{b}</span>
                 ))}
               </div>
             </div>
@@ -734,7 +734,7 @@ function UwManagerApprovalPanel({
             <button
               type="button"
               onClick={onApprove}
-              className="inline-flex items-center gap-1.5 h-8 px-4 rounded-md text-xs font-medium border border-green-300 bg-green-50 text-green-800 hover:bg-green-100 transition-colors"
+              className="inline-flex items-center gap-1.5 h-8 px-4 rounded-md text-xs font-medium border border-green-300 bg-success-subtle text-green-800 hover:bg-green-100 transition-colors"
             >
               <CheckCircle2 className="size-3.5" />
               Approve Deviation
@@ -742,7 +742,7 @@ function UwManagerApprovalPanel({
             <button
               type="button"
               onClick={() => setShowReject(true)}
-              className="inline-flex items-center gap-1.5 h-8 px-4 rounded-md text-xs font-medium border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 transition-colors"
+              className="inline-flex items-center gap-1.5 h-8 px-4 rounded-md text-xs font-medium border border-destructive-border bg-destructive-subtle text-destructive-emphasis hover:bg-red-100 transition-colors"
             >
               Reject
             </button>
@@ -766,7 +766,7 @@ function UwManagerApprovalPanel({
               type="button"
               disabled={!rejectReason.trim()}
               onClick={() => onReject(rejectReason)}
-              className="self-start inline-flex items-center h-8 px-4 rounded-md text-xs font-medium border border-red-300 bg-red-50 text-red-800 hover:bg-red-100 disabled:opacity-50 disabled:pointer-events-none transition-colors"
+              className="self-start inline-flex items-center h-8 px-4 rounded-md text-xs font-medium border border-red-300 bg-destructive-subtle text-red-800 hover:bg-red-100 disabled:opacity-50 disabled:pointer-events-none transition-colors"
             >
               Confirm Rejection
             </button>
@@ -858,12 +858,12 @@ export function MemberDeviationTab({ member }: { member: DeviationMember }) {
       }
       return (
         <div className="px-5 py-4 flex flex-col gap-4 ">
-          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-4 flex items-start gap-2.5">
+          <div className="rounded-xl border border-destructive-border bg-destructive-subtle px-4 py-4 flex items-start gap-2.5">
             <AlertTriangle className="size-4 text-red-500 shrink-0 mt-0.5" />
             <div>
               <p className="text-sm font-semibold text-red-800">Registration rejected by UW Manager</p>
               {storeItem.rejectionReason && (
-                <p className="text-xs text-red-700 mt-0.5">{storeItem.rejectionReason}</p>
+                <p className="text-xs text-destructive-emphasis mt-0.5">{storeItem.rejectionReason}</p>
               )}
               <p className="text-3xs text-red-600 mt-1">Ops will re-register with corrections.</p>
             </div>

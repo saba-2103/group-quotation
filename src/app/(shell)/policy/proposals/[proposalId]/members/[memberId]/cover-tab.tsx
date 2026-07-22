@@ -116,15 +116,15 @@ const EXCESS_CFG: Record<ExcessStatus, {
   badge: string; borderCls: string; bgNote?: string;
 }> = {
   REVIEW_EXCESS:   {
-    badge:     'bg-blue-50 text-blue-800 border-blue-200',
+    badge:     'bg-info-subtle text-blue-800 border-info-border',
     borderCls: 'border-l-blue-400',
   },
   EXCESS_BOUND:    {
-    badge:     'bg-teal-50 text-teal-800 border-teal-200',
+    badge:     'bg-accent-2-subtle text-teal-800 border-accent-2-border',
     borderCls: 'border-l-teal-500',
   },
   REJECTED_EXCESS: {
-    badge:     'bg-red-50 text-red-800 border-red-200',
+    badge:     'bg-destructive-subtle text-red-800 border-destructive-border',
     borderCls: 'border-l-red-500',
   },
 };
@@ -143,7 +143,7 @@ function BaseCoverCard({ member }: { member: CoverMember }) {
       title="Base Cover"
       leftBorderCls="border-l-green-500"
       badge={
-        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-3xs font-bold bg-green-100 text-green-800 border border-green-200 uppercase tracking-wide">
+        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-3xs font-bold bg-green-100 text-green-800 border border-success-border uppercase tracking-wide">
           <Zap className="size-2.5" />
           Auto-Bound
         </span>
@@ -207,7 +207,7 @@ function ExcessCoverCard({ member }: { member: CoverMember }) {
         <div className="flex items-start justify-between py-1.5 text-xs gap-3">
           <span className="text-muted-foreground shrink-0">Loading Applied</span>
           <span className="text-right">
-            <span className="font-semibold text-amber-700">+{member.loadingPercent}%</span>
+            <span className="font-semibold text-warning-emphasis">+{member.loadingPercent}%</span>
             {member.loadingBasis && (
               <span className="block text-3xs text-muted-foreground">{member.loadingBasis}</span>
             )}
@@ -232,7 +232,7 @@ function ExcessCoverCard({ member }: { member: CoverMember }) {
 
       {/* Rejected cover note */}
       {status === 'REJECTED_EXCESS' && (
-        <div className="py-2 flex items-start gap-1.5 text-xs text-red-700">
+        <div className="py-2 flex items-start gap-1.5 text-xs text-destructive-emphasis">
           <AlertTriangle className="size-3 shrink-0 mt-0.5" />
           <span>
             Excess cover declined.{' '}
@@ -261,7 +261,7 @@ function ReconciliationBar({ member }: { member: CoverMember }) {
       'flex items-center gap-2.5 px-4 py-2.5 rounded-xl border text-xs',
       matches
         ? 'border-border/30 bg-muted/10 text-muted-foreground'
-        : 'border-amber-200 bg-amber-50 text-amber-800',
+        : 'border-warning-border bg-warning-subtle text-amber-800',
     )}>
       {matches
         ? <CheckCircle2 className="size-3 text-muted-foreground/50 shrink-0" />
@@ -314,11 +314,11 @@ function SingleCoverCard({ member }: { member: CoverMember }) {
       leftBorderCls={aboveLimit ? 'border-l-blue-400' : 'border-l-green-500'}
       badge={
         aboveLimit ? (
-          <span className="text-3xs font-medium px-1.5 py-0.5 rounded border bg-blue-50 text-blue-800 border-blue-200">
+          <span className="text-3xs font-medium px-1.5 py-0.5 rounded border bg-info-subtle text-blue-800 border-info-border">
             Routed to Assessment
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-3xs font-bold bg-green-100 text-green-800 border border-green-200 uppercase tracking-wide">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-3xs font-bold bg-green-100 text-green-800 border border-success-border uppercase tracking-wide">
             <Zap className="size-2.5" />
             Auto-Bound
           </span>
@@ -340,7 +340,7 @@ function SingleCoverCard({ member }: { member: CoverMember }) {
       {/* Status note */}
       <div className={cn(
         'py-2 flex items-start gap-1.5 text-xs',
-        aboveLimit ? 'text-blue-700' : 'text-green-700',
+        aboveLimit ? 'text-info-emphasis' : 'text-success-emphasis',
       )}>
         {aboveLimit ? (
           <>

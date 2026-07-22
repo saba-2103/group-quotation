@@ -217,18 +217,18 @@ function deriveResolution(
 // ─── Display config ───────────────────────────────────────────────────────────
 
 const ROUTE_CFG: Record<MemberRoute, { label: string; cls: string; dotCls: string }> = {
-  RESOLVED:         { label: 'Resolved',      cls: 'bg-green-50  text-green-700  border-green-200',  dotCls: 'bg-green-500'  },
-  RESOLVED_AT_BASE: { label: 'At Base',       cls: 'bg-teal-50   text-teal-700   border-teal-200',   dotCls: 'bg-teal-500'   },
-  REPAIR:           { label: 'Repair',        cls: 'bg-amber-50  text-amber-700  border-amber-200',  dotCls: 'bg-amber-500'  },
-  IN_ASSESSMENT:    { label: 'In Assessment', cls: 'bg-blue-50   text-blue-700   border-blue-200',   dotCls: 'bg-blue-500'   },
-  REJECTED:         { label: 'Rejected',      cls: 'bg-red-50    text-red-700    border-red-200',    dotCls: 'bg-red-500'    },
+  RESOLVED:         { label: 'Resolved',      cls: 'bg-success-subtle  text-success-emphasis  border-success-border',  dotCls: 'bg-green-500'  },
+  RESOLVED_AT_BASE: { label: 'At Base',       cls: 'bg-accent-2-subtle   text-accent-2-emphasis   border-accent-2-border',   dotCls: 'bg-teal-500'   },
+  REPAIR:           { label: 'Repair',        cls: 'bg-warning-subtle  text-warning-emphasis  border-warning-border',  dotCls: 'bg-amber-500'  },
+  IN_ASSESSMENT:    { label: 'In Assessment', cls: 'bg-info-subtle   text-info-emphasis   border-info-border',   dotCls: 'bg-blue-500'   },
+  REJECTED:         { label: 'Rejected',      cls: 'bg-destructive-subtle    text-destructive-emphasis    border-destructive-border',    dotCls: 'bg-red-500'    },
   FAILED:           { label: 'Failed',        cls: 'bg-rose-50   text-rose-800   border-rose-200',   dotCls: 'bg-rose-700'   },
   PENDING:          { label: 'Pending',       cls: 'bg-muted     text-muted-foreground border-border', dotCls: 'bg-gray-400' },
 };
 
 const CLASSIFICATION_CFG: Record<'STP' | 'NSTP', string> = {
   STP:  'bg-muted text-muted-foreground border-border',
-  NSTP: 'bg-amber-50 text-amber-700 border-amber-200',
+  NSTP: 'bg-warning-subtle text-warning-emphasis border-warning-border',
 };
 
 const ROUTE_URGENCY: Record<MemberRoute, number> = {
@@ -264,7 +264,7 @@ function CompactMemberCard({
         <div className="flex items-center gap-1.5 flex-wrap">
           <span className="text-xs font-medium text-foreground truncate leading-tight">{member.name}</span>
           {member.classification === 'NSTP' && (
-            <span className="shrink-0 text-4xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1 py-0.5 rounded uppercase leading-none">
+            <span className="shrink-0 text-4xs font-bold text-warning-emphasis bg-warning-subtle border border-warning-border px-1 py-0.5 rounded uppercase leading-none">
               NSTP
             </span>
           )}
@@ -472,10 +472,10 @@ export default function MemberDetailPage() {
             <div className="flex flex-col items-end gap-1.5 shrink-0 mt-0.5">
               <span className={cn(
                 'inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg border',
-                rc.dotCls === 'bg-green-500'  ? 'bg-green-50 text-green-700 border-green-200' :
-                rc.dotCls === 'bg-red-500'    ? 'bg-red-50 text-red-700 border-red-200' :
-                rc.dotCls === 'bg-amber-500'  ? 'bg-amber-50 text-amber-700 border-amber-200' :
-                rc.dotCls === 'bg-blue-500'   ? 'bg-blue-50 text-blue-700 border-blue-200' :
+                rc.dotCls === 'bg-green-500'  ? 'bg-success-subtle text-success-emphasis border-success-border' :
+                rc.dotCls === 'bg-red-500'    ? 'bg-destructive-subtle text-destructive-emphasis border-destructive-border' :
+                rc.dotCls === 'bg-amber-500'  ? 'bg-warning-subtle text-warning-emphasis border-warning-border' :
+                rc.dotCls === 'bg-blue-500'   ? 'bg-info-subtle text-info-emphasis border-info-border' :
                 'bg-muted text-muted-foreground border-border/40',
               )}>
                 <span className={cn('size-1.5 rounded-full shrink-0', rc.dotCls)} />
@@ -503,8 +503,8 @@ export default function MemberDetailPage() {
             {sla && (
               <span className={cn(
                 'inline-flex items-center gap-1 text-3xs px-2 py-0.5 rounded-full border',
-                sla.cls === 'text-red-600'   ? 'border-red-200 bg-red-50' :
-                sla.cls === 'text-amber-600' ? 'border-amber-200 bg-amber-50' :
+                sla.cls === 'text-red-600'   ? 'border-destructive-border bg-destructive-subtle' :
+                sla.cls === 'text-amber-600' ? 'border-warning-border bg-warning-subtle' :
                 'border-border/40',
               )}>
                 <Clock className={cn('size-2.5', sla.cls)} />

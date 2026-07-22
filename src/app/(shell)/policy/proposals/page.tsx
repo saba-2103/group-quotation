@@ -58,15 +58,15 @@ type StatusConfig = {
 };
 
 const STATUS_CONFIG: Record<ProposalStatus, StatusConfig> = {
-  INITIATED:        { label: 'Initiated',       Icon: CircleDot,    cls: 'bg-blue-50 text-blue-700 border-blue-200'           },
-  UNDER_PROCESSING: { label: 'Processing',      Icon: Loader2,      cls: 'bg-amber-50 text-amber-700 border-amber-200'           },
-  READY_TO_ISSUE:   { label: 'Ready to Issue',  Icon: CheckCircle2, cls: 'bg-emerald-50 text-emerald-700 border-emerald-200'  },
+  INITIATED:        { label: 'Initiated',       Icon: CircleDot,    cls: 'bg-info-subtle text-info-emphasis border-info-border'           },
+  UNDER_PROCESSING: { label: 'Processing',      Icon: Loader2,      cls: 'bg-warning-subtle text-warning-emphasis border-warning-border'           },
+  READY_TO_ISSUE:   { label: 'Ready to Issue',  Icon: CheckCircle2, cls: 'bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border'  },
   ISSUED:           { label: 'Issued',          Icon: FileCheck2,   cls: 'bg-emerald-600 text-white border-emerald-700'           },
   COMPLETED:        { label: 'Completed',       Icon: Archive,      cls: 'bg-emerald-600 text-white border-emerald-700'           },
   WITHDRAWN:        { label: 'Withdrawn',       Icon: XCircle,      cls: 'bg-muted text-muted-foreground border-border'        },
   REJECTED:         { label: 'Rejected',        Icon: XCircle,      cls: 'bg-muted text-muted-foreground border-border'        },
-  EXPIRED:          { label: 'Expired',         Icon: AlertTriangle,cls: 'bg-red-50 text-red-700 border-red-200'               },
-  CANCELLED:        { label: 'Cancelled',       Icon: Ban,          cls: 'bg-red-50 text-red-700 border-red-200'               },
+  EXPIRED:          { label: 'Expired',         Icon: AlertTriangle,cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border'               },
+  CANCELLED:        { label: 'Cancelled',       Icon: Ban,          cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border'               },
 };
 
 const ALL_STATUSES: ProposalStatus[] = [
@@ -112,7 +112,7 @@ function fmtSla(iso: string): { text: string; cls: string } {
   const h = ms / 3_600_000;
   if (h < 48) return { text: `${Math.floor(h)}h`, cls: 'text-amber-600' };
   const d = Math.floor(h / 24);
-  return { text: `${d}d ${Math.floor(h % 24)}h`, cls: 'text-emerald-700' };
+  return { text: `${d}d ${Math.floor(h % 24)}h`, cls: 'text-success-alt-emphasis' };
 }
 
 // ─── Tab / filter types ───────────────────────────────────────────────────────
@@ -177,25 +177,25 @@ const KANBAN_COLS: KanbanColDef[] = [
   {
     id: 'new', label: 'New',
     statuses: new Set(['INITIATED']),
-    headerCls: 'text-blue-700', countCls: 'bg-blue-100 text-blue-700',
+    headerCls: 'text-info-emphasis', countCls: 'bg-blue-100 text-info-emphasis',
     bgCls: 'bg-muted/10',
   },
   {
     id: 'active', label: 'Active',
     statuses: new Set(['UNDER_PROCESSING']),
-    headerCls: 'text-amber-700', countCls: 'bg-amber-100 text-amber-700',
+    headerCls: 'text-warning-emphasis', countCls: 'bg-amber-100 text-warning-emphasis',
     bgCls: 'bg-muted/10',
   },
   {
     id: 'ready', label: 'Ready to Issue',
     statuses: new Set(['READY_TO_ISSUE']),
-    headerCls: 'text-emerald-700', countCls: 'bg-emerald-100 text-emerald-700',
+    headerCls: 'text-success-alt-emphasis', countCls: 'bg-emerald-100 text-success-alt-emphasis',
     bgCls: 'bg-muted/10',
   },
   {
     id: 'issued', label: 'Issued',
     statuses: new Set(['ISSUED', 'COMPLETED']),
-    headerCls: 'text-teal-700', countCls: 'bg-teal-100 text-teal-700',
+    headerCls: 'text-accent-2-emphasis', countCls: 'bg-teal-100 text-accent-2-emphasis',
     bgCls: 'bg-muted/10',
   },
   {

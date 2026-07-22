@@ -124,10 +124,10 @@ function slaStatus(slaDateStr: string): { label: string; cls: string } | null {
   const hrs  = Math.ceil(diff / 3_600_000);
   if (diff < 0) {
     const ago = Math.abs(days);
-    return { label: ago === 0 ? 'Overdue' : `Overdue ${ago}d`, cls: 'bg-red-50 text-red-700 border-red-200' };
+    return { label: ago === 0 ? 'Overdue' : `Overdue ${ago}d`, cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border' };
   }
-  if (hrs <= 24)  return { label: hrs <= 2 ? `Due in ${hrs}h` : 'Due today', cls: 'bg-red-50 text-red-700 border-red-200' };
-  if (days <= 3)  return { label: `${days}d left`, cls: 'bg-amber-50 text-amber-700 border-amber-200' };
+  if (hrs <= 24)  return { label: hrs <= 2 ? `Due in ${hrs}h` : 'Due today', cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border' };
+  if (days <= 3)  return { label: `${days}d left`, cls: 'bg-warning-subtle text-warning-emphasis border-warning-border' };
   return { label: `${days}d left`, cls: 'bg-muted text-muted-foreground border-border' };
 }
 
@@ -155,9 +155,9 @@ function SlaChip({ slaDate }: { slaDate: string }) {
 // ─── Type-specific detail renderers ──────────────────────────────────────────
 
 const DF_REASON_CFG = {
-  MISSING:      { label: 'Missing',       cls: 'bg-red-50 text-red-700 border-red-200' },
-  MALFORMED:    { label: 'Malformed',     cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-  OUT_OF_RANGE: { label: 'Out of Range',  cls: 'bg-orange-50 text-orange-700 border-orange-200' },
+  MISSING:      { label: 'Missing',       cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border' },
+  MALFORMED:    { label: 'Malformed',     cls: 'bg-warning-subtle text-warning-emphasis border-warning-border' },
+  OUT_OF_RANGE: { label: 'Out of Range',  cls: 'bg-accent-3-subtle text-accent-3-emphasis border-accent-3-border' },
 };
 
 const ME_KIND_LABELS: Record<string, string> = {
@@ -173,15 +173,15 @@ const CO_TYPE_LABELS: Record<string, string> = {
 };
 
 const DC_STATUS_CFG: Record<string, { label: string; cls: string }> = {
-  PENDING:   { label: 'Pending',   cls: 'text-amber-700' },
-  UPLOADED:  { label: 'Uploaded',  cls: 'text-blue-700'  },
-  VERIFIED:  { label: 'Verified',  cls: 'text-green-700' },
-  REJECTED:  { label: 'Rejected',  cls: 'text-red-700'   },
+  PENDING:   { label: 'Pending',   cls: 'text-warning-emphasis' },
+  UPLOADED:  { label: 'Uploaded',  cls: 'text-info-emphasis'  },
+  VERIFIED:  { label: 'Verified',  cls: 'text-success-emphasis' },
+  REJECTED:  { label: 'Rejected',  cls: 'text-destructive-emphasis'   },
 };
 
 const DC_RULE_CFG: Record<string, { label: string; cls: string }> = {
-  MANDATORY:   { label: 'Mandatory',   cls: 'bg-red-50 text-red-700 border-red-200' },
-  CONDITIONAL: { label: 'Conditional', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+  MANDATORY:   { label: 'Mandatory',   cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border' },
+  CONDITIONAL: { label: 'Conditional', cls: 'bg-warning-subtle text-warning-emphasis border-warning-border' },
   OPTIONAL:    { label: 'Optional',    cls: 'bg-muted text-muted-foreground border-border' },
 };
 
@@ -227,7 +227,7 @@ function MedicalEvidenceDetail({ req }: { req: MemberRequirementRow }) {
         </span>
       )}
       {req.me_origin === 'FURTHER' && (
-        <span className="text-3xs font-medium bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded">
+        <span className="text-3xs font-medium bg-warning-subtle text-warning-emphasis border border-warning-border px-1.5 py-0.5 rounded">
           Further request
         </span>
       )}
@@ -236,12 +236,12 @@ function MedicalEvidenceDetail({ req }: { req: MemberRequirementRow }) {
         <span className="text-3xs text-muted-foreground italic">Awaiting dispatch</span>
       )}
       {req.me_dispatchStatus === 'RECEIVED' && (
-        <span className="text-3xs font-medium bg-teal-50 text-teal-700 border border-teal-200 px-1.5 py-0.5 rounded">
+        <span className="text-3xs font-medium bg-accent-2-subtle text-accent-2-emphasis border border-accent-2-border px-1.5 py-0.5 rounded">
           Received
         </span>
       )}
       {req.me_dispatchStatus === 'REVIEWED' && (
-        <span className="text-3xs font-medium bg-green-50 text-green-700 border border-green-200 px-1.5 py-0.5 rounded">
+        <span className="text-3xs font-medium bg-success-subtle text-success-emphasis border border-success-border px-1.5 py-0.5 rounded">
           Reviewed
         </span>
       )}
@@ -252,7 +252,7 @@ function MedicalEvidenceDetail({ req }: { req: MemberRequirementRow }) {
         </span>
       )}
       {isOverdue && (
-        <span className="inline-flex items-center gap-1 text-3xs font-medium bg-red-50 text-red-700 border border-red-200 px-1.5 py-0.5 rounded">
+        <span className="inline-flex items-center gap-1 text-3xs font-medium bg-destructive-subtle text-destructive-emphasis border border-destructive-border px-1.5 py-0.5 rounded">
           <AlertCircle className="size-2.5 shrink-0" />
           {daysAwaited}d awaited — overdue
         </span>
@@ -270,12 +270,12 @@ function AdditionalInfoDetail({ req, canViewFinancial }: { req: MemberRequiremen
     <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
       {/* Request class */}
       {req.ai_requestClass === 'MEDICAL' && (
-        <span className="text-3xs bg-blue-50 text-blue-700 border border-blue-200 px-1.5 py-0.5 rounded font-medium">
+        <span className="text-3xs bg-info-subtle text-info-emphasis border border-info-border px-1.5 py-0.5 rounded font-medium">
           Medical
         </span>
       )}
       {isFinancial && (
-        <span className="text-3xs bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded font-medium">
+        <span className="text-3xs bg-warning-subtle text-warning-emphasis border border-warning-border px-1.5 py-0.5 rounded font-medium">
           Financial
         </span>
       )}
@@ -293,7 +293,7 @@ function AdditionalInfoDetail({ req, canViewFinancial }: { req: MemberRequiremen
 
       {/* Origin */}
       {req.ai_origin === 'FURTHER' && (
-        <span className="text-3xs font-medium bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded">
+        <span className="text-3xs font-medium bg-warning-subtle text-warning-emphasis border border-warning-border px-1.5 py-0.5 rounded">
           Follow-up
         </span>
       )}
@@ -320,7 +320,7 @@ function ConsentDetail({ req }: { req: MemberRequirementRow }) {
           </span>
         )}
         {req.co_signedAt ? (
-          <span className="text-green-700 font-medium">Signed {fmtDate(req.co_signedAt)}</span>
+          <span className="text-success-emphasis font-medium">Signed {fmtDate(req.co_signedAt)}</span>
         ) : (
           <span className="italic">Awaiting signature</span>
         )}
@@ -347,8 +347,8 @@ function PaymentDetail({ req }: { req: MemberRequirementRow }) {
       )}
       {req.pa_verified != null && (
         req.pa_verified
-          ? <span className="inline-flex items-center gap-1 text-3xs font-medium bg-green-50 text-green-700 border border-green-200 px-1.5 py-0.5 rounded"><CheckCircle2 className="size-2.5" />Funds confirmed</span>
-          : <span className="inline-flex items-center gap-1 text-3xs font-medium bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded"><AlertTriangle className="size-2.5" />Pending verification</span>
+          ? <span className="inline-flex items-center gap-1 text-3xs font-medium bg-success-subtle text-success-emphasis border border-success-border px-1.5 py-0.5 rounded"><CheckCircle2 className="size-2.5" />Funds confirmed</span>
+          : <span className="inline-flex items-center gap-1 text-3xs font-medium bg-warning-subtle text-warning-emphasis border border-warning-border px-1.5 py-0.5 rounded"><AlertTriangle className="size-2.5" />Pending verification</span>
       )}
     </div>
   );
@@ -718,13 +718,13 @@ export function MemberRequirementsTab({
   if (effectiveRequirements.length === 0) {
     return (
       <div className="p-5 flex flex-col gap-4 ">
-        <div className="flex items-start gap-3 px-5 py-5 rounded-xl border border-green-200 bg-green-50">
+        <div className="flex items-start gap-3 px-5 py-5 rounded-xl border border-success-border bg-success-subtle">
           <Sparkles className="size-5 text-green-600 shrink-0 mt-0.5" />
           <div>
             <p className="text-sm font-semibold text-green-800">
               This member resolved with no requirements — nothing was needed.
             </p>
-            <p className="text-xs text-green-700 mt-1">
+            <p className="text-xs text-success-emphasis mt-1">
               The member passed all automated checks and was accepted straight-through with no manual intervention.
             </p>
           </div>
@@ -750,11 +750,11 @@ export function MemberRequirementsTab({
 
       {/* ── All-resolved banner ── */}
       {allClosed && (
-        <div className="flex items-center gap-3 px-4 py-3.5 rounded-xl border border-green-200 bg-green-50">
+        <div className="flex items-center gap-3 px-4 py-3.5 rounded-xl border border-success-border bg-success-subtle">
           <Sparkles className="size-4 text-green-600 shrink-0" />
           <div>
             <p className="text-sm font-semibold text-green-800">All requirements closed or waived</p>
-            <p className="text-xs text-green-700 mt-0.5">This member's checklist is fully resolved.</p>
+            <p className="text-xs text-success-emphasis mt-0.5">This member's checklist is fully resolved.</p>
           </div>
         </div>
       )}

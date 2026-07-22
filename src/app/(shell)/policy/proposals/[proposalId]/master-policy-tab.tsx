@@ -176,14 +176,14 @@ function MembersInPolicySection({
   const isReady    = allReqsOk && censusReady && addedToPolicy > 0;
   const statusLabel = isReady ? 'READY' : 'PENDING';
   const statusCls   = isReady
-    ? 'bg-blue-50 text-blue-700 border border-blue-200'
-    : 'bg-amber-50 text-amber-700 border border-amber-300';
+    ? 'bg-info-subtle text-info-emphasis border border-info-border'
+    : 'bg-warning-subtle text-warning-emphasis border border-amber-300';
 
   const metrics = [
     { label: 'Total Lives',      value: censusReady ? totalLives.toString()    : '—', cls: 'text-foreground' },
-    { label: 'Added to Policy',  value: censusReady ? addedToPolicy.toString() : '—', cls: censusReady && addedToPolicy > 0 ? 'text-green-700' : 'text-foreground' },
-    { label: 'Ready to Add',     value: censusReady ? readyToAdd.toString()    : '—', cls: censusReady && readyToAdd > 0 ? 'text-blue-700' : 'text-muted-foreground' },
-    { label: 'Pending UW',       value: censusReady ? pendingWithUW.toString() : '—', cls: censusReady && pendingWithUW > 0 ? 'text-amber-700' : 'text-muted-foreground' },
+    { label: 'Added to Policy',  value: censusReady ? addedToPolicy.toString() : '—', cls: censusReady && addedToPolicy > 0 ? 'text-success-emphasis' : 'text-foreground' },
+    { label: 'Ready to Add',     value: censusReady ? readyToAdd.toString()    : '—', cls: censusReady && readyToAdd > 0 ? 'text-info-emphasis' : 'text-muted-foreground' },
+    { label: 'Pending UW',       value: censusReady ? pendingWithUW.toString() : '—', cls: censusReady && pendingWithUW > 0 ? 'text-warning-emphasis' : 'text-muted-foreground' },
   ];
 
   const closedReqs = reqItems.filter(r => r.ok).length;
@@ -229,8 +229,8 @@ function MembersInPolicySection({
             <span className={cn(
               'inline-flex items-center gap-1 text-3xs font-semibold px-2 py-0.5 rounded-full border',
               allReqsOk
-                ? 'bg-green-50 text-green-700 border-green-200'
-                : 'bg-amber-50 text-amber-700 border-amber-200',
+                ? 'bg-success-subtle text-success-emphasis border-success-border'
+                : 'bg-warning-subtle text-warning-emphasis border-warning-border',
             )}>
               {allReqsOk
                 ? <CheckCircle2 className="size-2.5" aria-hidden="true" />
@@ -246,7 +246,7 @@ function MembersInPolicySection({
             <div className="grid grid-cols-4 gap-2">
               {reqItems.map(item => {
                 const circleCls = item.ok ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600';
-                const badgeCls  = item.ok ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200';
+                const badgeCls  = item.ok ? 'bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border' : 'bg-warning-subtle text-warning-emphasis border-warning-border';
                 return (
                   <div key={item.key} className="flex flex-col gap-2 rounded-lg border p-3 bg-background border-border/40">
                     <div className={cn('size-7 rounded-full flex items-center justify-center', circleCls)}>
@@ -350,9 +350,9 @@ function UWReviewSection({ censusTab, censusReady, status, onGoToCensus, onGoToM
       <div className="grid grid-cols-4 gap-2">
         {[
           { label: 'Referred Lives',  value: censusReady ? nstp.length.toString() : '—',                              cls: 'text-foreground' },
-          { label: 'Completed by UW', value: censusReady ? `${uwDoneCount} / ${nstp.length}` : '—',                  cls: censusReady && uwDoneCount > 0 ? 'text-green-700' : 'text-foreground' },
-          { label: 'Pending with UW', value: censusReady ? pendingCount.toString() : '—',                             cls: censusReady && pendingCount > 0 ? 'text-amber-700' : 'text-muted-foreground' },
-          { label: 'Medicals Pending', value: censusReady ? medPendingCount.toString() : '—',                         cls: censusReady && medPendingCount > 0 ? 'text-orange-700' : 'text-muted-foreground' },
+          { label: 'Completed by UW', value: censusReady ? `${uwDoneCount} / ${nstp.length}` : '—',                  cls: censusReady && uwDoneCount > 0 ? 'text-success-emphasis' : 'text-foreground' },
+          { label: 'Pending with UW', value: censusReady ? pendingCount.toString() : '—',                             cls: censusReady && pendingCount > 0 ? 'text-warning-emphasis' : 'text-muted-foreground' },
+          { label: 'Medicals Pending', value: censusReady ? medPendingCount.toString() : '—',                         cls: censusReady && medPendingCount > 0 ? 'text-accent-3-emphasis' : 'text-muted-foreground' },
         ].map(({ label, value, cls }) => (
           <div key={label} className="rounded-lg border border-border/40 bg-background px-3 py-2.5">
             <p className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground leading-tight mb-0.5">{label}</p>
@@ -406,20 +406,20 @@ function UWReviewSection({ censusTab, censusReady, status, onGoToCensus, onGoToM
           ) : filtered.map(m => {
             const tags: { label: string; cls: string }[] = [];
             if (m.excessStatus === 'REVIEW_EXCESS' || m.excessStatus === 'EXCESS_BOUND')
-              tags.push({ label: 'Above FCL',    cls: 'bg-amber-50 text-amber-700 border-amber-200' });
+              tags.push({ label: 'Above FCL',    cls: 'bg-warning-subtle text-warning-emphasis border-warning-border' });
             if (m.blockingDependency === 'MEDICAL_EVIDENCE')
-              tags.push({ label: 'Medical',      cls: 'bg-blue-50 text-blue-700 border-blue-200' });
+              tags.push({ label: 'Medical',      cls: 'bg-info-subtle text-info-emphasis border-info-border' });
             if (m.blockingDependency === 'ADDITIONAL_INFO')
-              tags.push({ label: 'Add-info',     cls: 'bg-violet-50 text-violet-700 border-violet-200' });
+              tags.push({ label: 'Add-info',     cls: 'bg-accent-1-subtle text-accent-1-emphasis border-accent-1-border' });
             if (m.authorityBand === 'MANAGER' || m.authorityBand === 'REINSURANCE_REFERRAL')
               tags.push({ label: 'Ex-review lane', cls: 'bg-muted text-muted-foreground border-border/60' });
 
             const statusCls = m.uwDisposition != null
-              ? 'bg-green-50 text-green-700 border-green-200'
+              ? 'bg-success-subtle text-success-emphasis border-success-border'
               : m.blockingDependency === 'MEDICAL_EVIDENCE'
-              ? 'bg-orange-50 text-orange-700 border-orange-200'
+              ? 'bg-accent-3-subtle text-accent-3-emphasis border-accent-3-border'
               : m.route === 'REJECTED'
-              ? 'bg-red-50 text-red-700 border-red-200'
+              ? 'bg-destructive-subtle text-destructive-emphasis border-destructive-border'
               : 'bg-muted text-muted-foreground border-border/40';
             const statusLabel = m.uwDisposition != null
               ? `✓ UW ${m.uwDisposition === 'APPROVED' ? 'Complete' : m.uwDisposition.replace(/_/g, ' ')}`
@@ -540,8 +540,8 @@ function RequirementsCard({
             <span key={item.key} className={cn(
               'inline-flex items-center gap-1 text-3xs font-medium px-2 py-0.5 rounded-full border whitespace-nowrap',
               item.ok
-                ? 'bg-green-50 text-green-700 border-green-200'
-                : 'bg-amber-50 text-amber-700 border-amber-200',
+                ? 'bg-success-subtle text-success-emphasis border-success-border'
+                : 'bg-warning-subtle text-warning-emphasis border-warning-border',
             )}>
               {item.ok
                 ? <CheckCircle2 className="size-2.5" />
@@ -565,8 +565,8 @@ function RequirementsCard({
               const circleCls = item.ok ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600';
               const borderCls = 'border-border/40';
               const badgeCls  = item.ok
-                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                : 'bg-amber-50 text-amber-700 border-amber-200';
+                ? 'bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border'
+                : 'bg-warning-subtle text-warning-emphasis border-warning-border';
               return (
                 <div key={item.key} className={cn(
                   'flex flex-col gap-2 rounded-lg border p-3 bg-background hover:bg-muted/40 transition-colors',
@@ -725,10 +725,10 @@ function MasterPolicyStatusCard({
 
   const statusLabel = isIssued ? 'ACTIVE' : isReady ? 'READY FOR ISSUANCE' : 'PENDING';
   const statusBadgeCls = isIssued
-    ? 'bg-green-50 text-green-700 border border-green-200'
+    ? 'bg-success-subtle text-success-emphasis border border-success-border'
     : isReady
-    ? 'bg-blue-50 text-blue-700 border border-blue-200'
-    : 'bg-amber-50 text-amber-700 border border-amber-300';
+    ? 'bg-info-subtle text-info-emphasis border border-info-border'
+    : 'bg-warning-subtle text-warning-emphasis border border-amber-300';
   // Card always neutral — only the badge carries colour
   const cardCls = 'border-border/40 bg-background';
   const iconCls  = 'text-muted-foreground';
@@ -806,8 +806,8 @@ function MasterPolicyStatusCard({
                 <span className={cn(
                   'inline-flex items-center gap-1 text-3xs font-semibold px-2 py-0.5 rounded-full border',
                   allDone
-                    ? 'bg-green-50 text-green-700 border-green-200'
-                    : 'bg-amber-50 text-amber-700 border-amber-200',
+                    ? 'bg-success-subtle text-success-emphasis border-success-border'
+                    : 'bg-warning-subtle text-warning-emphasis border-warning-border',
                 )}>
                   {allDone
                     ? <CheckCircle2 className="size-2.5" aria-hidden="true" />
@@ -844,8 +844,8 @@ function MasterPolicyStatusCard({
                     <p className="text-2xs font-medium leading-tight text-foreground">{r.label}</p>
                     <div className="flex items-center justify-between gap-1">
                       {isDone
-                        ? <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium bg-emerald-50 text-emerald-700 border-emerald-200">Done</span>
-                        : <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium bg-amber-50 text-amber-700 border-amber-200">Open</span>
+                        ? <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border">Done</span>
+                        : <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium bg-warning-subtle text-warning-emphasis border-warning-border">Open</span>
                       }
                       {href && <ChevronRight className="size-3 text-muted-foreground/40 shrink-0" />}
                     </div>
@@ -868,24 +868,24 @@ function ReadinessGate({ reqs, mintReadiness }: { reqs: RequirementRow[]; mintRe
   const gatingReqs = reqs.filter(r => r.isMintGating);
 
   const STATUS_CFG: Record<string, { label: string; cls: string; dot: string }> = {
-    CLOSED:   { label: 'Closed',     cls: 'text-green-700',  dot: 'bg-green-500'  },
-    WAIVED:   { label: 'Waived',     cls: 'text-violet-700', dot: 'bg-violet-400' },
-    IN_PROGRESS: { label: 'In Progress', cls: 'text-amber-700', dot: 'bg-amber-400' },
+    CLOSED:   { label: 'Closed',     cls: 'text-success-emphasis',  dot: 'bg-green-500'  },
+    WAIVED:   { label: 'Waived',     cls: 'text-accent-1-emphasis', dot: 'bg-violet-400' },
+    IN_PROGRESS: { label: 'In Progress', cls: 'text-warning-emphasis', dot: 'bg-amber-400' },
     OPEN:     { label: 'Open',       cls: 'text-muted-foreground', dot: 'bg-muted-foreground/40' },
-    BLOCKED:  { label: 'Blocked',    cls: 'text-red-700',    dot: 'bg-red-500'    },
+    BLOCKED:  { label: 'Blocked',    cls: 'text-destructive-emphasis',    dot: 'bg-red-500'    },
     CANCELLED:{ label: 'Cancelled',  cls: 'text-muted-foreground/50', dot: 'bg-muted/50' },
-    EVIDENCE_SUBMITTED: { label: 'Submitted', cls: 'text-blue-700', dot: 'bg-blue-400' },
-    APPROVED: { label: 'Approved',   cls: 'text-green-700',  dot: 'bg-green-500'  },
+    EVIDENCE_SUBMITTED: { label: 'Submitted', cls: 'text-info-emphasis', dot: 'bg-blue-400' },
+    APPROVED: { label: 'Approved',   cls: 'text-success-emphasis',  dot: 'bg-green-500'  },
   };
 
   return (
     <div className={cn(
       'rounded-xl border overflow-hidden',
-      allClosed ? 'border-green-200' : 'border-amber-200',
+      allClosed ? 'border-success-border' : 'border-warning-border',
     )}>
       <div className={cn(
         'px-4 py-3 border-b flex items-center justify-between',
-        allClosed ? 'bg-green-50 border-green-200' : 'bg-amber-50 border-amber-200',
+        allClosed ? 'bg-success-subtle border-success-border' : 'bg-warning-subtle border-warning-border',
       )}>
         <div className="flex items-center gap-2">
           {allClosed
@@ -896,7 +896,7 @@ function ReadinessGate({ reqs, mintReadiness }: { reqs: RequirementRow[]; mintRe
             {allClosed ? 'All mint-gate requirements closed — ready to issue' : 'Mint gate requirements pending'}
           </p>
         </div>
-        <span className={cn('font-mono text-xs font-semibold tabular-nums', allClosed ? 'text-green-700' : 'text-amber-700')}>
+        <span className={cn('font-mono text-xs font-semibold tabular-nums', allClosed ? 'text-success-emphasis' : 'text-warning-emphasis')}>
           {mintReadiness.closed}/{mintReadiness.total}
         </span>
       </div>
@@ -1116,7 +1116,7 @@ export function MasterPolicyTab({
                                     {e.remarks && <p className="text-4xs text-muted-foreground mt-0.5 truncate">{e.remarks}</p>}
                                     <p className="text-4xs text-muted-foreground mt-0.5">{new Date(e.receivedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' })}</p>
                                   </div>
-                                  <span className={cn('text-2xs tabular-nums font-semibold shrink-0', e.isRealized ? 'text-green-700' : 'text-amber-700')}>
+                                  <span className={cn('text-2xs tabular-nums font-semibold shrink-0', e.isRealized ? 'text-success-emphasis' : 'text-warning-emphasis')}>
                                     {fmtINR(e.amount)}
                                   </span>
                                 </div>
@@ -1154,12 +1154,12 @@ export function MasterPolicyTab({
                       <>
                         <div className={cn(
                           'mx-3 mt-2 rounded-lg border px-3 py-2.5 flex items-center justify-between gap-2',
-                          toCollect > 0 ? 'bg-amber-50 border-amber-200' : 'bg-green-50 border-green-200',
+                          toCollect > 0 ? 'bg-warning-subtle border-warning-border' : 'bg-success-subtle border-success-border',
                         )}>
-                          <p className={cn('text-4xs font-semibold uppercase tracking-wider', toCollect > 0 ? 'text-amber-700' : 'text-green-700')}>
+                          <p className={cn('text-4xs font-semibold uppercase tracking-wider', toCollect > 0 ? 'text-warning-emphasis' : 'text-success-emphasis')}>
                             To be collected
                           </p>
-                          <p className={cn('text-sm font-bold tabular-nums', toCollect > 0 ? 'text-amber-700' : 'text-green-700')}>
+                          <p className={cn('text-sm font-bold tabular-nums', toCollect > 0 ? 'text-warning-emphasis' : 'text-success-emphasis')}>
                             {toCollect > 0 ? fmtINR(toCollect) : '✓ Nil'}
                           </p>
                         </div>

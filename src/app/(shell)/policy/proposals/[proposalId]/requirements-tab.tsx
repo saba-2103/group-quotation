@@ -36,25 +36,25 @@ const STATUS_BORDER_L: Record<RequirementStatus, string> = {
 };
 
 const STATUS_BG: Record<RequirementStatus, string> = {
-  BLOCKED:            'bg-red-50/50',
-  OPEN:               'bg-amber-50/40',
-  IN_PROGRESS:        'bg-blue-50/40',
-  EVIDENCE_SUBMITTED: 'bg-blue-50/20',
-  APPROVED:           'bg-teal-50/30',
-  WAIVED:             'bg-violet-50/20',
-  CLOSED:             'bg-green-50/20',
+  BLOCKED:            'bg-destructive-subtle/50',
+  OPEN:               'bg-warning-subtle/40',
+  IN_PROGRESS:        'bg-info-subtle/40',
+  EVIDENCE_SUBMITTED: 'bg-info-subtle/20',
+  APPROVED:           'bg-accent-2-subtle/30',
+  WAIVED:             'bg-accent-1-subtle/20',
+  CLOSED:             'bg-success-subtle/20',
   CANCELLED:          'bg-muted/5',
 };
 
 type ChipCfg = { label: string; cls: string; Icon: React.FC<{ className?: string }> };
 const STATUS_CHIP: Record<RequirementStatus, ChipCfg> = {
-  BLOCKED:            { label: 'Blocked',            Icon: XCircle,      cls: 'bg-red-50 text-red-700 border-red-200'                  },
-  OPEN:               { label: 'Open',               Icon: Circle,       cls: 'bg-amber-50 text-amber-700 border-amber-200'            },
-  IN_PROGRESS:        { label: 'In Progress',        Icon: Loader2,      cls: 'bg-blue-50 text-blue-700 border-blue-200'               },
-  EVIDENCE_SUBMITTED: { label: 'Evidence Submitted', Icon: FileText,     cls: 'bg-blue-50/70 text-blue-700 border-blue-200'            },
-  APPROVED:           { label: 'Approved',           Icon: CheckCircle2, cls: 'bg-teal-50 text-teal-700 border-teal-200'               },
-  WAIVED:             { label: 'Waived',             Icon: ShieldCheck,  cls: 'bg-violet-50 text-violet-700 border-violet-200'         },
-  CLOSED:             { label: 'Closed',             Icon: CheckCircle2, cls: 'bg-green-50 text-green-700 border-green-200'            },
+  BLOCKED:            { label: 'Blocked',            Icon: XCircle,      cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border'                  },
+  OPEN:               { label: 'Open',               Icon: Circle,       cls: 'bg-warning-subtle text-warning-emphasis border-warning-border'            },
+  IN_PROGRESS:        { label: 'In Progress',        Icon: Loader2,      cls: 'bg-info-subtle text-info-emphasis border-info-border'               },
+  EVIDENCE_SUBMITTED: { label: 'Evidence Submitted', Icon: FileText,     cls: 'bg-info-subtle/70 text-info-emphasis border-info-border'            },
+  APPROVED:           { label: 'Approved',           Icon: CheckCircle2, cls: 'bg-accent-2-subtle text-accent-2-emphasis border-accent-2-border'               },
+  WAIVED:             { label: 'Waived',             Icon: ShieldCheck,  cls: 'bg-accent-1-subtle text-accent-1-emphasis border-accent-1-border'         },
+  CLOSED:             { label: 'Closed',             Icon: CheckCircle2, cls: 'bg-success-subtle text-success-emphasis border-success-border'            },
   CANCELLED:          { label: 'Cancelled',          Icon: Ban,          cls: 'bg-muted/50 text-muted-foreground/50 border-border/40'  },
 };
 
@@ -108,13 +108,13 @@ function slaStatus(slaDateStr: string): { label: string; cls: string } | null {
 
   if (diff < 0) {
     const ago = Math.abs(days);
-    return { label: ago === 0 ? 'Overdue' : `Overdue ${ago}d`, cls: 'bg-red-50 text-red-700 border-red-200' };
+    return { label: ago === 0 ? 'Overdue' : `Overdue ${ago}d`, cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border' };
   }
   if (hrs <= 24) {
-    return { label: hrs <= 2 ? `Due in ${hrs}h` : 'Due today', cls: 'bg-red-50 text-red-700 border-red-200' };
+    return { label: hrs <= 2 ? `Due in ${hrs}h` : 'Due today', cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border' };
   }
   if (days <= 3) {
-    return { label: `${days}d left`, cls: 'bg-amber-50 text-amber-700 border-amber-200' };
+    return { label: `${days}d left`, cls: 'bg-warning-subtle text-warning-emphasis border-warning-border' };
   }
   return { label: `${days}d left`, cls: 'bg-muted text-muted-foreground border-border' };
 }
@@ -193,13 +193,13 @@ function RequirementCard({
         {/* Tags */}
         <div className="flex flex-wrap gap-1 pl-3.5">
           {req.isMintGating && ACTIVE_STATUSES.has(req.status) && (
-            <span className="text-4xs font-bold uppercase tracking-wide text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">Mint-gating</span>
+            <span className="text-4xs font-bold uppercase tracking-wide text-warning-emphasis bg-warning-subtle border border-warning-border px-1.5 py-0.5 rounded">Mint-gating</span>
           )}
           {isWaived && (
-            <span className="text-4xs font-semibold uppercase tracking-wide text-violet-700 bg-violet-50 border border-violet-200 px-1.5 py-0.5 rounded">Waived</span>
+            <span className="text-4xs font-semibold uppercase tracking-wide text-accent-1-emphasis bg-accent-1-subtle border border-accent-1-border px-1.5 py-0.5 rounded">Waived</span>
           )}
           {waiver?.status === 'PENDING' && (
-            <span className="text-4xs font-semibold uppercase tracking-wide text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">Waiver Pending</span>
+            <span className="text-4xs font-semibold uppercase tracking-wide text-warning-emphasis bg-warning-subtle border border-warning-border px-1.5 py-0.5 rounded">Waiver Pending</span>
           )}
           {req.hadRegression && req.status !== 'CLOSED' && (
             <span className="flex items-center gap-1 text-4xs text-red-600"><RotateCcw className="size-2.5" />Reopened</span>
@@ -223,7 +223,7 @@ function RequirementCard({
             {req.slaDate && ACTIVE_STATUSES.has(req.status) && <SlaChip slaDate={req.slaDate} />}
             {showFooter && onWaiveClick && (
               <button type="button" onClick={(e) => { e.stopPropagation(); onWaiveClick(req); }}
-                className="text-4xs font-semibold text-violet-700 hover:text-violet-900 underline underline-offset-2">
+                className="text-4xs font-semibold text-accent-1-emphasis hover:text-violet-900 underline underline-offset-2">
                 {waiver?.status === 'PENDING' ? 'Review' : 'Waive'}
               </button>
             )}
@@ -402,9 +402,9 @@ function RequirementDrawer({
 
           {/* Regression flag */}
           {req.hadRegression && (
-            <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg border border-red-200 bg-red-50">
+            <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg border border-destructive-border bg-destructive-subtle">
               <AlertTriangle className="size-3.5 text-red-600 shrink-0 mt-0.5" />
-              <p className="text-xs text-red-700">This requirement was previously closed and has since reopened.</p>
+              <p className="text-xs text-destructive-emphasis">This requirement was previously closed and has since reopened.</p>
             </div>
           )}
 
@@ -484,11 +484,11 @@ function RequirementDrawer({
 
 function AllResolvedBanner() {
   return (
-    <div className="flex items-center gap-3 px-4 py-3.5 rounded-xl border border-green-200 bg-green-50">
+    <div className="flex items-center gap-3 px-4 py-3.5 rounded-xl border border-success-border bg-success-subtle">
       <Sparkles className="size-4 text-green-600 shrink-0" />
       <div>
         <p className="text-sm font-semibold text-green-800">All requirements resolved — ready to mint</p>
-        <p className="text-xs text-green-700 mt-0.5">Every mint-gate requirement has been closed or waived.</p>
+        <p className="text-xs text-success-emphasis mt-0.5">Every mint-gate requirement has been closed or waived.</p>
       </div>
     </div>
   );

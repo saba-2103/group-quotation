@@ -113,10 +113,10 @@ function ClientSearchPanel({ proposalId, employerName, quoteSnapshot, onLinked, 
                   </p>
                 </div>
                 <div className="flex items-center gap-2 mt-4 flex-wrap">
-                  <span className="inline-flex items-center gap-1.5 text-2xs font-medium px-2.5 py-1 rounded-lg border bg-amber-50 text-amber-700 border-amber-200">
+                  <span className="inline-flex items-center gap-1.5 text-2xs font-medium px-2.5 py-1 rounded-lg border bg-warning-subtle text-warning-emphasis border-warning-border">
                     <AlertCircle className="size-3.5" />KYC · Pending
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-2xs font-medium px-2.5 py-1 rounded-lg border bg-green-50 text-green-700 border-green-200">
+                  <span className="inline-flex items-center gap-1.5 text-2xs font-medium px-2.5 py-1 rounded-lg border bg-success-subtle text-success-emphasis border-success-border">
                     <ShieldCheck className="size-3.5" />Sanction · Clean
                   </span>
                 </div>
@@ -323,15 +323,15 @@ const KYC_CFG: Record<KycStatus, {
   cls: string;
   icon: React.FC<{ className?: string }>;
 }> = {
-  VERIFIED: { label: 'Verified', cls: 'bg-green-50 text-green-700 border-green-200', icon: CheckCircle2 },
-  PENDING:  { label: 'Pending',  cls: 'bg-amber-50 text-amber-700 border-amber-200', icon: AlertCircle  },
-  LAPSED:   { label: 'Lapsed',   cls: 'bg-red-50   text-red-700   border-red-200',   icon: XCircle      },
+  VERIFIED: { label: 'Verified', cls: 'bg-success-subtle text-success-emphasis border-success-border', icon: CheckCircle2 },
+  PENDING:  { label: 'Pending',  cls: 'bg-warning-subtle text-warning-emphasis border-warning-border', icon: AlertCircle  },
+  LAPSED:   { label: 'Lapsed',   cls: 'bg-destructive-subtle   text-destructive-emphasis   border-destructive-border',   icon: XCircle      },
 };
 
 const SANCTION_CFG: Record<SanctionStatus, { label: string; cls: string }> = {
-  CLEAN:     { label: 'Clean',     cls: 'bg-green-50 text-green-700 border-green-200' },
-  POTENTIAL: { label: 'Potential', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-  CONFIRMED: { label: 'Confirmed', cls: 'bg-red-50   text-red-700   border-red-200'   },
+  CLEAN:     { label: 'Clean',     cls: 'bg-success-subtle text-success-emphasis border-success-border' },
+  POTENTIAL: { label: 'Potential', cls: 'bg-warning-subtle text-warning-emphasis border-warning-border' },
+  CONFIRMED: { label: 'Confirmed', cls: 'bg-destructive-subtle   text-destructive-emphasis   border-destructive-border'   },
 };
 
 // ─── MPH Identity panel ───────────────────────────────────────────────────────
@@ -413,7 +413,7 @@ function MphIdentityPanel({ mph, configData, proposalId, kycRequirementId, propo
                   <button type="button" className="inline-flex items-center gap-1.5 text-2xs font-medium px-2.5 py-1 rounded-lg border border-foreground/20 bg-background text-foreground hover:bg-muted/40 transition-colors">Complete <ArrowRight className="size-3" /></button>
                 </>
               : <>
-                  <span className="shrink-0 inline-flex items-center gap-1.5 text-2xs font-medium px-2.5 py-1 rounded-lg border bg-green-50 text-green-700 border-green-200"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>Profile · Completed</span>
+                  <span className="shrink-0 inline-flex items-center gap-1.5 text-2xs font-medium px-2.5 py-1 rounded-lg border bg-success-subtle text-success-emphasis border-success-border"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>Profile · Completed</span>
                   <button type="button" className="inline-flex items-center gap-1.5 text-2xs font-medium px-2.5 py-1 rounded-lg border border-border/60 bg-background text-foreground hover:bg-muted/40 transition-colors"><Pencil className="size-3" /> Edit Profile</button>
                 </>
             }
@@ -450,7 +450,7 @@ function MphIdentityPanel({ mph, configData, proposalId, kycRequirementId, propo
 
         {/* ── Sanction potential matches ── */}
         {mph.potentialMatches && mph.potentialMatches.length > 0 && (
-          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 space-y-1.5">
+          <div className="mt-4 rounded-xl border border-warning-border bg-warning-subtle px-4 py-3 space-y-1.5">
             <p className="text-2xs font-semibold uppercase tracking-wide text-amber-800 mb-2">
               Potential Sanction Matches
             </p>
@@ -461,7 +461,7 @@ function MphIdentityPanel({ mph, configData, proposalId, kycRequirementId, propo
                   <span className="mx-1.5 text-amber-400">·</span>
                   {m.matchedName}
                 </span>
-                <span className="font-mono font-semibold text-amber-700">{m.score}%</span>
+                <span className="font-mono font-semibold text-warning-emphasis">{m.score}%</span>
               </div>
             ))}
           </div>
@@ -662,11 +662,11 @@ function SnapshotFrozenBanner({ frozenAt, frozenBy }: {
   frozenBy?: string;
 }) {
   return (
-    <div className="flex items-start gap-3 px-4 py-3.5 rounded-xl border border-green-200 bg-green-50">
+    <div className="flex items-start gap-3 px-4 py-3.5 rounded-xl border border-success-border bg-success-subtle">
       <Lock className="size-4 text-green-600 shrink-0 mt-0.5" />
       <div>
         <p className="text-sm font-semibold text-green-800">Snapshot frozen</p>
-        <p className="text-xs text-green-700 mt-0.5">
+        <p className="text-xs text-success-emphasis mt-0.5">
           Frozen on{' '}<span className="font-medium">{fmtDate(frozenAt)}</span>
           {frozenBy && <> · <span className="font-medium">{frozenBy}</span></>}.
           {' '}The signer list below is locked.
@@ -678,11 +678,11 @@ function SnapshotFrozenBanner({ frozenAt, frozenBy }: {
 
 function SnapshotNotFrozenBanner() {
   return (
-    <div className="flex items-start gap-3 px-4 py-3.5 rounded-xl border border-amber-200 bg-amber-50">
+    <div className="flex items-start gap-3 px-4 py-3.5 rounded-xl border border-warning-border bg-warning-subtle">
       <Info className="size-4 text-amber-600 shrink-0 mt-0.5" />
       <div>
         <p className="text-sm font-semibold text-amber-800">Snapshot not yet frozen</p>
-        <p className="text-xs text-amber-700 mt-0.5">
+        <p className="text-xs text-warning-emphasis mt-0.5">
           Signers are designated but the signatory snapshot has not been frozen.
           Signer designation and snapshot freezing are managed in the{' '}
           <span className="font-medium">Proposal Config</span> tab.

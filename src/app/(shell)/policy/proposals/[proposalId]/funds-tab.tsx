@@ -105,18 +105,18 @@ const LEG_ICON: Record<LegSource, React.FC<{ className?: string }>> = {
 
 const LEG_STATUS_CFG: Record<LegStatus, { label: string; cls: string }> = {
   EXPECTED: { label: 'Expected', cls: 'bg-muted text-muted-foreground border-border/60'          },
-  PARTIAL:  { label: 'Partial',  cls: 'bg-amber-50 text-amber-700 border-amber-200'              },
-  REALIZED: { label: 'Realized', cls: 'bg-green-50 text-green-700 border-green-200'              },
-  WAIVED:   { label: 'Waived',   cls: 'bg-violet-50 text-violet-700 border-violet-200'           },
+  PARTIAL:  { label: 'Partial',  cls: 'bg-warning-subtle text-warning-emphasis border-warning-border'              },
+  REALIZED: { label: 'Realized', cls: 'bg-success-subtle text-success-emphasis border-success-border'              },
+  WAIVED:   { label: 'Waived',   cls: 'bg-accent-1-subtle text-accent-1-emphasis border-accent-1-border'           },
 };
 
 const REQ_STATUS_CFG: Record<FundsDisplayStatus, { label: string; cls: string }> = {
-  BLOCKED:          { label: 'Blocked',               cls: 'bg-red-50 text-red-700 border-red-200'              },
+  BLOCKED:          { label: 'Blocked',               cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border'              },
   OPEN:             { label: 'Open',                  cls: 'bg-muted text-muted-foreground border-border'       },
-  IN_PROGRESS:      { label: 'In Progress',           cls: 'bg-amber-50 text-amber-700 border-amber-200'       },
-  CLOSED:           { label: 'Closed',                cls: 'bg-green-50 text-green-700 border-green-200'       },
+  IN_PROGRESS:      { label: 'In Progress',           cls: 'bg-warning-subtle text-warning-emphasis border-warning-border'       },
+  CLOSED:           { label: 'Closed',                cls: 'bg-success-subtle text-success-emphasis border-success-border'       },
   CANCELLED:        { label: 'Cancelled',             cls: 'bg-muted/50 text-muted-foreground/50 border-border/40' },
-  CLOSED_EXCEPTION: { label: 'Closed — Exception',   cls: 'bg-violet-50 text-violet-700 border-violet-200'    },
+  CLOSED_EXCEPTION: { label: 'Closed — Exception',   cls: 'bg-accent-1-subtle text-accent-1-emphasis border-accent-1-border'    },
 };
 
 // ─── Shortfall banner ─────────────────────────────────────────────────────────
@@ -130,11 +130,11 @@ function ShortfallBanner({ shortfall, proposalId, receivedAmount, billedAmount }
   // ── RESOLVED: seed-level ack (historical record) ─────────────────────────
   if (shortfall.ack) {
     return (
-      <div className="flex items-start gap-3 px-4 py-3.5 rounded-xl border border-amber-200 bg-amber-50">
+      <div className="flex items-start gap-3 px-4 py-3.5 rounded-xl border border-warning-border bg-warning-subtle">
         <CheckCircle2 className="size-4 text-amber-600 shrink-0 mt-0.5" />
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-amber-800">Shortfall Acknowledged</p>
-          <p className="text-xs text-amber-700 mt-0.5">
+          <p className="text-xs text-warning-emphasis mt-0.5">
             <span className="font-medium">{shortfall.legLabel}</span> was short by{' '}
             <span className="font-mono font-semibold">{fmtINR(shortfall.amount)}</span>.
             {' '}Issuance was authorised to proceed.
@@ -154,11 +154,11 @@ function ShortfallBanner({ shortfall, proposalId, receivedAmount, billedAmount }
   return (
     <div className="flex flex-col gap-3">
       {/* Stats card */}
-      <div className="rounded-xl bg-background border border-amber-200 overflow-hidden">
-        <div className="flex items-center gap-2 px-4 py-2.5 bg-amber-50 border-b border-amber-200">
+      <div className="rounded-xl bg-background border border-warning-border overflow-hidden">
+        <div className="flex items-center gap-2 px-4 py-2.5 bg-warning-subtle border-b border-warning-border">
           <AlertTriangle className="size-3.5 text-amber-600 shrink-0" />
           <p className="text-xs font-semibold text-amber-800 flex-1">Shortfall Detected</p>
-          <span className="text-3xs font-medium text-amber-700">{shortfall.legLabel}</span>
+          <span className="text-3xs font-medium text-warning-emphasis">{shortfall.legLabel}</span>
         </div>
         <div className="grid grid-cols-3 divide-x divide-border/40">
           <div className="px-4 py-4">
@@ -171,7 +171,7 @@ function ShortfallBanner({ shortfall, proposalId, receivedAmount, billedAmount }
           </div>
           <div className="px-4 py-4">
             <p className="text-3xs text-muted-foreground mb-0.5">Shortfall</p>
-            <p className="text-lg font-bold text-amber-700 tabular-nums">{fmtINR(shortfall.amount)}</p>
+            <p className="text-lg font-bold text-warning-emphasis tabular-nums">{fmtINR(shortfall.amount)}</p>
           </div>
         </div>
       </div>
@@ -348,12 +348,12 @@ function ReconciliationPanel({ entries }: { entries: ReconciliationEntry[] }) {
           <div key={entry.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
             {/* Realized badge — system-set; never an interactive checkbox */}
             {entry.isRealized ? (
-              <span className="flex items-center gap-1 text-3xs font-bold uppercase tracking-wide bg-green-50 text-green-700 border border-green-200 px-1.5 py-0.5 rounded shrink-0">
+              <span className="flex items-center gap-1 text-3xs font-bold uppercase tracking-wide bg-success-subtle text-success-emphasis border border-success-border px-1.5 py-0.5 rounded shrink-0">
                 <CheckCircle2 className="size-2.5" />
                 System-matched
               </span>
             ) : (
-              <span className="flex items-center gap-1 text-3xs font-bold uppercase tracking-wide bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded shrink-0">
+              <span className="flex items-center gap-1 text-3xs font-bold uppercase tracking-wide bg-warning-subtle text-warning-emphasis border border-warning-border px-1.5 py-0.5 rounded shrink-0">
                 <Clock className="size-2.5" />
                 Pending match
               </span>
@@ -396,7 +396,7 @@ function SensitiveActionButton({
       disabled={disabled}
       className={cn(
         'flex items-center gap-2 px-4 py-2.5 rounded-lg',
-        'border border-amber-300 bg-amber-50/70',
+        'border border-amber-300 bg-warning-subtle/70',
         'text-sm font-medium text-amber-900',
         'hover:bg-amber-100/80 transition-colors',
         'focus:outline-none focus:ring-1 focus:ring-amber-400',
@@ -444,7 +444,7 @@ function ShortfallCheckerControls({
         <button
           type="button"
           onClick={() => setShowReject(true)}
-          className="flex-1 py-1.5 rounded-md border border-red-300 text-red-800 bg-red-50 text-xs font-semibold hover:bg-red-100 flex items-center justify-center gap-1.5"
+          className="flex-1 py-1.5 rounded-md border border-red-300 text-red-800 bg-destructive-subtle text-xs font-semibold hover:bg-red-100 flex items-center justify-center gap-1.5"
         >
           <XCircle className="size-3" /> Reject
         </button>
@@ -459,7 +459,7 @@ function ShortfallCheckerControls({
         onChange={(e) => setReason(e.target.value)}
         placeholder="Rejection reason (required)…"
         rows={2}
-        className="w-full rounded-md border border-red-200 bg-background px-2.5 py-1.5 text-xs resize-none outline-none focus:ring-1 focus:ring-red-300"
+        className="w-full rounded-md border border-destructive-border bg-background px-2.5 py-1.5 text-xs resize-none outline-none focus:ring-1 focus:ring-red-300"
       />
       <div className="flex gap-2">
         <button
@@ -530,8 +530,8 @@ function ProceedOnShortfallSection({
   // ── APPROVED ────────────────────────────────────────────────────────────────
   if (sfRequest?.status === 'APPROVED') {
     return (
-      <div className="rounded-xl border border-violet-200 bg-violet-50/40 overflow-hidden">
-        <div className="px-4 py-3 border-b border-violet-200 bg-violet-50 flex items-center gap-2">
+      <div className="rounded-xl border border-accent-1-border bg-accent-1-subtle/40 overflow-hidden">
+        <div className="px-4 py-3 border-b border-accent-1-border bg-accent-1-subtle flex items-center gap-2">
           <ShieldAlert className="size-3.5 text-violet-600 shrink-0" />
           <p className="text-xs font-semibold text-violet-800 flex-1">
             Proceed on Shortfall — Approved
@@ -562,8 +562,8 @@ function ProceedOnShortfallSection({
   // ── PENDING ─────────────────────────────────────────────────────────────────
   if (sfRequest?.status === 'PENDING') {
     return (
-      <div className="rounded-xl border border-amber-200 bg-amber-50/30 overflow-hidden">
-        <div className="px-4 py-2.5 border-b border-amber-200 flex items-center gap-2">
+      <div className="rounded-xl border border-warning-border bg-warning-subtle/30 overflow-hidden">
+        <div className="px-4 py-2.5 border-b border-warning-border flex items-center gap-2">
           <Clock className="size-3.5 text-amber-600 shrink-0" />
           <p className="text-xs font-semibold text-amber-800 flex-1">
             Proceed on Shortfall — Awaiting Sign-off
@@ -586,7 +586,7 @@ function ProceedOnShortfallSection({
           </div>
 
           {isChecker && !isMaker && (
-            <div className="pt-2 border-t border-amber-200">
+            <div className="pt-2 border-t border-warning-border">
               <ShortfallCheckerControls
                 requestId={sfRequest.id}
                 userId={userId}
@@ -596,7 +596,7 @@ function ProceedOnShortfallSection({
             </div>
           )}
           {(!isChecker || isMaker) && (
-            <p className="text-2xs text-amber-700 italic">
+            <p className="text-2xs text-warning-emphasis italic">
               {isMaker
                 ? 'You submitted this — a different Senior Ops / Manager must decide.'
                 : 'Awaiting Senior Ops / Manager sign-off.'}
@@ -611,9 +611,9 @@ function ProceedOnShortfallSection({
   if (sfRequest?.status === 'REJECTED') {
     return (
       <div className="space-y-2">
-        <div className="rounded-xl border border-red-200 bg-red-50/40 px-4 py-3 text-xs space-y-1">
+        <div className="rounded-xl border border-destructive-border bg-destructive-subtle/40 px-4 py-3 text-xs space-y-1">
           <p className="font-semibold text-red-800">Proceed on Shortfall — Rejected</p>
-          <p className="text-red-700">&ldquo;{sfRequest.rejectionReason}&rdquo;</p>
+          <p className="text-destructive-emphasis">&ldquo;{sfRequest.rejectionReason}&rdquo;</p>
           <p className="text-3xs text-red-600/70">
             By {sfRequest.checkerName} · {relTime(sfRequest.decidedAt!)}
           </p>
@@ -640,13 +640,13 @@ function ShortfallForm({
 }) {
   if (isZeroFunds) {
     return (
-      <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg border border-red-300 bg-red-50">
+      <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg border border-red-300 bg-destructive-subtle">
         <AlertTriangle className="size-3.5 text-red-600 shrink-0 mt-0.5" />
         <div>
           <p className="text-xs font-semibold text-red-800">
             Cannot proceed — no funds have been received yet
           </p>
-          <p className="text-3xs text-red-700 mt-0.5">
+          <p className="text-3xs text-destructive-emphasis mt-0.5">
             BR-PRP-51: At least some funds must be received before a proceed-on-shortfall can be authorised.
           </p>
         </div>
@@ -909,7 +909,7 @@ function FloatAccountCard({
           <span className={cn(
             'inline-flex items-center gap-1 text-3xs font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full border',
             isRealized
-              ? 'bg-green-50 text-green-700 border-green-200'
+              ? 'bg-success-subtle text-success-emphasis border-success-border'
               : 'bg-white/60 text-zinc-500 border-zinc-300',
           )}>
             {isRealized ? <CheckCircle2 className="size-2.5" /> : <Clock className="size-2.5" />}
@@ -929,7 +929,7 @@ function FloatAccountCard({
         </div>
         <div className="flex flex-col gap-0.5 px-5">
           <p className="text-3xs text-muted-foreground uppercase tracking-wider">Still to Collect</p>
-          <p className={cn('text-sm font-semibold tabular-nums', stillToCollect > 0 ? 'text-amber-700' : 'text-green-700')}>
+          <p className={cn('text-sm font-semibold tabular-nums', stillToCollect > 0 ? 'text-warning-emphasis' : 'text-success-emphasis')}>
             {stillToCollect > 0 ? fmtINR(stillToCollect) : '—'}
           </p>
           <p className="text-3xs text-muted-foreground">
@@ -947,7 +947,7 @@ function FloatAccountCard({
           {stillToCollect > 0 && (
             <button
               type="button"
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-amber-300 bg-amber-50 text-xs font-medium text-amber-800 hover:bg-amber-100 transition-colors whitespace-nowrap"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-amber-300 bg-warning-subtle text-xs font-medium text-amber-800 hover:bg-amber-100 transition-colors whitespace-nowrap"
             >
               <ShieldAlert className="size-3.5 text-amber-600" />
               Proceed with shortfall of {fmtINR(stillToCollect)}
@@ -970,7 +970,7 @@ function FloatAccountCard({
         <div className="border-t border-border/40 divide-y divide-border/20">
           {reconciliation.map(entry => (
             <div key={entry.id} className="flex items-start gap-3 px-4 py-3 hover:bg-muted/20 transition-colors">
-              <div className="size-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 bg-green-50 border border-green-200">
+              <div className="size-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 bg-success-subtle border border-success-border">
                 <ArrowDownLeft className="size-3.5 text-green-600" />
               </div>
               <div className="flex-1 min-w-0">
@@ -984,8 +984,8 @@ function FloatAccountCard({
               <span className={cn(
                 'self-start inline-flex items-center gap-1 text-3xs font-medium px-1.5 py-0.5 rounded border shrink-0 mt-0.5',
                 entry.isRealized
-                  ? 'bg-green-50 text-green-700 border-green-200'
-                  : 'bg-amber-50 text-amber-700 border-amber-200',
+                  ? 'bg-success-subtle text-success-emphasis border-success-border'
+                  : 'bg-warning-subtle text-warning-emphasis border-warning-border',
               )}>
                 {entry.isRealized ? <CheckCircle2 className="size-2.5" /> : <Clock className="size-2.5" />}
                 {entry.isRealized ? 'Matched' : 'Pending'}
@@ -1015,7 +1015,7 @@ function FundingLegsCard({ legs }: { legs: FundingLeg[] }) {
         <h3 className="text-sm font-semibold text-foreground">Funding Legs</h3>
         <span className="text-3xs text-muted-foreground">
           Balance due:{' '}
-          <span className={cn('font-semibold tabular-nums', balanceDue > 0 ? 'text-amber-700' : 'text-green-700')}>
+          <span className={cn('font-semibold tabular-nums', balanceDue > 0 ? 'text-warning-emphasis' : 'text-success-emphasis')}>
             {balanceDue > 0 ? fmtINR(balanceDue) : '✓ Nil'}
           </span>
         </span>
@@ -1128,7 +1128,7 @@ function TransactionRegisterCard({ reconciliation }: { reconciliation: Reconcili
       <div className="divide-y divide-border/20">
         {reconciliation.map(entry => (
           <div key={entry.id} className="flex items-start gap-3 px-4 py-3 hover:bg-muted/20 transition-colors">
-            <div className="size-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 bg-green-50 border border-green-200">
+            <div className="size-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 bg-success-subtle border border-success-border">
               <ArrowDownLeft className="size-3.5 text-green-600" />
             </div>
             <div className="flex-1 min-w-0">
@@ -1144,8 +1144,8 @@ function TransactionRegisterCard({ reconciliation }: { reconciliation: Reconcili
             <span className={cn(
               'self-start inline-flex items-center gap-1 text-3xs font-medium px-1.5 py-0.5 rounded border shrink-0 mt-0.5',
               entry.isRealized
-                ? 'bg-green-50 text-green-700 border-green-200'
-                : 'bg-amber-50 text-amber-700 border-amber-200',
+                ? 'bg-success-subtle text-success-emphasis border-success-border'
+                : 'bg-warning-subtle text-warning-emphasis border-warning-border',
             )}>
               {entry.isRealized
                 ? <CheckCircle2 className="size-2.5" />

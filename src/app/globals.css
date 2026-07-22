@@ -190,6 +190,47 @@ body {
   --text-2xs: 11px;
   --text-3xs: 10px;
   --text-4xs: 9px;
+
+  /* ── Semantic soft-status palette (badges, pills, callouts) ──
+   * Each role is a subtle bg (-50) / border (-200) / emphasis text (-700)
+   * trio. Aliased to Tailwind's own palette vars so they are definitionally
+   * identical to the bg/border/text-{color}-{50,200,700} utilities they
+   * replace — zero visual regression. The -foreground suffix is intentionally
+   * NOT reused (it already denotes text on the SOLID fills above).
+   * Note: --success is green (dominant badge color); --success-alt is emerald.
+   * The pre-existing solid --success token is emerald-based — left as-is,
+   * flagged for the later green/emerald reconciliation (needs sign-off). */
+  --color-warning-subtle: var(--color-amber-50);
+  --color-warning-border: var(--color-amber-200);
+  --color-warning-emphasis: var(--color-amber-700);
+
+  --color-destructive-subtle: var(--color-red-50);
+  --color-destructive-border: var(--color-red-200);
+  --color-destructive-emphasis: var(--color-red-700);
+
+  --color-success-subtle: var(--color-green-50);
+  --color-success-border: var(--color-green-200);
+  --color-success-emphasis: var(--color-green-700);
+
+  --color-success-alt-subtle: var(--color-emerald-50);
+  --color-success-alt-border: var(--color-emerald-200);
+  --color-success-alt-emphasis: var(--color-emerald-700);
+
+  --color-info-subtle: var(--color-blue-50);
+  --color-info-border: var(--color-blue-200);
+  --color-info-emphasis: var(--color-blue-700);
+
+  --color-accent-1-subtle: var(--color-violet-50);
+  --color-accent-1-border: var(--color-violet-200);
+  --color-accent-1-emphasis: var(--color-violet-700);
+
+  --color-accent-2-subtle: var(--color-teal-50);
+  --color-accent-2-border: var(--color-teal-200);
+  --color-accent-2-emphasis: var(--color-teal-700);
+
+  --color-accent-3-subtle: var(--color-orange-50);
+  --color-accent-3-border: var(--color-orange-200);
+  --color-accent-3-emphasis: var(--color-orange-700);
 }
 
 @layer base {

@@ -129,36 +129,36 @@ function uwElapsed(iso: string): { text: string; isOverdue: boolean } {
 type ChipCfg = { label: string; cls: string };
 
 const ROUTE_CFG: Record<MemberRoute, ChipCfg> = {
-  RESOLVED:         { label: 'Resolved',      cls: 'bg-green-50 text-green-700 border-green-200'        },
-  RESOLVED_AT_BASE: { label: 'At Base',        cls: 'bg-teal-50 text-teal-700 border-teal-200'          },
-  REPAIR:           { label: 'Repair',         cls: 'bg-amber-50 text-amber-700 border-amber-200'       },
-  IN_ASSESSMENT:    { label: 'In Assessment',  cls: 'bg-blue-50 text-blue-700 border-blue-200'          },
-  REJECTED:         { label: 'Rejected',       cls: 'bg-red-50 text-red-700 border-red-200'             },
+  RESOLVED:         { label: 'Resolved',      cls: 'bg-success-subtle text-success-emphasis border-success-border'        },
+  RESOLVED_AT_BASE: { label: 'At Base',        cls: 'bg-accent-2-subtle text-accent-2-emphasis border-accent-2-border'          },
+  REPAIR:           { label: 'Repair',         cls: 'bg-warning-subtle text-warning-emphasis border-warning-border'       },
+  IN_ASSESSMENT:    { label: 'In Assessment',  cls: 'bg-info-subtle text-info-emphasis border-info-border'          },
+  REJECTED:         { label: 'Rejected',       cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border'             },
   FAILED:           { label: 'Failed',         cls: 'bg-rose-100 text-rose-800 border-rose-300'         },
   PENDING:          { label: 'Pending',        cls: 'bg-muted text-muted-foreground border-border/60'   },
 };
 
 const EXCESS_STATUS_CFG: Record<ExcessStatus, ChipCfg> = {
-  AUTO_BOUND:      { label: 'Auto-bound',      cls: 'bg-green-50 text-green-700 border-green-200'       },
-  REVIEW_EXCESS:   { label: 'Review excess',   cls: 'bg-blue-50 text-blue-700 border-blue-200'          },
-  EXCESS_BOUND:    { label: 'Excess bound',    cls: 'bg-teal-50 text-teal-700 border-teal-200'          },
-  REJECTED_EXCESS: { label: 'Rejected excess', cls: 'bg-red-50 text-red-700 border-red-200'             },
+  AUTO_BOUND:      { label: 'Auto-bound',      cls: 'bg-success-subtle text-success-emphasis border-success-border'       },
+  REVIEW_EXCESS:   { label: 'Review excess',   cls: 'bg-info-subtle text-info-emphasis border-info-border'          },
+  EXCESS_BOUND:    { label: 'Excess bound',    cls: 'bg-accent-2-subtle text-accent-2-emphasis border-accent-2-border'          },
+  REJECTED_EXCESS: { label: 'Rejected excess', cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border'             },
 };
 
 const TRIGGER_CFG: Record<UwTrigger, ChipCfg> = {
-  ABOVE_LIMIT:        { label: 'Above Limit',       cls: 'bg-red-50 text-red-700 border-red-200'           },
-  MEDICAL_AGE:        { label: 'Medical Age',        cls: 'bg-amber-50 text-amber-700 border-amber-200'    },
-  SUM_INSURED:        { label: 'Sum Insured',        cls: 'bg-orange-50 text-orange-700 border-orange-200' },
+  ABOVE_LIMIT:        { label: 'Above Limit',       cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border'           },
+  MEDICAL_AGE:        { label: 'Medical Age',        cls: 'bg-warning-subtle text-warning-emphasis border-warning-border'    },
+  SUM_INSURED:        { label: 'Sum Insured',        cls: 'bg-accent-3-subtle text-accent-3-emphasis border-accent-3-border' },
   OCCUPATION:         { label: 'Occupation',         cls: 'bg-purple-50 text-purple-700 border-purple-200' },
   DECLARED_CONDITION: { label: 'Declared Condition', cls: 'bg-rose-50 text-rose-700 border-rose-200'       },
   ELIGIBILITY_BREACH: { label: 'Eligibility Breach', cls: 'bg-zinc-100 text-zinc-700 border-zinc-300'      },
 };
 
 const AUTH_BAND_CFG: Record<AuthorityBand, ChipCfg> = {
-  L1:                   { label: 'L1',          cls: 'bg-green-50 text-green-700 border-green-200'     },
-  L2:                   { label: 'L2',          cls: 'bg-blue-50 text-blue-700 border-blue-200'        },
-  MANAGER:              { label: 'Manager',      cls: 'bg-violet-50 text-violet-700 border-violet-200'  },
-  REINSURANCE_REFERRAL: { label: 'RI Referral',  cls: 'bg-amber-50 text-amber-700 border-amber-200'    },
+  L1:                   { label: 'L1',          cls: 'bg-success-subtle text-success-emphasis border-success-border'     },
+  L2:                   { label: 'L2',          cls: 'bg-info-subtle text-info-emphasis border-info-border'        },
+  MANAGER:              { label: 'Manager',      cls: 'bg-accent-1-subtle text-accent-1-emphasis border-accent-1-border'  },
+  REINSURANCE_REFERRAL: { label: 'RI Referral',  cls: 'bg-warning-subtle text-warning-emphasis border-warning-border'    },
 };
 
 const ROUTE_URGENCY: Record<MemberRoute, number> = {
@@ -170,8 +170,8 @@ const BLOCKS_CFG: Record<
   NonNullable<CensusMember['df_blocks']>,
   { label: string; cls: string; urgency: number; rowBorder: string; rowBg: string }
 > = {
-  BOTH:           { label: 'Pricing + Class', cls: 'bg-red-50 text-red-700 border-red-200',       urgency: 0, rowBorder: 'border-l-2 border-l-red-500',   rowBg: 'bg-red-50/20'   },
-  PRICING:        { label: 'Pricing',          cls: 'bg-amber-50 text-amber-700 border-amber-200', urgency: 1, rowBorder: 'border-l-2 border-l-amber-500', rowBg: 'bg-amber-50/20' },
+  BOTH:           { label: 'Pricing + Class', cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border',       urgency: 0, rowBorder: 'border-l-2 border-l-red-500',   rowBg: 'bg-destructive-subtle/20'   },
+  PRICING:        { label: 'Pricing',          cls: 'bg-warning-subtle text-warning-emphasis border-warning-border', urgency: 1, rowBorder: 'border-l-2 border-l-amber-500', rowBg: 'bg-warning-subtle/20' },
   CLASSIFICATION: { label: 'Classification',   cls: 'bg-sky-50 text-sky-700 border-sky-200',       urgency: 2, rowBorder: 'border-l-2 border-l-sky-400',   rowBg: ''               },
 };
 
@@ -204,7 +204,7 @@ function RouteChip({ route }: { route: MemberRoute }) {
 function ClassificationChip({ cls: c }: { cls: 'STP' | 'NSTP' }) {
   return (
     <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-bold tracking-wide',
-      c === 'STP' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-amber-50 text-amber-700 border-amber-200')}>
+      c === 'STP' ? 'bg-success-subtle text-success-emphasis border-success-border' : 'bg-warning-subtle text-warning-emphasis border-warning-border')}>
       {c}
     </span>
   );
@@ -216,7 +216,7 @@ function ExcessStatusChip({ status }: { status: ExcessStatus }) {
 function OpenItemsBadge({ count }: { count: number }) {
   if (count === 0) return null;
   return (
-    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 text-3xs font-semibold border border-red-200">
+    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-red-100 text-destructive-emphasis text-3xs font-semibold border border-destructive-border">
       {count}
     </span>
   );
@@ -293,7 +293,7 @@ function ColumnMappingPanel({ fileNames, onConfirm, onCancel, onReadyChange }: {
         </div>
         <div className="rounded-lg border border-border/60 bg-card px-3 py-2.5">
           <p className="text-3xs font-medium uppercase tracking-wider text-muted-foreground">Auto-mapped</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-green-700">{autoMapped.length}</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums text-success-emphasis">{autoMapped.length}</p>
         </div>
         <div className="rounded-lg border border-border/60 bg-card px-3 py-2.5">
           <p className="text-3xs font-medium uppercase tracking-wider text-muted-foreground">Needs confirm</p>
@@ -313,13 +313,13 @@ function ColumnMappingPanel({ fileNames, onConfirm, onCancel, onReadyChange }: {
               <AlertCircle className="size-3.5 text-amber-500 shrink-0" />
               <p className="text-2xs font-medium uppercase tracking-wider text-foreground">Needs confirmation</p>
               <span className="text-3xs text-muted-foreground">Suggested mapping. Confirm or override.</span>
-              <span className="ml-auto text-3xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-full shrink-0">{needsConfirm.length}</span>
+              <span className="ml-auto text-3xs font-bold text-warning-emphasis bg-warning-subtle border border-warning-border px-1.5 py-0.5 rounded-full shrink-0">{needsConfirm.length}</span>
             </div>
             <div className="flex flex-col gap-1.5">
               {needsConfirm.map(sc => {
                 const val = mapping[sc.key];
                 return (
-                  <div key={sc.key} className="flex items-center gap-3 rounded-lg px-3 py-2.5 border border-amber-200 bg-amber-50/30">
+                  <div key={sc.key} className="flex items-center gap-3 rounded-lg px-3 py-2.5 border border-warning-border bg-warning-subtle/30">
                     <div className="w-[30%] shrink-0">
                       <p className="text-xs font-semibold text-foreground truncate">{sc.label}</p>
                     </div>
@@ -337,10 +337,10 @@ function ColumnMappingPanel({ fileNames, onConfirm, onCancel, onReadyChange }: {
                       </SelectContent>
                     </Select>
                     {sc.required && (
-                      <span className="text-4xs font-bold px-1.5 py-0.5 bg-red-50 text-red-600 border border-red-200 rounded shrink-0">REQUIRED</span>
+                      <span className="text-4xs font-bold px-1.5 py-0.5 bg-destructive-subtle text-red-600 border border-destructive-border rounded shrink-0">REQUIRED</span>
                     )}
                     <Button size="sm" variant="outline"
-                      className="ml-auto h-7 text-2xs gap-1 border-amber-300 text-amber-700 hover:bg-amber-50"
+                      className="ml-auto h-7 text-2xs gap-1 border-amber-300 text-warning-emphasis hover:bg-warning-subtle"
                       onClick={() => confirmKey(sc.key)}>
                       <CheckCircle2 className="size-3" /> Confirm
                     </Button>
@@ -357,11 +357,11 @@ function ColumnMappingPanel({ fileNames, onConfirm, onCancel, onReadyChange }: {
             <div className="flex items-center gap-2 mb-2.5">
               <AlertCircle className="size-3.5 text-red-500 shrink-0" />
               <p className="text-2xs font-medium uppercase tracking-wider text-foreground">Unmapped columns</p>
-              <span className="ml-auto text-3xs font-bold text-red-700 bg-red-50 border border-red-200 px-1.5 py-0.5 rounded-full shrink-0">{unmappedCols.length}</span>
+              <span className="ml-auto text-3xs font-bold text-destructive-emphasis bg-destructive-subtle border border-destructive-border px-1.5 py-0.5 rounded-full shrink-0">{unmappedCols.length}</span>
             </div>
             <div className="flex flex-col gap-1.5">
               {unmappedCols.map(sc => (
-                <div key={sc.key} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 border ${sc.required ? 'border-red-200 bg-red-50/20' : 'border-border/40 bg-muted/10'}`}>
+                <div key={sc.key} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 border ${sc.required ? 'border-destructive-border bg-destructive-subtle/20' : 'border-border/40 bg-muted/10'}`}>
                   <div className="w-[30%] shrink-0">
                     <p className="text-xs font-semibold text-foreground">{sc.label}</p>
                   </div>
@@ -382,7 +382,7 @@ function ColumnMappingPanel({ fileNames, onConfirm, onCancel, onReadyChange }: {
                     </SelectContent>
                   </Select>
                   {sc.required && (
-                    <span className="text-4xs font-bold px-1.5 py-0.5 bg-red-50 text-red-600 border border-red-200 rounded shrink-0">REQUIRED</span>
+                    <span className="text-4xs font-bold px-1.5 py-0.5 bg-destructive-subtle text-red-600 border border-destructive-border rounded shrink-0">REQUIRED</span>
                   )}
                 </div>
               ))}
@@ -397,7 +397,7 @@ function ColumnMappingPanel({ fileNames, onConfirm, onCancel, onReadyChange }: {
               <CheckCircle2 className="size-3.5 text-green-600 shrink-0" />
               <p className="text-2xs font-medium uppercase tracking-wider text-foreground">Mapped</p>
               <span className="text-3xs text-muted-foreground">Confirmed column mappings.</span>
-              <span className="ml-auto text-3xs font-bold text-green-700 bg-green-50 border border-green-200 px-1.5 py-0.5 rounded-full shrink-0">{autoMapped.length}</span>
+              <span className="ml-auto text-3xs font-bold text-success-emphasis bg-success-subtle border border-success-border px-1.5 py-0.5 rounded-full shrink-0">{autoMapped.length}</span>
             </div>
             <div className="flex flex-col gap-1">
               {autoMapped.map(sc => {
@@ -432,7 +432,7 @@ function ColumnMappingPanel({ fileNames, onConfirm, onCancel, onReadyChange }: {
                     {sc.required && (
                       <span className="text-4xs font-bold px-1.5 py-0.5 bg-slate-100 text-slate-500 border border-slate-200 rounded shrink-0">REQUIRED</span>
                     )}
-                    <span className="ml-auto flex items-center gap-1 text-3xs font-semibold text-green-700 shrink-0">
+                    <span className="ml-auto flex items-center gap-1 text-3xs font-semibold text-success-emphasis shrink-0">
                       <CheckCircle2 className="size-3" /> Confirmed
                     </span>
                   </div>
@@ -482,7 +482,7 @@ function FileHeaderBar({ batch, stream, streamTotal, isLoading, onReplaceUpload 
     <div className="rounded-xl border border-border/40 overflow-hidden">
       <div className="flex items-start gap-2.5 px-3 py-2.5">
         <div className={cn('size-8 rounded-lg flex items-center justify-center shrink-0',
-          inFlight ? 'bg-blue-50' : 'bg-muted/50')}>
+          inFlight ? 'bg-info-subtle' : 'bg-muted/50')}>
           {inFlight
             ? <Loader2 className="size-3.5 text-blue-600 animate-spin" />
             : <Upload className="size-3.5 text-muted-foreground" />}
@@ -491,12 +491,12 @@ function FileHeaderBar({ batch, stream, streamTotal, isLoading, onReplaceUpload 
           <div className="flex items-center gap-2 flex-wrap">
             <p className="text-xs font-semibold text-foreground truncate">{fileName}</p>
             {inFlight && (
-              <span className="inline-flex items-center gap-1 text-3xs font-medium text-blue-600 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded-full">
+              <span className="inline-flex items-center gap-1 text-3xs font-medium text-blue-600 bg-info-subtle border border-info-border px-1.5 py-0.5 rounded-full">
                 <Loader2 className="size-2.5 animate-spin" /> Ingesting…
               </span>
             )}
             {!inFlight && (batch || stream?.isDone) && (
-              <span className="inline-flex items-center gap-1 text-3xs font-medium text-green-700 bg-green-50 border border-green-200 px-1.5 py-0.5 rounded-full">
+              <span className="inline-flex items-center gap-1 text-3xs font-medium text-success-emphasis bg-success-subtle border border-success-border px-1.5 py-0.5 rounded-full">
                 <CheckCircle2 className="size-2.5" /> Complete
               </span>
             )}
@@ -529,7 +529,7 @@ function FileHeaderBar({ batch, stream, streamTotal, isLoading, onReplaceUpload 
               {stream.processingRate > 0 && ` · ${stream.processingRate} rows/min`}
             </span>
             {stream.isStalled && (
-              <span className="flex items-center gap-1 text-3xs text-amber-700 font-semibold">
+              <span className="flex items-center gap-1 text-3xs text-warning-emphasis font-semibold">
                 <AlertTriangle className="size-2.5" /> Stalled
               </span>
             )}
@@ -570,14 +570,14 @@ function CensusQualityCard({ batch, isLoading }: { batch?: CensusBatch; isLoadin
           <div key={label} className={cn(
             'flex items-center justify-between px-3 py-2 gap-3',
             idx !== rows.length - 1 && 'border-b border-border/30',
-            accent ? 'bg-amber-50/60' : 'bg-background',
+            accent ? 'bg-warning-subtle/60' : 'bg-background',
           )}>
             <div className="flex items-center gap-2 min-w-0">
               <Icon className={cn('size-3.5 shrink-0', accent ? 'text-amber-600' : 'text-muted-foreground')} aria-hidden="true" />
               <span className="text-xs text-muted-foreground truncate">{label}</span>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <span className={cn('text-sm font-bold tabular-nums', accent ? 'text-amber-700' : 'text-foreground')}>{value}</span>
+              <span className={cn('text-sm font-bold tabular-nums', accent ? 'text-warning-emphasis' : 'text-foreground')}>{value}</span>
               <span className="text-3xs text-muted-foreground">{note}</span>
             </div>
           </div>
@@ -588,9 +588,9 @@ function CensusQualityCard({ batch, isLoading }: { batch?: CensusBatch; isLoadin
           {issues.map(issue => (
             <div key={issue.code} className="flex items-start gap-2">
               <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-4xs font-bold uppercase shrink-0',
-                issue.severity === 'ERROR'   ? 'bg-red-50 text-red-700 border-red-200' :
-                issue.severity === 'WARNING' ? 'bg-amber-50 text-amber-700 border-amber-200' :
-                                               'bg-blue-50 text-blue-600 border-blue-200')}>
+                issue.severity === 'ERROR'   ? 'bg-destructive-subtle text-destructive-emphasis border-destructive-border' :
+                issue.severity === 'WARNING' ? 'bg-warning-subtle text-warning-emphasis border-warning-border' :
+                                               'bg-info-subtle text-blue-600 border-info-border')}>
                 {issue.severity}
               </span>
               <p className="text-2xs text-foreground">
@@ -634,10 +634,10 @@ export function FclSplitBar({ members, fclByPlan, isLoading, activeFilter, onFil
 
   const cards: { key: BucketFilter; label: string; count: number; textCls: string; activeCls: string }[] = [
     { key: 'all',      label: 'All',                count: total,      textCls: 'text-foreground',   activeCls: 'border-foreground/60 bg-foreground/5'   },
-    { key: 'stp',      label: 'STP / FCL',          count: stpCt,      textCls: 'text-emerald-700',  activeCls: 'border-emerald-400 bg-emerald-50'        },
-    { key: 'nstp',     label: 'NSTP resolved',      count: nstpCt,     textCls: 'text-teal-700',     activeCls: 'border-teal-400 bg-teal-50'             },
-    { key: 'refer',    label: 'Refer to UW',        count: referCt,    textCls: 'text-orange-700',   activeCls: 'border-orange-400 bg-orange-50'          },
-    { key: 'repair',   label: 'Repair',             count: repairCt,   textCls: 'text-amber-700',    activeCls: 'border-amber-400 bg-amber-50'            },
+    { key: 'stp',      label: 'STP / FCL',          count: stpCt,      textCls: 'text-success-alt-emphasis',  activeCls: 'border-emerald-400 bg-success-alt-subtle'        },
+    { key: 'nstp',     label: 'NSTP resolved',      count: nstpCt,     textCls: 'text-accent-2-emphasis',     activeCls: 'border-teal-400 bg-accent-2-subtle'             },
+    { key: 'refer',    label: 'Refer to UW',        count: referCt,    textCls: 'text-accent-3-emphasis',   activeCls: 'border-orange-400 bg-accent-3-subtle'          },
+    { key: 'repair',   label: 'Repair',             count: repairCt,   textCls: 'text-warning-emphasis',    activeCls: 'border-amber-400 bg-warning-subtle'            },
     { key: 'rejected', label: 'Rejected',           count: rejectedCt, textCls: 'text-rose-700',     activeCls: 'border-rose-400 bg-rose-50'              },
   ];
 
@@ -678,11 +678,11 @@ export function FclSplitBar({ members, fclByPlan, isLoading, activeFilter, onFil
 // ─── Lane-completeness strip ──────────────────────────────────────────────────
 
 const LANE_ITEMS: Array<{ key: keyof RouteSummary; label: string; cls: string }> = [
-  { key: 'resolved',       label: 'Resolved',    cls: 'text-green-700 bg-green-50 border-green-200'     },
-  { key: 'resolvedAtBase', label: 'At Base',     cls: 'text-teal-700 bg-teal-50 border-teal-200'        },
-  { key: 'repair',         label: 'Repair',      cls: 'text-amber-700 bg-amber-50 border-amber-200'     },
-  { key: 'inAssessment',   label: 'Assessment',  cls: 'text-blue-700 bg-blue-50 border-blue-200'        },
-  { key: 'rejected',       label: 'Rejected',    cls: 'text-red-700 bg-red-50 border-red-200'           },
+  { key: 'resolved',       label: 'Resolved',    cls: 'text-success-emphasis bg-success-subtle border-success-border'     },
+  { key: 'resolvedAtBase', label: 'At Base',     cls: 'text-accent-2-emphasis bg-accent-2-subtle border-accent-2-border'        },
+  { key: 'repair',         label: 'Repair',      cls: 'text-warning-emphasis bg-warning-subtle border-warning-border'     },
+  { key: 'inAssessment',   label: 'Assessment',  cls: 'text-info-emphasis bg-info-subtle border-info-border'        },
+  { key: 'rejected',       label: 'Rejected',    cls: 'text-destructive-emphasis bg-destructive-subtle border-destructive-border'           },
   { key: 'failed',         label: 'Failed',      cls: 'text-rose-800 bg-rose-100 border-rose-300'       },
   { key: 'pending',        label: 'Pending',     cls: 'text-muted-foreground bg-muted/50 border-border' },
 ];
@@ -717,7 +717,7 @@ function LaneCompletenessStrip({ batch, isLoading }: { batch?: CensusBatch; isLo
         </span>
         {ok
           ? <CheckCircle2 className="size-3.5 text-green-600 shrink-0" />
-          : <span className="flex items-center gap-1 text-amber-700 font-medium">
+          : <span className="flex items-center gap-1 text-warning-emphasis font-medium">
               <TriangleAlert className="size-3.5 shrink-0" /> Sum mismatch — expected {batch.rowsLoaded}
             </span>
         }
@@ -731,14 +731,14 @@ function LaneCompletenessStrip({ batch, isLoading }: { batch?: CensusBatch; isLo
 type DecisionKey = 'STP_NOT_REFERRED' | 'PENDING' | UwDisposition;
 
 const DECISION_TILES: Array<{ key: DecisionKey; label: string; tileCls: string; dotCls: string }> = [
-  { key: 'STP_NOT_REFERRED',       label: 'STP',              tileCls: 'bg-green-50 border-green-200',     dotCls: 'bg-green-500'   },
-  { key: 'PENDING',                label: 'Pending',           tileCls: 'bg-blue-50 border-blue-200',       dotCls: 'bg-blue-500'    },
-  { key: 'APPROVED',               label: 'Approved',          tileCls: 'bg-emerald-50 border-emerald-200', dotCls: 'bg-emerald-500' },
-  { key: 'APPROVED_WITH_LOADING',  label: 'Appr. + Loading',   tileCls: 'bg-teal-50 border-teal-200',       dotCls: 'bg-teal-500'    },
+  { key: 'STP_NOT_REFERRED',       label: 'STP',              tileCls: 'bg-success-subtle border-success-border',     dotCls: 'bg-green-500'   },
+  { key: 'PENDING',                label: 'Pending',           tileCls: 'bg-info-subtle border-info-border',       dotCls: 'bg-blue-500'    },
+  { key: 'APPROVED',               label: 'Approved',          tileCls: 'bg-success-alt-subtle border-success-alt-border', dotCls: 'bg-emerald-500' },
+  { key: 'APPROVED_WITH_LOADING',  label: 'Appr. + Loading',   tileCls: 'bg-accent-2-subtle border-accent-2-border',       dotCls: 'bg-teal-500'    },
   { key: 'APPROVED_WITH_EXCLUSION',label: 'Appr. + Exclusion', tileCls: 'bg-sky-50 border-sky-200',         dotCls: 'bg-sky-500'     },
-  { key: 'DECLINED',               label: 'Declined',          tileCls: 'bg-red-50 border-red-200',         dotCls: 'bg-red-500'     },
-  { key: 'COUNTER_OFFER',          label: 'Counter-offer',     tileCls: 'bg-violet-50 border-violet-200',   dotCls: 'bg-violet-500'  },
-  { key: 'POSTPONED',              label: 'Postponed',         tileCls: 'bg-amber-50 border-amber-200',     dotCls: 'bg-amber-500'   },
+  { key: 'DECLINED',               label: 'Declined',          tileCls: 'bg-destructive-subtle border-destructive-border',         dotCls: 'bg-red-500'     },
+  { key: 'COUNTER_OFFER',          label: 'Counter-offer',     tileCls: 'bg-accent-1-subtle border-accent-1-border',   dotCls: 'bg-violet-500'  },
+  { key: 'POSTPONED',              label: 'Postponed',         tileCls: 'bg-warning-subtle border-warning-border',     dotCls: 'bg-amber-500'   },
 ];
 
 function UwDecisionsStrip({ members, proposalId, isLoading }: {
@@ -1176,7 +1176,7 @@ function UwCensusView({ members, totalRosterSize, proposalId }: {
       {filtered.length === 0 && (
         <div className="rounded-xl border border-border/40 px-4 py-10 flex flex-col items-center gap-2 text-muted-foreground">
           {assessmentOnly && assessmentCount === 0 ? (
-            <><CheckCircle2 className="size-6 text-green-500" /><p className="text-sm font-medium text-green-700">No members in assessment</p>
+            <><CheckCircle2 className="size-6 text-green-500" /><p className="text-sm font-medium text-success-emphasis">No members in assessment</p>
               <button onClick={() => setAssessmentOnly(false)} className="text-xs text-primary hover:underline">Show full roster</button></>
           ) : <><Search className="size-5" /><p className="text-sm">No members match &ldquo;{search}&rdquo;</p>
               <button onClick={() => setSearch('')} className="text-xs text-primary hover:underline">Clear search</button></>}
@@ -1190,12 +1190,12 @@ function UwCensusView({ members, totalRosterSize, proposalId }: {
 // ─── Repair row status badge ──────────────────────────────────────────────────
 
 function RepairRowStatusBadge({ outcome, bypassed }: { outcome?: DataFixOutcome; bypassed: boolean }) {
-  if (outcome?.phase === 'FIXED')       return <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-3xs font-medium bg-green-50 text-green-700 border-green-200"><CheckCircle2 className="size-2.5" /> Fixed</span>;
+  if (outcome?.phase === 'FIXED')       return <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-3xs font-medium bg-success-subtle text-success-emphasis border-success-border"><CheckCircle2 className="size-2.5" /> Fixed</span>;
   if (outcome?.phase === 'EXHAUSTED')   return <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium bg-red-100 text-red-800 border-red-300">Exhausted</span>;
-  if (outcome?.phase === 'STILL_GAPPED')return <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-3xs font-medium bg-amber-50 text-amber-700 border-amber-200"><AlertTriangle className="size-2.5" /> Still gapped</span>;
-  if (outcome?.phase === 'CHECKING')    return <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-3xs font-medium bg-blue-50 text-blue-600 border-blue-200"><Loader2 className="size-2.5 animate-spin" /> Checking</span>;
-  if (bypassed) return <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-3xs font-medium bg-violet-50 text-violet-700 border-violet-200"><ShieldOff className="size-2.5" /> Bypassed, open</span>;
-  return <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium bg-amber-50 text-amber-700 border-amber-200">Open</span>;
+  if (outcome?.phase === 'STILL_GAPPED')return <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-3xs font-medium bg-warning-subtle text-warning-emphasis border-warning-border"><AlertTriangle className="size-2.5" /> Still gapped</span>;
+  if (outcome?.phase === 'CHECKING')    return <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-3xs font-medium bg-info-subtle text-blue-600 border-info-border"><Loader2 className="size-2.5 animate-spin" /> Checking</span>;
+  if (bypassed) return <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-3xs font-medium bg-accent-1-subtle text-accent-1-emphasis border-accent-1-border"><ShieldOff className="size-2.5" /> Bypassed, open</span>;
+  return <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium bg-warning-subtle text-warning-emphasis border-warning-border">Open</span>;
 }
 
 // ─── Census repair grid ───────────────────────────────────────────────────────
@@ -1287,7 +1287,7 @@ function CensusRepairGrid({ members, proposalId, exceptionsOnly, search, filterK
     return (
       <div className="rounded-xl border border-border/40 px-4 py-10 flex flex-col items-center gap-2 text-muted-foreground">
         <CheckCircle2 className="size-6 text-green-500" />
-        <p className="text-sm font-medium text-green-700">No repair rows to show</p>
+        <p className="text-sm font-medium text-success-emphasis">No repair rows to show</p>
         <p className="text-xs">{exceptionsOnly ? 'No members in the REPAIR route.' : 'No members carry DATA_FIX requirements.'}</p>
       </div>
     );
@@ -1313,8 +1313,8 @@ function CensusRepairGrid({ members, proposalId, exceptionsOnly, search, filterK
 
       {/* Batch save bar */}
       {dirtyIds.length > 0 && (
-        <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-amber-50 border border-amber-200">
-          <p className="text-xs text-amber-700 font-medium">
+        <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-warning-subtle border border-warning-border">
+          <p className="text-xs text-warning-emphasis font-medium">
             {dirtyIds.length} unsaved edit{dirtyIds.length > 1 ? 's' : ''} — each row re-evaluates independently
           </p>
           <Button size="sm" onClick={handleBatchSave} className="h-7 text-xs gap-1.5 bg-amber-600 hover:bg-amber-700 text-white border-0">
@@ -1323,9 +1323,9 @@ function CensusRepairGrid({ members, proposalId, exceptionsOnly, search, filterK
         </div>
       )}
       {bypassApproved && (
-        <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-violet-50 border border-violet-200">
+        <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-accent-1-subtle border border-accent-1-border">
           <ShieldOff className="size-3.5 text-violet-600 mt-0.5 shrink-0" />
-          <p className="text-2xs text-violet-700">
+          <p className="text-2xs text-accent-1-emphasis">
             <span className="font-semibold">Pricing bypass active</span> — rows marked &quot;Bypassed, open&quot; are priced via bypass but DATA_FIX is still required (BR-PRP-58).
           </p>
         </div>
@@ -1369,7 +1369,7 @@ function CensusRepairGrid({ members, proposalId, exceptionsOnly, search, filterK
                         <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium', blocksInfo.cls)}>{blocksInfo.label}</span>
                       </>
                     )}
-                    {isBypassed && <span className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded border text-4xs font-medium bg-violet-50 text-violet-600 border-violet-200"><ShieldOff className="size-2 shrink-0" /> bypass</span>}
+                    {isBypassed && <span className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded border text-4xs font-medium bg-accent-1-subtle text-violet-600 border-accent-1-border"><ShieldOff className="size-2 shrink-0" /> bypass</span>}
                   </div>
                 </div>
 
@@ -1395,7 +1395,7 @@ function CensusRepairGrid({ members, proposalId, exceptionsOnly, search, filterK
                       onChange={e => setEdits(prev => ({ ...prev, [reqId]: e.target.value }))}
                       placeholder="Type corrected value…"
                       className={cn('h-7 flex-1 min-w-0 rounded border bg-background px-2 text-2xs focus:outline-none focus:ring-1 focus:ring-ring',
-                        editVal.trim() ? 'border-amber-300 bg-amber-50/60 focus:ring-amber-400' : 'border-input hover:border-ring/40')}
+                        editVal.trim() ? 'border-amber-300 bg-warning-subtle/60 focus:ring-amber-400' : 'border-input hover:border-ring/40')}
                       aria-label={`Corrected ${m.df_fieldName ?? 'value'} for ${m.memberRef}`} />
                   )}
                 </div>
@@ -2118,7 +2118,7 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
                     {livePricing.gapLives} more {livePricing.gapLives === 1 ? 'life' : 'lives'} yet to be priced
                   </p>
                 ) : (
-                  <p className="text-2xs text-center text-green-700 flex items-center justify-center gap-1">
+                  <p className="text-2xs text-center text-success-emphasis flex items-center justify-center gap-1">
                     <CheckCircle2 className="size-3" /> All {livePricing.pricedLives} lives priced
                   </p>
                 )}

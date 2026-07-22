@@ -80,14 +80,14 @@ const ROUTE_LONG_LABELS: Record<MemberRoute, string> = {
 };
 
 const ELIGIBILITY_CFG: Record<string, { label: string; cls: string }> = {
-  ELIGIBLE:    { label: 'Eligible',    cls: 'bg-green-50 text-green-700 border-green-200' },
-  INELIGIBLE:  { label: 'Ineligible',  cls: 'bg-red-50   text-red-700   border-red-200'   },
-  CONDITIONAL: { label: 'Conditional', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+  ELIGIBLE:    { label: 'Eligible',    cls: 'bg-success-subtle text-success-emphasis border-success-border' },
+  INELIGIBLE:  { label: 'Ineligible',  cls: 'bg-destructive-subtle   text-destructive-emphasis   border-destructive-border'   },
+  CONDITIONAL: { label: 'Conditional', cls: 'bg-warning-subtle text-warning-emphasis border-warning-border' },
 };
 
 const CLASSIFICATION_CFG: Record<string, { label: string; cls: string }> = {
   STP:  { label: 'STP — Straight-Through Processing', cls: 'bg-muted text-muted-foreground border-border' },
-  NSTP: { label: 'NSTP — Requires Manual Review',    cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+  NSTP: { label: 'NSTP — Requires Manual Review',    cls: 'bg-warning-subtle text-warning-emphasis border-warning-border' },
 };
 
 const ITEM_TYPE_LABELS: Record<string, string> = {
@@ -144,9 +144,9 @@ function KVRow({ label, value, mono = false }: {
 
 function IdentityPanel({ member }: { member: CockpitMember }) {
   const initials = member.name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase();
-  const catCls = member.memberCategory === 'ACTIVE'     ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+  const catCls = member.memberCategory === 'ACTIVE'     ? 'bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border' :
                  member.memberCategory === 'RETIRED'    ? 'bg-sky-50 text-sky-700 border-sky-200' :
-                 member.memberCategory === 'CONTINGENT' ? 'bg-amber-50 text-amber-700 border-amber-200' :
+                 member.memberCategory === 'CONTINGENT' ? 'bg-warning-subtle text-warning-emphasis border-warning-border' :
                  'bg-muted text-muted-foreground border-border';
   const catLabel = member.memberCategory ? CATEGORY_LABELS[member.memberCategory] : null;
   const eligCfg  = member.eligibilityStatus ? ELIGIBILITY_CFG[member.eligibilityStatus] : null;
@@ -378,7 +378,7 @@ function RepairRoundsBar({ used, max }: { used: number; max: number }) {
       </div>
 
       {isLastAttempt && (
-        <div className="flex items-start gap-1.5 rounded-md bg-amber-50 border border-amber-200 px-2.5 py-2">
+        <div className="flex items-start gap-1.5 rounded-md bg-warning-subtle border border-warning-border px-2.5 py-2">
           <AlertTriangle className="size-3 text-amber-600 mt-0.5 shrink-0" />
           <p className="text-2xs text-amber-800 font-medium leading-snug">
             Last attempt remaining — member fails terminally if this round does not resolve.
@@ -387,7 +387,7 @@ function RepairRoundsBar({ used, max }: { used: number; max: number }) {
       )}
 
       {isExhausted && (
-        <div className="flex items-start gap-1.5 rounded-md bg-red-50 border border-red-200 px-2.5 py-2">
+        <div className="flex items-start gap-1.5 rounded-md bg-destructive-subtle border border-destructive-border px-2.5 py-2">
           <AlertCircle className="size-3 text-red-600 mt-0.5 shrink-0" />
           <p className="text-2xs text-red-800 font-medium leading-snug">
             All repair rounds exhausted — member has failed terminally.

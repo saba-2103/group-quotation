@@ -113,12 +113,12 @@ const STATE_CFG: Record<DocRowState, {
   rowCls: string;
 }> = {
   DEFAULT:          { icon: FileX,        iconCls: 'text-muted-foreground/50', label: 'Not uploaded',    badgeCls: 'bg-muted/50 text-muted-foreground border-border/60',          rowCls: '' },
-  WAITING_APPROVAL: { icon: Clock,        iconCls: 'text-amber-500',           label: 'Waiting approval', badgeCls: 'bg-amber-50 text-amber-700 border-amber-200',              rowCls: 'bg-amber-50/30' },
-  AUTO_APPROVED:    { icon: CheckCircle2, iconCls: 'text-emerald-500',         label: 'Auto-approved',   badgeCls: 'bg-emerald-50 text-emerald-700 border-emerald-200',          rowCls: 'bg-emerald-50/20' },
-  APPROVED:         { icon: CheckCircle2, iconCls: 'text-green-600',           label: 'Approved',        badgeCls: 'bg-green-50 text-green-700 border-green-200',               rowCls: 'bg-green-50/20' },
-  REJECTED:         { icon: XCircle,      iconCls: 'text-orange-500',         label: 'Re-upload required', badgeCls: 'bg-orange-50 text-orange-700 border-orange-200',             rowCls: 'bg-orange-50/20' },
-  WAIVED_PENDING:   { icon: Clock,        iconCls: 'text-blue-400',            label: 'Waive pending',   badgeCls: 'bg-blue-50 text-blue-700 border-blue-200',                  rowCls: 'bg-blue-50/20' },
-  WAIVED:           { icon: CircleMinus,  iconCls: 'text-violet-400',          label: 'Waived',          badgeCls: 'bg-violet-50 text-violet-600 border-violet-200',            rowCls: 'bg-violet-50/10' },
+  WAITING_APPROVAL: { icon: Clock,        iconCls: 'text-amber-500',           label: 'Waiting approval', badgeCls: 'bg-warning-subtle text-warning-emphasis border-warning-border',              rowCls: 'bg-warning-subtle/30' },
+  AUTO_APPROVED:    { icon: CheckCircle2, iconCls: 'text-emerald-500',         label: 'Auto-approved',   badgeCls: 'bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border',          rowCls: 'bg-success-alt-subtle/20' },
+  APPROVED:         { icon: CheckCircle2, iconCls: 'text-green-600',           label: 'Approved',        badgeCls: 'bg-success-subtle text-success-emphasis border-success-border',               rowCls: 'bg-success-subtle/20' },
+  REJECTED:         { icon: XCircle,      iconCls: 'text-orange-500',         label: 'Re-upload required', badgeCls: 'bg-accent-3-subtle text-accent-3-emphasis border-accent-3-border',             rowCls: 'bg-accent-3-subtle/20' },
+  WAIVED_PENDING:   { icon: Clock,        iconCls: 'text-blue-400',            label: 'Waive pending',   badgeCls: 'bg-info-subtle text-info-emphasis border-info-border',                  rowCls: 'bg-info-subtle/20' },
+  WAIVED:           { icon: CircleMinus,  iconCls: 'text-violet-400',          label: 'Waived',          badgeCls: 'bg-accent-1-subtle text-violet-600 border-accent-1-border',            rowCls: 'bg-accent-1-subtle/10' },
 };
 
 // ─── Role checks ─────────────────────────────────────────────────────────────
@@ -200,12 +200,12 @@ function DocTypeRow({
     <div className={cn(
       'rounded-xl border flex flex-col overflow-hidden transition-colors',
       docState === 'DEFAULT'          && 'border-border',
-      docState === 'WAITING_APPROVAL' && 'border-amber-200',
-      docState === 'AUTO_APPROVED'    && 'border-emerald-200',
-      docState === 'APPROVED'         && 'border-green-200',
-      docState === 'REJECTED'         && 'border-orange-200',
-      docState === 'WAIVED_PENDING'   && 'border-blue-200',
-      docState === 'WAIVED'           && 'border-violet-200',
+      docState === 'WAITING_APPROVAL' && 'border-warning-border',
+      docState === 'AUTO_APPROVED'    && 'border-success-alt-border',
+      docState === 'APPROVED'         && 'border-success-border',
+      docState === 'REJECTED'         && 'border-accent-3-border',
+      docState === 'WAIVED_PENDING'   && 'border-info-border',
+      docState === 'WAIVED'           && 'border-accent-1-border',
     )}>
 
       {/* ── Card body ── */}
@@ -216,12 +216,12 @@ function DocTypeRow({
           <div className={cn(
             'size-8 rounded-lg flex items-center justify-center shrink-0',
             docState === 'DEFAULT'          && 'bg-muted',
-            docState === 'WAITING_APPROVAL' && 'bg-amber-50',
-            docState === 'AUTO_APPROVED'    && 'bg-emerald-50',
-            docState === 'APPROVED'         && 'bg-green-50',
-            docState === 'REJECTED'         && 'bg-orange-50',
-            docState === 'WAIVED_PENDING'   && 'bg-blue-50',
-            docState === 'WAIVED'           && 'bg-violet-50',
+            docState === 'WAITING_APPROVAL' && 'bg-warning-subtle',
+            docState === 'AUTO_APPROVED'    && 'bg-success-alt-subtle',
+            docState === 'APPROVED'         && 'bg-success-subtle',
+            docState === 'REJECTED'         && 'bg-accent-3-subtle',
+            docState === 'WAIVED_PENDING'   && 'bg-info-subtle',
+            docState === 'WAIVED'           && 'bg-accent-1-subtle',
           )}>
             <Icon className={cn('size-4', cfg.iconCls)} />
           </div>
@@ -251,7 +251,7 @@ function DocTypeRow({
             <File className="size-3 text-muted-foreground/60 shrink-0" />
             <span className="text-2xs text-foreground/60 font-mono truncate flex-1 min-w-0">{record.fileName}</span>
             {record.hasWetSig && (
-              <span className="shrink-0 inline-flex items-center gap-0.5 text-3xs font-medium text-blue-700 bg-blue-50 border border-blue-200 px-1 py-0 rounded">
+              <span className="shrink-0 inline-flex items-center gap-0.5 text-3xs font-medium text-info-emphasis bg-info-subtle border border-info-border px-1 py-0 rounded">
                 <PenLine className="size-2.5" /> Wet
               </span>
             )}
@@ -263,9 +263,9 @@ function DocTypeRow({
 
         {/* Rejection reason — shown whenever present */}
         {record.rejectReason && (
-          <div className="flex items-start gap-1.5 px-2 py-1.5 rounded-lg bg-red-50 border border-red-100">
+          <div className="flex items-start gap-1.5 px-2 py-1.5 rounded-lg bg-destructive-subtle border border-red-100">
             <AlertTriangle className="size-3 text-red-500 shrink-0 mt-0.5" />
-            <p className="text-3xs text-red-700 leading-relaxed">
+            <p className="text-3xs text-destructive-emphasis leading-relaxed">
               <span className="font-medium">Rejection reason:</span>{' '}{record.rejectReason}
             </p>
           </div>
@@ -273,9 +273,9 @@ function DocTypeRow({
 
         {/* Waive reason — shown whenever present */}
         {record.waiveReason && (
-          <div className="flex items-start gap-1.5 px-2 py-1.5 rounded-lg bg-blue-50 border border-blue-100">
+          <div className="flex items-start gap-1.5 px-2 py-1.5 rounded-lg bg-info-subtle border border-blue-100">
             <Ban className="size-3 text-blue-500 shrink-0 mt-0.5" />
-            <p className="text-3xs text-blue-700 leading-relaxed">
+            <p className="text-3xs text-info-emphasis leading-relaxed">
               <span className="font-medium">Waiver reason:</span>{' '}{record.waiveReason}
             </p>
           </div>
@@ -301,11 +301,11 @@ function DocTypeRow({
           {canApprove && docState === 'WAITING_APPROVAL' && (
             <>
               <button onClick={onApprove}
-                className="flex items-center gap-1 px-2 py-1 text-2xs font-medium text-green-700 border border-green-200 bg-green-50 rounded-md hover:bg-green-100 transition-colors">
+                className="flex items-center gap-1 px-2 py-1 text-2xs font-medium text-success-emphasis border border-success-border bg-success-subtle rounded-md hover:bg-green-100 transition-colors">
                 <ThumbsUp className="size-3" /> Approve
               </button>
               <button onClick={() => setActiveForm('reject')}
-                className="flex items-center gap-1 px-2 py-1 text-2xs font-medium text-red-700 border border-red-200 bg-red-50 rounded-md hover:bg-red-100 transition-colors">
+                className="flex items-center gap-1 px-2 py-1 text-2xs font-medium text-destructive-emphasis border border-destructive-border bg-destructive-subtle rounded-md hover:bg-red-100 transition-colors">
                 <ThumbsDown className="size-3" /> Reject
               </button>
             </>
@@ -313,11 +313,11 @@ function DocTypeRow({
           {canApprove && docState === 'WAIVED_PENDING' && (
             <>
               <button onClick={onApproveWaive}
-                className="flex items-center gap-1 px-2 py-1 text-2xs font-medium text-violet-700 border border-violet-200 bg-violet-50 rounded-md hover:bg-violet-100 transition-colors">
+                className="flex items-center gap-1 px-2 py-1 text-2xs font-medium text-accent-1-emphasis border border-accent-1-border bg-accent-1-subtle rounded-md hover:bg-violet-100 transition-colors">
                 <ThumbsUp className="size-3" /> Approve waive
               </button>
               <button onClick={() => setActiveForm('reject-waive')}
-                className="flex items-center gap-1 px-2 py-1 text-2xs font-medium text-red-700 border border-red-200 bg-red-50 rounded-md hover:bg-red-100 transition-colors">
+                className="flex items-center gap-1 px-2 py-1 text-2xs font-medium text-destructive-emphasis border border-destructive-border bg-destructive-subtle rounded-md hover:bg-red-100 transition-colors">
                 <ThumbsDown className="size-3" /> Reject
               </button>
             </>
@@ -412,9 +412,9 @@ function DocTypeRow({
             <button onClick={closeForm} className="text-2xs text-muted-foreground hover:text-foreground transition-colors">Cancel</button>
           </div>
           {policy !== 'none' && (
-            <div className="flex items-start gap-2 px-2.5 py-2 rounded-lg bg-blue-50 border border-blue-100">
+            <div className="flex items-start gap-2 px-2.5 py-2 rounded-lg bg-info-subtle border border-blue-100">
               <Info className="size-3.5 text-blue-500 shrink-0 mt-0.5" />
-              <p className="text-2xs text-blue-700">This waiver request will be routed to Senior Ops for approval.</p>
+              <p className="text-2xs text-info-emphasis">This waiver request will be routed to Senior Ops for approval.</p>
             </div>
           )}
           <textarea rows={2} value={waiveReason} onChange={e => setWaiveReason(e.target.value)}
@@ -434,16 +434,16 @@ function DocTypeRow({
 
       {/* ── Inline form: Reject (uploaded doc) ── */}
       {activeForm === 'reject' && (
-        <div className="border-t border-red-100 px-3 pb-3 pt-2.5 flex flex-col gap-2 bg-red-50/30">
+        <div className="border-t border-red-100 px-3 pb-3 pt-2.5 flex flex-col gap-2 bg-destructive-subtle/30">
           <div className="flex items-center justify-between">
-            <p className="text-3xs font-semibold uppercase tracking-wide text-red-700">
+            <p className="text-3xs font-semibold uppercase tracking-wide text-destructive-emphasis">
               Rejection Reason <span className="text-red-500">*</span>
             </p>
             <button onClick={closeForm} className="text-2xs text-muted-foreground hover:text-foreground transition-colors">Cancel</button>
           </div>
           <textarea rows={2} value={rejectReason} onChange={e => setRejectReason(e.target.value)}
             placeholder="Reason for rejection — visible to Ops (required)…"
-            className="text-xs border border-red-200 rounded-md px-2.5 py-2 bg-background resize-none focus:outline-none focus:ring-1 focus:ring-ring" />
+            className="text-xs border border-destructive-border rounded-md px-2.5 py-2 bg-background resize-none focus:outline-none focus:ring-1 focus:ring-ring" />
           <button onClick={handleRejectSubmit} disabled={!rejectReason.trim()}
             className={cn(
               'self-start flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors',
@@ -456,14 +456,14 @@ function DocTypeRow({
 
       {/* ── Inline form: Reject waive ── */}
       {activeForm === 'reject-waive' && (
-        <div className="border-t border-red-100 px-3 pb-3 pt-2.5 flex flex-col gap-2 bg-red-50/30">
+        <div className="border-t border-red-100 px-3 pb-3 pt-2.5 flex flex-col gap-2 bg-destructive-subtle/30">
           <div className="flex items-center justify-between">
-            <p className="text-3xs font-semibold uppercase tracking-wide text-red-700">Reject Waiver Request</p>
+            <p className="text-3xs font-semibold uppercase tracking-wide text-destructive-emphasis">Reject Waiver Request</p>
             <button onClick={closeForm} className="text-2xs text-muted-foreground hover:text-foreground transition-colors">Cancel</button>
           </div>
           <textarea rows={2} value={rejectReason} onChange={e => setRejectReason(e.target.value)}
             placeholder="Optional reason — visible to Ops…"
-            className="text-xs border border-red-200 rounded-md px-2.5 py-2 bg-background resize-none focus:outline-none focus:ring-1 focus:ring-ring" />
+            className="text-xs border border-destructive-border rounded-md px-2.5 py-2 bg-background resize-none focus:outline-none focus:ring-1 focus:ring-ring" />
           <button onClick={handleRejectWaiveSubmit}
             className="self-start flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-red-600 text-white hover:bg-red-700 transition-colors">
             <ThumbsDown className="size-3" /> Confirm Reject

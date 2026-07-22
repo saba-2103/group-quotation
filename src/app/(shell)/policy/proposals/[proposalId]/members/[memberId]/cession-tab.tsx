@@ -220,7 +220,7 @@ function CaseStatusPanel({ cc }: { cc: MemberCessionCase }) {
         <span className={cn(
           'text-3xs font-medium px-1.5 py-0.5 rounded border',
           isOpen
-            ? 'bg-blue-50 text-blue-800 border-blue-200'
+            ? 'bg-info-subtle text-blue-800 border-info-border'
             : 'bg-muted text-muted-foreground border-border',
         )}>
           {isOpen ? 'Open' : 'Closed'}
@@ -247,19 +247,19 @@ const MODE_CFG: Record<CessionMode, {
   TREATY: {
     label:     'Treaty',
     borderCls: 'border-l-green-500',
-    badgeCls:  'bg-green-50 text-green-800 border-green-200',
+    badgeCls:  'bg-success-subtle text-green-800 border-success-border',
     note:      'Placed under an existing reinsurance treaty — no individual negotiation required.',
   },
   FACULTATIVE: {
     label:     'Facultative',
     borderCls: 'border-l-blue-400',
-    badgeCls:  'bg-blue-50 text-blue-800 border-blue-200',
+    badgeCls:  'bg-info-subtle text-blue-800 border-info-border',
     note:      'Placed through individual facultative negotiation with the reinsurer.',
   },
   RETAINED: {
     label:     'Retained',
     borderCls: 'border-l-violet-400',
-    badgeCls:  'bg-violet-50 text-violet-800 border-violet-200',
+    badgeCls:  'bg-accent-1-subtle text-violet-800 border-accent-1-border',
     note:      'Company retaining the risk — no cession to a reinsurer.',
   },
 };
@@ -365,8 +365,8 @@ function PlacementFailedRecord({ outcome }: { outcome: CessionOutcome }) {
   const cfg = MODE_CFG[outcome.mode];
 
   return (
-    <div className="rounded-xl overflow-hidden border border-red-200 border-l-4 border-l-red-500">
-      <div className="px-4 py-2.5 border-b border-red-200 bg-red-50 flex items-center gap-2">
+    <div className="rounded-xl overflow-hidden border border-destructive-border border-l-4 border-l-red-500">
+      <div className="px-4 py-2.5 border-b border-destructive-border bg-destructive-subtle flex items-center gap-2">
         <AlertTriangle className="size-3.5 text-red-600 shrink-0" />
         <h4 className="text-3xs font-semibold text-red-800 uppercase tracking-wider flex-1">
           Placement Failed
@@ -379,10 +379,10 @@ function PlacementFailedRecord({ outcome }: { outcome: CessionOutcome }) {
         </span>
       </div>
 
-      <div className="px-4 bg-red-50/40 divide-y divide-red-100">
+      <div className="px-4 bg-destructive-subtle/40 divide-y divide-red-100">
         {outcome.reinsurerName && (
           <div className="flex items-center justify-between py-1.5 gap-3">
-            <span className="text-xs text-red-700 shrink-0 flex items-center gap-1.5">
+            <span className="text-xs text-destructive-emphasis shrink-0 flex items-center gap-1.5">
               <Building2 className="size-3 shrink-0" />
               Reinsurer approached
             </span>
@@ -392,7 +392,7 @@ function PlacementFailedRecord({ outcome }: { outcome: CessionOutcome }) {
 
         {outcome.failureReason && (
           <div className="py-2.5">
-            <p className="text-3xs text-red-700 mb-1 uppercase tracking-wide font-medium">
+            <p className="text-3xs text-destructive-emphasis mb-1 uppercase tracking-wide font-medium">
               Failure reason
             </p>
             <p className="text-xs text-red-900">{outcome.failureReason}</p>
@@ -400,19 +400,19 @@ function PlacementFailedRecord({ outcome }: { outcome: CessionOutcome }) {
         )}
 
         <div className="flex items-center justify-between py-1.5 gap-3">
-          <span className="text-xs text-red-700 shrink-0">Recorded by</span>
+          <span className="text-xs text-destructive-emphasis shrink-0">Recorded by</span>
           <span className="text-xs font-medium text-red-900">
             {outcome.recorder} · {outcome.recorderRole}
           </span>
         </div>
         <div className="flex items-center justify-between py-1.5 gap-3">
-          <span className="text-xs text-red-700 shrink-0">Recorded at</span>
+          <span className="text-xs text-destructive-emphasis shrink-0">Recorded at</span>
           <span className="text-xs text-red-900">{fmtDateTime(outcome.recordedAt)}</span>
         </div>
       </div>
 
-      <div className="px-4 py-3 border-t border-red-200 bg-red-50 flex items-center justify-between gap-3">
-        <p className="text-2xs text-red-700">
+      <div className="px-4 py-3 border-t border-destructive-border bg-destructive-subtle flex items-center justify-between gap-3">
+        <p className="text-2xs text-destructive-emphasis">
           This case has been returned to underwriting — a new assessment decision is required
           before cover can be placed.
         </p>
@@ -624,7 +624,7 @@ function RecordCessionForm({
                 placeholder="State why placement was declined — e.g. Reinsurer declined at agreed capacity due to occupational risk profile"
                 rows={3}
                 required
-                className="w-full rounded-md border border-red-200 bg-red-50/30 px-3 py-2 text-xs text-foreground resize-none outline-none focus:ring-1 focus:ring-red-300"
+                className="w-full rounded-md border border-destructive-border bg-destructive-subtle/30 px-3 py-2 text-xs text-foreground resize-none outline-none focus:ring-1 focus:ring-red-300"
               />
             </div>
           )}
@@ -727,18 +727,18 @@ export function MemberCessionTab({ member }: { member: CessionMember }) {
 
       {/* Prior-round failure history (seeded demo state — reopened case) */}
       {priorFailures.length > 0 && (
-        <div className="rounded-xl overflow-hidden border border-orange-200">
-          <div className="px-4 py-2.5 bg-orange-50 border-b border-orange-200 flex items-center gap-2">
+        <div className="rounded-xl overflow-hidden border border-accent-3-border">
+          <div className="px-4 py-2.5 bg-accent-3-subtle border-b border-accent-3-border flex items-center gap-2">
             <AlertTriangle className="size-3.5 text-orange-600 shrink-0" />
             <h4 className="text-3xs font-semibold text-orange-800 uppercase tracking-wider">
               Prior Placement Attempts — {priorFailures.length} failed
             </h4>
           </div>
-          <div className="divide-y divide-orange-100 bg-orange-50/30">
+          <div className="divide-y divide-orange-100 bg-accent-3-subtle/30">
             {priorFailures.map((r, i) => (
               <div key={i} className="px-4 py-3">
                 <div className="flex items-start justify-between gap-3 mb-1.5">
-                  <span className="text-3xs font-semibold text-orange-700 uppercase tracking-wide">
+                  <span className="text-3xs font-semibold text-accent-3-emphasis uppercase tracking-wide">
                     Round {i + 1} — {r.reinsurerName ?? MODE_CFG[r.mode]?.label ?? r.mode}
                   </span>
                   <span className="text-3xs text-orange-600">{fmtDate(r.recordedAt)}</span>

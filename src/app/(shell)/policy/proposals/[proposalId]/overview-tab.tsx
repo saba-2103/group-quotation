@@ -120,13 +120,13 @@ type ReqCfg = {
 };
 
 const REQ_STATUS: Record<RequirementStatus, ReqCfg> = {
-  BLOCKED:            { label: 'Blocked',            Icon: XCircle,      iconCls: 'text-red-500',             chipCls: 'bg-red-50 text-red-700 border-red-200',                 counts: false },
+  BLOCKED:            { label: 'Blocked',            Icon: XCircle,      iconCls: 'text-red-500',             chipCls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border',                 counts: false },
   OPEN:               { label: 'Open',               Icon: Circle,       iconCls: 'text-muted-foreground',    chipCls: 'bg-muted text-muted-foreground border-border',          counts: false },
-  IN_PROGRESS:        { label: 'In Progress',        Icon: Clock,        iconCls: 'text-amber-500',           chipCls: 'bg-amber-50 text-amber-700 border-amber-200',           counts: false },
-  EVIDENCE_SUBMITTED: { label: 'Evidence Submitted', Icon: FileText,     iconCls: 'text-blue-500',            chipCls: 'bg-blue-50 text-blue-700 border-blue-200',              counts: false },
-  APPROVED:           { label: 'Approved',           Icon: CheckCircle2, iconCls: 'text-teal-500',            chipCls: 'bg-teal-50 text-teal-700 border-teal-200',              counts: false },
-  WAIVED:             { label: 'Waived',             Icon: ShieldCheck,  iconCls: 'text-violet-500',          chipCls: 'bg-violet-50 text-violet-700 border-violet-200',        counts: true  },
-  CLOSED:             { label: 'Closed',             Icon: CheckCircle2, iconCls: 'text-green-500',           chipCls: 'bg-green-50 text-green-700 border-green-200',           counts: true  },
+  IN_PROGRESS:        { label: 'In Progress',        Icon: Clock,        iconCls: 'text-amber-500',           chipCls: 'bg-warning-subtle text-warning-emphasis border-warning-border',           counts: false },
+  EVIDENCE_SUBMITTED: { label: 'Evidence Submitted', Icon: FileText,     iconCls: 'text-blue-500',            chipCls: 'bg-info-subtle text-info-emphasis border-info-border',              counts: false },
+  APPROVED:           { label: 'Approved',           Icon: CheckCircle2, iconCls: 'text-teal-500',            chipCls: 'bg-accent-2-subtle text-accent-2-emphasis border-accent-2-border',              counts: false },
+  WAIVED:             { label: 'Waived',             Icon: ShieldCheck,  iconCls: 'text-violet-500',          chipCls: 'bg-accent-1-subtle text-accent-1-emphasis border-accent-1-border',        counts: true  },
+  CLOSED:             { label: 'Closed',             Icon: CheckCircle2, iconCls: 'text-green-500',           chipCls: 'bg-success-subtle text-success-emphasis border-success-border',           counts: true  },
   CANCELLED:          { label: 'Cancelled',          Icon: Ban,          iconCls: 'text-muted-foreground/40', chipCls: 'bg-muted/50 text-muted-foreground/50 border-border/30', counts: false },
 };
 
@@ -262,8 +262,8 @@ function PaymentCensusSummary({
                 <span className={cn(
                   'text-3xs font-medium px-1.5 py-0.5 rounded border',
                   consentSigned
-                    ? 'bg-green-50 text-green-700 border-green-200'
-                    : 'bg-amber-50 text-amber-700 border-amber-200',
+                    ? 'bg-success-subtle text-success-emphasis border-success-border'
+                    : 'bg-warning-subtle text-warning-emphasis border-warning-border',
                 )}>
                   {consentSigned ? 'Approved' : 'Awaiting Approval'}
                 </span>
@@ -332,8 +332,8 @@ function PaymentCensusSummary({
                   </Button>
                 );
               }
-              const cls   = allReceived ? 'bg-green-50 text-green-700 border-green-200'
-                          : 'bg-amber-50 text-amber-700 border-amber-200';
+              const cls   = allReceived ? 'bg-success-subtle text-success-emphasis border-success-border'
+                          : 'bg-warning-subtle text-warning-emphasis border-warning-border';
               const label = allReceived ? 'Received' : 'In Progress';
               return (
                 <span className={cn('text-3xs font-medium px-1.5 py-0.5 rounded border', cls)}>
@@ -404,8 +404,8 @@ function PaymentCensusSummary({
                   </Button>
                 );
               }
-              const cls   = allPriced ? 'bg-green-50 text-green-700 border-green-200'
-                          : 'bg-amber-50 text-amber-700 border-amber-200';
+              const cls   = allPriced ? 'bg-success-subtle text-success-emphasis border-success-border'
+                          : 'bg-warning-subtle text-warning-emphasis border-warning-border';
               const label = allPriced ? 'Priced' : 'In Progress';
               return (
                 <span className={cn('text-3xs font-medium px-1.5 py-0.5 rounded border', cls)}>
@@ -545,9 +545,9 @@ type CompletionSummary = NonNullable<ProposalDetailShape['completionSummary']>;
 function CompletionBanner({ summary }: { summary: CompletionSummary }) {
   const stats: Array<{ label: string; value: number; cls: string }> = [
     { label: 'Total Census',     value: summary.totalCensus,    cls: 'text-foreground' },
-    { label: 'Resolved',         value: summary.resolved,       cls: 'text-emerald-700' },
-    { label: 'Resolved at Base', value: summary.resolvedAtBase, cls: 'text-amber-700'   },
-    { label: 'Rejected',         value: summary.rejected,       cls: 'text-red-700'     },
+    { label: 'Resolved',         value: summary.resolved,       cls: 'text-success-alt-emphasis' },
+    { label: 'Resolved at Base', value: summary.resolvedAtBase, cls: 'text-warning-emphasis'   },
+    { label: 'Rejected',         value: summary.rejected,       cls: 'text-destructive-emphasis'     },
     { label: 'Failed',           value: summary.failed,         cls: 'text-red-600'     },
   ];
 
@@ -596,13 +596,13 @@ export function RegressionBanner({
   onSwitchTab: (t: TabKey) => void;
 }) {
   return (
-    <div className="flex items-start gap-3 px-4 py-3 rounded-xl border border-red-200 bg-red-50">
+    <div className="flex items-start gap-3 px-4 py-3 rounded-xl border border-destructive-border bg-destructive-subtle">
       <AlertTriangle className="size-4 text-red-600 shrink-0 mt-0.5" />
       <div className="flex-1 min-w-0">
         <p className="text-sm font-semibold text-red-800">
           Mint readiness revoked — a closed requirement has reopened
         </p>
-        <p className="text-xs text-red-700 mt-0.5">
+        <p className="text-xs text-destructive-emphasis mt-0.5">
           <span className="font-medium">{requirement.label}</span> needs attention again.
           {requirement.dependsOn && (
             <> This has also blocked <span className="font-medium">{requirement.dependsOn}</span>.</>
@@ -611,7 +611,7 @@ export function RegressionBanner({
       </div>
       <button
         onClick={() => onSwitchTab('requirements')}
-        className="shrink-0 text-xs text-red-700 font-medium underline underline-offset-2 hover:text-red-900 whitespace-nowrap"
+        className="shrink-0 text-xs text-destructive-emphasis font-medium underline underline-offset-2 hover:text-red-900 whitespace-nowrap"
       >
         View in Requirements →
       </button>
@@ -779,9 +779,9 @@ export function MintGateChecklist({
               key={req.id}
               className={cn(
                 'flex flex-col gap-2 rounded-lg border p-3 transition-colors cursor-pointer',
-                isDone        ? 'border-emerald-200 bg-emerald-50/40 hover:bg-emerald-100/60'
-                : isBlocked   ? 'border-red-200 bg-red-50/40 hover:bg-red-100/60'
-                : isInProgress ? 'border-amber-200 bg-amber-50/40 hover:bg-amber-100/60'
+                isDone        ? 'border-success-alt-border bg-success-alt-subtle/40 hover:bg-emerald-100/60'
+                : isBlocked   ? 'border-destructive-border bg-destructive-subtle/40 hover:bg-red-100/60'
+                : isInProgress ? 'border-warning-border bg-warning-subtle/40 hover:bg-amber-100/60'
                 : 'border-border/40 bg-muted/20 hover:bg-muted/40',
                 isCancelled   && 'opacity-40',
               )}
@@ -873,7 +873,7 @@ function MemberDrainSection({
       </div>
       <div className="px-4 py-4 flex flex-col gap-3">
         {isStalled && (
-          <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-amber-200 bg-amber-50 text-xs text-amber-700">
+          <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-warning-border bg-warning-subtle text-xs text-warning-emphasis">
             <AlertTriangle className="size-3.5 shrink-0" />
             Member drain may be stalled — active count hasn&apos;t changed in 3+ days
           </div>
@@ -927,7 +927,7 @@ function DomainCard({
       onClick={onClick}
       className={cn(
         'rounded-xl border text-left flex flex-col gap-1.5 p-4 transition-colors hover:bg-muted/50 group',
-        accent ? 'border-amber-200 bg-amber-50/60' : 'border-border/40 bg-muted/10',
+        accent ? 'border-warning-border bg-warning-subtle/60' : 'border-border/40 bg-muted/10',
         isActive && 'ring-2 ring-foreground/10 shadow-sm bg-background',
       )}
     >
@@ -1066,16 +1066,16 @@ function DomainContentPanel({
               const isAwaiting   = doc.status === 'COLLECTED' && doc.approvalPolicy !== 'none';
               const isMissing    = doc.status === 'MISSING';
 
-              const borderCls = isApproved ? 'border-emerald-200 bg-emerald-50/40'
-                              : isAwaiting ? 'border-amber-200 bg-amber-50/40'
+              const borderCls = isApproved ? 'border-success-alt-border bg-success-alt-subtle/40'
+                              : isAwaiting ? 'border-warning-border bg-warning-subtle/40'
                               : 'border-border/40 bg-muted/20';
 
               const iconCls   = isApproved ? 'bg-emerald-100 text-emerald-600'
                               : isAwaiting ? 'bg-amber-100 text-amber-600'
                               : 'bg-muted/60 text-muted-foreground';
 
-              const badgeCls  = isApproved ? 'bg-green-50 text-green-700 border-green-200'
-                              : isAwaiting ? 'bg-amber-50 text-amber-700 border-amber-200'
+              const badgeCls  = isApproved ? 'bg-success-subtle text-success-emphasis border-success-border'
+                              : isAwaiting ? 'bg-warning-subtle text-warning-emphasis border-warning-border'
                               : 'bg-muted text-muted-foreground border-border';
 
               const badgeLabel = isApproved ? 'Approved'
@@ -1141,9 +1141,9 @@ function DomainContentPanel({
   const partyCards = [kycCard, sanctionCard, vanCard, signersCard].filter(Boolean) as PartyCard[];
 
   const colorMap = {
-    emerald: { bg: 'bg-background border-border/40 hover:bg-muted/40 transition-colors', chip: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: 'bg-emerald-100 text-emerald-600' },
-    amber:   { bg: 'bg-background border-border/40 hover:bg-muted/40 transition-colors', chip: 'bg-amber-50 text-amber-700 border-amber-200',       icon: 'bg-amber-100 text-amber-600'   },
-    red:     { bg: 'bg-background border-border/40 hover:bg-muted/40 transition-colors', chip: 'bg-red-50 text-red-700 border-red-200',             icon: 'bg-red-100 text-red-500'       },
+    emerald: { bg: 'bg-background border-border/40 hover:bg-muted/40 transition-colors', chip: 'bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border', icon: 'bg-emerald-100 text-emerald-600' },
+    amber:   { bg: 'bg-background border-border/40 hover:bg-muted/40 transition-colors', chip: 'bg-warning-subtle text-warning-emphasis border-warning-border',       icon: 'bg-amber-100 text-amber-600'   },
+    red:     { bg: 'bg-background border-border/40 hover:bg-muted/40 transition-colors', chip: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border',             icon: 'bg-red-100 text-red-500'       },
     muted:   { bg: 'border-border/40 bg-muted/20 hover:bg-muted/40 transition-colors',   chip: 'bg-muted text-muted-foreground border-border',      icon: 'bg-muted/60 text-muted-foreground' },
   };
 
@@ -1235,15 +1235,15 @@ function AuditLogPreview({
 
   function badgeCls(et: string): string {
     if (['REQUIREMENT_CLOSED','POLICY_ISSUED','SIGNATORY_COMPLETED','FUNDS_CONFIRMED'].includes(et))
-      return 'bg-green-50 text-green-700 border-green-200';
+      return 'bg-success-subtle text-success-emphasis border-success-border';
     if (['REQUIREMENT_REGRESSION','PROPOSAL_WITHDRAWN','PROPOSAL_EXPIRED'].includes(et))
-      return 'bg-red-50 text-red-700 border-red-200';
+      return 'bg-destructive-subtle text-destructive-emphasis border-destructive-border';
     if (['REQUIREMENT_IN_PROGRESS'].includes(et))
-      return 'bg-amber-50 text-amber-700 border-amber-200';
+      return 'bg-warning-subtle text-warning-emphasis border-warning-border';
     if (['REQUIREMENT_OPENED','PROPOSAL_INITIATED','DOCUMENT_UPLOADED'].includes(et))
-      return 'bg-blue-50 text-blue-700 border-blue-200';
+      return 'bg-info-subtle text-info-emphasis border-info-border';
     if (['ENTRY_PATH_SET','SHORTFALL_ACKNOWLEDGED'].includes(et))
-      return 'bg-violet-50 text-violet-700 border-violet-200';
+      return 'bg-accent-1-subtle text-accent-1-emphasis border-accent-1-border';
     return 'bg-muted text-muted-foreground border-border';
   }
 

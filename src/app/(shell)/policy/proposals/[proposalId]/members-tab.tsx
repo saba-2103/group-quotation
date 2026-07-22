@@ -29,17 +29,17 @@ function fmtINR(n: number): string {
 
 function routeLabel(m: CensusMember): { label: string; cls: string } {
   if (m.route === 'RESOLVED' && m.classification === 'STP')
-    return { label: 'Auto-issued',    cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+    return { label: 'Auto-issued',    cls: 'bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border' };
   if (m.route === 'RESOLVED' && m.classification === 'NSTP')
-    return { label: 'UW resolved',    cls: 'bg-teal-50 text-teal-700 border-teal-200' };
+    return { label: 'UW resolved',    cls: 'bg-accent-2-subtle text-accent-2-emphasis border-accent-2-border' };
   if (m.route === 'RESOLVED_AT_BASE')
-    return { label: 'At base',        cls: 'bg-teal-50 text-teal-700 border-teal-200' };
+    return { label: 'At base',        cls: 'bg-accent-2-subtle text-accent-2-emphasis border-accent-2-border' };
   if (m.route === 'IN_ASSESSMENT')
-    return { label: 'In Assessment',  cls: 'bg-blue-50 text-blue-700 border-blue-200' };
+    return { label: 'In Assessment',  cls: 'bg-info-subtle text-info-emphasis border-info-border' };
   if (m.route === 'REPAIR')
-    return { label: 'Repair',         cls: 'bg-amber-50 text-amber-700 border-amber-200' };
+    return { label: 'Repair',         cls: 'bg-warning-subtle text-warning-emphasis border-warning-border' };
   if (m.route === 'REJECTED')
-    return { label: 'Rejected',       cls: 'bg-red-50 text-red-700 border-red-200' };
+    return { label: 'Rejected',       cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border' };
   if (m.route === 'FAILED')
     return { label: 'Failed',         cls: 'bg-rose-100 text-rose-800 border-rose-200' };
   return { label: m.route,            cls: 'bg-muted text-muted-foreground border-border/40' };
@@ -48,11 +48,11 @@ function routeLabel(m: CensusMember): { label: string; cls: string } {
 function uwDecisionBadge(m: CensusMember): { label: string; cls: string } | null {
   if (!m.uwDisposition) return null;
   const map: Record<string, { label: string; cls: string }> = {
-    APPROVED:               { label: 'Accepted',        cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-    APPROVED_WITH_LOADING:  { label: 'Loaded',          cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-    APPROVED_WITH_EXCLUSION:{ label: 'With exclusion',  cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-    DECLINED:               { label: 'Declined',        cls: 'bg-red-50 text-red-700 border-red-200' },
-    COUNTER_OFFER:          { label: 'Counter offer',   cls: 'bg-violet-50 text-violet-700 border-violet-200' },
+    APPROVED:               { label: 'Accepted',        cls: 'bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border' },
+    APPROVED_WITH_LOADING:  { label: 'Loaded',          cls: 'bg-warning-subtle text-warning-emphasis border-warning-border' },
+    APPROVED_WITH_EXCLUSION:{ label: 'With exclusion',  cls: 'bg-warning-subtle text-warning-emphasis border-warning-border' },
+    DECLINED:               { label: 'Declined',        cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border' },
+    COUNTER_OFFER:          { label: 'Counter offer',   cls: 'bg-accent-1-subtle text-accent-1-emphasis border-accent-1-border' },
     POSTPONED:              { label: 'Postponed',       cls: 'bg-muted text-muted-foreground border-border/40' },
   };
   return map[m.uwDisposition] ?? { label: m.uwDisposition, cls: 'bg-muted text-muted-foreground border-border/40' };
@@ -61,11 +61,11 @@ function uwDecisionBadge(m: CensusMember): { label: string; cls: string } | null
 function policyStatus(m: CensusMember): { label: string; cls: string } | null {
   const isResolved = m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE';
   if (!isResolved) return null;
-  if (m.excessStatus === 'REVIEW_EXCESS')   return { label: 'Covered · Top-up pending', cls: 'text-amber-700' };
-  if (m.excessStatus === 'EXCESS_BOUND')    return { label: 'Covered · Excess bound',   cls: 'text-teal-700' };
-  if (m.excessStatus === 'REJECTED_EXCESS') return { label: 'Covered · Excess rejected', cls: 'text-red-700' };
-  if (m.route === 'RESOLVED_AT_BASE')       return { label: 'Covered · At base SA',     cls: 'text-teal-700' };
-  return { label: 'Covered', cls: 'text-emerald-700' };
+  if (m.excessStatus === 'REVIEW_EXCESS')   return { label: 'Covered · Top-up pending', cls: 'text-warning-emphasis' };
+  if (m.excessStatus === 'EXCESS_BOUND')    return { label: 'Covered · Excess bound',   cls: 'text-accent-2-emphasis' };
+  if (m.excessStatus === 'REJECTED_EXCESS') return { label: 'Covered · Excess rejected', cls: 'text-destructive-emphasis' };
+  if (m.route === 'RESOLVED_AT_BASE')       return { label: 'Covered · At base SA',     cls: 'text-accent-2-emphasis' };
+  return { label: 'Covered', cls: 'text-success-alt-emphasis' };
 }
 
 function coiStatus(m: CensusMember): string | null {
@@ -342,7 +342,7 @@ export function MembersTab({ censusTab, proposalId, onGoToCensus, censusReady = 
                     <div className="px-3 py-3 w-16 shrink-0 flex justify-center">
                       <span className={cn(
                         'inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-bold tracking-wide',
-                        m.classification === 'STP' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-amber-50 text-amber-700 border-amber-200',
+                        m.classification === 'STP' ? 'bg-success-subtle text-success-emphasis border-success-border' : 'bg-warning-subtle text-warning-emphasis border-warning-border',
                       )}>{m.classification}</span>
                     </div>
                     <div className="px-3 py-3 w-32 shrink-0">
@@ -375,13 +375,13 @@ export function MembersTab({ censusTab, proposalId, onGoToCensus, censusReady = 
                     <div className="px-3 py-3 w-16 shrink-0 flex justify-center">
                       {coi
                         ? <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium',
-                            coi === 'Sent' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-muted text-muted-foreground border-border/40',
+                            coi === 'Sent' ? 'bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border' : 'bg-muted text-muted-foreground border-border/40',
                           )}>{coi}</span>
                         : <Minus className="size-3 text-muted-foreground/40" />}
                     </div>
                     <div className="px-3 py-3 w-14 shrink-0 flex justify-center">
                       {m.openItemsCount > 0
-                        ? <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 text-3xs font-semibold border border-red-200">{m.openItemsCount}</span>
+                        ? <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-red-100 text-destructive-emphasis text-3xs font-semibold border border-destructive-border">{m.openItemsCount}</span>
                         : <Minus className="size-3 text-muted-foreground/40" />}
                     </div>
                   </div>

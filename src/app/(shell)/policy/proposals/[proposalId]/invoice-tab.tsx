@@ -277,7 +277,7 @@ export function InvoiceEditingCol({
 
         {/* ── Party not linked ──────────────────────────────────────────── */}
         {!partyLinked && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3.5 flex items-start gap-3">
+          <div className="rounded-xl border border-warning-border bg-warning-subtle/60 px-4 py-3.5 flex items-start gap-3">
             <AlertTriangle className="size-4 text-amber-600 shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-amber-900">Client not linked</p>
@@ -303,7 +303,7 @@ export function InvoiceEditingCol({
                 className={cn(
                   'flex flex-col gap-1 p-3 rounded-lg border text-left transition-colors',
                   source === key
-                    ? 'border-blue-300 bg-blue-50/60'
+                    ? 'border-blue-300 bg-info-subtle/60'
                     : 'border-border/40 bg-muted/10 hover:bg-muted/30',
                 )}
               >
@@ -318,7 +318,7 @@ export function InvoiceEditingCol({
           </div>
 
         {/* ── Source data summary ──────────────────────────────────────── */}        {source === 'census' && !censusDone && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3.5 flex items-start gap-3">
+          <div className="rounded-xl border border-warning-border bg-warning-subtle/60 px-4 py-3.5 flex items-start gap-3">
             <AlertTriangle className="size-4 text-amber-600 shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-amber-900">Census not yet priced</p>
@@ -379,7 +379,7 @@ export function InvoiceEditingCol({
           <div className="p-3 flex flex-col gap-1.5">
             {source === 'quote' ? (
               /* Quote source — single fixed option */
-              <label className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg border border-blue-300 bg-blue-50/60 cursor-pointer">
+              <label className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg border border-blue-300 bg-info-subtle/60 cursor-pointer">
                 <input type="radio" name="amountMode" checked readOnly className="accent-blue-600" />
                 <span className="flex-1 text-xs font-medium text-foreground">Quote Price</span>
                 <span className="text-xs tabular-nums text-muted-foreground">
@@ -396,7 +396,7 @@ export function InvoiceEditingCol({
                 ].map(({ key, label, amount }) => (
                   <label key={key} className={cn(
                     'flex items-center gap-2.5 px-3 py-2.5 rounded-lg border cursor-pointer transition-colors',
-                    amountMode === key ? 'border-blue-300 bg-blue-50/60' : 'border-border/40 hover:bg-muted/30',
+                    amountMode === key ? 'border-blue-300 bg-info-subtle/60' : 'border-border/40 hover:bg-muted/30',
                   )}>
                     <input type="radio" name="amountMode" checked={amountMode === key} onChange={() => setAmountMode(key)} className="accent-blue-600" />
                     <span className="flex-1 text-xs font-medium text-foreground">{label}</span>
@@ -474,8 +474,8 @@ export function InvoiceEditingCol({
                       <p className="text-xs font-mono font-semibold text-foreground">{inv.invoiceNo}</p>
                       <span className={cn(
                         'text-3xs font-medium px-1.5 py-0.5 rounded-full border',
-                        inv.status === 'PAID'    ? 'bg-green-50 text-green-700 border-green-200' :
-                        inv.status === 'PARTIAL' ? 'bg-amber-50 text-amber-700 border-amber-200' :
+                        inv.status === 'PAID'    ? 'bg-success-subtle text-success-emphasis border-success-border' :
+                        inv.status === 'PARTIAL' ? 'bg-warning-subtle text-warning-emphasis border-warning-border' :
                                                   'bg-muted/50 text-muted-foreground border-border/40',
                       )}>{inv.status}</span>
                     </div>

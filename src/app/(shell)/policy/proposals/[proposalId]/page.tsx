@@ -101,15 +101,15 @@ type StatusConfig = {
 };
 
 const STATUS_CONFIG: Record<ProposalStatus, StatusConfig> = {
-  INITIATED:        { label: 'Initiated',       Icon: CircleDot,     cls: 'bg-blue-50 text-blue-700 border-blue-200' },
-  UNDER_PROCESSING: { label: 'Processing',      Icon: Loader2,       cls: 'bg-blue-50 text-blue-600 border-blue-200' },
-  READY_TO_ISSUE:   { label: 'Ready to Issue',  Icon: CheckCircle2,  cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  ISSUED:           { label: 'Issued',          Icon: FileCheck2,    cls: 'bg-teal-50 text-teal-700 border-teal-200' },
-  COMPLETED:        { label: 'Completed',       Icon: CheckCircle2,  cls: 'bg-green-50 text-green-700 border-green-200' },
+  INITIATED:        { label: 'Initiated',       Icon: CircleDot,     cls: 'bg-info-subtle text-info-emphasis border-info-border' },
+  UNDER_PROCESSING: { label: 'Processing',      Icon: Loader2,       cls: 'bg-info-subtle text-blue-600 border-info-border' },
+  READY_TO_ISSUE:   { label: 'Ready to Issue',  Icon: CheckCircle2,  cls: 'bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border' },
+  ISSUED:           { label: 'Issued',          Icon: FileCheck2,    cls: 'bg-accent-2-subtle text-accent-2-emphasis border-accent-2-border' },
+  COMPLETED:        { label: 'Completed',       Icon: CheckCircle2,  cls: 'bg-success-subtle text-success-emphasis border-success-border' },
   WITHDRAWN:        { label: 'Withdrawn',       Icon: XCircle,       cls: 'bg-muted text-muted-foreground border-border' },
   REJECTED:         { label: 'Rejected',        Icon: XCircle,       cls: 'bg-muted text-muted-foreground border-border' },
-  EXPIRED:          { label: 'Expired',         Icon: AlertTriangle, cls: 'bg-red-50 text-red-700 border-red-200' },
-  CANCELLED:        { label: 'Cancelled',       Icon: Ban,           cls: 'bg-red-50 text-red-700 border-red-200' },
+  EXPIRED:          { label: 'Expired',         Icon: AlertTriangle, cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border' },
+  CANCELLED:        { label: 'Cancelled',       Icon: Ban,           cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border' },
 };
 
 function ProposalStatusChip({ status }: { status: ProposalStatus }) {
@@ -144,7 +144,7 @@ function fmtSlaShort(iso: string): { text: string; cls: string } {
   }
   const h = ms / 3_600_000;
   if (h < 48) return { text: `${Math.floor(h)}h left`, cls: 'text-amber-600' };
-  return { text: `${Math.floor(h / 24)}d left`, cls: 'text-emerald-700' };
+  return { text: `${Math.floor(h / 24)}d left`, cls: 'text-success-alt-emphasis' };
 }
 
 // ─── Tabs config ──────────────────────────────────────────────────────────────
@@ -538,10 +538,10 @@ export default function ProposalDetailPage() {
                 <DropdownMenuContent align="end" className="w-48">
                   {isPreIssued && (
                     <>
-                      <DropdownMenuItem className="text-amber-700 focus:text-amber-800 focus:bg-amber-50 text-xs">
+                      <DropdownMenuItem className="text-warning-emphasis focus:text-amber-800 focus:bg-warning-subtle text-xs">
                         Withdraw Proposal
                       </DropdownMenuItem>
-                      <DropdownMenuItem className="text-red-700 focus:text-red-800 focus:bg-red-50 text-xs">
+                      <DropdownMenuItem className="text-destructive-emphasis focus:text-red-800 focus:bg-destructive-subtle text-xs">
                         Reject Proposal
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
@@ -567,8 +567,8 @@ export default function ProposalDetailPage() {
             )}
             {sla && (
               <span className={cn('inline-flex items-center gap-1 text-3xs px-2 py-0.5 rounded-full border', 
-                sla.cls === 'text-red-600' ? 'border-red-200 bg-red-50' :
-                sla.cls === 'text-amber-600' ? 'border-amber-200 bg-amber-50' :
+                sla.cls === 'text-red-600' ? 'border-destructive-border bg-destructive-subtle' :
+                sla.cls === 'text-amber-600' ? 'border-warning-border bg-warning-subtle' :
                 'border-border/40'
               )}>
                 <Clock className={cn('size-2.5', sla.cls)} />
@@ -768,7 +768,7 @@ export default function ProposalDetailPage() {
                   <p className="text-sm font-semibold text-foreground">Proposal Setup</p>
                   {/* State-aware right slot */}
                   {configStoreItem?.status === 'APPROVED' ? (
-                    <span className="inline-flex items-center gap-1.5 text-2xs font-medium px-2.5 py-1 rounded-lg border bg-green-50 text-green-700 border-green-200">
+                    <span className="inline-flex items-center gap-1.5 text-2xs font-medium px-2.5 py-1 rounded-lg border bg-success-subtle text-success-emphasis border-success-border">
                       <CheckCircle2 className="size-3" /> Approved
                     </span>
                   ) : configCheckerAction ? (
@@ -783,7 +783,7 @@ export default function ProposalDetailPage() {
                             placeholder="Rejection reason…"
                             className="h-7 text-xs rounded-md border border-input bg-background px-2 focus:outline-none focus:ring-1 focus:ring-ring w-52"
                           />
-                          <Button size="sm" variant="outline" className="h-7 text-xs border-red-300 text-red-700 hover:bg-red-50" disabled={!rejectReason.trim()}
+                          <Button size="sm" variant="outline" className="h-7 text-xs border-red-300 text-destructive-emphasis hover:bg-destructive-subtle" disabled={!rejectReason.trim()}
                             onClick={() => { configCheckerAction.onReject(rejectReason); setShowRejectInput(false); setRejectReason(''); }}>
                             Confirm Reject
                           </Button>
@@ -796,14 +796,14 @@ export default function ProposalDetailPage() {
                           <Button size="sm" className="h-7 text-xs gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white" onClick={configCheckerAction.onApprove}>
                             <CheckCircle2 className="size-3.5" /> Approve
                           </Button>
-                          <Button size="sm" variant="outline" className="h-7 text-xs border-red-300 text-red-700 hover:bg-red-50" onClick={() => setShowRejectInput(true)}>
+                          <Button size="sm" variant="outline" className="h-7 text-xs border-red-300 text-destructive-emphasis hover:bg-destructive-subtle" onClick={() => setShowRejectInput(true)}>
                             Reject
                           </Button>
                         </>
                       )}
                     </div>
                   ) : configStoreItem?.status === 'AWAITING_CHECK' ? (
-                    <span className="inline-flex items-center gap-1.5 text-2xs font-medium px-2.5 py-1 rounded-lg border bg-amber-50 text-amber-700 border-amber-200">
+                    <span className="inline-flex items-center gap-1.5 text-2xs font-medium px-2.5 py-1 rounded-lg border bg-warning-subtle text-warning-emphasis border-warning-border">
                       <Clock className="size-3" /> Awaiting Sign-off
                     </span>
                   ) : configSubmitAction ? (
@@ -811,7 +811,7 @@ export default function ProposalDetailPage() {
                       <Send className="size-3.5" /> Submit for Sign-off
                     </Button>
                   ) : proposal.configTab?.proposalConfig.snapshotFrozen ? (
-                    <span className="inline-flex items-center gap-1.5 text-2xs font-medium px-2.5 py-1 rounded-lg border bg-green-50 text-green-700 border-green-200">
+                    <span className="inline-flex items-center gap-1.5 text-2xs font-medium px-2.5 py-1 rounded-lg border bg-success-subtle text-success-emphasis border-success-border">
                       <Lock className="size-3" />
                       Snapshot frozen{proposal.configTab.proposalConfig.snapshotFrozenAt
                         ? ` · ${new Date(proposal.configTab.proposalConfig.snapshotFrozenAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`
@@ -834,11 +834,11 @@ export default function ProposalDetailPage() {
           <>
             {/* Mint rejection banner — shown when last mint request was rejected */}
             {mintRequest?.status === 'REJECTED' && (
-              <div className="mb-4 flex items-start gap-3 px-4 py-3 rounded-xl border border-red-200 bg-red-50">
+              <div className="mb-4 flex items-start gap-3 px-4 py-3 rounded-xl border border-destructive-border bg-destructive-subtle">
                 <XCircle className="size-4 text-red-600 shrink-0 mt-0.5" />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-red-800">Mint &amp; Handoff request rejected</p>
-                  <p className="text-xs text-red-700 mt-0.5">
+                  <p className="text-xs text-destructive-emphasis mt-0.5">
                     <span className="font-medium">{mintRequest.checkerName}</span>
                     {mintRequest.rejectionReason && (
                       <> — &ldquo;{mintRequest.rejectionReason}&rdquo;</>
@@ -847,7 +847,7 @@ export default function ProposalDetailPage() {
                 </div>
                 <button
                   onClick={() => router.push(`/policy/proposals/${proposalId}/mint`)}
-                  className="shrink-0 text-xs text-red-700 font-medium underline underline-offset-2 hover:text-red-900 whitespace-nowrap"
+                  className="shrink-0 text-xs text-destructive-emphasis font-medium underline underline-offset-2 hover:text-red-900 whitespace-nowrap"
                 >
                   Re-submit →
                 </button>

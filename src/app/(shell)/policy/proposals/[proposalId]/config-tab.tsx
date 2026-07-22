@@ -166,13 +166,13 @@ function relTime(iso: string): string {
 // ─── Requirement status badge ─────────────────────────────────────────────────
 
 const REQ_BADGE: Record<RequirementStatus, { label: string; cls: string }> = {
-  BLOCKED:            { label: 'Blocked',            cls: 'bg-red-50 text-red-700 border-red-200'              },
+  BLOCKED:            { label: 'Blocked',            cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border'              },
   OPEN:               { label: 'Open',               cls: 'bg-muted text-muted-foreground border-border'       },
-  IN_PROGRESS:        { label: 'In Progress',        cls: 'bg-amber-50 text-amber-700 border-amber-200'        },
-  EVIDENCE_SUBMITTED: { label: 'Evidence Submitted', cls: 'bg-blue-50 text-blue-700 border-blue-200'           },
-  APPROVED:           { label: 'Approved',           cls: 'bg-teal-50 text-teal-700 border-teal-200'           },
-  WAIVED:             { label: 'Waived',             cls: 'bg-violet-50 text-violet-700 border-violet-200'     },
-  CLOSED:             { label: 'Closed',             cls: 'bg-green-50 text-green-700 border-green-200'        },
+  IN_PROGRESS:        { label: 'In Progress',        cls: 'bg-warning-subtle text-warning-emphasis border-warning-border'        },
+  EVIDENCE_SUBMITTED: { label: 'Evidence Submitted', cls: 'bg-info-subtle text-info-emphasis border-info-border'           },
+  APPROVED:           { label: 'Approved',           cls: 'bg-accent-2-subtle text-accent-2-emphasis border-accent-2-border'           },
+  WAIVED:             { label: 'Waived',             cls: 'bg-accent-1-subtle text-accent-1-emphasis border-accent-1-border'     },
+  CLOSED:             { label: 'Closed',             cls: 'bg-success-subtle text-success-emphasis border-success-border'        },
   CANCELLED:          { label: 'Cancelled',          cls: 'bg-muted/50 text-muted-foreground/50 border-border' },
 };
 
@@ -299,7 +299,7 @@ function MakerCheckerStrip({
       {/* Checker — right */}
       {checker ? (
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-4xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded shrink-0">Checker</span>
+          <span className="text-4xs font-bold uppercase tracking-wider text-success-alt-emphasis bg-success-alt-subtle border border-success-alt-border px-1.5 py-0.5 rounded shrink-0">Checker</span>
           <ActorTag stamp={checker} />
         </div>
       ) : awaitingCheckFrom ? (
@@ -615,11 +615,11 @@ function DealSetupOpen({
     <div className="flex flex-col gap-4">
       {/* Rejection reason from prior checker decision */}
       {rejectionReason && (
-        <div className="flex items-start gap-2.5 px-4 py-3 rounded-lg border border-red-200 bg-red-50/50">
+        <div className="flex items-start gap-2.5 px-4 py-3 rounded-lg border border-destructive-border bg-destructive-subtle/50">
           <XCircle className="size-4 text-red-600 shrink-0 mt-0.5" />
           <div>
             <p className="text-xs font-semibold text-red-800">Rejected — rework required</p>
-            <p className="text-xs text-red-700 mt-0.5">{rejectionReason}</p>
+            <p className="text-xs text-destructive-emphasis mt-0.5">{rejectionReason}</p>
           </div>
         </div>
       )}
@@ -933,17 +933,17 @@ export function ConfigSummaryPanel({ proposalId, proposalName }: { proposalId?: 
 
   // Premium mode colour
   const modeClr =
-    premiumMode === 'ANNUAL'      ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
-    premiumMode === 'HALF_YEARLY' ? 'bg-blue-50 text-blue-700 border-blue-200' :
-    premiumMode === 'QUARTERLY'   ? 'bg-amber-50 text-amber-700 border-amber-200' :
-    premiumMode === 'MONTHLY'     ? 'bg-violet-50 text-violet-700 border-violet-200' :
+    premiumMode === 'ANNUAL'      ? 'bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border' :
+    premiumMode === 'HALF_YEARLY' ? 'bg-info-subtle text-info-emphasis border-info-border' :
+    premiumMode === 'QUARTERLY'   ? 'bg-warning-subtle text-warning-emphasis border-warning-border' :
+    premiumMode === 'MONTHLY'     ? 'bg-accent-1-subtle text-accent-1-emphasis border-accent-1-border' :
     'bg-muted text-muted-foreground border-border';
 
   // Delivery colour
   const delivClr =
-    deliveryPref === 'EMAIL'      ? 'bg-blue-50 text-blue-700 border-blue-200' :
-    deliveryPref === 'PORTAL'     ? 'bg-teal-50 text-teal-700 border-teal-200' :
-    deliveryPref === 'PHYSICAL'   ? 'bg-amber-50 text-amber-700 border-amber-200' :
+    deliveryPref === 'EMAIL'      ? 'bg-info-subtle text-info-emphasis border-info-border' :
+    deliveryPref === 'PORTAL'     ? 'bg-accent-2-subtle text-accent-2-emphasis border-accent-2-border' :
+    deliveryPref === 'PHYSICAL'   ? 'bg-warning-subtle text-warning-emphasis border-warning-border' :
     'bg-muted text-muted-foreground border-border';
 
   return (
@@ -1055,7 +1055,7 @@ export function ConfigSummaryPanel({ proposalId, proposalName }: { proposalId?: 
                   <span className="text-3xs text-muted-foreground/70">KYC</span>
                   <span className={cn(
                     'text-3xs font-medium px-1.5 py-0.5 rounded border',
-                    kycResp === 'MPH' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-violet-50 text-violet-700 border-violet-200',
+                    kycResp === 'MPH' ? 'bg-info-subtle text-info-emphasis border-info-border' : 'bg-accent-1-subtle text-accent-1-emphasis border-accent-1-border',
                   )}>{kycResp === 'MPH' ? 'Employer' : 'Insurer'}</span>
                 </div>
               )}
@@ -1085,7 +1085,7 @@ export function ConfigSummaryPanel({ proposalId, proposalName }: { proposalId?: 
               {renewal && (
                 <span className={cn(
                   'inline-flex items-center text-2xs font-semibold rounded-lg px-2.5 py-1 border',
-                  renewal === 'AUTO' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-muted text-muted-foreground border-border',
+                  renewal === 'AUTO' ? 'bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border' : 'bg-muted text-muted-foreground border-border',
                 )}>
                   {renewal === 'AUTO' ? 'Auto-renew' : 'Manual renewal'}
                 </span>
@@ -1130,7 +1130,7 @@ function DealSetupReadOnlyFields({ f }: { f: DealConfigFields }) {
       {f.kycResponsibility && (
         <FieldRow label="KYC Responsibility" value={
           <span className={cn('px-1.5 py-0.5 rounded text-3xs font-semibold uppercase tracking-wide',
-            f.kycResponsibility === 'MPH' ? 'bg-blue-50 text-blue-700' : 'bg-violet-50 text-violet-700')}>
+            f.kycResponsibility === 'MPH' ? 'bg-info-subtle text-info-emphasis' : 'bg-accent-1-subtle text-accent-1-emphasis')}>
             {f.kycResponsibility === 'MPH' ? 'MPH (Employer)' : 'Insurer'}
           </span>} />
       )}
@@ -1195,11 +1195,11 @@ function DealSetupPending({
     return (
       <div className="flex flex-col gap-5">
         {/* Checker review banner */}
-        <div className="flex items-start gap-3 px-4 py-3.5 rounded-lg border border-blue-200 bg-blue-50/60">
+        <div className="flex items-start gap-3 px-4 py-3.5 rounded-lg border border-info-border bg-info-subtle/60">
           <ShieldCheck className="size-4 text-blue-600 shrink-0 mt-0.5" />
           <div>
             <p className="text-sm font-semibold text-blue-900">Pending your sign-off</p>
-            <p className="text-2xs text-blue-700 mt-0.5">
+            <p className="text-2xs text-info-emphasis mt-0.5">
               Submitted by{' '}
               <span className="font-semibold">{storeItem.makerName}</span>
               {' ('}
@@ -1303,7 +1303,7 @@ function DealSetupFrozen({ section }: { section: ProposalConfigSection }) {
             <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-1">
               <p className="text-3xs text-muted-foreground">KYC Responsibility</p>
               <span className={cn('self-start px-2 py-0.5 rounded text-2xs font-semibold uppercase tracking-wide',
-                f.kycResponsibility === 'MPH' ? 'bg-blue-50 text-blue-700' : 'bg-violet-50 text-violet-700')}>
+                f.kycResponsibility === 'MPH' ? 'bg-info-subtle text-info-emphasis' : 'bg-accent-1-subtle text-accent-1-emphasis')}>
                 {f.kycResponsibility === 'MPH' ? 'MPH (Employer)' : 'Insurer'}
               </span>
             </div>
@@ -1365,9 +1365,9 @@ function DealSetupFrozen({ section }: { section: ProposalConfigSection }) {
             <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-1.5">
               <p className="text-3xs text-muted-foreground">Issuance</p>
               <div className="flex flex-wrap gap-1">
-                {f.servicingConfig.coiIssuance && <span className="text-2xs font-medium px-2 py-0.5 rounded-full bg-green-50 border border-green-200 text-green-700">COI</span>}
-                {f.servicingConfig.mpsIssuance && <span className="text-2xs font-medium px-2 py-0.5 rounded-full bg-green-50 border border-green-200 text-green-700">MPS</span>}
-                {f.servicingConfig.rhlIssuance && <span className="text-2xs font-medium px-2 py-0.5 rounded-full bg-green-50 border border-green-200 text-green-700">RHL</span>}
+                {f.servicingConfig.coiIssuance && <span className="text-2xs font-medium px-2 py-0.5 rounded-full bg-success-subtle border border-success-border text-success-emphasis">COI</span>}
+                {f.servicingConfig.mpsIssuance && <span className="text-2xs font-medium px-2 py-0.5 rounded-full bg-success-subtle border border-success-border text-success-emphasis">MPS</span>}
+                {f.servicingConfig.rhlIssuance && <span className="text-2xs font-medium px-2 py-0.5 rounded-full bg-success-subtle border border-success-border text-success-emphasis">RHL</span>}
                 {!f.servicingConfig.coiIssuance && !f.servicingConfig.mpsIssuance && !f.servicingConfig.rhlIssuance && (
                   <span className="text-xs text-muted-foreground">None</span>
                 )}
@@ -1517,10 +1517,10 @@ interface MphResponse {
 type ConsentPhase = 'OPEN' | 'PENDING' | 'CLOSED' | 'DECLINED' | 'EXPIRED';
 
 const ESIGN_STATUS_CLS: Record<EsignRecord['status'], string> = {
-  SENT:     'bg-blue-50 text-blue-700 border-blue-200',
-  SIGNED:   'bg-green-50 text-green-700 border-green-200',
-  DECLINED: 'bg-red-50 text-red-700 border-red-200',
-  EXPIRED:  'bg-amber-50 text-amber-700 border-amber-200',
+  SENT:     'bg-info-subtle text-info-emphasis border-info-border',
+  SIGNED:   'bg-success-subtle text-success-emphasis border-success-border',
+  DECLINED: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border',
+  EXPIRED:  'bg-warning-subtle text-warning-emphasis border-warning-border',
 };
 
 const CHANNEL_CFG = {
@@ -1642,7 +1642,7 @@ function ConsentInProgress({
   return (
     <div className="flex flex-col gap-5">
       {/* Status banner */}
-      <div className="flex items-start gap-3 px-3 py-3 rounded-lg border border-blue-200 bg-blue-50/50 text-sm">
+      <div className="flex items-start gap-3 px-3 py-3 rounded-lg border border-info-border bg-info-subtle/50 text-sm">
         <Clock className="size-4 text-blue-500 shrink-0 mt-0.5" />
         <div>
           <p className="font-medium text-blue-800">Awaiting MPH acceptance</p>
@@ -1659,11 +1659,11 @@ function ConsentInProgress({
           return (
             <div key={d.id} className={cn(
               'rounded-xl border flex flex-col overflow-hidden',
-              isSent ? 'border-blue-200' : 'border-border',
+              isSent ? 'border-info-border' : 'border-border',
             )}>
               <div className="p-3 flex flex-col gap-2.5 flex-1">
                 <div className="flex items-start justify-between gap-2">
-                  <div className={cn('size-8 rounded-lg flex items-center justify-center shrink-0', isSent ? 'bg-blue-50' : 'bg-muted')}>
+                  <div className={cn('size-8 rounded-lg flex items-center justify-center shrink-0', isSent ? 'bg-info-subtle' : 'bg-muted')}>
                     {isSent
                       ? <Send className="size-4 text-blue-500" />
                       : <Circle className="size-4 text-muted-foreground/40" />
@@ -1672,7 +1672,7 @@ function ConsentInProgress({
                   <span className={cn(
                     'text-2xs font-medium px-2 py-0.5 rounded-full border shrink-0',
                     isSent
-                      ? 'bg-blue-50 text-blue-700 border-blue-200'
+                      ? 'bg-info-subtle text-info-emphasis border-info-border'
                       : 'bg-muted/50 text-muted-foreground border-border/60',
                   )}>
                     {isSent ? 'Sent' : 'Pending'}
@@ -1830,8 +1830,8 @@ function ConsentFailed({
       <div className={cn(
         'flex items-start gap-3 px-3 py-3 rounded-lg border text-sm',
         isDeclining
-          ? 'border-red-200 bg-red-50/50'
-          : 'border-amber-200 bg-amber-50/50',
+          ? 'border-destructive-border bg-destructive-subtle/50'
+          : 'border-warning-border bg-warning-subtle/50',
       )}>
         <XCircle className={cn('size-4 shrink-0 mt-0.5', isDeclining ? 'text-red-500' : 'text-amber-500')} />
         <div>

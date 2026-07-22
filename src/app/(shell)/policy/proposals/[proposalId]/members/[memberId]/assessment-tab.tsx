@@ -215,7 +215,7 @@ function CaseStatusPanel({ ac }: { ac: MemberAssessmentCase }) {
         <span className={cn(
           'text-3xs font-medium px-1.5 py-0.5 rounded border',
           isOpen
-            ? 'bg-blue-50 text-blue-800 border-blue-200'
+            ? 'bg-info-subtle text-blue-800 border-info-border'
             : 'bg-muted text-muted-foreground border-border',
         )}>
           {isOpen ? 'Open' : 'Closed'}
@@ -247,7 +247,7 @@ function TriggersPanel({ triggers }: { triggers: AssessmentTrigger[] }) {
         {triggers.map(t => (
           <span
             key={t}
-            className="inline-flex items-center px-2 py-0.5 rounded-full text-2xs font-medium bg-amber-50 text-amber-800 border border-amber-200"
+            className="inline-flex items-center px-2 py-0.5 rounded-full text-2xs font-medium bg-warning-subtle text-amber-800 border border-warning-border"
           >
             {TRIGGER_LABELS[t]}
           </span>
@@ -270,17 +270,17 @@ const BAND_CFG: Record<AuthorityBand, {
   L2: {
     label: 'L2 — Senior Underwriter',
     note:  'L2 authority — elevated sum insured or declared condition. Single-officer sign-off.',
-    cls:   'bg-blue-50 text-blue-800 border-blue-200',
+    cls:   'bg-info-subtle text-blue-800 border-info-border',
   },
   MANAGER: {
     label: 'Manager Referral',
     note:  'Manager sign-off required — decision must be co-recorded by a second officer distinct from the recorder.',
-    cls:   'bg-violet-50 text-violet-800 border-violet-200',
+    cls:   'bg-accent-1-subtle text-violet-800 border-accent-1-border',
   },
   REINSURANCE_REFERRAL: {
     label: 'Reinsurance Referral',
     note:  'Referred to reinsurer — reinsurance contact acts as second officer and must countersign the disposition.',
-    cls:   'bg-orange-50 text-orange-800 border-orange-200',
+    cls:   'bg-accent-3-subtle text-orange-800 border-accent-3-border',
   },
 };
 
@@ -312,8 +312,8 @@ const REQ_STATUS_LABELS: Record<string, string> = {
 
 function DependencyPanel({ blockers }: { blockers: ReqBlockerRow[] }) {
   return (
-    <div className="rounded-xl overflow-hidden border border-amber-200 bg-amber-50">
-      <div className="px-4 py-2.5 border-b border-amber-200 flex items-center gap-2">
+    <div className="rounded-xl overflow-hidden border border-warning-border bg-warning-subtle">
+      <div className="px-4 py-2.5 border-b border-warning-border flex items-center gap-2">
         <Clock className="size-3.5 text-amber-600 shrink-0" />
         <h4 className="text-3xs font-semibold text-amber-800 uppercase tracking-wider">
           Waiting on — Disposition cannot be recorded until these items close
@@ -327,8 +327,8 @@ function DependencyPanel({ blockers }: { blockers: ReqBlockerRow[] }) {
             <span className={cn(
               'ml-auto shrink-0 text-3xs font-medium px-1.5 py-0.5 rounded border',
               b.status === 'BLOCKED'
-                ? 'bg-red-50 text-red-700 border-red-200'
-                : 'bg-amber-100 text-amber-700 border-amber-300',
+                ? 'bg-destructive-subtle text-destructive-emphasis border-destructive-border'
+                : 'bg-amber-100 text-warning-emphasis border-amber-300',
             )}>
               {REQ_STATUS_LABELS[b.status] ?? b.status}
             </span>
@@ -350,31 +350,31 @@ const OUTCOME_CFG: Record<AssessmentOutcome, {
   APPROVED: {
     label: 'Approved',
     borderCls: 'border-l-green-500',
-    badgeCls:  'bg-green-50 text-green-800 border-green-200',
+    badgeCls:  'bg-success-subtle text-green-800 border-success-border',
     Icon: CheckCircle2,
   },
   APPROVED_WITH_LOADING: {
     label: 'Approved — with Loading',
     borderCls: 'border-l-amber-400',
-    badgeCls:  'bg-amber-50 text-amber-800 border-amber-200',
+    badgeCls:  'bg-warning-subtle text-amber-800 border-warning-border',
     Icon: AlertTriangle,
   },
   APPROVED_WITH_EXCLUSION: {
     label: 'Approved — with Exclusion',
     borderCls: 'border-l-amber-400',
-    badgeCls:  'bg-amber-50 text-amber-800 border-amber-200',
+    badgeCls:  'bg-warning-subtle text-amber-800 border-warning-border',
     Icon: AlertTriangle,
   },
   DECLINED: {
     label: 'Declined',
     borderCls: 'border-l-red-500',
-    badgeCls:  'bg-red-50 text-red-700 border-red-200',
+    badgeCls:  'bg-destructive-subtle text-destructive-emphasis border-destructive-border',
     Icon: ShieldOff,
   },
   COUNTER_OFFER: {
     label: 'Counter-Offer Issued',
     borderCls: 'border-l-blue-400',
-    badgeCls:  'bg-blue-50 text-blue-800 border-blue-200',
+    badgeCls:  'bg-info-subtle text-blue-800 border-info-border',
     Icon: Gavel,
   },
   POSTPONED: {
@@ -417,7 +417,7 @@ function DispositionPanel({ disposition }: { disposition: AssessmentDisposition 
               <div className="flex items-start justify-between py-1.5 text-xs gap-3">
                 <span className="text-muted-foreground shrink-0">Loading Applied</span>
                 <span className="text-right">
-                  <span className="font-semibold text-amber-700">+{disposition.loadingPercent}%</span>
+                  <span className="font-semibold text-warning-emphasis">+{disposition.loadingPercent}%</span>
                   {disposition.loadingBasis && (
                     <span className="block text-3xs text-muted-foreground">{disposition.loadingBasis}</span>
                   )}
@@ -435,7 +435,7 @@ function DispositionPanel({ disposition }: { disposition: AssessmentDisposition 
               {disposition.excludedBenefits.map(b => (
                 <span
                   key={b}
-                  className="text-2xs px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200"
+                  className="text-2xs px-2 py-0.5 rounded bg-warning-subtle text-amber-800 border border-warning-border"
                 >
                   {b}
                 </span>
@@ -479,13 +479,13 @@ function DeviationPointer() {
   const params = useParams<{ proposalId: string; memberId: string }>();
 
   return (
-    <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 flex items-center gap-3">
+    <div className="rounded-xl border border-warning-border bg-warning-subtle px-4 py-3 flex items-center gap-3">
       <GitFork className="size-4 text-amber-600 shrink-0" />
       <div className="flex-1 min-w-0">
         <p className="text-xs font-medium text-amber-900">
           This decision produced a coverage change.
         </p>
-        <p className="text-2xs text-amber-700 mt-0.5">
+        <p className="text-2xs text-warning-emphasis mt-0.5">
           The excluded benefit(s) are recorded on the Deviation tab.
         </p>
       </div>
@@ -540,7 +540,7 @@ function DecisionRecordPanel({
       )}
 
       {requiresSecond && !record.secondOfficer && (
-        <div className="py-2 flex items-center gap-1.5 text-xs text-amber-700">
+        <div className="py-2 flex items-center gap-1.5 text-xs text-warning-emphasis">
           <AlertTriangle className="size-3 shrink-0" />
           <span>
             {secondLabel} sign-off required for this authority band — not yet recorded.
@@ -690,7 +690,7 @@ function RecordUwDispositionForm({
             <span className="text-3xs text-muted-foreground w-28 shrink-0 pt-0.5">Triggers</span>
             <div className="flex flex-wrap gap-1">
               {ac.triggers.map(t => (
-                <span key={t} className="inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium bg-amber-50 text-amber-800 border-amber-200">
+                <span key={t} className="inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium bg-warning-subtle text-amber-800 border-warning-border">
                   {TRIGGER_LABELS[t]}
                 </span>
               ))}
@@ -839,7 +839,7 @@ function RecordUwDispositionForm({
               placeholder="List any conditions attached to this counter-offer…"
               className="rounded-md border border-input bg-background px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none" />
           </div>
-          <p className="text-3xs text-amber-700 bg-amber-50 rounded px-3 py-2 border border-amber-200">
+          <p className="text-3xs text-warning-emphasis bg-warning-subtle rounded px-3 py-2 border border-warning-border">
             A counter-offer does not close this case — it stays open pending the member&apos;s acceptance or rejection.
           </p>
         </div>
@@ -868,11 +868,11 @@ function RecordUwDispositionForm({
 
       {/* Second officer — MANAGER / RI Referral */}
       {needsSecond && (
-        <div className="rounded-lg border border-violet-200 bg-violet-50/60 p-4 flex flex-col gap-2">
+        <div className="rounded-lg border border-accent-1-border bg-accent-1-subtle/60 p-4 flex flex-col gap-2">
           <p className="text-xs font-semibold text-violet-900">
             {band === 'REINSURANCE_REFERRAL' ? 'Reinsurance Contact (Second Officer)' : 'Second Officer'} — Required
           </p>
-          <p className="text-3xs text-violet-700">
+          <p className="text-3xs text-accent-1-emphasis">
             {band === 'REINSURANCE_REFERRAL'
               ? 'RI decisions must be co-recorded by the reinsurance contact — cannot be the same person as the recorder (BR-PRP-40).'
               : 'Manager decisions require a second officer distinct from you (BR-PRP-40). Enter their full name or ID.'}
@@ -925,7 +925,7 @@ function AwaitingDecisionBanner() {
 
 function CounterOfferPendingBanner() {
   return (
-    <div className="rounded-xl border border-blue-200 bg-blue-50/50 px-4 py-4 flex items-center gap-3">
+    <div className="rounded-xl border border-info-border bg-info-subtle/50 px-4 py-4 flex items-center gap-3">
       <Gavel className="size-4 text-blue-500 shrink-0" />
       <div>
         <p className="text-sm font-medium text-blue-800">Counter-offer issued — awaiting member response</p>
@@ -944,9 +944,9 @@ function CessionFailureBanner() {
   const params = useParams<{ proposalId: string; memberId: string }>();
 
   return (
-    <div className="rounded-xl border border-orange-200 bg-orange-50 overflow-hidden">
-      <div className="px-4 py-2.5 border-b border-orange-200 flex items-center gap-2">
-        <AlertTriangle className="size-3.5 text-orange-700 shrink-0" />
+    <div className="rounded-xl border border-accent-3-border bg-accent-3-subtle overflow-hidden">
+      <div className="px-4 py-2.5 border-b border-accent-3-border flex items-center gap-2">
+        <AlertTriangle className="size-3.5 text-accent-3-emphasis shrink-0" />
         <h4 className="text-3xs font-semibold text-orange-800 uppercase tracking-wider flex-1">
           Case Reopened — Reinsurance Placement Failed
         </h4>
@@ -979,7 +979,7 @@ function SupersededWrapper({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative">
       <div className="absolute top-2.5 right-2.5 z-10">
-        <span className="text-4xs font-bold uppercase tracking-widest text-orange-700 bg-orange-50 border border-orange-200 px-2 py-0.5 rounded">
+        <span className="text-4xs font-bold uppercase tracking-widest text-accent-3-emphasis bg-accent-3-subtle border border-accent-3-border px-2 py-0.5 rounded">
           Superseded
         </span>
       </div>

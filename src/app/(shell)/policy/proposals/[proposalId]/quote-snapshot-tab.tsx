@@ -153,13 +153,13 @@ function PlanCard({ pt, nelLabel, index }: { pt: QuotePlanTerm; nelLabel: string
                   {pt.productsCovered && <div>
                     <p className="text-3xs font-medium text-muted-foreground mb-1">Products Covered</p>
                     <div className="flex flex-wrap gap-1">
-                      {pt.productsCovered.map(p => <span key={p} className="text-3xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">{p}</span>)}
+                      {pt.productsCovered.map(p => <span key={p} className="text-3xs px-2 py-0.5 rounded-full bg-info-subtle text-info-emphasis border border-info-border">{p}</span>)}
                     </div>
                   </div>}
                   {pt.riders && <div>
                     <p className="text-3xs font-medium text-muted-foreground mb-1">Riders</p>
                     <div className="flex flex-wrap gap-1">
-                      {pt.riders.map(r => <span key={r} className="text-3xs px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200">{r}</span>)}
+                      {pt.riders.map(r => <span key={r} className="text-3xs px-2 py-0.5 rounded-full bg-accent-1-subtle text-accent-1-emphasis border border-accent-1-border">{r}</span>)}
                     </div>
                   </div>}
                   {pt.freeCoverLimitDetail && <div className="text-2xs text-muted-foreground bg-muted/30 px-3 py-2 rounded-lg border border-border/30">{pt.freeCoverLimitDetail}</div>}
@@ -216,7 +216,7 @@ export function QuoteSnapshotTab({ snapshotData, proposalId, clientName, onSwitc
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           {clientName && <span className="text-sm font-semibold text-foreground">{clientName}</span>}
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-3xs font-medium">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-success-alt-subtle border border-success-alt-border text-success-alt-emphasis text-3xs font-medium">
             <Lock className="size-2.5" /> Captured · {fmtDate(snapshotData.handoffAt)}
           </span>
         </div>
