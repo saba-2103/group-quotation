@@ -139,7 +139,7 @@ export default function RaiseSalesDispatchPage() {
               <label className="text-sm font-semibold text-foreground">
                 Plan <span className="text-destructive">*</span>
               </label>
-              <p className="text-[11px] text-muted-foreground -mt-1">
+              <p className="text-2xs text-muted-foreground -mt-1">
                 Select a plan from any quote version — pre-approved plans are also targetable.
               </p>
               <Input
@@ -206,7 +206,7 @@ export default function RaiseSalesDispatchPage() {
                       <p className={cn('text-sm font-semibold', desk === kind ? accent : 'text-foreground')}>
                         {title}
                       </p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">{description}</p>
+                      <p className="text-2xs text-muted-foreground mt-0.5 leading-snug">{description}</p>
                     </div>
                   </button>
                 ))}
@@ -217,7 +217,7 @@ export default function RaiseSalesDispatchPage() {
             <div className="flex flex-col gap-2">
               <label className="text-sm font-semibold text-foreground">
                 Note / requirement
-                <span className="text-[11px] font-normal text-muted-foreground ml-1.5">(optional)</span>
+                <span className="text-2xs font-normal text-muted-foreground ml-1.5">(optional)</span>
               </label>
               <Textarea
                 value={note}
@@ -226,7 +226,7 @@ export default function RaiseSalesDispatchPage() {
                 className="resize-none text-sm min-h-[96px]"
                 maxLength={500}
               />
-              <p className="text-[10px] text-muted-foreground text-right">{note.length} / 500</p>
+              <p className="text-3xs text-muted-foreground text-right">{note.length} / 500</p>
             </div>
 
           </div>
@@ -236,7 +236,7 @@ export default function RaiseSalesDispatchPage() {
 
           {/* Footer */}
           <div className="px-6 py-4 flex items-center justify-between gap-3 bg-muted/20">
-            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <div className="flex items-center gap-1.5 text-2xs text-muted-foreground">
               <AlertCircle className="size-3.5 shrink-0" />
               {selectedOption
                 ? `Will be sent to ${desk === HandoffKind.ACTUARY ? 'Actuarial' : 'Underwriting'} · SLA ${desk === HandoffKind.ACTUARY ? '48h' : '24h'}`

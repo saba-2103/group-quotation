@@ -83,7 +83,7 @@ const SCHEME_CHIP: Record<string, string> = {
 
 function SchemeChip({ scheme }: { scheme: string }) {
   return (
-    <span className={cn('inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold ring-1 ring-inset', SCHEME_CHIP[scheme] ?? 'bg-muted text-muted-foreground ring-border')}>
+    <span className={cn('inline-flex items-center rounded px-1.5 py-0.5 text-3xs font-semibold ring-1 ring-inset', SCHEME_CHIP[scheme] ?? 'bg-muted text-muted-foreground ring-border')}>
       {scheme}
     </span>
   );
@@ -92,7 +92,7 @@ function SchemeChip({ scheme }: { scheme: string }) {
 function PriorityChip({ priority }: { priority: ActuaryCasePriority }) {
   const s = PRIORITY_CHIP[priority];
   return (
-    <span className={cn('inline-flex items-center rounded-full border px-1.5 py-0.5 text-[10px] font-semibold leading-none', s.className)}>
+    <span className={cn('inline-flex items-center rounded-full border px-1.5 py-0.5 text-3xs font-semibold leading-none', s.className)}>
       {s.label}
     </span>
   );
@@ -100,7 +100,7 @@ function PriorityChip({ priority }: { priority: ActuaryCasePriority }) {
 
 function CounterChip() {
   return (
-    <span className="inline-flex items-center rounded-full border border-violet-500/25 bg-violet-500/10 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-violet-700 dark:text-violet-300">
+    <span className="inline-flex items-center rounded-full border border-violet-500/25 bg-violet-500/10 px-1.5 py-0.5 text-3xs font-semibold leading-none text-violet-700 dark:text-violet-300">
       Counter response pending
     </span>
   );

@@ -50,7 +50,7 @@ export function GlobalHeader() {
                                 type="button"
                                 onClick={() => setVersion(v)}
                                 className={cn(
-                                    'rounded px-2.5 py-1 text-[11px] font-semibold transition-colors leading-none',
+                                    'rounded px-2.5 py-1 text-2xs font-semibold transition-colors leading-none',
                                     version === v
                                         ? 'bg-background text-foreground shadow-sm'
                                         : 'text-muted-foreground hover:text-foreground',
@@ -69,7 +69,7 @@ export function GlobalHeader() {
                                 type="button"
                                 onClick={() => setWizardVersion(v)}
                                 className={cn(
-                                    'rounded px-2.5 py-1 text-[11px] font-semibold transition-colors leading-none',
+                                    'rounded px-2.5 py-1 text-2xs font-semibold transition-colors leading-none',
                                     wizardVersion === v
                                         ? 'bg-background text-foreground shadow-sm'
                                         : 'text-muted-foreground hover:text-foreground',

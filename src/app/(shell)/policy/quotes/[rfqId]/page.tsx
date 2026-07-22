@@ -274,7 +274,7 @@ function ReadinessPanel({
               <div className="flex items-center justify-between pl-3 pr-2 py-2 border-b border-border/40">
                 <div className="flex items-center gap-1.5 flex-1 min-w-0">
                   <BucketIcon className={cn('size-3.5 shrink-0', bucketIconCls)} />
-                  <span className="text-[11px] font-medium text-foreground uppercase tracking-wide truncate">
+                  <span className="text-2xs font-medium text-foreground uppercase tracking-wide truncate">
                     {bucket.label}
                   </span>
                 </div>
@@ -294,7 +294,7 @@ function ReadinessPanel({
                       <div className="flex items-start gap-1.5 flex-1 min-w-0">
                         <GIcon className={cn('size-3.5 shrink-0 mt-px', gIconCls)} />
                         <span className={cn(
-                          'text-[11px] leading-4',
+                          'text-2xs leading-4',
                           isGatePass ? 'text-muted-foreground' : 'text-foreground',
                         )}>
                           {g.label}
@@ -303,7 +303,7 @@ function ReadinessPanel({
                       {isGateFail && (
                         <Link
                           href={fixRoute}
-                          className="text-[11px] font-medium text-foreground hover:underline shrink-0 leading-4"
+                          className="text-2xs font-medium text-foreground hover:underline shrink-0 leading-4"
                         >
                           Fix
                         </Link>
@@ -362,13 +362,13 @@ function MilestonesStrip({ milestones }: { milestones: Milestone[] }) {
             >
               <div
                 className={cn(
-                  'flex size-4 items-center justify-center rounded-full text-[9px] font-semibold ring-2 transition-colors shrink-0',
+                  'flex size-4 items-center justify-center rounded-full text-4xs font-semibold ring-2 transition-colors shrink-0',
                   circleCls
                 )}
               >
                 {isDone ? <Check className="size-2" /> : m.milestoneNo}
               </div>
-              <span className={cn('whitespace-nowrap text-[10px]', labelCls)}>
+              <span className={cn('whitespace-nowrap text-3xs', labelCls)}>
                 {m.label}
               </span>
             </div>
@@ -403,7 +403,7 @@ function DocumentsPanel({ documents }: { documents: Document[] }) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 py-10 text-center">
         <FileText className="size-8 text-muted-foreground/40" />
-        <p className="text-[11px] text-muted-foreground">No documents yet.</p>
+        <p className="text-2xs text-muted-foreground">No documents yet.</p>
       </div>
     );
   }
@@ -424,21 +424,21 @@ function DocumentsPanel({ documents }: { documents: Document[] }) {
                   : <Cpu className="size-3 text-violet-400" />}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[11px] font-medium leading-tight truncate">{doc.name}</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">
+                <p className="text-2xs font-medium leading-tight truncate">{doc.name}</p>
+                <p className="text-3xs text-muted-foreground mt-0.5">
                   {DOC_TYPE_LABEL[doc.type]}
                 </p>
               </div>
               <span
                 className={cn(
-                  'shrink-0 text-[9px] font-medium border rounded-full px-1.5 py-0.5',
+                  'shrink-0 text-4xs font-medium border rounded-full px-1.5 py-0.5',
                   meta.className
                 )}
               >
                 {meta.label}
               </span>
             </div>
-            <p className="text-[9px] text-muted-foreground pl-5">
+            <p className="text-4xs text-muted-foreground pl-5">
               {new Date(doc.uploadedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
             </p>
           </div>
@@ -461,7 +461,7 @@ function MilestonesPanel({ milestones }: { milestones: Milestone[] }) {
             {isBoundary && (
               <div className="flex items-center gap-1.5 my-2">
                 <div className="h-px flex-1 bg-border" />
-                <span className="text-[9px] text-muted-foreground whitespace-nowrap">
+                <span className="text-4xs text-muted-foreground whitespace-nowrap">
                   Quotation / PIM
                 </span>
                 <div className="h-px flex-1 bg-border" />
@@ -482,12 +482,12 @@ function MilestonesPanel({ milestones }: { milestones: Milestone[] }) {
               </div>
               {/* Label row */}
               <div className="flex items-center gap-1.5 pb-1 min-w-0 flex-1">
-                <span className="text-[10px] text-muted-foreground w-5 shrink-0">
+                <span className="text-3xs text-muted-foreground w-5 shrink-0">
                   M{m.milestoneNo}
                 </span>
                 <span
                   className={cn(
-                    'text-[11px] truncate',
+                    'text-2xs truncate',
                     m.state === MilestoneState.DONE
                       ? 'text-foreground'
                       : m.state === MilestoneState.IN_PROGRESS
@@ -557,7 +557,7 @@ function ProfileSection({
 }) {
   return (
     <div className={cn('rounded-xl border border-border bg-card px-3 pt-2.5 pb-3', className)}>
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5 border-b border-border/40 pb-1">
+      <p className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5 border-b border-border/40 pb-1">
         {title}
       </p>
       {children}
@@ -574,8 +574,8 @@ function ProfileRow({
 }) {
   return (
     <div className="flex justify-between py-1 border-b border-border/40 last:border-0">
-      <span className="text-[10px] text-muted-foreground shrink-0 w-28">{label}</span>
-      <span className="text-[10px] font-medium text-right truncate">{value ?? '—'}</span>
+      <span className="text-3xs text-muted-foreground shrink-0 w-28">{label}</span>
+      <span className="text-3xs font-medium text-right truncate">{value ?? '—'}</span>
     </div>
   );
 }
@@ -583,18 +583,18 @@ function ProfileRow({
 function QualityChip({ q }: { q: CensusQuality }) {
   if (q === CensusQuality.G)
     return (
-      <span className="inline-flex items-center gap-1 text-[9px] font-medium text-green-700 bg-green-50 border border-green-200 rounded-full px-1.5 py-0.5">
+      <span className="inline-flex items-center gap-1 text-4xs font-medium text-green-700 bg-green-50 border border-green-200 rounded-full px-1.5 py-0.5">
         <CheckCircle2 className="size-2.5" /> Good
       </span>
     );
   if (q === CensusQuality.A)
     return (
-      <span className="inline-flex items-center gap-1 text-[9px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-1.5 py-0.5">
+      <span className="inline-flex items-center gap-1 text-4xs font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-1.5 py-0.5">
         <AlertTriangle className="size-2.5" /> Average
       </span>
     );
   return (
-    <span className="inline-flex items-center gap-1 text-[9px] font-medium text-destructive bg-destructive/5 border border-destructive/20 rounded-full px-1.5 py-0.5">
+    <span className="inline-flex items-center gap-1 text-4xs font-medium text-destructive bg-destructive/5 border border-destructive/20 rounded-full px-1.5 py-0.5">
       <XCircle className="size-2.5" /> Poor
     </span>
   );
@@ -659,13 +659,13 @@ function CompactVersionCard({
         {/* Badge row */}
         <div className="flex items-center justify-between px-1 pt-1 pb-0.5">
           <span className={cn(
-            'inline-flex items-center justify-center px-2 py-0.5 rounded-lg text-[11px] font-semibold',
+            'inline-flex items-center justify-center px-2 py-0.5 rounded-lg text-2xs font-semibold',
             isActive ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground',
           )}>
             V{version.versionNo}
           </span>
           <div className="flex items-center gap-1.5">
-            <span className={cn('inline-flex items-center justify-center px-2 py-0.5 rounded-lg text-[11px] font-semibold', meta.className)}>
+            <span className={cn('inline-flex items-center justify-center px-2 py-0.5 rounded-lg text-2xs font-semibold', meta.className)}>
               {meta.label}
             </span>
             {isFrozen && <Lock className="size-3 text-violet-500 shrink-0" />}
@@ -687,10 +687,10 @@ function CompactVersionCard({
           {(isMostCompetitive || isMostProfitable) && (
             <div className="flex gap-1 flex-wrap mt-0.5">
               {isMostCompetitive && (
-                <span className="text-[10px] bg-green-50 border border-green-200 text-green-700 rounded-md px-1.5 py-0.5">Competitive</span>
+                <span className="text-3xs bg-green-50 border border-green-200 text-green-700 rounded-md px-1.5 py-0.5">Competitive</span>
               )}
               {isMostProfitable && (
-                <span className="text-[10px] bg-blue-50 border border-blue-200 text-blue-700 rounded-md px-1.5 py-0.5">Profitable</span>
+                <span className="text-3xs bg-blue-50 border border-blue-200 text-blue-700 rounded-md px-1.5 py-0.5">Profitable</span>
               )}
             </div>
           )}
@@ -701,7 +701,7 @@ function CompactVersionCard({
 
       {/* ── Pricing ── */}
       <div className="flex flex-col gap-2 p-3">
-        <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Pricing</p>
+        <p className="text-3xs font-medium text-muted-foreground uppercase tracking-wider">Pricing</p>
         {priceEntry ? (
           <>
             <div className="flex items-center justify-between">
@@ -722,18 +722,18 @@ function CompactVersionCard({
 
       {/* ── Plans ── */}
       <div className="flex flex-col gap-2 p-3">
-        <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Plans</p>
+        <p className="text-3xs font-medium text-muted-foreground uppercase tracking-wider">Plans</p>
         {visiblePlans.length === 0 ? (
           <p className="text-xs text-muted-foreground italic">No plans yet</p>
         ) : (
           <div className="flex flex-wrap gap-1">
             {visiblePlans.map((name) => (
-              <span key={name} className="text-[11px] border border-border rounded-lg px-2 py-0.5 truncate max-w-full">
+              <span key={name} className="text-2xs border border-border rounded-lg px-2 py-0.5 truncate max-w-full">
                 {name}
               </span>
             ))}
             {overflow > 0 && (
-              <span className="text-[11px] text-muted-foreground px-1 py-0.5">+{overflow}</span>
+              <span className="text-2xs text-muted-foreground px-1 py-0.5">+{overflow}</span>
             )}
           </div>
         )}
@@ -756,8 +756,8 @@ function GovernancePill({
   return (
     <div className="flex items-center gap-1.5 shrink-0">
       <Icon className="size-3 text-muted-foreground shrink-0" />
-      <span className="text-[11px] text-muted-foreground whitespace-nowrap">{label}:</span>
-      <span className="text-[11px] font-medium text-foreground whitespace-nowrap">{value}</span>
+      <span className="text-2xs text-muted-foreground whitespace-nowrap">{label}:</span>
+      <span className="text-2xs font-medium text-foreground whitespace-nowrap">{value}</span>
     </div>
   );
 }
@@ -774,7 +774,7 @@ function FieldValue({ label, value }: { label: string; value: string }) {
 function MetaCell({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col min-w-0">
-      <span className="text-[10px] text-muted-foreground">{label}</span>
+      <span className="text-3xs text-muted-foreground">{label}</span>
       <span className="text-xs font-medium text-foreground truncate">{value}</span>
     </div>
   );
@@ -793,8 +793,8 @@ function MetaInline({ icon: Icon, label, value }: { icon: React.FC<{ className?:
 function StatusRow({ label, value, pass }: { label: string; value: string; pass?: boolean }) {
   return (
     <div className="flex justify-between items-center py-0.5">
-      <span className="text-[10px] text-muted-foreground">{label}</span>
-      <span className={cn('text-[10px] font-medium', pass === true ? 'text-green-600' : pass === false ? 'text-destructive' : 'text-foreground')}>
+      <span className="text-3xs text-muted-foreground">{label}</span>
+      <span className={cn('text-3xs font-medium', pass === true ? 'text-green-600' : pass === false ? 'text-destructive' : 'text-foreground')}>
         {value}
       </span>
     </div>
@@ -818,7 +818,7 @@ function MilestonesSidebar({ milestones }: { milestones: Milestone[] }) {
             {isBoundary && (
               <div className="flex items-center gap-1.5 my-2">
                 <div className="h-px flex-1 bg-border" />
-                <span className="text-[9px] text-muted-foreground whitespace-nowrap">Post-Issuance</span>
+                <span className="text-4xs text-muted-foreground whitespace-nowrap">Post-Issuance</span>
                 <div className="h-px flex-1 bg-border" />
               </div>
             )}
@@ -834,7 +834,7 @@ function MilestonesSidebar({ milestones }: { milestones: Milestone[] }) {
               <div className="flex flex-col min-w-0 flex-1 pb-1">
                 <div className="flex items-center gap-1.5">
                   <span className={cn(
-                    'text-[11px] truncate',
+                    'text-2xs truncate',
                     isDone ? 'text-foreground' :
                     isNow ? 'text-foreground font-semibold' :
                     'text-muted-foreground'
@@ -851,7 +851,7 @@ function MilestonesSidebar({ milestones }: { milestones: Milestone[] }) {
                     <Badge variant="outline" className="text-[8px] h-3.5 px-1 shrink-0 text-destructive border-destructive/30">Blocked</Badge>
                   )}
                 </div>
-                <span className="text-[9px] text-muted-foreground mt-0.5">M{m.milestoneNo}</span>
+                <span className="text-4xs text-muted-foreground mt-0.5">M{m.milestoneNo}</span>
               </div>
             </div>
           </div>
@@ -978,7 +978,7 @@ function getRfqPrimaryAction(v: QuoteVersion): { label: string; cls: string } {
 function RfqMetricPair({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">{label}</p>
+      <p className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">{label}</p>
       <p className="text-sm font-semibold text-foreground">{value}</p>
     </div>
   );
@@ -1026,7 +1026,7 @@ function RfqActiveVersionCard({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <p className="text-sm font-semibold text-foreground leading-tight truncate">{v.name}</p>
-            <span className={cn('text-[11px] font-semibold rounded-md px-2 py-0.5 shrink-0', RFQ_VER_STATUS_CLS[v.status])}>
+            <span className={cn('text-2xs font-semibold rounded-md px-2 py-0.5 shrink-0', RFQ_VER_STATUS_CLS[v.status])}>
               {RFQ_VER_STATUS_LABEL[v.status]}
             </span>
           </div>
@@ -1049,11 +1049,11 @@ function RfqActiveVersionCard({
             />
           </div>
           <div>
-            <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Plans</p>
+            <p className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Plans</p>
             {planNames.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
                 {planNames.map((n) => (
-                  <span key={n} className="text-[11px] border border-border bg-muted/30 rounded-lg px-2.5 py-0.5">{n}</span>
+                  <span key={n} className="text-2xs border border-border bg-muted/30 rounded-lg px-2.5 py-0.5">{n}</span>
                 ))}
               </div>
             ) : (
@@ -1063,9 +1063,9 @@ function RfqActiveVersionCard({
         </div>
         {priceEntry && (
           <div className="text-right shrink-0 rounded-xl border border-border bg-muted/30 px-4 py-3 min-w-[120px]">
-            <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Premium</p>
+            <p className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">Premium</p>
             <p className="text-2xl font-bold text-foreground tabular-nums leading-none">{fmtINR(priceEntry.finalPremiumInclGst)}</p>
-            <p className="text-[11px] text-muted-foreground mt-1">per year · incl. GST</p>
+            <p className="text-2xs text-muted-foreground mt-1">per year · incl. GST</p>
           </div>
         )}
       </div>
@@ -1079,7 +1079,7 @@ function RfqActiveVersionCard({
           return (
             <React.Fragment key={step.key}>
               <div className={cn(
-                'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors shrink-0',
+                'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-2xs font-medium transition-colors shrink-0',
                 past    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
                 current ? 'bg-blue-50 text-blue-700 border border-blue-200' :
                           'bg-slate-100 text-slate-500 border border-slate-200',
@@ -1127,7 +1127,7 @@ function RfqSecondaryVersionCard({
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
           <span className={cn('text-sm font-semibold', isGrayed ? 'text-muted-foreground' : 'text-foreground')}>{v.name}</span>
-          <span className={cn('text-[11px] font-semibold rounded-md px-2 py-0.5', RFQ_VER_STATUS_CLS[v.status])}>
+          <span className={cn('text-2xs font-semibold rounded-md px-2 py-0.5', RFQ_VER_STATUS_CLS[v.status])}>
             {RFQ_VER_STATUS_LABEL[v.status]}
           </span>
         </div>
@@ -1155,7 +1155,7 @@ function RfqTerminalVersionRow({ version: v, onOpen }: { version: QuoteVersion; 
       <span className="text-sm font-black text-muted-foreground/50 shrink-0 w-7">V{v.versionNo}</span>
       <div className="flex items-center gap-2 flex-1 min-w-0">
         <span className="text-sm font-normal text-muted-foreground truncate">{v.name}</span>
-        <span className={cn('text-[11px] font-semibold rounded-md px-2 py-0.5 shrink-0', RFQ_VER_STATUS_CLS[v.status])}>
+        <span className={cn('text-2xs font-semibold rounded-md px-2 py-0.5 shrink-0', RFQ_VER_STATUS_CLS[v.status])}>
           {RFQ_VER_STATUS_LABEL[v.status]}
         </span>
       </div>
@@ -1212,7 +1212,7 @@ function evaluateMphAppetite(p: {
 
 function MphAdvisory({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-medium text-amber-700 mt-1.5">
+    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-3xs font-medium text-amber-700 mt-1.5">
       <AlertTriangle className="size-2.5 shrink-0" /> {children}
     </span>
   );
@@ -1224,7 +1224,7 @@ function MphSection({ title, badge, children }: { title: string; badge?: string;
       <div className="flex items-center gap-2 pb-2 border-b border-border/40">
         <p className="text-xs font-semibold text-foreground">{title}</p>
         {badge && (
-          <span className="rounded-full bg-muted border border-border/40 px-2 py-0 text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">
+          <span className="rounded-full bg-muted border border-border/40 px-2 py-0 text-3xs font-semibold text-muted-foreground uppercase tracking-wide">
             {badge}
           </span>
         )}
@@ -1385,13 +1385,13 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
           <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 flex items-center gap-3 cursor-pointer hover:bg-amber-100/60 hover:border-amber-300 transition-colors" onClick={handleEdit}>
             <AlertTriangle className="size-4 text-amber-500 shrink-0" />
             <div className="flex-1 min-w-0">
-              <p className="text-[11px] font-semibold text-amber-800 mb-2 tracking-wide">
+              <p className="text-2xs font-semibold text-amber-800 mb-2 tracking-wide">
                 {kdMissing.length} required field{kdMissing.length > 1 ? 's' : ''} missing — quote submission can't proceed
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {kdMissing.map(({ label, hint }) => (
                   <span key={label} title={hint}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-white border border-amber-200 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 cursor-default">
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white border border-amber-200 px-2.5 py-0.5 text-2xs font-medium text-amber-700 cursor-default">
                     <span className="size-1.5 rounded-full bg-amber-400 shrink-0" />
                     {label}
                   </span>
@@ -1423,12 +1423,12 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
           <div className="rounded-2xl border border-border bg-card overflow-hidden flex flex-col">
             {/* Header band */}
             <div className="px-4 pt-4 pb-3 bg-gradient-to-br from-slate-50 to-card border-b border-border/40">
-              <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground mb-2">Client Details</p>
+              <p className="text-4xs font-bold uppercase tracking-[0.14em] text-muted-foreground mb-2">Client Details</p>
               <p className="text-xl font-bold text-foreground leading-tight tracking-tight">{bundle.employerName}</p>
               {bundle.effectiveDate && (
                 <div className="flex items-center gap-1.5 mt-1.5">
                   <CalendarDays className="size-3 text-muted-foreground/60 shrink-0" />
-                  <span className="text-[11px] font-mono text-muted-foreground">
+                  <span className="text-2xs font-mono text-muted-foreground">
                     Effective {fmtDate(bundle.effectiveDate)}
                   </span>
                 </div>
@@ -1438,14 +1438,14 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
             {/* Badges row */}
             <div className="px-4 py-3 flex items-center gap-1.5 flex-wrap border-b border-border/40">
               <span className={cn(
-                'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold',
+                'inline-flex items-center rounded-full border px-2.5 py-0.5 text-3xs font-semibold',
                 bundle.businessType === 'RENEWAL'  ? 'bg-blue-50 text-blue-700 border-blue-200'
                 : bundle.businessType === 'TAKEOVER' ? 'bg-violet-50 text-violet-700 border-violet-200'
                 : 'bg-emerald-50 text-emerald-700 border-emerald-200',
               )}>
                 {labelForBusinessType(bundle.businessType)}
               </span>
-              <span className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold bg-muted/40 text-foreground border-border/40">
+              <span className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-3xs font-semibold bg-muted/40 text-foreground border-border/40">
                 {labelForSchemeType(bundle.schemeType)}
               </span>
             </div>
@@ -1455,12 +1455,12 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
               <p className="text-[8px] font-bold uppercase tracking-[0.14em] text-muted-foreground/60">Auto-derived</p>
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] text-muted-foreground">Participation</span>
-                  <span className="text-[11px] font-semibold text-foreground">{bundle.participationType?.replace(/_/g, ' ') ?? '—'}</span>
+                  <span className="text-2xs text-muted-foreground">Participation</span>
+                  <span className="text-2xs font-semibold text-foreground">{bundle.participationType?.replace(/_/g, ' ') ?? '—'}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] text-muted-foreground">Scheme Usage</span>
-                  <span className="text-[11px] font-semibold text-foreground">{bundle.schemeUsage?.replace(/_/g, ' ') ?? '—'}</span>
+                  <span className="text-2xs text-muted-foreground">Scheme Usage</span>
+                  <span className="text-2xs font-semibold text-foreground">{bundle.schemeUsage?.replace(/_/g, ' ') ?? '—'}</span>
                 </div>
               </div>
             </div>
@@ -1470,13 +1470,13 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
           <div className="rounded-2xl border border-border bg-card overflow-hidden flex flex-col">
             {/* Header band */}
             <div className="px-4 pt-4 pb-3 bg-gradient-to-br from-blue-50/40 to-card border-b border-border/40">
-              <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground mb-2">Intermediary Details</p>
+              <p className="text-4xs font-bold uppercase tracking-[0.14em] text-muted-foreground mb-2">Intermediary Details</p>
               <p className="text-xl font-bold text-foreground leading-tight tracking-tight">
                 {bundle.brokerName || <span className="text-muted-foreground font-normal italic text-base">Not specified</span>}
               </p>
               {bundle.intermediaryType && (
                 <div className="mt-1.5">
-                  <span className="inline-flex items-center rounded-full bg-blue-50 border border-blue-200 text-blue-700 px-2.5 py-0.5 text-[10px] font-semibold">
+                  <span className="inline-flex items-center rounded-full bg-blue-50 border border-blue-200 text-blue-700 px-2.5 py-0.5 text-3xs font-semibold">
                     {bundle.intermediaryType.replace(/_/g, ' ')}
                   </span>
                 </div>
@@ -1486,7 +1486,7 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
             {/* Fields */}
             <div className="px-4 py-3 flex flex-col gap-3">
               <div className="flex flex-col gap-0.5">
-                <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground/70">Intermediary Code</p>
+                <p className="text-4xs font-bold uppercase tracking-[0.14em] text-muted-foreground/70">Intermediary Code</p>
                 <p className={cn('text-sm font-mono', bundle.intermediaryCode ? 'font-semibold text-foreground' : 'text-muted-foreground italic text-xs')}>
                   {bundle.intermediaryCode || '—'}
                 </p>
@@ -1495,9 +1495,9 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
               <div className="h-px bg-border/30" />
 
               <div className="flex flex-col gap-0.5">
-                <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground/70">Risk Classification</p>
+                <p className="text-4xs font-bold uppercase tracking-[0.14em] text-muted-foreground/70">Risk Classification</p>
                 {bundle.riskTermClassification ? (
-                  <span className="inline-flex items-center w-fit rounded border bg-muted/30 border-border/40 px-2 py-0.5 text-[11px] font-semibold text-foreground">
+                  <span className="inline-flex items-center w-fit rounded border bg-muted/30 border-border/40 px-2 py-0.5 text-2xs font-semibold text-foreground">
                     {bundle.riskTermClassification.replace(/_/g, ' ')}
                   </span>
                 ) : (
@@ -1511,8 +1511,8 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
           <div className="rounded-2xl border border-border bg-card overflow-hidden flex flex-col">
             {/* Header band */}
             <div className="px-4 pt-4 pb-3 bg-gradient-to-br from-violet-50/30 to-card border-b border-border/40">
-              <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground mb-1.5">Policy Terms</p>
-              <p className="text-[11px] text-muted-foreground leading-snug">Coverage structure &amp; basis</p>
+              <p className="text-4xs font-bold uppercase tracking-[0.14em] text-muted-foreground mb-1.5">Policy Terms</p>
+              <p className="text-2xs text-muted-foreground leading-snug">Coverage structure &amp; basis</p>
             </div>
 
             {/* Coverage fields */}
@@ -1524,8 +1524,8 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
                 { label: 'Lives Covered',     value: bundle.livesCovered.replace(/_/g, ' ') },
               ].map(({ label, value }) => (
                 <div key={label} className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-muted-foreground shrink-0">{label}</span>
-                  <span className="text-[11px] font-semibold text-foreground text-right">{value}</span>
+                  <span className="text-2xs text-muted-foreground shrink-0">{label}</span>
+                  <span className="text-2xs font-semibold text-foreground text-right">{value}</span>
                 </div>
               ))}
             </div>
@@ -1533,7 +1533,7 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
             {/* Prior policy (conditional) */}
             {showPriorPolicy && bundle.priorPolicy && (
               <div className="border-t border-border/40 px-4 py-3 bg-amber-50/30 flex flex-col gap-2">
-                <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-amber-700/70">Prior Policy</p>
+                <p className="text-4xs font-bold uppercase tracking-[0.14em] text-amber-700/70">Prior Policy</p>
                 {[
                   { label: 'Insurer',    value: bundle.priorPolicy.insurer ?? '—' },
                   { label: 'Policy No.', value: bundle.priorPolicy.masterPolicyNumber ?? '—' },
@@ -1544,8 +1544,8 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
                       : 'Not available' },
                 ].map(({ label, value }) => (
                   <div key={label} className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] text-amber-900/60 shrink-0">{label}</span>
-                    <span className="text-[11px] font-semibold text-amber-900 text-right">{value}</span>
+                    <span className="text-2xs text-amber-900/60 shrink-0">{label}</span>
+                    <span className="text-2xs font-semibold text-amber-900 text-right">{value}</span>
                   </div>
                 ))}
               </div>
@@ -1582,20 +1582,20 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
         <div className="px-5 py-4 flex flex-col gap-4">
 
           {/* Quote Identity */}
-          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Quote Identity</p>
+          <p className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">Quote Identity</p>
 
           <div className="flex flex-col gap-1">
-            <Label className="text-[11px] text-muted-foreground">Client Name</Label>
+            <Label className="text-2xs text-muted-foreground">Client Name</Label>
             <Input value={empName} onChange={(e) => setEmpName(e.target.value)} className="h-8 text-xs" />
           </div>
 
           <div className="flex flex-col gap-1">
-            <Label className="text-[11px] text-muted-foreground">Effective Date</Label>
+            <Label className="text-2xs text-muted-foreground">Effective Date</Label>
             <Input type="date" value={effDate} onChange={(e) => setEffDate(e.target.value)} className="h-8 text-xs" />
           </div>
 
           <div className="flex flex-col gap-1">
-            <Label className="text-[11px] text-muted-foreground">Business Type</Label>
+            <Label className="text-2xs text-muted-foreground">Business Type</Label>
             <Select value={bizType} onValueChange={(v) => {
               const newBt = v as BusinessType;
               const needsPrior = (newBt === BusinessType.RENEWAL || newBt === BusinessType.TAKEOVER) && !bundle.priorPolicy;
@@ -1611,16 +1611,16 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
               </SelectContent>
             </Select>
             {createdPriorPolicy && (
-              <p className="text-[10px] text-green-700 flex items-center gap-1">
+              <p className="text-3xs text-green-700 flex items-center gap-1">
                 <Check className="size-3" /> A prior policy record will be created on Save.
               </p>
             )}
           </div>
 
           <div className="flex flex-col gap-1">
-            <Label className="text-[11px] text-muted-foreground">Scheme Type</Label>
+            <Label className="text-2xs text-muted-foreground">Scheme Type</Label>
             {!isSelectableScheme && (
-              <div className="flex items-center gap-1.5 text-amber-700 text-[10px] bg-amber-50 border border-amber-200 rounded px-2 py-1">
+              <div className="flex items-center gap-1.5 text-amber-700 text-3xs bg-amber-50 border border-amber-200 rounded px-2 py-1">
                 <AlertTriangle className="size-2.5 shrink-0" />
                 Stored value &ldquo;{schType}&rdquo; is unrecognised — pick one to canonicalise
               </div>
@@ -1637,7 +1637,7 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
           </div>
 
           <div className="flex flex-col gap-1">
-            <Label className="text-[11px] text-muted-foreground">Intermediary Type</Label>
+            <Label className="text-2xs text-muted-foreground">Intermediary Type</Label>
             <Select value={intType} onValueChange={(v) => setIntType(v as IntermediaryType)}>
               <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Select…" /></SelectTrigger>
               <SelectContent>
@@ -1650,17 +1650,17 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
           </div>
 
           <div className="flex flex-col gap-1">
-            <Label className="text-[11px] text-muted-foreground">Broker / Agent Name</Label>
+            <Label className="text-2xs text-muted-foreground">Broker / Agent Name</Label>
             <Input value={brkName} onChange={(e) => setBrkName(e.target.value)} className="h-8 text-xs" />
           </div>
 
           <div className="flex flex-col gap-1">
-            <Label className="text-[11px] text-muted-foreground">Intermediary Code</Label>
+            <Label className="text-2xs text-muted-foreground">Intermediary Code</Label>
             <Input value={intCode} onChange={(e) => setIntCode(e.target.value)} className="h-8 text-xs" />
           </div>
 
           <div className="flex flex-col gap-1">
-            <Label className="text-[11px] text-muted-foreground">Risk Term Classification</Label>
+            <Label className="text-2xs text-muted-foreground">Risk Term Classification</Label>
             <Select value={rtc} onValueChange={(v) => setRtc(v as RiskTermClassification)}>
               <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Optional…" /></SelectTrigger>
               <SelectContent>
@@ -1673,10 +1673,10 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
           </div>
 
           {/* Global Coverage Basis */}
-          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground pt-3 border-t border-border/40 mt-1">Coverage Basis</p>
+          <p className="text-3xs font-bold uppercase tracking-widest text-muted-foreground pt-3 border-t border-border/40 mt-1">Coverage Basis</p>
 
           <div className="flex flex-col gap-1">
-            <Label className="text-[11px] text-muted-foreground">Sum Assured Basis</Label>
+            <Label className="text-2xs text-muted-foreground">Sum Assured Basis</Label>
             <Select value={sasBasis} onValueChange={(v) => setSasBasis(v as SumAssuredBasis)}>
               <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -1688,7 +1688,7 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
           </div>
 
           <div className="flex flex-col gap-1">
-            <Label className="text-[11px] text-muted-foreground">Cover Pattern</Label>
+            <Label className="text-2xs text-muted-foreground">Cover Pattern</Label>
             <Select value={cvPattern} onValueChange={(v) => setCvPattern(v as CoverPattern)}>
               <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -1699,7 +1699,7 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
           </div>
 
           <div className="flex flex-col gap-1">
-            <Label className="text-[11px] text-muted-foreground">Term Basis</Label>
+            <Label className="text-2xs text-muted-foreground">Term Basis</Label>
             <Select value={trmBasis} onValueChange={(v) => setTrmBasis(v as TermBasis)}>
               <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -1710,7 +1710,7 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
           </div>
 
           <div className="flex flex-col gap-1">
-            <Label className="text-[11px] text-muted-foreground">Lives Covered</Label>
+            <Label className="text-2xs text-muted-foreground">Lives Covered</Label>
             <Select value={livCov} onValueChange={(v) => setLivCov(v as LivesCovered)}>
               <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -1724,26 +1724,26 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
           {/* Prior Policy */}
           {(showPriorPolicy || createdPriorPolicy) && (
             <>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground pt-3 border-t border-border/40 mt-1">Prior Policy</p>
+              <p className="text-3xs font-bold uppercase tracking-widest text-muted-foreground pt-3 border-t border-border/40 mt-1">Prior Policy</p>
 
               <div className="flex flex-col gap-1">
-                <Label className="text-[11px] text-muted-foreground">Prior Insurer</Label>
+                <Label className="text-2xs text-muted-foreground">Prior Insurer</Label>
                 <Input value={priorInsurer} onChange={(e) => setPriorInsurer(e.target.value)} className="h-8 text-xs" />
               </div>
               <div className="flex flex-col gap-1">
-                <Label className="text-[11px] text-muted-foreground">Master Policy Number</Label>
+                <Label className="text-2xs text-muted-foreground">Master Policy Number</Label>
                 <Input value={priorMPN} onChange={(e) => setPriorMPN(e.target.value)} className="h-8 text-xs" />
               </div>
               <div className="flex flex-col gap-1">
-                <Label className="text-[11px] text-muted-foreground">Annualised Premium (₹)</Label>
+                <Label className="text-2xs text-muted-foreground">Annualised Premium (₹)</Label>
                 <Input type="number" value={priorPremium} onChange={(e) => setPriorPremium(e.target.value === '' ? '' : Number(e.target.value))} className="h-8 text-xs tabular-nums" />
               </div>
               <div className="flex flex-col gap-1">
-                <Label className="text-[11px] text-muted-foreground">FCL / UW Basis</Label>
+                <Label className="text-2xs text-muted-foreground">FCL / UW Basis</Label>
                 <Input value={priorFcl} onChange={(e) => setPriorFcl(e.target.value)} className="h-8 text-xs" />
               </div>
               <div className="flex items-center justify-between gap-4">
-                <Label className="text-[11px] text-muted-foreground">Experience Available</Label>
+                <Label className="text-2xs text-muted-foreground">Experience Available</Label>
                 <button role="switch" aria-checked={expAvail} onClick={() => setExpAvail(!expAvail)}
                   className={cn('relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors', expAvail ? 'bg-foreground/80' : 'bg-input')}>
                   <span className={cn('block h-4 w-4 rounded-full bg-white shadow-sm transition-transform', expAvail ? 'translate-x-4' : 'translate-x-0.5')} />
@@ -1751,7 +1751,7 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
               </div>
               {expAvail && (
                 <div className="flex flex-col gap-1">
-                  <Label className="text-[11px] text-muted-foreground">Experience Years</Label>
+                  <Label className="text-2xs text-muted-foreground">Experience Years</Label>
                   <Input type="number" min="1" max="5" value={expYears} onChange={(e) => setExpYears(e.target.value === '' ? '' : Number(e.target.value))} className="h-8 text-xs w-24 tabular-nums" />
                 </div>
               )}
@@ -1761,55 +1761,55 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
 
         {/* ── Right: Live Summary ── */}
         <div className="px-5 py-4 flex flex-col gap-4 bg-muted/10">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Summary</p>
+          <p className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">Summary</p>
 
           {/* Client headline */}
           <div>
             <p className="text-lg font-bold text-foreground leading-none">{empName || '—'}</p>
-            {effDate && <p className="text-[11px] font-mono text-muted-foreground mt-0.5">Effective {new Date(effDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</p>}
+            {effDate && <p className="text-2xs font-mono text-muted-foreground mt-0.5">Effective {new Date(effDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</p>}
           </div>
 
           {/* Intent badges */}
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold bg-background text-foreground border-border/40">
+            <span className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-2xs font-semibold bg-background text-foreground border-border/40">
               {bizType.replace(/_/g, ' ')}
             </span>
-            <span className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold bg-background text-foreground border-border/40">
+            <span className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-2xs font-semibold bg-background text-foreground border-border/40">
               {isSelectableScheme ? schType.replace(/_/g, ' ') : 'Unknown scheme'}
             </span>
           </div>
 
           {/* Derived fields */}
           <div className="rounded-lg border border-border/40 bg-background px-3 py-3 flex flex-col gap-2">
-            <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Auto-Derived</p>
+            <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">Auto-Derived</p>
             <div className="flex items-center justify-between">
-              <span className="text-[11px] text-muted-foreground">Participation</span>
-              <span className="text-[11px] font-semibold text-foreground">{derived.participationType}</span>
+              <span className="text-2xs text-muted-foreground">Participation</span>
+              <span className="text-2xs font-semibold text-foreground">{derived.participationType}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[11px] text-muted-foreground">Scheme Usage</span>
-              <span className="text-[11px] font-semibold text-foreground">{derived.schemeUsage}</span>
+              <span className="text-2xs text-muted-foreground">Scheme Usage</span>
+              <span className="text-2xs font-semibold text-foreground">{derived.schemeUsage}</span>
             </div>
           </div>
 
           {/* Intermediary */}
           <div className="rounded-lg border border-border/40 bg-background px-3 py-3 flex flex-col gap-2">
-            <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Intermediary</p>
+            <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">Intermediary</p>
             {[
               { label: 'Type', value: intType || '—' },
               { label: 'Name', value: brkName || '—' },
               { label: 'Code', value: intCode || '—' },
             ].map(({ label, value }) => (
               <div key={label} className="flex items-center justify-between">
-                <span className="text-[11px] text-muted-foreground">{label}</span>
-                <span className="text-[11px] font-semibold text-foreground">{value}</span>
+                <span className="text-2xs text-muted-foreground">{label}</span>
+                <span className="text-2xs font-semibold text-foreground">{value}</span>
               </div>
             ))}
           </div>
 
           {/* Coverage basis */}
           <div className="rounded-lg border border-border/40 bg-background px-3 py-3 flex flex-col gap-2">
-            <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Coverage Basis</p>
+            <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">Coverage Basis</p>
             {[
               { label: 'Sum Assured', value: sasBasis.replace(/_/g, ' ') },
               { label: 'Cover Pattern', value: cvPattern },
@@ -1817,8 +1817,8 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
               { label: 'Lives', value: livCov.replace(/_/g, ' ') },
             ].map(({ label, value }) => (
               <div key={label} className="flex items-center justify-between">
-                <span className="text-[11px] text-muted-foreground">{label}</span>
-                <span className="text-[11px] font-semibold text-foreground">{value}</span>
+                <span className="text-2xs text-muted-foreground">{label}</span>
+                <span className="text-2xs font-semibold text-foreground">{value}</span>
               </div>
             ))}
           </div>
@@ -1826,7 +1826,7 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
           {/* Prior policy preview */}
           {(showPriorPolicy || createdPriorPolicy) && (
             <div className="rounded-lg border border-border/40 bg-background px-3 py-3 flex flex-col gap-2">
-              <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Prior Policy</p>
+              <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">Prior Policy</p>
               {[
                 { label: 'Insurer', value: priorInsurer || '—' },
                 { label: 'Policy No.', value: priorMPN || '—' },
@@ -1835,8 +1835,8 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
                 { label: 'Experience', value: expAvail ? (expYears !== '' ? `${expYears} yr${expYears !== 1 ? 's' : ''}` : 'Yes') : 'No' },
               ].map(({ label, value }) => (
                 <div key={label} className="flex items-center justify-between">
-                  <span className="text-[11px] text-muted-foreground">{label}</span>
-                  <span className="text-[11px] font-semibold text-foreground">{value}</span>
+                  <span className="text-2xs text-muted-foreground">{label}</span>
+                  <span className="text-2xs font-semibold text-foreground">{value}</span>
                 </div>
               ))}
             </div>
@@ -1878,7 +1878,7 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
   const segmentColor =
     segmentBand === 'SME' ? 'bg-blue-50 text-blue-700 border-blue-200'
     : segmentBand === 'MID_CORPORATE' ? 'bg-purple-50 text-purple-700 border-purple-200'
-    : 'bg-[#1B2B5E]/10 text-[#1B2B5E] border-[#1B2B5E]/20';
+    : 'bg-brand/10 text-brand border-brand/20';
 
   const [isEditing, setIsEditing] = useState(false);
 
@@ -1980,12 +1980,12 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
           <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 flex items-center gap-3 cursor-pointer hover:bg-amber-100/60 hover:border-amber-300 transition-colors" onClick={handleEdit}>
             <AlertTriangle className="size-4 text-amber-500 shrink-0" />
             <div className="flex-1 min-w-0">
-              <p className="text-[11px] font-semibold text-amber-800 mb-2 tracking-wide">
+              <p className="text-2xs font-semibold text-amber-800 mb-2 tracking-wide">
                 1 required field missing — appetite assessment can't run
               </p>
               <div className="flex flex-wrap gap-1.5">
                 <span title="Workforce mix, hazard class &amp; zones"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white border border-amber-200 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 cursor-default">
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white border border-amber-200 px-2.5 py-0.5 text-2xs font-medium text-amber-700 cursor-default">
                   <span className="size-1.5 rounded-full bg-amber-400 shrink-0" />
                   MPH Profile
                 </span>
@@ -2041,13 +2041,13 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
           <div className="rounded-2xl border border-border bg-card overflow-hidden flex flex-col">
             {/* Header block — always shown (wizard data) */}
             <div className="px-5 pt-5 pb-4 bg-gradient-to-br from-slate-50 to-card border-b border-border/40">
-              <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground mb-1.5">MPH Profile</p>
+              <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground mb-1.5">MPH Profile</p>
               <p className="text-base font-bold text-foreground leading-tight truncate">{bundle.employerName}</p>
               <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                 <span className="text-xs text-muted-foreground truncate">{industry || '—'}</span>
                 <span className="w-1 h-1 rounded-full bg-border shrink-0" />
                 <span className={cn(
-                  'inline-flex items-center text-[10px] font-semibold rounded-full px-2 py-0.5 border',
+                  'inline-flex items-center text-3xs font-semibold rounded-full px-2 py-0.5 border',
                   String(businessType) === 'RENEWAL'  ? 'bg-blue-50 text-blue-700 border-blue-200' :
                   String(businessType) === 'TAKEOVER' ? 'bg-violet-50 text-violet-700 border-violet-200' :
                   'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -2060,7 +2060,7 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
             {/* Workforce mix + metrics — only shown after MPH profile is filled */}
             {bundle.mphProfile && (<>
               <div className="px-5 py-4 border-b border-border/40">
-                <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground mb-2.5">Workforce Mix</p>
+                <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground mb-2.5">Workforce Mix</p>
                 <div className="flex items-center justify-between text-xs mb-1.5">
                   <span className="font-semibold text-blue-600">{blueCollarPct}% Blue Collar</span>
                   <span className="text-muted-foreground">{whiteCollarPct}% White Collar</span>
@@ -2072,29 +2072,29 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
               </div>
               <div className="grid grid-cols-2 divide-x divide-y divide-border/40">
                 <div className="px-4 py-3.5 flex flex-col gap-0.5">
-                  <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Renewal Type</p>
+                  <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">Renewal Type</p>
                   <p className="text-sm font-bold text-foreground mt-1">{String(businessType).replace(/_/g, ' ')}</p>
                 </div>
                 <div className={cn('px-4 py-3.5 flex flex-col gap-0.5',
                   hazardClass === 'HIGH' ? 'bg-rose-50/60' : hazardClass === 'MEDIUM' ? 'bg-amber-50/60' : '')}>
-                  <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Sector Hazard</p>
+                  <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">Sector Hazard</p>
                   <p className={cn('text-sm font-bold mt-1',
                     hazardClass === 'HIGH' ? 'text-rose-700' : hazardClass === 'MEDIUM' ? 'text-amber-700' : 'text-foreground')}>{hazardClass}</p>
                   {hazardousRoles && (
-                    <p className="text-[10px] text-amber-600 flex items-center gap-1 mt-0.5">
+                    <p className="text-3xs text-amber-600 flex items-center gap-1 mt-0.5">
                       <AlertTriangle className="size-2.5 shrink-0" /> Hazardous roles
                     </p>
                   )}
                 </div>
                 <div className="px-4 py-3.5 flex flex-col gap-0.5">
-                  <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Covered Lives</p>
+                  <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">Covered Lives</p>
                   <p className="text-2xl font-bold tabular-nums text-foreground leading-none mt-1">{lives.toLocaleString()}</p>
-                  <p className="text-[10px] text-muted-foreground mt-0.5">{segmentLabel}</p>
+                  <p className="text-3xs text-muted-foreground mt-0.5">{segmentLabel}</p>
                 </div>
                 <div className="px-4 py-3.5 flex flex-col gap-0.5">
-                  <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Geographic Zones</p>
+                  <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">Geographic Zones</p>
                   <p className="text-2xl font-bold tabular-nums text-foreground leading-none mt-1">{zones}</p>
-                  <p className="text-[10px] text-muted-foreground mt-0.5">{zones === 1 ? 'Single zone' : `${zones} zones covered`}</p>
+                  <p className="text-3xs text-muted-foreground mt-0.5">{zones === 1 ? 'Single zone' : `${zones} zones covered`}</p>
                 </div>
               </div>
             </>)}
@@ -2102,7 +2102,7 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
             {/* Placeholder when profile not yet filled */}
             {!bundle.mphProfile && (<>
               <div className="px-5 py-4 border-b border-border/40 flex-1">
-                <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground mb-2.5">Workforce Mix</p>
+                <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground mb-2.5">Workforce Mix</p>
                 <div className="flex items-center justify-between text-xs mb-1.5">
                   <span className="font-semibold text-muted-foreground/30">—% White Collar</span>
                   <span className="text-muted-foreground/30">—% Blue Collar</span>
@@ -2112,7 +2112,7 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
               <div className="grid grid-cols-2 divide-x divide-y divide-border/40">
                 {(['Renewal Type', 'Sector Hazard', 'Covered Lives', 'Geographic Zones'] as const).map((label) => (
                   <div key={label} className="px-4 py-3.5 flex flex-col gap-0.5">
-                    <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">{label}</p>
+                    <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">{label}</p>
                     <p className="text-sm font-bold text-muted-foreground/30 mt-1">—</p>
                   </div>
                 ))}
@@ -2125,29 +2125,29 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
             <div className="rounded-2xl border border-border bg-card overflow-hidden flex flex-col">
               {/* Header — placeholder */}
               <div className="px-5 pt-5 pb-4 bg-gradient-to-br from-slate-50 to-card border-b border-border/40">
-                <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground mb-1.5">MPH Appetite</p>
+                <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground mb-1.5">MPH Appetite</p>
                 <p className="text-base font-bold text-muted-foreground/30 leading-tight">—</p>
                 <div className="flex items-center gap-2 mt-1.5">
-                  <span className="inline-flex items-center text-[10px] font-semibold rounded-full px-2 py-0.5 border border-border/40 text-muted-foreground/30 bg-muted/10">—</span>
+                  <span className="inline-flex items-center text-3xs font-semibold rounded-full px-2 py-0.5 border border-border/40 text-muted-foreground/30 bg-muted/10">—</span>
                   <span className="w-1 h-1 rounded-full bg-border/40 shrink-0" />
-                  <span className="inline-flex items-center text-[10px] font-semibold rounded-full px-2 py-0.5 border border-border/40 text-muted-foreground/30 bg-muted/10">—</span>
+                  <span className="inline-flex items-center text-3xs font-semibold rounded-full px-2 py-0.5 border border-border/40 text-muted-foreground/30 bg-muted/10">—</span>
                 </div>
               </div>
               {/* Paths — placeholder */}
               <div className="px-5 py-4 border-b border-border/40 flex flex-col gap-3">
-                <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Paths</p>
+                <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">Paths</p>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="size-5 rounded shrink-0 flex items-center justify-center bg-secondary">
                       <AlertTriangle className="size-3 text-muted-foreground/40" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-[9px] text-muted-foreground">UW Path</p>
+                      <p className="text-4xs text-muted-foreground">UW Path</p>
                       <p className="text-xs font-semibold leading-tight text-muted-foreground/30">—</p>
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="text-[9px] text-muted-foreground">Authority</p>
+                    <p className="text-4xs text-muted-foreground">Authority</p>
                     <p className="text-xs font-semibold text-muted-foreground/30 leading-tight">—</p>
                   </div>
                 </div>
@@ -2158,12 +2158,12 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
                       <AlertTriangle className="size-3 text-muted-foreground/40" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-[9px] text-muted-foreground">Pricing Path</p>
+                      <p className="text-4xs text-muted-foreground">Pricing Path</p>
                       <p className="text-xs font-semibold leading-tight text-muted-foreground/30">—</p>
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="text-[9px] text-muted-foreground">Authority</p>
+                    <p className="text-4xs text-muted-foreground">Authority</p>
                     <p className="text-xs font-semibold text-muted-foreground/30 leading-tight">—</p>
                   </div>
                 </div>
@@ -2171,31 +2171,31 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
               {/* Metrics grid */}
               <div className="grid grid-cols-2 divide-x divide-y divide-border/40">
                 <div className="px-4 py-3.5 flex flex-col gap-0.5">
-                  <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Discount Buffer</p>
+                  <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">Discount Buffer</p>
                   <p className="text-2xl font-bold tabular-nums text-muted-foreground/30 leading-none mt-1">—<span className="text-sm font-semibold ml-0.5">%</span></p>
-                  <p className="text-[10px] text-muted-foreground/40 mt-0.5">max off technical rate</p>
+                  <p className="text-3xs text-muted-foreground/40 mt-0.5">max off technical rate</p>
                 </div>
                 <div className="px-4 py-3.5 flex flex-col gap-0.5">
-                  <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Governing Package</p>
+                  <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">Governing Package</p>
                   <p className="text-sm font-bold text-muted-foreground/30 mt-1 leading-snug">—</p>
                 </div>
               </div>
               {/* Stamp placeholder */}
               <div className="px-5 py-2 border-t border-border/30 flex items-center gap-1.5">
                 <Lock className="size-2.5 shrink-0 text-muted-foreground/30" />
-                <p className="text-[10px] text-muted-foreground/40 leading-none">Not yet stamped — fill MPH profile and run assessment to lock</p>
+                <p className="text-3xs text-muted-foreground/40 leading-none">Not yet stamped — fill MPH profile and run assessment to lock</p>
               </div>
             </div>
           ) : isAssessing ? (
             <div className="rounded-2xl border border-amber-200/60 bg-card overflow-hidden flex flex-col">
               {/* Loading header */}
               <div className="px-5 pt-5 pb-4 bg-gradient-to-br from-amber-50/70 to-card border-b border-amber-200/40">
-                <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground mb-1.5">MPH Appetite</p>
+                <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground mb-1.5">MPH Appetite</p>
                 <div className="flex items-center gap-2">
                   <p className="text-base font-bold text-foreground leading-tight">Resolving envelope…</p>
                   <span className="size-1.5 rounded-full bg-amber-400 animate-pulse shrink-0" />
                 </div>
-                <p className="text-[11px] text-amber-700/80 mt-1">Appetite assessment in progress — engine server resolving</p>
+                <p className="text-2xs text-amber-700/80 mt-1">Appetite assessment in progress — engine server resolving</p>
               </div>
               {/* Steps */}
               <div className="px-5 py-4 flex flex-col gap-3 flex-1">
@@ -2217,7 +2217,7 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
                         current ? 'text-foreground font-medium' :
                         'text-muted-foreground/30'
                       )}>{step}</p>
-                      {done && <span className="text-[10px] text-emerald-500 font-medium shrink-0">done</span>}
+                      {done && <span className="text-3xs text-emerald-500 font-medium shrink-0">done</span>}
                     </div>
                   );
                 })}
@@ -2229,8 +2229,8 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
                     style={{ width: `${Math.round((assessStep / ASSESS_STEPS.length) * 100)}%` }} />
                 </div>
                 <div className="flex items-center justify-between">
-                  <p className="text-[10px] font-mono text-muted-foreground/60">engine-server · resolving</p>
-                  <p className="text-[10px] text-muted-foreground/60 tabular-nums">{Math.round((assessStep / ASSESS_STEPS.length) * 100)}%</p>
+                  <p className="text-3xs font-mono text-muted-foreground/60">engine-server · resolving</p>
+                  <p className="text-3xs text-muted-foreground/60 tabular-nums">{Math.round((assessStep / ASSESS_STEPS.length) * 100)}%</p>
                 </div>
               </div>
             </div>
@@ -2239,11 +2239,11 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
 
             {/* Header — matches MPH Profile header style */}
             <div className="px-5 pt-5 pb-4 bg-gradient-to-br from-slate-50 to-card border-b border-border/40">
-              <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground mb-1.5">MPH Appetite</p>
+              <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground mb-1.5">MPH Appetite</p>
               <p className="text-base font-bold text-foreground leading-tight">{displayCategory}</p>
               <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                 <span className={cn(
-                  'inline-flex items-center gap-1 text-[10px] font-semibold rounded-full px-2 py-0.5 border',
+                  'inline-flex items-center gap-1 text-3xs font-semibold rounded-full px-2 py-0.5 border',
                   isStp ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'
                 )}>
                   {isStp ? <Check className="size-2.5" /> : <AlertTriangle className="size-2.5" />}
@@ -2251,7 +2251,7 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
                 </span>
                 <span className="w-1 h-1 rounded-full bg-border shrink-0" />
                 <span className={cn(
-                  'inline-flex items-center gap-1 text-[10px] font-semibold rounded-full px-2 py-0.5 border',
+                  'inline-flex items-center gap-1 text-3xs font-semibold rounded-full px-2 py-0.5 border',
                   isAutoPricing ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'
                 )}>
                   {isAutoPricing ? <Cpu className="size-2.5" /> : <Users className="size-2.5" />}
@@ -2262,7 +2262,7 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
 
             {/* Paths — clean rows like Workforce Mix section */}
             <div className="px-5 py-4 border-b border-border/40 flex flex-col gap-3">
-              <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Paths</p>
+              <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">Paths</p>
               {/* UW row */}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
@@ -2271,7 +2271,7 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
                     {isStp ? <Check className="size-3 text-emerald-700" /> : <AlertTriangle className="size-3 text-amber-700" />}
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[9px] text-muted-foreground">UW Path</p>
+                    <p className="text-4xs text-muted-foreground">UW Path</p>
                     <p className={cn('text-xs font-semibold leading-tight',
                       isStp ? 'text-emerald-700' : 'text-amber-700')}>
                       {isStp ? 'Straight-Through' : 'Referral Required'}
@@ -2279,12 +2279,12 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="text-[9px] text-muted-foreground">Authority</p>
+                  <p className="text-4xs text-muted-foreground">Authority</p>
                   <p className="text-xs font-semibold text-foreground leading-tight">{displayAuthority}</p>
                 </div>
               </div>
               {!isStp && preview.referralReasons.length > 0 && (
-                <p className="text-[10px] text-amber-600 -mt-1 leading-snug pl-7">
+                <p className="text-3xs text-amber-600 -mt-1 leading-snug pl-7">
                   {preview.referralReasons.join(' \u00b7 ')}
                 </p>
               )}
@@ -2297,7 +2297,7 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
                     {isAutoPricing ? <Cpu className="size-3 text-emerald-700" /> : <Users className="size-3 text-amber-700" />}
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[9px] text-muted-foreground">Pricing Path</p>
+                    <p className="text-4xs text-muted-foreground">Pricing Path</p>
                     <p className={cn('text-xs font-semibold leading-tight',
                       isAutoPricing ? 'text-emerald-700' : 'text-amber-700')}>
                       {pricingLabel}
@@ -2305,7 +2305,7 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="text-[9px] text-muted-foreground">Authority</p>
+                  <p className="text-4xs text-muted-foreground">Authority</p>
                   <p className="text-xs font-semibold text-foreground leading-tight">
                     {isAutoPricing ? 'Engine Auto' : 'Actuary Desk'}
                   </p>
@@ -2316,19 +2316,19 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
             {/* Metrics grid — mirrors 2×2 on left card */}
             <div className="grid grid-cols-2 divide-x divide-y divide-border/40">
               <div className="px-4 py-3.5 flex flex-col gap-0.5">
-                <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Discount Buffer</p>
+                <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">Discount Buffer</p>
                 <p className="text-2xl font-bold tabular-nums text-foreground leading-none mt-1">
                   {displayDiscount}<span className="text-sm font-semibold text-muted-foreground ml-0.5">%</span>
                 </p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">max off technical rate</p>
+                <p className="text-3xs text-muted-foreground mt-0.5">max off technical rate</p>
               </div>
               <div className="px-4 py-3.5 flex flex-col gap-0.5">
-                <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
+                <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">
                   {hasAppetite ? 'Governing Package' : 'Indicative Package'}
                 </p>
                 <p className="text-sm font-bold text-foreground mt-1 leading-snug">{displayCategory}</p>
                 {displayCardRef && displayCardRef !== '—' && (
-                  <p className="text-[10px] font-mono text-muted-foreground mt-0.5">{displayCardRef}</p>
+                  <p className="text-3xs font-mono text-muted-foreground mt-0.5">{displayCardRef}</p>
                 )}
               </div>
             </div>
@@ -2337,11 +2337,11 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
             <div className="px-5 py-2 border-t border-border/30 flex items-center gap-1.5">
               <Lock className={cn('size-2.5 shrink-0', hasAppetite ? 'text-muted-foreground/60' : 'text-muted-foreground/30')} />
               {hasAppetite ? (
-                <p className="text-[10px] text-muted-foreground/60 leading-none">
+                <p className="text-3xs text-muted-foreground/60 leading-none">
                   Governing envelope stamped by {governingAppetite!.source} &middot; {new Date(governingAppetite!.evaluatedAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                 </p>
               ) : (
-                <p className="text-[10px] text-muted-foreground/40 leading-none">No stamp — edit and save to lock the envelope</p>
+                <p className="text-3xs text-muted-foreground/40 leading-none">No stamp — edit and save to lock the envelope</p>
               )}
             </div>
           </div>
@@ -2379,22 +2379,22 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
 
           {/* Industry */}
           <div className="flex flex-col gap-1">
-            <Label className="text-[11px] text-muted-foreground">Industry</Label>
+            <Label className="text-2xs text-muted-foreground">Industry</Label>
             <Input value={industry} onChange={(e) => { setIndustry(e.target.value); dirty(); }} className="h-8 text-xs" />
           </div>
 
           {/* Lives */}
           <div className="flex flex-col gap-1">
-            <Label className="text-[11px] text-muted-foreground">Covered Lives</Label>
+            <Label className="text-2xs text-muted-foreground">Covered Lives</Label>
             <Input type="number" min="1" value={lives}
               onChange={(e) => { setLives(Number(e.target.value) || 0); dirty(); }}
               className="h-8 text-xs tabular-nums" />
-            <p className="text-[10px] text-muted-foreground">SME &lt;100 · Mid-corporate 100–500 · Corporate &gt;500</p>
+            <p className="text-3xs text-muted-foreground">SME &lt;100 · Mid-corporate 100–500 · Corporate &gt;500</p>
           </div>
 
           {/* Workforce mix */}
           <div className="flex flex-col gap-1.5">
-            <Label className="text-[11px] text-muted-foreground">White-collar %</Label>
+            <Label className="text-2xs text-muted-foreground">White-collar %</Label>
             <div className="flex items-center gap-2">
               <Input type="number" min="0" max="100" value={whiteCollarPct}
                 onChange={(e) => { setWhiteCollarPct(Math.min(100, Math.max(0, Number(e.target.value)))); dirty(); }}
@@ -2402,10 +2402,10 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
               <div className="flex-1 h-2 rounded-full overflow-hidden bg-muted/40 flex">
                 <div className="bg-foreground/40 transition-all duration-200" style={{ width: `${whiteCollarPct}%` }} />
               </div>
-              <span className="text-[11px] text-muted-foreground w-16 text-right">{blueCollarPct}% blue</span>
+              <span className="text-2xs text-muted-foreground w-16 text-right">{blueCollarPct}% blue</span>
             </div>
             {whiteCollarPct < 50 && (
-              <span className="text-[10px] text-amber-700 flex items-center gap-1">
+              <span className="text-3xs text-amber-700 flex items-center gap-1">
                 <AlertTriangle className="size-2.5" /> Blue-collar majority — referral required
               </span>
             )}
@@ -2413,12 +2413,12 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
 
           {/* Zones */}
           <div className="flex flex-col gap-1">
-            <Label className="text-[11px] text-muted-foreground">Locations / Zones</Label>
+            <Label className="text-2xs text-muted-foreground">Locations / Zones</Label>
             <Input type="number" min="1" value={zones}
               onChange={(e) => { setZones(Math.max(1, Number(e.target.value))); dirty(); }}
               className="h-8 text-xs w-28 tabular-nums" />
             {zones > 5 && (
-              <span className="text-[10px] text-amber-700 flex items-center gap-1">
+              <span className="text-3xs text-amber-700 flex items-center gap-1">
                 <AlertTriangle className="size-2.5" /> &gt;5 zones — referral required
               </span>
             )}
@@ -2426,7 +2426,7 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
 
           {/* Hazard class */}
           <div className="flex flex-col gap-1">
-            <Label className="text-[11px] text-muted-foreground">Sector Hazard Class</Label>
+            <Label className="text-2xs text-muted-foreground">Sector Hazard Class</Label>
             <Select value={hazardClass} onValueChange={(v) => { setHazardClass(v as HazardClass); dirty(); }}>
               <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -2437,7 +2437,7 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
               </SelectContent>
             </Select>
             {(hazardClass === 'HIGH' || hazardClass === 'SPECIAL') && (
-              <span className="text-[10px] text-amber-700 flex items-center gap-1">
+              <span className="text-3xs text-amber-700 flex items-center gap-1">
                 <AlertTriangle className="size-2.5" /> Elevated hazard — referral band applies
               </span>
             )}
@@ -2446,8 +2446,8 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
           {/* Hazardous roles */}
           <div className="flex items-center justify-between gap-4">
             <div className="flex flex-col gap-0.5">
-              <Label className="text-[11px] text-muted-foreground">Hazardous Roles Present</Label>
-              <p className="text-[10px] text-muted-foreground/60">Heights, machinery, or driving duties</p>
+              <Label className="text-2xs text-muted-foreground">Hazardous Roles Present</Label>
+              <p className="text-3xs text-muted-foreground/60">Heights, machinery, or driving duties</p>
             </div>
             <button role="switch" aria-checked={hazardousRoles}
               onClick={() => { setHazardousRoles(!hazardousRoles); dirty(); }}
@@ -2461,7 +2461,7 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
 
           {/* Business type read-only */}
           <div className="flex items-center justify-between gap-4 pt-3 border-t border-border/40">
-            <span className="text-[11px] text-muted-foreground">Business Type</span>
+            <span className="text-2xs text-muted-foreground">Business Type</span>
             <span className="text-xs font-medium text-foreground bg-muted/40 rounded px-2 py-0.5 border border-border/40">
               {String(businessType).replace(/_/g, ' ')}
             </span>
@@ -2474,11 +2474,11 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
 
           {/* Header — matches MPH Profile header style */}
           <div className="px-5 pt-5 pb-4 bg-gradient-to-br from-slate-50 to-card border-b border-border/40">
-            <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground mb-1.5">MPH Appetite</p>
+            <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground mb-1.5">MPH Appetite</p>
             <p className="text-base font-bold text-foreground leading-tight">{preview.category}</p>
             <div className="flex items-center gap-2 mt-1.5 flex-wrap">
               <span className={cn(
-                'inline-flex items-center gap-1 text-[10px] font-semibold rounded-full px-2 py-0.5 border',
+                'inline-flex items-center gap-1 text-3xs font-semibold rounded-full px-2 py-0.5 border',
                 preview.routing === 'STP' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'
               )}>
                 {preview.routing === 'STP' ? <Check className="size-2.5" /> : <AlertTriangle className="size-2.5" />}
@@ -2486,7 +2486,7 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
               </span>
               <span className="w-1 h-1 rounded-full bg-border shrink-0" />
               <span className={cn(
-                'inline-flex items-center gap-1 text-[10px] font-semibold rounded-full px-2 py-0.5 border',
+                'inline-flex items-center gap-1 text-3xs font-semibold rounded-full px-2 py-0.5 border',
                 isAutoPricing ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'
               )}>
                 {isAutoPricing ? <Cpu className="size-2.5" /> : <Users className="size-2.5" />}
@@ -2497,7 +2497,7 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
 
           {/* Paths — clean rows */}
           <div className="px-5 py-4 border-b border-border/40 flex flex-col gap-3">
-            <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Paths</p>
+            <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">Paths</p>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <span className={cn('size-5 rounded shrink-0 flex items-center justify-center',
@@ -2505,7 +2505,7 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
                   {preview.routing === 'STP' ? <Check className="size-3 text-emerald-700" /> : <AlertTriangle className="size-3 text-amber-700" />}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[9px] text-muted-foreground">UW Path</p>
+                  <p className="text-4xs text-muted-foreground">UW Path</p>
                   <p className={cn('text-xs font-semibold leading-tight',
                     preview.routing === 'STP' ? 'text-emerald-700' : 'text-amber-700')}>
                     {preview.routing === 'STP' ? 'Straight-Through' : 'Referral Required'}
@@ -2513,12 +2513,12 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
                 </div>
               </div>
               <div className="text-right shrink-0">
-                <p className="text-[9px] text-muted-foreground">Authority</p>
+                <p className="text-4xs text-muted-foreground">Authority</p>
                 <p className="text-xs font-semibold text-foreground leading-tight">{preview.uwAuthorityBand}</p>
               </div>
             </div>
             {preview.routing !== 'STP' && preview.referralReasons.length > 0 && (
-              <p className="text-[10px] text-amber-600 -mt-1 leading-snug pl-7">
+              <p className="text-3xs text-amber-600 -mt-1 leading-snug pl-7">
                 {preview.referralReasons.join(' \u00b7 ')}
               </p>
             )}
@@ -2530,7 +2530,7 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
                   {isAutoPricing ? <Cpu className="size-3 text-emerald-700" /> : <Users className="size-3 text-amber-700" />}
                 </span>
                 <div>
-                  <p className="text-[9px] text-muted-foreground">Pricing Path</p>
+                  <p className="text-4xs text-muted-foreground">Pricing Path</p>
                   <p className={cn('text-xs font-semibold leading-tight',
                     isAutoPricing ? 'text-emerald-700' : 'text-amber-700')}>
                     {pricingLabel}
@@ -2538,7 +2538,7 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
                 </div>
               </div>
               <div className="text-right shrink-0">
-                <p className="text-[9px] text-muted-foreground">Authority</p>
+                <p className="text-4xs text-muted-foreground">Authority</p>
                 <p className="text-xs font-semibold text-foreground leading-tight">
                   {isAutoPricing ? 'Engine Auto' : 'Actuary Desk'}
                 </p>
@@ -2549,24 +2549,24 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
           {/* Metrics grid */}
           <div className="grid grid-cols-2 divide-x divide-y divide-border/40">
             <div className="px-4 py-3.5 flex flex-col gap-0.5">
-              <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Discount Buffer</p>
+              <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">Discount Buffer</p>
               <p className="text-2xl font-bold tabular-nums text-foreground leading-none mt-1">
                 {preview.maxDiscountPct}<span className="text-sm font-semibold text-muted-foreground ml-0.5">%</span>
               </p>
-              <p className="text-[10px] text-muted-foreground mt-0.5">max off technical rate</p>
+              <p className="text-3xs text-muted-foreground mt-0.5">max off technical rate</p>
             </div>
             <div className="px-4 py-3.5 flex flex-col gap-0.5">
-              <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Indicative Package</p>
+              <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">Indicative Package</p>
               <p className="text-sm font-bold text-foreground mt-1 leading-snug">{preview.category}</p>
               {preview.preapprovedCardRef && (
-                <p className="text-[10px] font-mono text-muted-foreground mt-0.5">{preview.preapprovedCardRef}</p>
+                <p className="text-3xs font-mono text-muted-foreground mt-0.5">{preview.preapprovedCardRef}</p>
               )}
             </div>
           </div>
 
           {/* Footer note */}
           <div className="px-5 py-3">
-            <p className="text-[10px] text-muted-foreground/60 leading-relaxed">
+            <p className="text-3xs text-muted-foreground/60 leading-relaxed">
               Indicative — local mirror. Engine stamps the governing package on Save.
             </p>
           </div>
@@ -2590,10 +2590,10 @@ function FieldRow({
 }) {
   return (
     <div className="flex items-start justify-between gap-2">
-      <span className="text-[11px] text-muted-foreground mt-1.5 shrink-0">{label}</span>
+      <span className="text-2xs text-muted-foreground mt-1.5 shrink-0">{label}</span>
       <div className="flex flex-col items-end gap-0.5">
         {input}
-        {note && <span className={cn('text-[10px] font-medium', noteColor)}>{note}</span>}
+        {note && <span className={cn('text-3xs font-medium', noteColor)}>{note}</span>}
       </div>
     </div>
   );
@@ -2666,7 +2666,7 @@ function ClaimsExperienceTab() {
         <div className="flex items-center gap-2">
           <h3 className="text-sm font-semibold text-foreground">Claims Experience</h3>
           {files.length > 0 && (
-            <span className="text-[11px] text-muted-foreground bg-muted rounded-full px-2 py-0.5 font-medium tabular-nums">
+            <span className="text-2xs text-muted-foreground bg-muted rounded-full px-2 py-0.5 font-medium tabular-nums">
               {files.length}
             </span>
           )}
@@ -2690,7 +2690,7 @@ function ClaimsExperienceTab() {
           <p className="text-xs font-semibold text-destructive">
             Remove &ldquo;{deleteTarget.name}&rdquo;?
           </p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-2xs text-muted-foreground">
             This will remove the file from the record. This action cannot be undone.
           </p>
           <div className="flex items-center gap-2">
@@ -2709,10 +2709,10 @@ function ClaimsExperienceTab() {
         <table className="w-full">
           <thead>
             <tr className="border-b border-border bg-muted/30">
-              <th className="text-left px-3 py-2 text-[11px] font-medium text-muted-foreground">File Name</th>
-              <th className="text-left px-3 py-2 text-[11px] font-medium text-muted-foreground">Type</th>
-              <th className="text-right px-3 py-2 text-[11px] font-medium text-muted-foreground">Size</th>
-              <th className="text-left px-3 py-2 text-[11px] font-medium text-muted-foreground">Uploaded</th>
+              <th className="text-left px-3 py-2 text-2xs font-medium text-muted-foreground">File Name</th>
+              <th className="text-left px-3 py-2 text-2xs font-medium text-muted-foreground">Type</th>
+              <th className="text-right px-3 py-2 text-2xs font-medium text-muted-foreground">Size</th>
+              <th className="text-left px-3 py-2 text-2xs font-medium text-muted-foreground">Uploaded</th>
               <th className="w-10 px-3 py-2" />
             </tr>
           </thead>
@@ -2732,7 +2732,7 @@ function ClaimsExperienceTab() {
                       {f.name}
                     </td>
                     <td className="px-3 py-2.5">
-                      <span className="inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold bg-muted/40 text-muted-foreground border-border/40">
+                      <span className="inline-flex items-center rounded-full border px-2 py-0.5 text-3xs font-semibold bg-muted/40 text-muted-foreground border-border/40">
                         {ext}
                       </span>
                     </td>
@@ -2988,12 +2988,12 @@ function SubsidiariesTab() {
           </button>
           <span className="text-xs font-medium text-foreground">Separate Bill per Subsidiary</span>
           {!separateBill && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-medium text-amber-700">
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-3xs font-medium text-amber-700">
               <Info className="size-2.5" /> Consolidated bill
             </span>
           )}
         </div>
-        <button className="flex items-center gap-1 text-[11px] text-primary hover:underline">
+        <button className="flex items-center gap-1 text-2xs text-primary hover:underline">
           <ArrowLeftRight className="size-3" />
           Manage Member Transfers
         </button>
@@ -3006,7 +3006,7 @@ function SubsidiariesTab() {
             {formMode === 'add' ? 'New Subsidiary' : 'Subsidiaries'}
           </h3>
           {formMode !== 'add' && (
-            <span className="text-[11px] text-muted-foreground bg-muted rounded-full px-2 py-0.5 font-medium tabular-nums">
+            <span className="text-2xs text-muted-foreground bg-muted rounded-full px-2 py-0.5 font-medium tabular-nums">
               {subs.length}
             </span>
           )}
@@ -3023,7 +3023,7 @@ function SubsidiariesTab() {
         <div className="rounded-xl border border-border bg-muted/10 p-4 flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label className="text-[11px] mb-1 block text-muted-foreground">
+              <Label className="text-2xs mb-1 block text-muted-foreground">
                 Code <span className="text-destructive">*</span>
               </Label>
               <Input
@@ -3036,7 +3036,7 @@ function SubsidiariesTab() {
               />
             </div>
             <div>
-              <Label className="text-[11px] mb-1 block text-muted-foreground">
+              <Label className="text-2xs mb-1 block text-muted-foreground">
                 Name <span className="text-destructive">*</span>
               </Label>
               <Input
@@ -3048,7 +3048,7 @@ function SubsidiariesTab() {
               />
             </div>
             <div>
-              <Label className="text-[11px] mb-1 block text-muted-foreground">Location</Label>
+              <Label className="text-2xs mb-1 block text-muted-foreground">Location</Label>
               <Input
                 value={formLocation}
                 onChange={(e) => setFormLocation(e.target.value)}
@@ -3057,7 +3057,7 @@ function SubsidiariesTab() {
               />
             </div>
             <div>
-              <Label className="text-[11px] mb-1 block text-muted-foreground">Billing Split Rule</Label>
+              <Label className="text-2xs mb-1 block text-muted-foreground">Billing Split Rule</Label>
               <Select value={formSplit} onValueChange={(v) => setFormSplit(v as typeof formSplit)}>
                 <SelectTrigger className="h-7 text-xs">
                   <SelectValue />
@@ -3070,7 +3070,7 @@ function SubsidiariesTab() {
               </Select>
             </div>
             <div>
-              <Label className="text-[11px] mb-1 block text-muted-foreground">Start Date</Label>
+              <Label className="text-2xs mb-1 block text-muted-foreground">Start Date</Label>
               <Input
                 type="date"
                 value={formStartDate}
@@ -3079,7 +3079,7 @@ function SubsidiariesTab() {
               />
             </div>
             <div>
-              <Label className="text-[11px] mb-1 block text-muted-foreground">End Date</Label>
+              <Label className="text-2xs mb-1 block text-muted-foreground">End Date</Label>
               <Input
                 type="date"
                 value={formEndDate}
@@ -3089,7 +3089,7 @@ function SubsidiariesTab() {
             </div>
           </div>
           {formMode === 'add' && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-2xs text-muted-foreground">
               Start/end date will default to the policy year if left blank.
               {!separateBill && (
                 <span className="ml-1 text-amber-600">
@@ -3099,7 +3099,7 @@ function SubsidiariesTab() {
             </p>
           )}
           {formError && (
-            <p className="text-[11px] text-destructive font-medium">{formError}</p>
+            <p className="text-2xs text-destructive font-medium">{formError}</p>
           )}
           <div className="flex items-center gap-2 pt-1">
             <Button
@@ -3130,7 +3130,7 @@ function SubsidiariesTab() {
           <p className="text-xs font-semibold text-destructive">
             Remove &ldquo;{deleteTarget.name}&rdquo; ({deleteTarget.code})?
           </p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-2xs text-muted-foreground">
             This will permanently remove the subsidiary record and unlink it from this policy.
             {planCountForDelete > 0 && (
               <span className="ml-1 font-medium text-amber-600">
@@ -3168,13 +3168,13 @@ function SubsidiariesTab() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-border bg-muted/30">
-                <th className="text-left px-3 py-2 text-[11px] font-medium text-muted-foreground">Code</th>
-                <th className="text-left px-3 py-2 text-[11px] font-medium text-muted-foreground">Name</th>
-                <th className="text-left px-3 py-2 text-[11px] font-medium text-muted-foreground">Location</th>
-                <th className="text-left px-3 py-2 text-[11px] font-medium text-muted-foreground">Start</th>
-                <th className="text-left px-3 py-2 text-[11px] font-medium text-muted-foreground">End</th>
-                <th className="text-left px-3 py-2 text-[11px] font-medium text-muted-foreground">Billing Split</th>
-                <th className="text-right px-3 py-2 text-[11px] font-medium text-muted-foreground">Plans</th>
+                <th className="text-left px-3 py-2 text-2xs font-medium text-muted-foreground">Code</th>
+                <th className="text-left px-3 py-2 text-2xs font-medium text-muted-foreground">Name</th>
+                <th className="text-left px-3 py-2 text-2xs font-medium text-muted-foreground">Location</th>
+                <th className="text-left px-3 py-2 text-2xs font-medium text-muted-foreground">Start</th>
+                <th className="text-left px-3 py-2 text-2xs font-medium text-muted-foreground">End</th>
+                <th className="text-left px-3 py-2 text-2xs font-medium text-muted-foreground">Billing Split</th>
+                <th className="text-right px-3 py-2 text-2xs font-medium text-muted-foreground">Plans</th>
                 <th className="w-10 px-3 py-2" />
               </tr>
             </thead>
@@ -3207,12 +3207,12 @@ function SubsidiariesTab() {
                       <div className="flex items-center gap-2">
                         <span className="font-mono text-xs font-semibold text-foreground">{sub.code}</span>
                         {isLapsed && (
-                          <span className="inline-flex items-center rounded-full bg-amber-100 border border-amber-300 px-1.5 py-0 text-[10px] font-medium text-amber-700">
+                          <span className="inline-flex items-center rounded-full bg-amber-100 border border-amber-300 px-1.5 py-0 text-3xs font-medium text-amber-700">
                             Lapsed
                           </span>
                         )}
                         {isTerminated && (
-                          <span className="inline-flex items-center rounded-full bg-red-100 border border-red-300 px-1.5 py-0 text-[10px] font-medium text-red-700">
+                          <span className="inline-flex items-center rounded-full bg-red-100 border border-red-300 px-1.5 py-0 text-3xs font-medium text-red-700">
                             Terminated
                           </span>
                         )}
@@ -3225,7 +3225,7 @@ function SubsidiariesTab() {
                     <td className="px-3 py-2.5">
                       <span
                         className={cn(
-                          'inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium',
+                          'inline-flex items-center rounded-full border px-2 py-0.5 text-3xs font-medium',
                           SPLIT_COLORS[sub.billingSplitRule] ?? 'bg-muted text-muted-foreground border-border'
                         )}
                       >
@@ -3354,7 +3354,7 @@ function HeadcountTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; o
         <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 flex items-center gap-3 cursor-pointer hover:bg-amber-100/60 hover:border-amber-300 transition-colors" onClick={startEdit}>
           <AlertTriangle className="size-4 text-amber-500 shrink-0" />
           <div className="flex-1 min-w-0">
-            <p className="text-[11px] font-semibold text-amber-800 mb-2 tracking-wide">
+            <p className="text-2xs font-semibold text-amber-800 mb-2 tracking-wide">
               {hcMissing.length} required field{hcMissing.length > 1 ? 's' : ''} missing — plans can't be priced
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -3362,7 +3362,7 @@ function HeadcountTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; o
                 <span
                   key={label}
                   title={hint}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white border border-amber-200 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 cursor-default"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white border border-amber-200 px-2.5 py-0.5 text-2xs font-medium text-amber-700 cursor-default"
                 >
                   <span className="size-1.5 rounded-full bg-amber-400 shrink-0" />
                   {label}
@@ -3403,7 +3403,7 @@ function HeadcountTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; o
           ].map(({ label, value }) => (
             <div key={label} className="rounded-xl border border-border bg-card px-4 py-3.5 text-center">
               <p className={cn('text-3xl font-black tabular-nums leading-none', value === '—' ? 'text-muted-foreground/40' : 'text-foreground')}>{value}</p>
-              <p className="text-[10px] font-semibold text-muted-foreground mt-2 uppercase tracking-widest">{label}</p>
+              <p className="text-3xs font-semibold text-muted-foreground mt-2 uppercase tracking-widest">{label}</p>
             </div>
           ))}
         </div>
@@ -3437,10 +3437,10 @@ function HeadcountTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; o
       <div className="rounded-xl border border-border bg-card overflow-hidden">
         {/* Column headers in card header area — always visible */}
         <div className="grid grid-cols-[72px_1fr_1fr_1fr_28px] gap-3 px-5 py-2.5 border-b border-border/40 bg-muted/20">
-          <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Grade</p>
-          <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">% of Total</p>
-          <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Avg Salary (₹)</p>
-          <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Avg Sum Assured (₹)</p>
+          <p className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">Grade</p>
+          <p className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">% of Total</p>
+          <p className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">Avg Salary (₹)</p>
+          <p className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">Avg Sum Assured (₹)</p>
           <div />
         </div>
 
@@ -3483,7 +3483,7 @@ function HeadcountTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; o
                               }}
                               className="h-7 text-xs w-full pr-7"
                             />
-                            <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground pointer-events-none">%</span>
+                            <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-3xs text-muted-foreground pointer-events-none">%</span>
                           </div>
                           <Input
                             type="number"
@@ -3514,7 +3514,7 @@ function HeadcountTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; o
                           <div>
                             <div className="flex items-center gap-2 mb-1.5">
                               <span className="text-xs font-medium tabular-nums">{row.lives.toLocaleString()}</span>
-                              <span className="text-[10px] text-muted-foreground">{pct}%</span>
+                              <span className="text-3xs text-muted-foreground">{pct}%</span>
                             </div>
                             <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                               <div className="h-full rounded-full bg-foreground/25 transition-all" style={{ width: `${barW}%` }} />
@@ -3533,16 +3533,16 @@ function HeadcountTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; o
               {/* Footer: allocated summary (edit mode) */}
               {editing && livesTotal > 0 && (
                 <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-border/40">
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-2xs text-muted-foreground">
                     Allocated: <span className="font-semibold text-foreground">{grades.reduce((s, g) => s + g.lives, 0).toLocaleString()}</span> of {livesTotal.toLocaleString()} lives
                   </p>
-                  <p className="text-[11px] text-muted-foreground tabular-nums">
+                  <p className="text-2xs text-muted-foreground tabular-nums">
                     {parseFloat((grades.reduce((s, g) => s + g.lives, 0) / livesTotal * 100).toFixed(1))}% allocated
                   </p>
                 </div>
               )}
               {editing && livesTotal === 0 && (
-                <p className="text-[11px] text-amber-600 mt-2 flex items-center gap-1.5">
+                <p className="text-2xs text-amber-600 mt-2 flex items-center gap-1.5">
                   <AlertTriangle className="size-3 shrink-0" /> Set total lives above to allocate grades by percentage
                 </p>
               )}
@@ -3673,13 +3673,13 @@ function CensusTab() {
         <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 flex items-center gap-3 cursor-pointer hover:bg-amber-100/60 hover:border-amber-300 transition-colors" onClick={openUpload}>
           <AlertTriangle className="size-4 text-amber-500 shrink-0" />
           <div className="flex-1 min-w-0">
-            <p className="text-[11px] font-semibold text-amber-800 mb-2 tracking-wide">
+            <p className="text-2xs font-semibold text-amber-800 mb-2 tracking-wide">
               {censusMissing.length} required field{censusMissing.length > 1 ? 's' : ''} missing — actuary risk model can't be calibrated
             </p>
             <div className="flex flex-wrap gap-1.5">
               {censusMissing.map(({ label, hint }) => (
                 <span key={label} title={hint}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white border border-amber-200 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 cursor-default">
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white border border-amber-200 px-2.5 py-0.5 text-2xs font-medium text-amber-700 cursor-default">
                   <span className="size-1.5 rounded-full bg-amber-400 shrink-0" />
                   {label}
                 </span>
@@ -3696,7 +3696,7 @@ function CensusTab() {
           <h3 className="text-sm font-semibold text-foreground">Census</h3>
           {censusSummary && (
             <span className={cn(
-              'text-[10px] font-medium border rounded px-1.5 py-0.5',
+              'text-3xs font-medium border rounded px-1.5 py-0.5',
               qualityBadgeClass(censusSummary.quality.trafficLight),
             )}>
               {censusSummary.totalLives.toLocaleString()} members · {qualityLabel(censusSummary.quality.trafficLight)}
@@ -3727,7 +3727,7 @@ function CensusTab() {
                 <FileSpreadsheet className="size-5 text-muted-foreground/50 shrink-0" />
                 <div>
                   <p className="text-xs font-medium">{fileName ?? 'Click to select census file'}</p>
-                  <p className="text-[10px] text-muted-foreground">.csv or .xlsx · first row as headers</p>
+                  <p className="text-3xs text-muted-foreground">.csv or .xlsx · first row as headers</p>
                 </div>
               </div>
               <Button variant="ghost" size="sm" className="h-7 text-xs shrink-0"
@@ -3814,7 +3814,7 @@ function CensusTab() {
         <div className="rounded-xl border border-dashed border-border/40 bg-muted/10 flex flex-col items-center gap-2 py-14 text-center">
           <Clipboard className="size-7 text-muted-foreground/25" />
           <p className="text-sm font-medium text-muted-foreground/60">No census loaded</p>
-          <p className="text-[11px] text-muted-foreground/40">Upload a .csv or .xlsx file above to import member records</p>
+          <p className="text-2xs text-muted-foreground/40">Upload a .csv or .xlsx file above to import member records</p>
         </div>
       ) : (
         <div className="rounded-xl border border-border overflow-hidden">
@@ -3822,7 +3822,7 @@ function CensusTab() {
             <thead>
               <tr className="bg-muted/20 border-b border-border">
                 {['Member No', 'Name', 'DoB', 'Gender', 'Grade', 'Salary', 'Sum Assured', ''].map((h) => (
-                  <th key={h} className="text-left px-4 py-2.5 text-[11px] font-medium text-muted-foreground whitespace-nowrap">{h}</th>
+                  <th key={h} className="text-left px-4 py-2.5 text-2xs font-medium text-muted-foreground whitespace-nowrap">{h}</th>
                 ))}
               </tr>
             </thead>
@@ -3838,9 +3838,9 @@ function CensusTab() {
                   <td className="px-4 py-2.5 text-xs tabular-nums text-right">{m.sumAssured > 0 ? `₹${m.sumAssured.toLocaleString()}` : '—'}</td>
                   <td className="px-4 py-2.5">
                     <div className="flex items-center gap-2 justify-end">
-                      <a href={`/rfqs/${rfqId}/members/${m.memberNumber}/master`} className="text-[10px] text-primary hover:underline">View</a>
+                      <a href={`/rfqs/${rfqId}/members/${m.memberNumber}/master`} className="text-3xs text-primary hover:underline">View</a>
                       <ChevronRight className="size-3 text-muted-foreground/30" />
-                      <a href={`/rfqs/${rfqId}/members/${m.memberNumber}/coverages`} className="text-[10px] text-primary hover:underline">Coverages</a>
+                      <a href={`/rfqs/${rfqId}/members/${m.memberNumber}/coverages`} className="text-3xs text-primary hover:underline">Coverages</a>
                     </div>
                   </td>
                 </tr>
@@ -3945,7 +3945,7 @@ function DocumentsTab() {
           <p className="text-xs font-semibold text-destructive">
             Remove &ldquo;{deleteTarget.name}&rdquo;?
           </p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-2xs text-muted-foreground">
             This will remove the file from this record. This action cannot be undone.
           </p>
           <div className="flex items-center gap-2">
@@ -4032,7 +4032,7 @@ function DocumentsTab() {
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-semibold text-foreground">Uploaded Documents</h3>
             {uploadedDocs.length > 0 && (
-              <span className="text-[11px] text-muted-foreground bg-muted rounded-full px-2 py-0.5 font-medium tabular-nums">
+              <span className="text-2xs text-muted-foreground bg-muted rounded-full px-2 py-0.5 font-medium tabular-nums">
                 {uploadedDocs.length}
               </span>
             )}
@@ -4081,18 +4081,18 @@ function DocumentsTab() {
                 </div>
                 <p className="text-xs font-medium text-foreground leading-snug line-clamp-2 pr-4">{doc.name}</p>
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className={cn('inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold w-fit', DOC_BADGE_CLS)}>
+                  <span className={cn('inline-flex items-center rounded-full border px-2 py-0.5 text-3xs font-semibold w-fit', DOC_BADGE_CLS)}>
                     {doc.ext}
                   </span>
-                  <span className={cn('inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold w-fit', DOC_BADGE_CLS)}>
+                  <span className={cn('inline-flex items-center rounded-full border px-2 py-0.5 text-3xs font-semibold w-fit', DOC_BADGE_CLS)}>
                     {(doc.docType ?? '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) || doc.source}
                   </span>
                 </div>
                 <div className="flex items-center justify-between mt-auto">
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-2xs text-muted-foreground">
                     {new Date(doc.uploadedAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
                   </span>
-                  <span className="text-[11px] text-muted-foreground tabular-nums">{fmtBytes(doc.size)}</span>
+                  <span className="text-2xs text-muted-foreground tabular-nums">{fmtBytes(doc.size)}</span>
                 </div>
               </div>
             ))}
@@ -4104,7 +4104,7 @@ function DocumentsTab() {
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <h3 className="text-sm font-semibold text-foreground">Documents from quote</h3>
-          <span className="text-[11px] text-muted-foreground bg-muted rounded-full px-2 py-0.5 font-medium tabular-nums">
+          <span className="text-2xs text-muted-foreground bg-muted rounded-full px-2 py-0.5 font-medium tabular-nums">
             {filtered.length}
           </span>
         </div>
@@ -4126,16 +4126,16 @@ function DocumentsTab() {
               </div>
               <p className="text-xs font-medium text-foreground leading-snug line-clamp-2">{doc.name}</p>
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className={cn('inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold', DOC_BADGE_CLS)}>
+                <span className={cn('inline-flex items-center rounded-full border px-2 py-0.5 text-3xs font-semibold', DOC_BADGE_CLS)}>
                   {doc.ext}
                 </span>
-                <span className={cn('inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold', DOC_BADGE_CLS)}>
+                <span className={cn('inline-flex items-center rounded-full border px-2 py-0.5 text-3xs font-semibold', DOC_BADGE_CLS)}>
                   {doc.source}
                 </span>
               </div>
               <div className="flex items-center justify-between mt-auto">
-                <span className="text-[11px] text-muted-foreground">{doc.date}</span>
-                <span className="text-[11px] text-muted-foreground tabular-nums">{doc.size}</span>
+                <span className="text-2xs text-muted-foreground">{doc.date}</span>
+                <span className="text-2xs text-muted-foreground tabular-nums">{doc.size}</span>
               </div>
             </div>
           ))}
@@ -4352,7 +4352,7 @@ function DealCockpitTab({ onSwitchTab }: { onSwitchTab: (tab: 'versions' | 'mph'
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-semibold text-foreground">Pending Actions</h3>
-            <span className="inline-flex items-center justify-center min-w-[1rem] h-4 px-1 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold">
+            <span className="inline-flex items-center justify-center min-w-[1rem] h-4 px-1 rounded-full bg-amber-100 text-amber-700 text-3xs font-bold">
               {pendingActions.length}
             </span>
           </div>
@@ -4361,8 +4361,8 @@ function DealCockpitTab({ onSwitchTab }: { onSwitchTab: (tab: 'versions' | 'mph'
               <div key={action.tab} className="rounded-xl border border-border bg-card px-4 py-3.5 flex flex-col gap-2.5 cursor-pointer hover:bg-accent/40 hover:border-border/80 transition-colors" onClick={() => action.onAction()}>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                    <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded border border-transparent bg-secondary text-secondary-foreground shrink-0">{action.tabLabel}</span>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 shrink-0">Data required</span>
+                    <span className="text-4xs font-semibold px-1.5 py-0.5 rounded border border-transparent bg-secondary text-secondary-foreground shrink-0">{action.tabLabel}</span>
+                    <span className="text-3xs font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 shrink-0">Data required</span>
                   </div>
                   <Button variant="secondary" size="xs" onClick={(e) => { e.stopPropagation(); action.onAction(); }}>
                     {action.ctaLabel} <ArrowRight />
@@ -4435,7 +4435,7 @@ function DealCockpitTab({ onSwitchTab }: { onSwitchTab: (tab: 'versions' | 'mph'
                       {routing === 'STP' ? <Check className="size-3 text-emerald-700" /> : <AlertTriangle className="size-3 text-amber-700" />}
                     </span>
                     <div>
-                      <p className="text-[9px] text-muted-foreground">UW Path</p>
+                      <p className="text-4xs text-muted-foreground">UW Path</p>
                       <p className={cn('text-xs font-semibold leading-tight',
                         routing === 'STP' ? 'text-emerald-700' : 'text-amber-700')}>
                         {routing === 'STP' ? 'Straight-Through' : 'Referral Required'}
@@ -4443,10 +4443,10 @@ function DealCockpitTab({ onSwitchTab }: { onSwitchTab: (tab: 'versions' | 'mph'
                     </div>
                   </div>
                   {referralReasons.length > 0 && (
-                    <p className="text-[10px] text-amber-600 leading-snug pl-7">{referralReasons.join(' · ')}</p>
+                    <p className="text-3xs text-amber-600 leading-snug pl-7">{referralReasons.join(' · ')}</p>
                   )}
                   <div className="pl-7">
-                    <p className="text-[9px] text-muted-foreground">Authority</p>
+                    <p className="text-4xs text-muted-foreground">Authority</p>
                     <p className="text-xs font-semibold text-foreground leading-tight">{appetite.uwAuthorityBand}</p>
                   </div>
                 </div>
@@ -4458,7 +4458,7 @@ function DealCockpitTab({ onSwitchTab }: { onSwitchTab: (tab: 'versions' | 'mph'
                       {isAutoPricing ? <Cpu className="size-3 text-emerald-700" /> : <Users className="size-3 text-amber-700" />}
                     </span>
                     <div>
-                      <p className="text-[9px] text-muted-foreground">Pricing Path</p>
+                      <p className="text-4xs text-muted-foreground">Pricing Path</p>
                       <p className={cn('text-xs font-semibold leading-tight',
                         isAutoPricing ? 'text-emerald-700' : 'text-amber-700')}>
                         {pricingLabel}
@@ -4466,7 +4466,7 @@ function DealCockpitTab({ onSwitchTab }: { onSwitchTab: (tab: 'versions' | 'mph'
                     </div>
                   </div>
                   <div className="pl-7">
-                    <p className="text-[9px] text-muted-foreground">Authority</p>
+                    <p className="text-4xs text-muted-foreground">Authority</p>
                     <p className="text-xs font-semibold text-foreground leading-tight">
                       {isAutoPricing ? 'Engine Auto' : 'Actuary Desk'}
                     </p>
@@ -4476,11 +4476,11 @@ function DealCockpitTab({ onSwitchTab }: { onSwitchTab: (tab: 'versions' | 'mph'
 
               {/* Col 2 — discount buffer */}
               <div className="px-5 py-4 flex flex-col justify-center gap-0.5 min-w-[120px]">
-                <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Discount Buffer</p>
+                <p className="text-4xs font-bold uppercase tracking-widest text-muted-foreground">Discount Buffer</p>
                 <p className="text-3xl font-black tabular-nums text-foreground leading-none mt-1">
                   {appetite.maxDiscountPct}<span className="text-base font-semibold text-muted-foreground">%</span>
                 </p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">max off technical rate</p>
+                <p className="text-3xs text-muted-foreground mt-0.5">max off technical rate</p>
               </div>
 
             </div>
@@ -4702,7 +4702,7 @@ function AuditLogTab() {
 
   function ByBadge({ name }: { name: string }) {
     return (
-      <span className="inline-flex items-center gap-1 w-fit rounded-full bg-muted border border-border/40 px-2 py-0.5 text-[10px] text-muted-foreground shrink-0">
+      <span className="inline-flex items-center gap-1 w-fit rounded-full bg-muted border border-border/40 px-2 py-0.5 text-3xs text-muted-foreground shrink-0">
         <User className="size-2.5 shrink-0" /> {name}
       </span>
     );
@@ -4725,8 +4725,8 @@ function AuditLogTab() {
   function CardHeader({ label, time }: { label: React.ReactNode; time: string }) {
     return (
       <div className="flex items-start justify-between gap-2">
-        <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground leading-tight">{label}</span>
-        <span className="text-[10px] text-muted-foreground shrink-0 tabular-nums">{relTime(time)}</span>
+        <span className="text-4xs font-bold uppercase tracking-[0.12em] text-muted-foreground leading-tight">{label}</span>
+        <span className="text-3xs text-muted-foreground shrink-0 tabular-nums">{relTime(time)}</span>
       </div>
     );
   }
@@ -4752,12 +4752,12 @@ function AuditLogTab() {
         <p className="text-[13px] font-bold text-foreground leading-tight">{evt.employerName}</p>
         <div className="flex items-center gap-1.5 flex-wrap">
           {evt.rfqBusinessType && (
-            <span className="inline-flex items-center w-fit rounded-full bg-muted border border-border/40 px-2 py-0.5 text-[10px] text-muted-foreground">
+            <span className="inline-flex items-center w-fit rounded-full bg-muted border border-border/40 px-2 py-0.5 text-3xs text-muted-foreground">
               {evt.rfqBusinessType}
             </span>
           )}
           {evt.rfqSchemeType && (
-            <span className="inline-flex items-center w-fit rounded-full bg-muted border border-border/40 px-2 py-0.5 text-[10px] text-muted-foreground">
+            <span className="inline-flex items-center w-fit rounded-full bg-muted border border-border/40 px-2 py-0.5 text-3xs text-muted-foreground">
               {evt.rfqSchemeType.replace(/_/g, ' ')}
             </span>
           )}
@@ -4785,7 +4785,7 @@ function AuditLogTab() {
         <div className="flex items-center gap-2 flex-wrap">
           <p className="text-[12px] font-semibold text-foreground leading-tight">{evt.versionName}</p>
           {st && (
-            <span className={cn('inline-flex items-center w-fit rounded border px-1.5 py-0.5 text-[10px] font-semibold',
+            <span className={cn('inline-flex items-center w-fit rounded border px-1.5 py-0.5 text-3xs font-semibold',
               AUDIT_VER_BADGE[st] ?? 'bg-slate-100 border-slate-200 text-slate-600'
             )}>
               {st.replace(/_/g, ' ')}
@@ -4793,7 +4793,7 @@ function AuditLogTab() {
           )}
         </div>
         {evt.versionNote && (
-          <p className="text-[11px] text-muted-foreground italic line-clamp-1 leading-snug">{evt.versionNote}</p>
+          <p className="text-2xs text-muted-foreground italic line-clamp-1 leading-snug">{evt.versionNote}</p>
         )}
         <CardFooter by={evt.by} />
       </CardShell>
@@ -4827,12 +4827,12 @@ function AuditLogTab() {
       }>
         <CardHeader label={`Negotiation · Round ${evt.roundNo}`} time={evt.at} />
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className={cn('inline-flex items-center w-fit rounded-full border px-2 py-0.5 text-[10px] font-semibold', kindCls)}>
+          <span className={cn('inline-flex items-center w-fit rounded-full border px-2 py-0.5 text-3xs font-semibold', kindCls)}>
             {isAccept ? 'Accepted' : 'Counter Offer'}
           </span>
         </div>
         {evt.negotiationNote && (
-          <p className="text-[11px] text-muted-foreground italic leading-snug line-clamp-2">
+          <p className="text-2xs text-muted-foreground italic leading-snug line-clamp-2">
             &ldquo;{evt.negotiationNote}&rdquo;
           </p>
         )}
@@ -4853,11 +4853,11 @@ function AuditLogTab() {
         <p className="text-[12px] font-semibold text-foreground leading-tight truncate">{evt.docName}</p>
         <div className="flex items-center gap-1.5 flex-wrap">
           {evt.docType && (
-            <span className="inline-flex items-center w-fit rounded bg-muted border border-border/40 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+            <span className="inline-flex items-center w-fit rounded bg-muted border border-border/40 px-1.5 py-0.5 text-3xs text-muted-foreground">
               {evt.docType.replace(/_/g, ' ')}
             </span>
           )}
-          <span className="inline-flex items-center gap-1 w-fit text-[10px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1 w-fit text-3xs text-muted-foreground">
             {isUpload ? <><Upload className="size-2.5" /> Uploaded</> : <><Cpu className="size-2.5" /> Generated</>}
           </span>
         </div>
@@ -4910,7 +4910,7 @@ function AuditLogTab() {
                   <span className="truncate">{label}</span>
                 </div>
                 <span className={cn(
-                  'text-[10px] rounded-full px-1.5 py-0.5 shrink-0 tabular-nums',
+                  'text-3xs rounded-full px-1.5 py-0.5 shrink-0 tabular-nums',
                   active ? 'bg-background text-foreground font-semibold' : 'bg-muted/60 text-muted-foreground',
                 )}>
                   {count ?? allEvents.length}
@@ -4936,7 +4936,7 @@ function AuditLogTab() {
                   <span className="text-base font-bold tracking-tight text-foreground">{month}</span>
                   <span className="text-sm font-normal text-muted-foreground">{year}</span>
                   <div className="flex-1 h-px bg-border/30 self-center ml-1" />
-                  <span className="text-[10px] text-muted-foreground/50 tabular-nums">{grpEvts.length}</span>
+                  <span className="text-3xs text-muted-foreground/50 tabular-nums">{grpEvts.length}</span>
                 </div>
 
                 {/* Events with timeline */}
@@ -4951,7 +4951,7 @@ function AuditLogTab() {
                       <div key={evt.id} className="flex items-start gap-3">
                         {/* Date label — w-16 right-aligned */}
                         <div className="w-16 shrink-0 text-right pt-[11px]">
-                          <span className="text-[10px] text-muted-foreground/70 leading-none tabular-nums">
+                          <span className="text-3xs text-muted-foreground/70 leading-none tabular-nums">
                             {new Date(evt.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
                           </span>
                         </div>
@@ -5148,14 +5148,14 @@ function Rfq2DetailInner() {
         <div className="flex items-center justify-between px-4 pb-3 gap-4 border-b border-border/40">
           <div className="flex items-center gap-2">
             {salesOwner && (
-              <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
+              <span className="inline-flex items-center gap-1 text-3xs px-2 py-0.5 rounded-full border border-border/40">
                 <ShieldUser className="size-2.5 text-muted-foreground" />
                 <span className="text-muted-foreground">Owner</span>
                 <span className="font-medium text-foreground">{salesOwner.name}</span>
               </span>
             )}
             {brokerName && (
-              <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
+              <span className="inline-flex items-center gap-1 text-3xs px-2 py-0.5 rounded-full border border-border/40">
                 <User className="size-2.5 text-muted-foreground" />
                 <span className="text-muted-foreground">Broker</span>
                 <span className="font-medium text-foreground">{brokerName}</span>
@@ -5165,18 +5165,18 @@ function Rfq2DetailInner() {
           <div className="flex items-center gap-5">
             <div className="flex items-center gap-1">
               <Calendar className="size-3 text-muted-foreground shrink-0" />
-              <span className="text-[10px] text-muted-foreground">Created on</span>
-              <span className="text-[10px] font-medium text-foreground">{bundle.createdAt ? new Date(bundle.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}</span>
+              <span className="text-3xs text-muted-foreground">Created on</span>
+              <span className="text-3xs font-medium text-foreground">{bundle.createdAt ? new Date(bundle.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}</span>
             </div>
             <div className="flex items-center gap-1">
               <Clock4 className="size-3 text-muted-foreground shrink-0" />
-              <span className="text-[10px] text-muted-foreground">Expires in</span>
-              <span className="text-[10px] font-medium text-foreground">{effectiveDate ? (() => { const d = Math.ceil((new Date(effectiveDate).getTime() - Date.now()) / 86400000); return d > 0 ? `${d}d` : 'Expired'; })() : '—'}</span>
+              <span className="text-3xs text-muted-foreground">Expires in</span>
+              <span className="text-3xs font-medium text-foreground">{effectiveDate ? (() => { const d = Math.ceil((new Date(effectiveDate).getTime() - Date.now()) / 86400000); return d > 0 ? `${d}d` : 'Expired'; })() : '—'}</span>
             </div>
             <div className="flex items-center gap-1">
               <Clock className="size-3 text-muted-foreground shrink-0" />
-              <span className="text-[10px] text-muted-foreground">Last updated</span>
-              <span className="text-[10px] font-medium text-foreground">{bundle.updatedAt ? (() => { const s = Math.floor((Date.now() - new Date(bundle.updatedAt).getTime()) / 1000); if (s < 60) return 'just now'; if (s < 3600) return `${Math.floor(s/60)}m ago`; if (s < 86400) return `${Math.floor(s/3600)}h ago`; return `${Math.floor(s/86400)}d ago`; })() : '—'}</span>
+              <span className="text-3xs text-muted-foreground">Last updated</span>
+              <span className="text-3xs font-medium text-foreground">{bundle.updatedAt ? (() => { const s = Math.floor((Date.now() - new Date(bundle.updatedAt).getTime()) / 1000); if (s < 60) return 'just now'; if (s < 3600) return `${Math.floor(s/60)}m ago`; if (s < 86400) return `${Math.floor(s/3600)}h ago`; return `${Math.floor(s/86400)}d ago`; })() : '—'}</span>
             </div>
           </div>
         </div>
@@ -5208,7 +5208,7 @@ function Rfq2DetailInner() {
                   >
                     {label}
                     {key === 'versions' && (
-                      <span className="ml-0.5 text-[10px] text-muted-foreground">{quoteVersions.length}</span>
+                      <span className="ml-0.5 text-3xs text-muted-foreground">{quoteVersions.length}</span>
                     )}
                     {status === 'ok' && (
                       <CheckCircle2 className={cn('size-3 shrink-0', isActive ? 'text-foreground' : 'text-muted-foreground')} />
@@ -5232,12 +5232,12 @@ function Rfq2DetailInner() {
                   <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 flex items-start gap-3">
                     <AlertTriangle className="size-4 text-amber-500 shrink-0 mt-0.5" />
                     <div className="flex-1 min-w-0">
-                      <p className="text-[11px] font-bold text-amber-800 mb-2 uppercase tracking-wide">
+                      <p className="text-2xs font-bold text-amber-800 mb-2 uppercase tracking-wide">
                         1 field missing — complete to enable quoting
                       </p>
                       <div className="flex flex-wrap gap-1.5">
                         <span title="No version has been submitted or activated"
-                          className="inline-flex items-center gap-1.5 rounded-full bg-white border border-amber-200 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 cursor-default">
+                          className="inline-flex items-center gap-1.5 rounded-full bg-white border border-amber-200 px-2.5 py-0.5 text-2xs font-medium text-amber-700 cursor-default">
                           <span className="size-1.5 rounded-full bg-amber-400 shrink-0" />
                           Active Version
                         </span>

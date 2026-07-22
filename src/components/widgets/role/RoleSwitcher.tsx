@@ -132,7 +132,7 @@ export function RoleSwitcher() {
 
         {/* External roles */}
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60 py-1">
+        <DropdownMenuLabel className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground/60 py-1">
           External
         </DropdownMenuLabel>
         {EXTERNAL_PERSONAS.map((p) => {

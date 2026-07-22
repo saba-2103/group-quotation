@@ -186,30 +186,30 @@ function EventCard({ entry, isLast }: { entry: HistoryEntry; isLast: boolean }) 
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2 flex-wrap">
               <span className={cn(
-                'inline-flex items-center px-2 py-0.5 rounded-md border text-[10px] font-semibold uppercase tracking-wide',
+                'inline-flex items-center px-2 py-0.5 rounded-md border text-3xs font-semibold uppercase tracking-wide',
                 cfg.badgeCls,
               )}>
                 {cfg.label}
               </span>
               {entry.target && (
-                <span className="font-mono text-[10px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded border border-border/40">
+                <span className="font-mono text-3xs text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded border border-border/40">
                   {entry.target}
                 </span>
               )}
             </div>
-            <span className="font-mono text-[10px] text-muted-foreground/60 shrink-0 mt-0.5">
+            <span className="font-mono text-3xs text-muted-foreground/60 shrink-0 mt-0.5">
               {fmtTime(entry.ts)}
             </span>
           </div>
           <p className="text-xs text-foreground leading-snug">{entry.detail}</p>
           <div className="flex items-center justify-between gap-2">
             {entry.actor === 'System' || entry.actor === 'AutoUW Engine' || entry.actor === 'Treasury' ? (
-              <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded border bg-muted/50 text-muted-foreground/70 border-border/40">
+              <span className="inline-flex items-center gap-1 text-3xs font-medium px-1.5 py-0.5 rounded border bg-muted/50 text-muted-foreground/70 border-border/40">
                 <Cpu className="size-2.5 shrink-0" />
                 {entry.actor}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded border bg-muted/30 text-muted-foreground border-border/40">
+              <span className="inline-flex items-center gap-1 text-3xs font-medium px-1.5 py-0.5 rounded border bg-muted/30 text-muted-foreground border-border/40">
                 <User className="size-2.5 shrink-0" />
                 {entry.actor}
               </span>
@@ -227,11 +227,11 @@ function DateGroup({ dateLabel, entries }: { dateLabel: string; entries: History
   return (
     <div className="flex flex-col gap-0">
       <div className="flex items-center gap-3 mb-3">
-        <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">
+        <span className="text-2xs font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">
           {dateLabel}
         </span>
         <div className="flex-1 h-px bg-border/30" />
-        <span className="text-[10px] text-muted-foreground/50 shrink-0">
+        <span className="text-3xs text-muted-foreground/50 shrink-0">
           {entries.length} event{entries.length !== 1 ? 's' : ''}
         </span>
       </div>
@@ -344,7 +344,7 @@ export function HistoryTab({
               key={cat}
               onClick={() => setCategory(cat)}
               className={cn(
-                'px-2.5 py-0.5 rounded-full text-[11px] font-medium border transition-colors',
+                'px-2.5 py-0.5 rounded-full text-2xs font-medium border transition-colors',
                 category === cat
                   ? 'bg-foreground text-background border-foreground'
                   : 'bg-background text-muted-foreground border-border/60 hover:border-border hover:text-foreground',
@@ -365,7 +365,7 @@ export function HistoryTab({
             {groups.map(g => (
               <DateGroup key={g.label} dateLabel={g.label} entries={g.entries} />
             ))}
-            <p className="text-center text-[10px] text-muted-foreground/40 pb-2">
+            <p className="text-center text-3xs text-muted-foreground/40 pb-2">
               Append-only log — no events removed.
             </p>
           </div>

@@ -54,20 +54,20 @@ function formatElapsed(from: string): string {
 function OutcomeBadge({ outcome }: { outcome?: RoundOutcome }) {
   if (!outcome) {
     return (
-      <Badge variant="warning" className="text-[11px]">
+      <Badge variant="warning" className="text-2xs">
         Pending
       </Badge>
     );
   }
   if (outcome === 'APPROVED') {
     return (
-      <Badge variant="success" className="text-[11px]">
+      <Badge variant="success" className="text-2xs">
         Approved
       </Badge>
     );
   }
   return (
-    <Badge variant="destructive" className="text-[11px]">
+    <Badge variant="destructive" className="text-2xs">
       Rejected
     </Badge>
   );
@@ -77,7 +77,7 @@ function KindChip({ kind }: { kind: RoundKind }) {
   return (
     <Badge
       variant={kind === 'UW' ? 'amber' : 'info'}
-      className="text-[10px] font-semibold uppercase tracking-wide"
+      className="text-3xs font-semibold uppercase tracking-wide"
     >
       {kind === 'UW' ? 'UW' : 'Pricing'}
     </Badge>
@@ -140,7 +140,7 @@ function AttachedDocChips({
         return (
           <span
             key={ref}
-            className="inline-flex items-center gap-1 rounded-md border bg-muted/40 px-2 py-0.5 text-[11px] text-muted-foreground"
+            className="inline-flex items-center gap-1 rounded-md border bg-muted/40 px-2 py-0.5 text-2xs text-muted-foreground"
           >
             <FileText className="size-3" />
             {doc ? doc.fileName : ref}
@@ -244,7 +244,7 @@ function RoundCard({
 
                 {round.parameterOverrides && round.parameterOverrides.length > 0 && (
                   <div className="flex flex-col gap-1">
-                    <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
+                    <span className="text-2xs font-medium text-muted-foreground uppercase tracking-wide">
                       Parameter Overrides
                     </span>
                     <OverridesTable overrides={round.parameterOverrides} />
@@ -253,7 +253,7 @@ function RoundCard({
 
                 {round.attached_document_refs && round.attached_document_refs.length > 0 && (
                   <div className="flex flex-col gap-1">
-                    <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
+                    <span className="text-2xs font-medium text-muted-foreground uppercase tracking-wide">
                       Supporting Documents
                     </span>
                     <AttachedDocChips
@@ -322,7 +322,7 @@ function SegmentControl({
           {label}
           <span
             className={cn(
-              'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-semibold',
+              'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-2xs font-semibold',
               value === kind ? 'bg-muted' : 'bg-transparent',
             )}
           >

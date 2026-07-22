@@ -123,10 +123,10 @@ export default function AssignmentPage() {
                     ))}
                   </select>
                   {saving[rfq.rfqId] && (
-                    <span className="text-[10px] text-muted-foreground ml-2">Saving…</span>
+                    <span className="text-3xs text-muted-foreground ml-2">Saving…</span>
                   )}
                   {saveErrors[rfq.rfqId] && (
-                    <span className="text-[10px] text-destructive block mt-1">{saveErrors[rfq.rfqId]}</span>
+                    <span className="text-3xs text-destructive block mt-1">{saveErrors[rfq.rfqId]}</span>
                   )}
                 </td>
               </tr>

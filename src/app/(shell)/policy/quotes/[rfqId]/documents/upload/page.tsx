@@ -62,7 +62,7 @@ function Field({
         {required && <span className="text-destructive ml-0.5">*</span>}
       </Label>
       {children}
-      {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
+      {hint && <p className="text-2xs text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -196,11 +196,11 @@ export default function DocumentUploadPage() {
                   <p className="text-sm font-medium text-foreground leading-tight truncate">{file.name}</p>
                   <div className="flex items-center gap-2 mt-1">
                     {ext && (
-                      <span className="inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold bg-muted/40 text-muted-foreground border-border/60">
+                      <span className="inline-flex items-center rounded-full border px-2 py-0.5 text-3xs font-semibold bg-muted/40 text-muted-foreground border-border/60">
                         {ext}
                       </span>
                     )}
-                    <span className="text-[11px] text-muted-foreground tabular-nums">{fmtBytes(file.size)}</span>
+                    <span className="text-2xs text-muted-foreground tabular-nums">{fmtBytes(file.size)}</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -218,14 +218,14 @@ export default function DocumentUploadPage() {
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
                   <span className={cn(
-                    'text-[11px] font-medium transition-colors',
+                    'text-2xs font-medium transition-colors',
                     uploadDone ? 'text-emerald-600' : 'text-muted-foreground',
                   )}>
                     {uploadDone ? 'Upload complete' : 'Uploading…'}
                   </span>
                   <div className="flex items-center gap-1.5">
                     {!uploadDone && (
-                      <span className="text-[11px] font-semibold tabular-nums text-muted-foreground">
+                      <span className="text-2xs font-semibold tabular-nums text-muted-foreground">
                         {uploadPct}%
                       </span>
                     )}
@@ -303,8 +303,8 @@ export default function DocumentUploadPage() {
                         )}
                       >
                         <Icon className={cn('size-4', selected ? 'text-foreground' : 'text-muted-foreground')} />
-                        <p className="text-[11px] font-semibold text-foreground">{label}</p>
-                        <p className="text-[10px] text-muted-foreground leading-snug">{desc}</p>
+                        <p className="text-2xs font-semibold text-foreground">{label}</p>
+                        <p className="text-3xs text-muted-foreground leading-snug">{desc}</p>
                       </button>
                     );
                   })}

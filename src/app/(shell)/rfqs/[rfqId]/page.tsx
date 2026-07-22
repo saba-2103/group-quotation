@@ -166,8 +166,8 @@ export default function RfqDetailPage() {
           <div className="flex flex-col gap-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs text-muted-foreground font-mono">{rfqId}</span>
-              <Badge variant="outline" className="text-[10px]">{bundle.businessType}</Badge>
-              <Badge variant={STATUS_TONE[bundle.statusStage]} className="text-[10px]">
+              <Badge variant="outline" className="text-3xs">{bundle.businessType}</Badge>
+              <Badge variant={STATUS_TONE[bundle.statusStage]} className="text-3xs">
                 {STATUS_LABELS[bundle.statusStage]}
               </Badge>
             </div>
@@ -190,7 +190,7 @@ export default function RfqDetailPage() {
               Issue Policy
             </Button>
             {!readiness.issuanceReady && (
-              <span className="text-[10px] text-muted-foreground text-right">
+              <span className="text-3xs text-muted-foreground text-right">
                 {readiness.failingCount} gate{readiness.failingCount !== 1 ? 's' : ''} failing — see readiness checklist below
               </span>
             )}
@@ -243,7 +243,7 @@ export default function RfqDetailPage() {
                 {isBoundary && (
                   <div className="flex items-center gap-2 my-2">
                     <div className="h-px flex-1 bg-border" />
-                    <span className="text-[10px] text-muted-foreground px-2 bg-background rounded-full border border-border">
+                    <span className="text-3xs text-muted-foreground px-2 bg-background rounded-full border border-border">
                       Quotation / PIM boundary
                     </span>
                     <div className="h-px flex-1 bg-border" />
@@ -257,15 +257,15 @@ export default function RfqDetailPage() {
                     )}
                   </div>
                   <div className="flex items-center gap-2 pb-1">
-                    <span className="text-[10px] text-muted-foreground w-6">M{m.milestoneNo}</span>
+                    <span className="text-3xs text-muted-foreground w-6">M{m.milestoneNo}</span>
                     <span className={`text-xs ${m.state === MilestoneState.DONE ? 'text-foreground' : m.state === MilestoneState.IN_PROGRESS ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>
                       {m.label}
                     </span>
                     {m.state === MilestoneState.IN_PROGRESS && (
-                      <Badge variant="default" className="text-[9px] h-4 px-1.5">Active</Badge>
+                      <Badge variant="default" className="text-4xs h-4 px-1.5">Active</Badge>
                     )}
                     {m.milestoneNo >= 10 && (
-                      <Badge variant="secondary" className="text-[9px] h-4 px-1.5">PIM</Badge>
+                      <Badge variant="secondary" className="text-4xs h-4 px-1.5">PIM</Badge>
                     )}
                   </div>
                 </div>
@@ -297,7 +297,7 @@ export default function RfqDetailPage() {
                 }`}
               >
                 {isBlocked ? <Lock className="size-2.5" /> : null}
-                <span className="text-[10px] opacity-60">{s.stepNo}</span>
+                <span className="text-3xs opacity-60">{s.stepNo}</span>
                 <span className="hidden sm:inline">{s.label}</span>
               </Link>
             );
@@ -327,7 +327,7 @@ export default function RfqDetailPage() {
                 <span className="text-xs font-medium">{bucket.label}</span>
                 <Link
                   href={`${base}/${BUCKET_FIX_ROUTES[bucket.bucketNo] ?? 'key-data'}`}
-                  className="ml-auto text-[10px] text-primary hover:underline"
+                  className="ml-auto text-3xs text-primary hover:underline"
                 >
                   Open →
                 </Link>
@@ -340,12 +340,12 @@ export default function RfqDetailPage() {
                       {g.label}
                     </span>
                     {g.status !== GateStatus.PASS && g.detail && (
-                      <span className="text-[10px] text-muted-foreground">— {g.detail}</span>
+                      <span className="text-3xs text-muted-foreground">— {g.detail}</span>
                     )}
                     {g.status === GateStatus.FAIL && (
                       <Link
                         href={`${base}/${BUCKET_FIX_ROUTES[bucket.bucketNo] ?? 'key-data'}`}
-                        className="ml-auto text-[10px] text-primary hover:underline shrink-0"
+                        className="ml-auto text-3xs text-primary hover:underline shrink-0"
                       >
                         Fix
                       </Link>
@@ -375,17 +375,17 @@ export default function RfqDetailPage() {
               >
                 <div className="flex items-center justify-between">
                   <Icon className="size-4 opacity-70" />
-                  <span className="text-[10px] font-medium opacity-70">{toneLabel}</span>
+                  <span className="text-3xs font-medium opacity-70">{toneLabel}</span>
                 </div>
                 <p className="text-xs font-semibold leading-tight">{label}</p>
                 <div className="flex items-center gap-1.5 mt-auto">
                   <div className="h-1 flex-1 bg-black/10 rounded-full overflow-hidden">
                     <div className="h-full bg-current opacity-60 rounded-full transition-all" style={{ width: `${pct}%` }} />
                   </div>
-                  <span className="text-[10px] font-mono opacity-70">{pct}%</span>
+                  <span className="text-3xs font-mono opacity-70">{pct}%</span>
                 </div>
                 {countLabel && (
-                  <span className="text-[10px] opacity-60">{countLabel}</span>
+                  <span className="text-3xs opacity-60">{countLabel}</span>
                 )}
               </Link>
             );

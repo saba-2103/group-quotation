@@ -102,26 +102,26 @@ function SummaryDrawer({
   return (
     <aside className="flex w-[240px] shrink-0 flex-col border-l bg-muted/20">
       <div className="border-b px-3 py-2.5">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <p className="text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
           Plan Summary
         </p>
       </div>
       <div className="flex flex-col gap-3 overflow-y-auto px-3 py-3 text-xs">
         <div>
-          <p className="text-[10px] text-muted-foreground">Plan name</p>
+          <p className="text-3xs text-muted-foreground">Plan name</p>
           <p className="font-medium">{planName || '—'}</p>
         </div>
         <Separator />
         <div>
-          <p className="text-[10px] text-muted-foreground">Base product</p>
+          <p className="text-3xs text-muted-foreground">Base product</p>
           <p className="font-medium">{baseProduct?.productName ?? '—'}</p>
         </div>
         {step1.selectedRiderCodes.length > 0 && (
           <div>
-            <p className="text-[10px] text-muted-foreground">Riders</p>
+            <p className="text-3xs text-muted-foreground">Riders</p>
             <div className="mt-0.5 flex flex-wrap gap-1">
               {step1.selectedRiderCodes.map((c) => (
-                <Badge key={c} variant="outline" className="text-[10px]">
+                <Badge key={c} variant="outline" className="text-3xs">
                   {PRODUCT_CATALOG.find((p) => p.productCode === c)?.productName ?? c}
                 </Badge>
               ))}
@@ -130,25 +130,25 @@ function SummaryDrawer({
         )}
         <Separator />
         <div>
-          <p className="text-[10px] text-muted-foreground">Benefits enabled</p>
+          <p className="text-3xs text-muted-foreground">Benefits enabled</p>
           <p className="font-medium">{enabledBenefits}</p>
         </div>
         <Separator />
         <div>
-          <p className="text-[10px] text-muted-foreground">SI rule</p>
+          <p className="text-3xs text-muted-foreground">SI rule</p>
           <p className="font-medium">{siSummary}</p>
         </div>
         <div>
-          <p className="text-[10px] text-muted-foreground">FCL rule</p>
+          <p className="text-3xs text-muted-foreground">FCL rule</p>
           <p className="font-medium">{step4.fclRule.ruleType}</p>
         </div>
         <div>
-          <p className="text-[10px] text-muted-foreground">NML rule</p>
+          <p className="text-3xs text-muted-foreground">NML rule</p>
           <p className="font-medium">{step4.nmlRule.ruleType}</p>
         </div>
         <Separator />
         <div>
-          <p className="text-[10px] text-muted-foreground">Rate card rule</p>
+          <p className="text-3xs text-muted-foreground">Rate card rule</p>
           <p className="font-medium">{step5.rateCardRule.ruleType}</p>
         </div>
       </div>
@@ -260,7 +260,7 @@ function Stepper({
                 {isDone ? <Check className="size-3.5" /> : step.id}
               </div>
               <span
-                className={`whitespace-nowrap text-[10px] font-medium ${
+                className={`whitespace-nowrap text-3xs font-medium ${
                   isCurrent ? 'text-indigo-700' : isDone ? 'text-indigo-500' : 'text-muted-foreground'
                 }`}
               >
@@ -423,7 +423,7 @@ export function PlanConfigurator({
         <div className="flex items-center gap-2 border-b bg-muted/20 px-6 py-2">
           <span className="text-xs text-muted-foreground">Plan name:</span>
           <span className="text-sm font-medium">{draft.plan_name}</span>
-          <Badge variant="secondary" className="text-[10px]">Read-only</Badge>
+          <Badge variant="secondary" className="text-3xs">Read-only</Badge>
         </div>
       )}
 

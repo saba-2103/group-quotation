@@ -97,7 +97,7 @@ const SCHEME_COLOR: Record<string, string> = {
 function SchemeChip({ scheme }: { scheme: string }) {
   return (
     <span
-      className={`inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${SCHEME_COLOR[scheme] ?? 'bg-muted text-muted-foreground ring-border'}`}
+      className={`inline-flex items-center rounded px-1.5 py-0.5 text-2xs font-semibold ring-1 ring-inset ${SCHEME_COLOR[scheme] ?? 'bg-muted text-muted-foreground ring-border'}`}
     >
       {scheme}
     </span>

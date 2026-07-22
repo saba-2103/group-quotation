@@ -107,19 +107,19 @@ function EscalationRow({
       <div className="flex items-start gap-3 px-4 py-3">
         <div className="flex-1 min-w-0 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-0.5 text-xs">
           <div>
-            <span className="text-muted-foreground block text-[10px]">Kind</span>
+            <span className="text-muted-foreground block text-3xs">Kind</span>
             <span className="font-medium">{ESC_KIND_LABELS[esc.kind] ?? esc.kind}</span>
           </div>
           <div>
-            <span className="text-muted-foreground block text-[10px]">Client</span>
+            <span className="text-muted-foreground block text-3xs">Client</span>
             <span className="font-medium truncate">{rfq?.employerName ?? esc.rfqId}</span>
           </div>
           <div>
-            <span className="text-muted-foreground block text-[10px]">Requested by</span>
+            <span className="text-muted-foreground block text-3xs">Requested by</span>
             <span>{esc.requestedBy}</span>
           </div>
           <div>
-            <span className="text-muted-foreground block text-[10px]">Date</span>
+            <span className="text-muted-foreground block text-3xs">Date</span>
             <span>{new Date(esc.requestedAt).toLocaleDateString('en-IN')}</span>
           </div>
           <div className="col-span-2 sm:col-span-4 mt-0.5">
@@ -129,7 +129,7 @@ function EscalationRow({
         {canDecide && (
           <Button
             size="sm" variant="outline"
-            className="shrink-0 text-[11px] h-7 px-2"
+            className="shrink-0 text-2xs h-7 px-2"
             onClick={() => setOpen((v) => !v)}
           >
             {open ? 'Cancel' : 'Decide'}
@@ -483,17 +483,17 @@ export default function MyDeskPage() {
                           >
                             <td className="px-4 py-3">
                               <p className="font-medium truncate max-w-[180px]">{employerName}</p>
-                              <p className="text-[10px] font-mono text-muted-foreground">{proposalId}</p>
+                              <p className="text-3xs font-mono text-muted-foreground">{proposalId}</p>
                             </td>
                             <td className="px-4 py-3">
                               <p className="font-medium">{req.label}</p>
                               {req.dependsOn && (
-                                <p className="text-[10px] text-muted-foreground mt-0.5">Blocked on: {req.dependsOn}</p>
+                                <p className="text-3xs text-muted-foreground mt-0.5">Blocked on: {req.dependsOn}</p>
                               )}
                             </td>
                             <td className="px-4 py-3">
                               <span className={cn(
-                                'text-[10px] font-medium px-2 py-0.5 rounded-full',
+                                'text-3xs font-medium px-2 py-0.5 rounded-full',
                                 REQ_STATUS_CLS[req.status] ?? 'bg-muted text-muted-foreground',
                               )}>
                                 {req.status.replace(/_/g, ' ')}
@@ -501,7 +501,7 @@ export default function MyDeskPage() {
                             </td>
                             <td className="px-4 py-3">
                               <span className={cn(
-                                'text-[10px] font-medium px-2 py-0.5 rounded-full',
+                                'text-3xs font-medium px-2 py-0.5 rounded-full',
                                 overdue ? 'bg-red-50 text-red-700' : 'bg-muted/60 text-muted-foreground',
                               )}>
                                 {slaLbl}
@@ -546,18 +546,18 @@ export default function MyDeskPage() {
                           >
                             <td className="px-4 py-3">
                               <p className="font-medium">{memberName}</p>
-                              <p className="text-[10px] font-mono text-muted-foreground">{memberRef}</p>
+                              <p className="text-3xs font-mono text-muted-foreground">{memberRef}</p>
                             </td>
                             <td className="px-4 py-3">
                               <p className="truncate max-w-[140px] text-muted-foreground">{employerName}</p>
-                              <p className="text-[10px] font-mono text-muted-foreground">{proposalId}</p>
+                              <p className="text-3xs font-mono text-muted-foreground">{proposalId}</p>
                             </td>
                             <td className="px-4 py-3 text-muted-foreground">
                               {MEMBER_REQ_TYPE_LABELS[req.type] ?? req.type}
                             </td>
                             <td className="px-4 py-3">
                               <span className={cn(
-                                'text-[10px] font-medium px-2 py-0.5 rounded-full',
+                                'text-3xs font-medium px-2 py-0.5 rounded-full',
                                 REQ_STATUS_CLS[req.status] ?? 'bg-muted text-muted-foreground',
                               )}>
                                 {req.status.replace(/_/g, ' ')}
@@ -565,7 +565,7 @@ export default function MyDeskPage() {
                             </td>
                             <td className="px-4 py-3">
                               <span className={cn(
-                                'text-[10px] font-medium px-2 py-0.5 rounded-full',
+                                'text-3xs font-medium px-2 py-0.5 rounded-full',
                                 overdue ? 'bg-red-50 text-red-700' : 'bg-muted/60 text-muted-foreground',
                               )}>
                                 {slaLbl}
@@ -614,21 +614,21 @@ export default function MyDeskPage() {
                       >
                         <div className="flex-1 min-w-0 grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1 text-xs">
                           <div>
-                            <span className="text-[10px] text-muted-foreground block">Member</span>
+                            <span className="text-3xs text-muted-foreground block">Member</span>
                             <span className="font-medium block">{memberName}</span>
-                            <span className="text-[10px] font-mono text-muted-foreground">{memberRef}</span>
+                            <span className="text-3xs font-mono text-muted-foreground">{memberRef}</span>
                           </div>
                           <div>
-                            <span className="text-[10px] text-muted-foreground block">Proposal</span>
+                            <span className="text-3xs text-muted-foreground block">Proposal</span>
                             <span className="block truncate">{employerName}</span>
-                            <span className="text-[10px] font-mono text-muted-foreground">{proposalId}</span>
+                            <span className="text-3xs font-mono text-muted-foreground">{proposalId}</span>
                           </div>
                           <div>
-                            <span className="text-[10px] text-muted-foreground block">Evidence</span>
+                            <span className="text-3xs text-muted-foreground block">Evidence</span>
                             <span className="font-medium">{kindLabel}</span>
                             {req.me_origin && (
                               <span className={cn(
-                                'ml-1.5 text-[9px] font-bold uppercase px-1 py-0.5 rounded',
+                                'ml-1.5 text-4xs font-bold uppercase px-1 py-0.5 rounded',
                                 req.me_origin === 'FURTHER' ? 'bg-amber-100 text-amber-700' : 'bg-blue-50 text-blue-700',
                               )}>
                                 {req.me_origin}
@@ -636,9 +636,9 @@ export default function MyDeskPage() {
                             )}
                           </div>
                           <div>
-                            <span className="text-[10px] text-muted-foreground block">Status</span>
+                            <span className="text-3xs text-muted-foreground block">Status</span>
                             <span className={cn(
-                              'text-[10px] font-medium px-2 py-0.5 rounded-full',
+                              'text-3xs font-medium px-2 py-0.5 rounded-full',
                               REQ_STATUS_CLS[req.status] ?? 'bg-muted text-muted-foreground',
                             )}>
                               {req.status.replace(/_/g, ' ')}
@@ -646,16 +646,16 @@ export default function MyDeskPage() {
                           </div>
                           {req.me_dispatchStatus && (
                             <div>
-                              <span className="text-[10px] text-muted-foreground block">Dispatch</span>
+                              <span className="text-3xs text-muted-foreground block">Dispatch</span>
                               <span className={cn('text-xs', isOverdueDispatch ? 'text-red-700 font-medium' : 'text-muted-foreground')}>
                                 {dispatchLabel[req.me_dispatchStatus] ?? req.me_dispatchStatus}
                               </span>
                             </div>
                           )}
                           <div>
-                            <span className="text-[10px] text-muted-foreground block">SLA</span>
+                            <span className="text-3xs text-muted-foreground block">SLA</span>
                             <span className={cn(
-                              'text-[10px] font-medium px-2 py-0.5 rounded-full',
+                              'text-3xs font-medium px-2 py-0.5 rounded-full',
                               overdue ? 'bg-red-50 text-red-700' : 'bg-muted/60 text-muted-foreground',
                             )}>
                               {slaLbl}
@@ -725,19 +725,19 @@ export default function MyDeskPage() {
                       >
                         <td className="px-4 py-3">
                           <p className="font-medium text-foreground">{item.proposalName}</p>
-                          <p className="text-[10px] font-mono text-muted-foreground">{item.proposalId}</p>
+                          <p className="text-3xs font-mono text-muted-foreground">{item.proposalId}</p>
                         </td>
                         <td className="px-4 py-3 text-muted-foreground">Deal Setup Sign-off</td>
                         <td className="px-4 py-3">
                           <p className="font-medium">{item.makerName}</p>
-                          <p className="text-[10px] text-muted-foreground">{item.makerRole}</p>
+                          <p className="text-3xs text-muted-foreground">{item.makerRole}</p>
                         </td>
                         <td className="px-4 py-3 text-muted-foreground">
                           {submittedAt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
                         </td>
                         <td className="px-4 py-3">
                           <span className={cn(
-                            'text-[10px] font-medium px-2 py-0.5 rounded-full',
+                            'text-3xs font-medium px-2 py-0.5 rounded-full',
                             ageH > 48 ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700',
                           )}>
                             {ageLabel}
@@ -808,20 +808,20 @@ export default function MyDeskPage() {
                       >
                         <td className="px-4 py-3">
                           <p className="font-medium text-foreground">{item.memberName}</p>
-                          <p className="text-[10px] font-mono text-muted-foreground">{item.memberRef}</p>
+                          <p className="text-3xs font-mono text-muted-foreground">{item.memberRef}</p>
                         </td>
                         <td className="px-4 py-3 font-mono text-muted-foreground">{item.proposalId}</td>
                         <td className="px-4 py-3 text-muted-foreground">Member Deviation</td>
                         <td className="px-4 py-3">
                           <p className="font-medium">{item.originatorName}</p>
-                          <p className="text-[10px] text-muted-foreground">{item.originatorRole}</p>
+                          <p className="text-3xs text-muted-foreground">{item.originatorRole}</p>
                         </td>
                         <td className="px-4 py-3 text-muted-foreground">
                           {submittedAt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
                         </td>
                         <td className="px-4 py-3">
                           <span className={cn(
-                            'text-[10px] font-medium px-2 py-0.5 rounded-full',
+                            'text-3xs font-medium px-2 py-0.5 rounded-full',
                             ageH > 48 ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700',
                           )}>
                             {ageLabel}
@@ -884,26 +884,26 @@ export default function MyDeskPage() {
                       title={isSelf ? 'You submitted this — a different UW Manager must approve' : undefined}
                       onClick={() => { if (!isSelf) router.push(destPath); }}
                     >
-                      <td className="px-4 py-3 font-mono text-[10px] text-muted-foreground">{waiver.proposalId}</td>
+                      <td className="px-4 py-3 font-mono text-3xs text-muted-foreground">{waiver.proposalId}</td>
                       <td className="px-4 py-3 text-muted-foreground">
                         {waiver.memberName
-                          ? <><p className="font-medium text-foreground">{waiver.memberName}</p><p className="text-[10px] font-mono">{waiver.memberRef}</p></>
+                          ? <><p className="font-medium text-foreground">{waiver.memberName}</p><p className="text-3xs font-mono">{waiver.memberRef}</p></>
                           : <span className="text-muted-foreground/40">—</span>
                         }
                       </td>
                       <td className="px-4 py-3">
                         <p className="font-medium text-foreground">{waiver.requirementLabel}</p>
                         {waiver.isMintGating && (
-                          <span className="text-[9px] font-bold uppercase text-amber-700">Mint-gating</span>
+                          <span className="text-4xs font-bold uppercase text-amber-700">Mint-gating</span>
                         )}
                       </td>
                       <td className="px-4 py-3 text-muted-foreground max-w-[200px]">
                         <p className="truncate" title={waiver.reason}>{waiver.reason}</p>
-                        <p className="text-[10px] mt-0.5">by {waiver.makerName}</p>
+                        <p className="text-3xs mt-0.5">by {waiver.makerName}</p>
                       </td>
                       <td className="px-4 py-3">
                         <span className={cn(
-                          'text-[10px] font-medium px-2 py-0.5 rounded-full',
+                          'text-3xs font-medium px-2 py-0.5 rounded-full',
                           ageH > 48 ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700',
                         )}>
                           {ageLabel}
@@ -969,28 +969,28 @@ export default function MyDeskPage() {
                         onClick={() => { if (!isSelf) router.push(destPath); }}
                       >
                         <td className="px-4 py-3">
-                          <p className="font-mono text-[10px] text-muted-foreground">{waiver.proposalId}</p>
+                          <p className="font-mono text-3xs text-muted-foreground">{waiver.proposalId}</p>
                         </td>
                         <td className="px-4 py-3 text-muted-foreground">
                           {waiver.memberName
-                            ? <><p className="font-medium text-foreground">{waiver.memberName}</p><p className="text-[10px] font-mono">{waiver.memberRef}</p></>
+                            ? <><p className="font-medium text-foreground">{waiver.memberName}</p><p className="text-3xs font-mono">{waiver.memberRef}</p></>
                             : <span className="text-muted-foreground/40">—</span>
                           }
                         </td>
                         <td className="px-4 py-3">
                           <p className="font-medium text-foreground">{waiver.requirementLabel}</p>
                           {waiver.isMintGating && (
-                            <span className="text-[9px] font-bold uppercase text-amber-700">Mint-gating</span>
+                            <span className="text-4xs font-bold uppercase text-amber-700">Mint-gating</span>
                           )}
                         </td>
                         <td className="px-4 py-3 text-muted-foreground">Requirement Waiver</td>
                         <td className="px-4 py-3 text-muted-foreground max-w-[200px]">
                           <p className="truncate" title={waiver.reason}>{waiver.reason}</p>
-                          <p className="text-[10px] mt-0.5">by {waiver.makerName}</p>
+                          <p className="text-3xs mt-0.5">by {waiver.makerName}</p>
                         </td>
                         <td className="px-4 py-3">
                           <span className={cn(
-                            'text-[10px] font-medium px-2 py-0.5 rounded-full',
+                            'text-3xs font-medium px-2 py-0.5 rounded-full',
                             ageH > 48 ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700',
                           )}>
                             {ageLabel}
@@ -1053,21 +1053,21 @@ export default function MyDeskPage() {
                           if (!isSelf) router.push(`/policy/proposals/${item.proposalId}?tab=census`);
                         }}
                       >
-                        <td className="px-4 py-3 font-mono text-[10px] text-muted-foreground">{item.proposalId}</td>
+                        <td className="px-4 py-3 font-mono text-3xs text-muted-foreground">{item.proposalId}</td>
                         <td className="px-4 py-3 text-muted-foreground">{item.mode === 'PER_MEMBER' ? 'Per-Member' : 'Lump-Sum'}</td>
                         <td className="px-4 py-3 font-mono font-medium">
                           {new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(item.totalBypassAmount)}
                         </td>
                         <td className="px-4 py-3">
                           <p className="font-medium">{item.makerName}</p>
-                          <p className="text-[10px] text-muted-foreground">{item.makerRole}</p>
+                          <p className="text-3xs text-muted-foreground">{item.makerRole}</p>
                         </td>
                         <td className="px-4 py-3 text-muted-foreground">
                           {submittedAt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
                         </td>
                         <td className="px-4 py-3">
                           <span className={cn(
-                            'text-[10px] font-medium px-2 py-0.5 rounded-full',
+                            'text-3xs font-medium px-2 py-0.5 rounded-full',
                             ageH > 48 ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700',
                           )}>{ageLabel}</span>
                         </td>
@@ -1130,19 +1130,19 @@ export default function MyDeskPage() {
                           if (!isSelf) router.push(`/policy/proposals/${item.proposalId}?tab=funds`);
                         }}
                       >
-                        <td className="px-4 py-3 font-mono text-[10px] text-muted-foreground">{item.proposalId}</td>
+                        <td className="px-4 py-3 font-mono text-3xs text-muted-foreground">{item.proposalId}</td>
                         <td className="px-4 py-3 font-mono font-medium text-red-700">{fmt(item.shortfallAmount)}</td>
                         <td className="px-4 py-3 font-mono font-medium">{fmt(item.receivedAmount)}</td>
                         <td className="px-4 py-3">
                           <p className="font-medium">{item.makerName}</p>
-                          <p className="text-[10px] text-muted-foreground">{item.makerRole}</p>
+                          <p className="text-3xs text-muted-foreground">{item.makerRole}</p>
                         </td>
                         <td className="px-4 py-3 text-muted-foreground">
                           {submittedAt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
                         </td>
                         <td className="px-4 py-3">
                           <span className={cn(
-                            'text-[10px] font-medium px-2 py-0.5 rounded-full',
+                            'text-3xs font-medium px-2 py-0.5 rounded-full',
                             ageH > 48 ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700',
                           )}>{ageLabel}</span>
                         </td>
@@ -1207,18 +1207,18 @@ export default function MyDeskPage() {
                       >
                         <td className="px-4 py-3">
                           <p className="font-medium text-foreground">{item.proposalName}</p>
-                          <p className="text-[10px] font-mono text-muted-foreground">{item.proposalId}</p>
+                          <p className="text-3xs font-mono text-muted-foreground">{item.proposalId}</p>
                         </td>
                         <td className="px-4 py-3">
                           <p className="font-medium">{item.makerName}</p>
-                          <p className="text-[10px] text-muted-foreground">{item.makerRole}</p>
+                          <p className="text-3xs text-muted-foreground">{item.makerRole}</p>
                         </td>
                         <td className="px-4 py-3 text-muted-foreground">
                           {submittedAt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
                         </td>
                         <td className="px-4 py-3">
                           <span className={cn(
-                            'text-[10px] font-medium px-2 py-0.5 rounded-full',
+                            'text-3xs font-medium px-2 py-0.5 rounded-full',
                             ageH > 48 ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700',
                           )}>
                             {ageLabel}
@@ -1267,7 +1267,7 @@ export default function MyDeskPage() {
                     <td className="px-4 py-3 font-medium">{rfq.employerName}</td>
                     <td className="px-4 py-3">
                       <span className={cn(
-                        'text-[10px] font-medium px-2 py-0.5 rounded-full',
+                        'text-3xs font-medium px-2 py-0.5 rounded-full',
                         STAGE_STYLES[rfq.statusStage] ?? 'bg-muted text-muted-foreground'
                       )}>
                         {rfq.statusStage.replace(/_/g, ' ')}

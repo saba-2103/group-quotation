@@ -57,7 +57,7 @@ function PremiumTypeChip({ type }: { type: string }) {
       ? ('warning' as const)
       : ('secondary' as const); // DISCOUNT or other
   return (
-    <Badge variant={variant} className="text-[10px] font-normal">
+    <Badge variant={variant} className="text-3xs font-normal">
       {type}
     </Badge>
   );
@@ -295,7 +295,7 @@ function PremiumBreakdown({
       )}
 
       {/* Footnote */}
-      <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground/70">
+      <p className="mt-4 text-2xs leading-relaxed text-muted-foreground/70">
         Premium figures are indicative estimates based on aggregate census. Final premiums are
         reconciled at policy issuance.
       </p>

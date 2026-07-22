@@ -38,9 +38,9 @@ type Tab = typeof TABS[number];
 function KpiCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="rounded-lg border border-border bg-card p-3.5">
-      <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground mb-1">{label}</div>
+      <div className="text-3xs font-medium uppercase tracking-wider text-muted-foreground mb-1">{label}</div>
       <div className="text-base font-bold tabular-nums">{value}</div>
-      {sub && <div className="text-[10px] text-muted-foreground mt-0.5">{sub}</div>}
+      {sub && <div className="text-3xs text-muted-foreground mt-0.5">{sub}</div>}
     </div>
   );
 }
@@ -155,7 +155,7 @@ export default function CommercialRateCardPage() {
     const claims = 0.10;
     return (
       <div className="space-y-3">
-        <p className="text-[11px] text-muted-foreground italic">FE-derived / Illustrative — based on allocated rate card</p>
+        <p className="text-2xs text-muted-foreground italic">FE-derived / Illustrative — based on allocated rate card</p>
         <table className="w-full text-xs">
           <thead>
             <tr className="border-b border-border/50">
@@ -184,7 +184,7 @@ export default function CommercialRateCardPage() {
   function renderGrossupFloor() {
     return (
       <div className="space-y-3">
-        <p className="text-[11px] text-muted-foreground italic">Gross-up factors and floor values — Illustrative</p>
+        <p className="text-2xs text-muted-foreground italic">Gross-up factors and floor values — Illustrative</p>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
           {[
             { label: 'Gross-up Factor', val: `${rateCard?.grossUpFactor ?? 1.18}×` },
@@ -195,7 +195,7 @@ export default function CommercialRateCardPage() {
             { label: 'Feasibility', val: priceRun ? (priceRun.feasible ? '✓ Feasible' : '✗ Not feasible') : '—' },
           ].map(({ label, val }) => (
             <div key={label} className="rounded-lg border border-border p-3">
-              <div className="text-[10px] text-muted-foreground mb-1">{label}</div>
+              <div className="text-3xs text-muted-foreground mb-1">{label}</div>
               <div className="text-sm font-semibold">{val}</div>
             </div>
           ))}
@@ -210,7 +210,7 @@ export default function CommercialRateCardPage() {
     const factors = [0.70, 0.90, 1.00, 1.30, 1.80];
     return (
       <div className="space-y-3">
-        <p className="text-[11px] text-muted-foreground italic">Illustrative rate grid — age band × gender (‰ per annum)</p>
+        <p className="text-2xs text-muted-foreground italic">Illustrative rate grid — age band × gender (‰ per annum)</p>
         <table className="w-full text-xs">
           <thead>
             <tr className="border-b border-border/50">
@@ -236,13 +236,13 @@ export default function CommercialRateCardPage() {
   function renderRiders() {
     return (
       <div className="space-y-3">
-        <p className="text-[11px] text-muted-foreground italic">Available rider rates — Illustrative</p>
+        <p className="text-2xs text-muted-foreground italic">Available rider rates — Illustrative</p>
         <div className="space-y-2">
           {AVAILABLE_RIDERS.map((r) => (
             <div key={r.id} className="rounded-lg border border-border px-4 py-3 flex items-center justify-between gap-4">
               <div>
                 <p className="text-xs font-medium">{r.name}</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">{r.description}</p>
+                <p className="text-3xs text-muted-foreground mt-0.5">{r.description}</p>
               </div>
               <span className="text-xs tabular-nums font-mono shrink-0">
                 {r.rateType === 'flat' ? `${r.defaultRate}‰` : `${r.defaultRate}% of base`}
@@ -260,7 +260,7 @@ export default function CommercialRateCardPage() {
     const modelBase = priceRun?.modelFactor ?? 1.0;
     return (
       <div className="space-y-3">
-        <p className="text-[11px] text-muted-foreground italic">Model factor sensitivity — FE-derived</p>
+        <p className="text-2xs text-muted-foreground italic">Model factor sensitivity — FE-derived</p>
         <table className="w-full text-xs">
           <thead>
             <tr className="border-b border-border/50">
@@ -279,7 +279,7 @@ export default function CommercialRateCardPage() {
                   <td className="px-3 py-2 font-mono">
                     {f.toFixed(2)}
                     {isCurrent && (
-                      <span className="ml-2 text-[9px] bg-primary/10 text-primary rounded-full px-1.5 py-0.5">current</span>
+                      <span className="ml-2 text-4xs bg-primary/10 text-primary rounded-full px-1.5 py-0.5">current</span>
                     )}
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums">{est > 0 ? fmt(est) : '—'}</td>
@@ -301,7 +301,7 @@ export default function CommercialRateCardPage() {
   function renderPerPlanAllocation() {
     return (
       <div className="space-y-3">
-        <p className="text-[11px] text-muted-foreground italic">Per-plan premium allocation — from actuary pricing run</p>
+        <p className="text-2xs text-muted-foreground italic">Per-plan premium allocation — from actuary pricing run</p>
         {!priceRun ? (
           <p className="text-sm text-muted-foreground italic">No pricing run available for the active version.</p>
         ) : (
@@ -355,7 +355,7 @@ export default function CommercialRateCardPage() {
               {bundle.employerName} · {activeVersion?.name ?? 'Active version'}
             </p>
             <span className={cn(
-              'text-[10px] font-medium rounded-full px-2 py-0.5 border',
+              'text-3xs font-medium rounded-full px-2 py-0.5 border',
               priceRun
                 ? 'bg-green-50 border-green-200 text-green-700'
                 : 'bg-amber-50 border-amber-200 text-amber-700'
@@ -439,7 +439,7 @@ export default function CommercialRateCardPage() {
       <div className="rounded-xl border border-border bg-card px-5 py-5 space-y-4">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <h2 className="text-sm font-semibold">Discount What-if Lever</h2>
-          <span className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">
+          <span className="text-3xs text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">
             What-if tool — figures not governed
           </span>
         </div>
@@ -485,7 +485,7 @@ export default function CommercialRateCardPage() {
         {/* Appetite envelope */}
         {appetite && (
           <div className="rounded-lg bg-muted/30 border border-border px-4 py-3 space-y-2">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground">
               Appetite Envelope
             </div>
             <div className="grid grid-cols-3 gap-3 text-xs">
@@ -596,7 +596,7 @@ export default function CommercialRateCardPage() {
                     <div className="flex items-center gap-2 flex-wrap">
                       {isActuarial && (
                         <Button
-                          size="sm" variant="outline" className="text-[10px] h-6 px-2"
+                          size="sm" variant="outline" className="text-3xs h-6 px-2"
                           onClick={() => setAddingClauseForPlanId(
                             addingClauseForPlanId === plan.planId ? null : plan.planId
                           )}
@@ -607,21 +607,21 @@ export default function CommercialRateCardPage() {
                       {!isActuarial && isSales && !openTask && (
                         <Button
                           size="sm" variant="ghost"
-                          className="text-[10px] h-6 px-2 text-violet-700 hover:text-violet-800"
+                          className="text-3xs h-6 px-2 text-violet-700 hover:text-violet-800"
                           onClick={() => handleRequestCarveOut(plan)}
                         >
                           Request clause carve-out
                         </Button>
                       )}
                       {!isActuarial && isSales && openTask && (
-                        <span className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">
+                        <span className="text-3xs text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">
                           Request open — {openTask.status}
                         </span>
                       )}
                     </div>
                   </div>
                   {plan.excludedClauses.length === 0 && addingClauseForPlanId !== plan.planId && (
-                    <p className="text-[11px] text-muted-foreground italic">No exclusions applied.</p>
+                    <p className="text-2xs text-muted-foreground italic">No exclusions applied.</p>
                   )}
                   {plan.excludedClauses.map((clause) => (
                     <div
@@ -633,13 +633,13 @@ export default function CommercialRateCardPage() {
                         <span className="ml-2">{clause.label}</span>
                         <span className="ml-2 text-muted-foreground">by {clause.byDesk}</span>
                         {clause.reason && (
-                          <p className="text-[10px] text-muted-foreground mt-0.5">{clause.reason}</p>
+                          <p className="text-3xs text-muted-foreground mt-0.5">{clause.reason}</p>
                         )}
                       </div>
                       {isActuarial && (
                         <Button
                           size="sm" variant="ghost"
-                          className="text-[10px] h-5 px-1.5 shrink-0 text-destructive hover:text-destructive"
+                          className="text-3xs h-5 px-1.5 shrink-0 text-destructive hover:text-destructive"
                           onClick={() => handleRemoveClause(plan, clause.code)}
                         >
                           Remove

@@ -286,16 +286,16 @@ export const CensusFileFormatForm: React.FC = () => {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs">{col.name}</span>
                     <span className="text-xs text-muted-foreground">— {col.label}</span>
-                    <Badge variant="outline" className="text-[10px]">
+                    <Badge variant="outline" className="text-3xs">
                       {col.type}
                     </Badge>
                     {col.required && (
-                      <Badge variant="outline" className="text-[10px]">
+                      <Badge variant="outline" className="text-3xs">
                         Required
                       </Badge>
                     )}
                     {col.formulaAttribute && (
-                      <Badge variant="secondary" className="text-[10px]">
+                      <Badge variant="secondary" className="text-3xs">
                         Formula attribute
                       </Badge>
                     )}
@@ -325,7 +325,7 @@ export const CensusFileFormatForm: React.FC = () => {
                   variant="outline"
                   className="gap-1 font-normal"
                 >
-                  <span className="font-mono text-[10px]">{f.name}</span>
+                  <span className="font-mono text-3xs">{f.name}</span>
                   <button
                     type="button"
                     onClick={() => removeUnknown(f.name)}

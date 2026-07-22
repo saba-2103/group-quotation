@@ -131,7 +131,7 @@ export function PartyVerifWorkbench({ requirementId, proposalId, partyData, role
               KYC verified, sanction clean, party active. Requirement will auto-close.
             </p>
             {effective.lastCheckedAt && (
-              <p className="text-[10px] text-green-600 mt-1">
+              <p className="text-3xs text-green-600 mt-1">
                 Last checked: {fmtTime(effective.lastCheckedAt)}
               </p>
             )}
@@ -162,7 +162,7 @@ export function PartyVerifWorkbench({ requirementId, proposalId, partyData, role
                 ? 'KYC pending — awaiting Party module verification'
                 : 'KYC lapsed — re-verification required by Party module'}
             </p>
-            <p className="text-[10px] text-amber-700 mt-0.5">
+            <p className="text-3xs text-amber-700 mt-0.5">
               This is not an Ops action. The Party module drives KYC — this screen can only trigger a status re-check.
             </p>
           </div>
@@ -176,7 +176,7 @@ export function PartyVerifWorkbench({ requirementId, proposalId, partyData, role
             <ShieldAlert className="size-4 text-amber-700 shrink-0 mt-0.5" />
             <div>
               <p className="text-xs font-semibold text-amber-900">Potential sanction match detected</p>
-              <p className="text-[10px] text-amber-700 mt-0.5">
+              <p className="text-3xs text-amber-700 mt-0.5">
                 Under review by the Party module. This cannot be cleared from here.
               </p>
             </div>
@@ -184,13 +184,13 @@ export function PartyVerifWorkbench({ requirementId, proposalId, partyData, role
           {partyData.potentialMatches && partyData.potentialMatches.length > 0 && (
             <div className="px-3 py-2.5 space-y-1.5">
               {partyData.potentialMatches.map((m, i) => (
-                <div key={i} className="flex items-center justify-between text-[11px]">
+                <div key={i} className="flex items-center justify-between text-2xs">
                   <div>
                     <span className="font-medium text-foreground">{m.matchedName}</span>
                     <span className="text-muted-foreground"> · {m.listName}</span>
                   </div>
                   <span className={cn(
-                    'px-1.5 py-0.5 rounded text-[10px] font-medium',
+                    'px-1.5 py-0.5 rounded text-3xs font-medium',
                     m.score >= 80 ? 'bg-red-100 text-red-700' : m.score >= 60 ? 'bg-amber-100 text-amber-700' : 'bg-muted text-muted-foreground',
                   )}>
                     {m.score}% match
@@ -222,11 +222,11 @@ export function PartyVerifWorkbench({ requirementId, proposalId, partyData, role
             <RefreshCw className={cn('size-3.5', rechecking && 'animate-spin')} />
             {rechecking ? 'Checking with Party module…' : 'Check Party Status'}
           </button>
-          <p className="text-[10px] text-muted-foreground text-center">
+          <p className="text-3xs text-muted-foreground text-center">
             Triggers a re-fetch from the Party module. Ops cannot approve or clear any check result.
           </p>
           {effective.lastCheckedAt && (
-            <p className="text-[10px] text-muted-foreground/60 text-center">
+            <p className="text-3xs text-muted-foreground/60 text-center">
               Last checked: {fmtTime(effective.lastCheckedAt)}
             </p>
           )}
@@ -245,7 +245,7 @@ function PartyIdentityRow({ partyData }: { partyData: NonNullable<PartyVerifWork
     <div className="flex items-center gap-2">
       <Building2 className="size-3.5 text-muted-foreground shrink-0" />
       <span className="text-xs font-medium text-foreground">{partyData.companyName}</span>
-      <span className="font-mono text-[10px] text-muted-foreground">{partyData.partyRef}</span>
+      <span className="font-mono text-3xs text-muted-foreground">{partyData.partyRef}</span>
     </div>
   );
 }
@@ -268,10 +268,10 @@ function PartyIdentityCard({
         <Building2 className="size-4 text-muted-foreground shrink-0" />
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-foreground">{partyData.companyName}</p>
-          <p className="font-mono text-[10px] text-muted-foreground">{partyData.partyRef}</p>
+          <p className="font-mono text-3xs text-muted-foreground">{partyData.partyRef}</p>
         </div>
         <span className={cn(
-          'shrink-0 text-[10px] font-medium px-2 py-0.5 rounded-md border',
+          'shrink-0 text-3xs font-medium px-2 py-0.5 rounded-md border',
           effectiveActive
             ? 'bg-green-50 text-green-700 border-green-200'
             : 'bg-muted/50 text-muted-foreground/50 border-border/40',
@@ -282,14 +282,14 @@ function PartyIdentityCard({
 
       <div className="grid grid-cols-2 gap-0 divide-x divide-border/50">
         <div className="px-4 py-3">
-          <p className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium mb-1.5">KYC</p>
-          <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-medium', kycCfg.cls)}>
+          <p className="text-3xs uppercase tracking-wide text-muted-foreground font-medium mb-1.5">KYC</p>
+          <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-3xs font-medium', kycCfg.cls)}>
             <KycIcon className="size-3" /> {kycCfg.label}
           </span>
         </div>
         <div className="px-4 py-3">
-          <p className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium mb-1.5">Sanctions</p>
-          <span className={cn('inline-flex items-center px-2 py-0.5 rounded-md border text-[10px] font-medium', sanCfg.cls)}>
+          <p className="text-3xs uppercase tracking-wide text-muted-foreground font-medium mb-1.5">Sanctions</p>
+          <span className={cn('inline-flex items-center px-2 py-0.5 rounded-md border text-3xs font-medium', sanCfg.cls)}>
             {sanCfg.label}
           </span>
         </div>
@@ -300,7 +300,7 @@ function PartyIdentityCard({
 
 function ModuleNote() {
   return (
-    <p className="flex items-center gap-1.5 text-[10px] text-muted-foreground/60">
+    <p className="flex items-center gap-1.5 text-3xs text-muted-foreground/60">
       <Info className="size-3 shrink-0" />
       Party master record sourced from the Party module (§8.5). Ops cannot adjudicate KYC or sanction outcomes.
     </p>

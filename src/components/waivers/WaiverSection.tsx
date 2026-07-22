@@ -66,7 +66,7 @@ function WaiverForm({
       className="space-y-3"
     >
       <div>
-        <p className="text-[10px] text-muted-foreground uppercase tracking-wide font-medium mb-0.5">
+        <p className="text-3xs text-muted-foreground uppercase tracking-wide font-medium mb-0.5">
           Requirement
         </p>
         <p className="text-sm font-medium text-foreground">{requirementLabel}</p>
@@ -75,7 +75,7 @@ function WaiverForm({
       {isMintGating && (
         <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg border border-amber-200 bg-amber-50">
           <AlertTriangle className="size-3.5 text-amber-600 shrink-0 mt-0.5" />
-          <p className="text-[11px] text-amber-800">
+          <p className="text-2xs text-amber-800">
             <span className="font-semibold">Mint-gating requirement.</span>{' '}
             Waiving it lets the proposal proceed without this being satisfied.
             This needs <span className="font-semibold">{approverLabel}</span> sign-off before it takes effect.
@@ -87,7 +87,7 @@ function WaiverForm({
         <label className="text-xs font-medium text-foreground">
           Justification <span className="text-red-500">*</span>
         </label>
-        <p className="text-[10px] text-muted-foreground">
+        <p className="text-3xs text-muted-foreground">
           Audited per BR-PRP-13 — forms part of the permanent record.
         </p>
         <textarea
@@ -172,21 +172,21 @@ export function WaiverSection({
       <div className="rounded-lg border border-violet-200 bg-violet-50/50 overflow-hidden">
         <div className="px-3 py-2 border-b border-violet-200 bg-violet-50 flex items-center gap-2">
           <ShieldCheck className="size-3.5 text-violet-600 shrink-0" />
-          <p className="text-[10px] font-semibold text-violet-800 uppercase tracking-wider flex-1">
+          <p className="text-3xs font-semibold text-violet-800 uppercase tracking-wider flex-1">
             Waiver — Approved
           </p>
-          <span className="text-[10px] text-violet-600">{fmtDT(waiver.decidedAt!)}</span>
+          <span className="text-3xs text-violet-600">{fmtDT(waiver.decidedAt!)}</span>
         </div>
         <div className="px-3 py-3 space-y-1.5 text-xs">
           <div>
-            <p className="text-[10px] text-violet-600 font-medium uppercase tracking-wide mb-0.5">Justification</p>
+            <p className="text-3xs text-violet-600 font-medium uppercase tracking-wide mb-0.5">Justification</p>
             <p className="text-violet-900">{waiver.reason}</p>
           </div>
-          <div className="flex items-center gap-2 text-[11px] text-violet-700">
+          <div className="flex items-center gap-2 text-2xs text-violet-700">
             <User className="size-3 shrink-0" />
             <span>Approved by {waiver.checkerName} · {waiver.checkerRole}</span>
           </div>
-          <p className="text-[10px] text-violet-600 italic">
+          <p className="text-3xs text-violet-600 italic">
             Requirement auto-waived and closed by system following approval.
           </p>
         </div>
@@ -201,20 +201,20 @@ export function WaiverSection({
       <div className="rounded-lg border border-amber-200 bg-amber-50/30 overflow-hidden">
         <div className="px-3 py-2 border-b border-amber-200 bg-amber-50 flex items-center gap-2">
           <Clock className="size-3.5 text-amber-700 shrink-0" />
-          <p className="text-[10px] font-semibold text-amber-800 uppercase tracking-wider flex-1">
+          <p className="text-3xs font-semibold text-amber-800 uppercase tracking-wider flex-1">
             Waiver Requested — Awaiting Sign-off
           </p>
-          <span className="text-[10px] text-amber-600">{fmtDT(waiver.requestedAt)}</span>
+          <span className="text-3xs text-amber-600">{fmtDT(waiver.requestedAt)}</span>
         </div>
         <div className="px-3 py-3 space-y-3">
           <div className="text-xs space-y-1.5">
             <div>
-              <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide mb-0.5">
+              <p className="text-3xs text-muted-foreground font-medium uppercase tracking-wide mb-0.5">
                 Justification
               </p>
               <p className="text-foreground">{waiver.reason}</p>
             </div>
-            <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+            <div className="flex items-center gap-2 text-2xs text-muted-foreground">
               <User className="size-3 shrink-0" />
               <span>Requested by {waiver.makerName} · {waiver.makerRole}</span>
             </div>
@@ -285,7 +285,7 @@ export function WaiverSection({
 
           {/* Non-checker / maker message */}
           {(!isChecker || isMaker) && (
-            <p className="text-[11px] text-amber-700 italic">
+            <p className="text-2xs text-amber-700 italic">
               {isMaker
                 ? `You submitted this \u2014 a different ${approver} must decide.`
                 : `Awaiting ${approver} sign-off.`}
@@ -304,25 +304,25 @@ export function WaiverSection({
         <div className="rounded-lg border border-red-200 bg-red-50/40 overflow-hidden">
           <div className="px-3 py-2 border-b border-red-200 bg-red-50 flex items-center gap-2">
             <XCircle className="size-3.5 text-red-600 shrink-0" />
-            <p className="text-[10px] font-semibold text-red-800 uppercase tracking-wider flex-1">
+            <p className="text-3xs font-semibold text-red-800 uppercase tracking-wider flex-1">
               Waiver Rejected
             </p>
-            <span className="text-[10px] text-red-600">{fmtDT(waiver.decidedAt!)}</span>
+            <span className="text-3xs text-red-600">{fmtDT(waiver.decidedAt!)}</span>
           </div>
           <div className="px-3 py-3 space-y-1.5 text-xs">
             <div>
-              <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide mb-0.5">
+              <p className="text-3xs text-muted-foreground font-medium uppercase tracking-wide mb-0.5">
                 Original justification
               </p>
               <p className="text-foreground">{waiver.reason}</p>
             </div>
-            <div className="flex items-start gap-2 text-[11px] text-red-700">
+            <div className="flex items-start gap-2 text-2xs text-red-700">
               <User className="size-3 shrink-0 mt-0.5" />
               <span>
                 Rejected by {waiver.checkerName} — &quot;{waiver.rejectionReason}&quot;
               </span>
             </div>
-            <p className="text-[10px] text-muted-foreground italic">
+            <p className="text-3xs text-muted-foreground italic">
               Requirement returns to its working status. Please resolve through normal channels.
             </p>
           </div>
@@ -415,14 +415,14 @@ export function WaiverDrawer({
           {/* Requirement context */}
           <div className="space-y-2">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-1">
+              <p className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
                 Requirement
               </p>
               <p className="text-base font-semibold text-foreground">{requirementLabel}</p>
             </div>
             <div className="flex flex-wrap gap-1.5">
               <span className={cn(
-                'inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] font-medium',
+                'inline-flex items-center gap-1 px-2 py-0.5 rounded border text-3xs font-medium',
                 requirementStatus === 'OPEN'               && 'bg-amber-50 text-amber-700 border-amber-200',
                 requirementStatus === 'IN_PROGRESS'        && 'bg-blue-50 text-blue-700 border-blue-200',
                 requirementStatus === 'EVIDENCE_SUBMITTED' && 'bg-blue-50/70 text-blue-700 border-blue-200',
@@ -430,17 +430,17 @@ export function WaiverDrawer({
                 {requirementStatus.replace(/_/g, ' ')}
               </span>
               {isMintGating && (
-                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide bg-amber-100 text-amber-800 border border-amber-300">
+                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-4xs font-bold uppercase tracking-wide bg-amber-100 text-amber-800 border border-amber-300">
                   Mint-gating
                 </span>
               )}
               {pendingBadge && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wide bg-amber-100 text-amber-800 border border-amber-300">
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-4xs font-semibold uppercase tracking-wide bg-amber-100 text-amber-800 border border-amber-300">
                   <Clock className="size-2.5" /> Waiver Pending
                 </span>
               )}
               {approvedBadge && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wide bg-violet-100 text-violet-700 border border-violet-200">
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-4xs font-semibold uppercase tracking-wide bg-violet-100 text-violet-700 border border-violet-200">
                   <ShieldCheck className="size-2.5" /> Waived
                 </span>
               )}
@@ -449,7 +449,7 @@ export function WaiverDrawer({
 
           {/* Waiver section */}
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-3">
+            <p className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground mb-3">
               Waiver
             </p>
             <WaiverSection

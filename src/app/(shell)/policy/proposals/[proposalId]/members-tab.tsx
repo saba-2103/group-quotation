@@ -282,7 +282,7 @@ export function MembersTab({ censusTab, proposalId, onGoToCensus, censusReady = 
         <div className="flex-1 min-h-0 rounded-2xl border border-border/40 bg-background overflow-auto shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
           <div className="min-w-max">
             {/* Sticky header */}
-            <div className="sticky top-0 z-30 flex items-center gap-0 bg-muted border-b border-border/40 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="sticky top-0 z-30 flex items-center gap-0 bg-muted border-b border-border/40 text-3xs font-semibold uppercase tracking-wider text-muted-foreground">
               {/* Sort header helper */}
               {(() => {
                 const H = ({ col, label, cls }: { col?: string; label: string; cls: string }) =>
@@ -330,26 +330,26 @@ export function MembersTab({ censusTab, proposalId, onGoToCensus, censusReady = 
                     onClick={() => proposalId && router.push(`/policy/proposals/${proposalId}/members/${m.memberRef}?from=members`)}
                   >
                     <div className="px-3 py-3 w-24 shrink-0 sticky left-0 z-10 bg-background group-hover:bg-[#f9f9fa]">
-                      <span className="font-mono text-[11px] text-muted-foreground">{m.memberRef}</span>
+                      <span className="font-mono text-2xs text-muted-foreground">{m.memberRef}</span>
                     </div>
                     <div className="px-3 py-3 w-44 shrink-0 sticky left-24 z-10 bg-background group-hover:bg-[#f9f9fa] border-r border-border/40">
                       <p className="text-sm font-semibold text-foreground leading-snug">{m.name}</p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">{m.gender} · {m.age}y · Self · {empId}</p>
+                      <p className="text-3xs text-muted-foreground mt-0.5">{m.gender} · {m.age}y · Self · {empId}</p>
                     </div>
                     <div className="px-3 py-3 w-24 shrink-0">
                       <span className="text-xs font-medium text-foreground">{m.planCode}</span>
                     </div>
                     <div className="px-3 py-3 w-16 shrink-0 flex justify-center">
                       <span className={cn(
-                        'inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-bold tracking-wide',
+                        'inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-bold tracking-wide',
                         m.classification === 'STP' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-amber-50 text-amber-700 border-amber-200',
                       )}>{m.classification}</span>
                     </div>
                     <div className="px-3 py-3 w-32 shrink-0">
-                      <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium whitespace-nowrap', rt.cls)}>{rt.label}</span>
+                      <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium whitespace-nowrap', rt.cls)}>{rt.label}</span>
                     </div>
                     <div className="px-3 py-3 w-32 shrink-0">
-                      {uw ? <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium whitespace-nowrap', uw.cls)}>{uw.label}</span>
+                      {uw ? <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium whitespace-nowrap', uw.cls)}>{uw.label}</span>
                            : <Minus className="size-3 text-muted-foreground/40" />}
                     </div>
                     <div className="px-3 py-3 w-28 shrink-0 text-right">
@@ -369,19 +369,19 @@ export function MembersTab({ censusTab, proposalId, onGoToCensus, censusReady = 
                     </div>
                     <div className="px-3 py-3 w-44 shrink-0">
                       {pol
-                        ? <span className={cn('text-[10px] font-semibold uppercase tracking-wide leading-tight', pol.cls)}>{pol.label}</span>
+                        ? <span className={cn('text-3xs font-semibold uppercase tracking-wide leading-tight', pol.cls)}>{pol.label}</span>
                         : <Minus className="size-3 text-muted-foreground/40" />}
                     </div>
                     <div className="px-3 py-3 w-16 shrink-0 flex justify-center">
                       {coi
-                        ? <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium',
+                        ? <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium',
                             coi === 'Sent' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-muted text-muted-foreground border-border/40',
                           )}>{coi}</span>
                         : <Minus className="size-3 text-muted-foreground/40" />}
                     </div>
                     <div className="px-3 py-3 w-14 shrink-0 flex justify-center">
                       {m.openItemsCount > 0
-                        ? <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-semibold border border-red-200">{m.openItemsCount}</span>
+                        ? <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 text-3xs font-semibold border border-red-200">{m.openItemsCount}</span>
                         : <Minus className="size-3 text-muted-foreground/40" />}
                     </div>
                   </div>

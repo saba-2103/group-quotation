@@ -297,12 +297,12 @@ function RequiredFieldsForm({
         <div className="flex items-center gap-2">
           <p className="text-sm font-semibold">Version Fields</p>
           {!hasRequiredFields && editable && (
-            <Badge variant="destructive" className="text-[10px]">
+            <Badge variant="destructive" className="text-3xs">
               Required
             </Badge>
           )}
           {hasRequiredFields && (
-            <Badge variant="success" className="text-[10px]">
+            <Badge variant="success" className="text-3xs">
               Complete
             </Badge>
           )}

@@ -137,7 +137,7 @@ export function HeadDashboard() {
       <div className="grid grid-cols-5 gap-2">
         {funnelCounts.map((b) => (
           <div key={b.label} className="rounded-lg border border-border bg-card p-3 flex flex-col gap-1">
-            <span className="text-[11px] text-muted-foreground">{b.label}</span>
+            <span className="text-2xs text-muted-foreground">{b.label}</span>
             <span className="text-xl font-bold tabular-nums">{loading ? '—' : b.count}</span>
             {!loading && totalActive > 0 && (
               <div className="h-1.5 rounded-full bg-muted overflow-hidden mt-1">
@@ -203,7 +203,7 @@ export function HeadDashboard() {
                     <td className="px-4 py-3"><StageBadge status={rfq.statusStage} /></td>
                     <td className="px-4 py-3"><CensusQualityBadge rfq={rfq} /></td>
                     <td className="px-4 py-3">
-                      <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold ${health.style}`}>{health.label}</span>
+                      <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-3xs font-bold ${health.style}`}>{health.label}</span>
                     </td>
                   </tr>
                 );

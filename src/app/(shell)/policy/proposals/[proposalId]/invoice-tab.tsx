@@ -199,7 +199,7 @@ export function InvoicePreview({ proposalId, employerName, premium, inceptionDat
       </div>
 
       {/* Footer note */}
-      <p className="text-center text-[10px] text-gray-400 italic my-3">
+      <p className="text-center text-3xs text-gray-400 italic my-3">
         System-generated proforma invoice · For internal review only · All amounts in INR
       </p>
 
@@ -259,7 +259,7 @@ export function InvoiceEditingCol({
               <span className="flex items-center gap-1.5">
                 History
                 {history.length > 0 && (
-                  <span className="inline-flex items-center justify-center min-w-[16px] h-[16px] rounded-full text-[10px] font-semibold px-1 bg-muted text-muted-foreground">
+                  <span className="inline-flex items-center justify-center min-w-[16px] h-[16px] rounded-full text-3xs font-semibold px-1 bg-muted text-muted-foreground">
                     {history.length}
                   </span>
                 )}
@@ -312,7 +312,7 @@ export function InvoiceEditingCol({
                   <span className="text-xs font-semibold text-foreground">{label}</span>
                   {source === key && <CheckCircle2 className="size-3 text-blue-500 ml-auto" />}
                 </div>
-                <p className="text-[10px] text-muted-foreground">{sub}</p>
+                <p className="text-3xs text-muted-foreground">{sub}</p>
               </button>
             ))}
           </div>
@@ -332,7 +332,7 @@ export function InvoiceEditingCol({
           <div className="rounded-xl border border-border/40 bg-background overflow-hidden">
             <div className="px-4 py-3 border-b border-border/20 bg-muted/20">
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Quote Data</p>
-              <p className="text-[10px] font-mono text-muted-foreground/60 mt-0.5">{quoteSnapshot.quoteId} · {quoteSnapshot.quoteVersionId}</p>
+              <p className="text-3xs font-mono text-muted-foreground/60 mt-0.5">{quoteSnapshot.quoteId} · {quoteSnapshot.quoteVersionId}</p>
             </div>
             <div className="divide-y divide-border/20">
               <div className="flex items-center justify-between px-4 py-2.5 text-xs">
@@ -473,13 +473,13 @@ export function InvoiceEditingCol({
                     <div className="flex items-center gap-2">
                       <p className="text-xs font-mono font-semibold text-foreground">{inv.invoiceNo}</p>
                       <span className={cn(
-                        'text-[10px] font-medium px-1.5 py-0.5 rounded-full border',
+                        'text-3xs font-medium px-1.5 py-0.5 rounded-full border',
                         inv.status === 'PAID'    ? 'bg-green-50 text-green-700 border-green-200' :
                         inv.status === 'PARTIAL' ? 'bg-amber-50 text-amber-700 border-amber-200' :
                                                   'bg-muted/50 text-muted-foreground border-border/40',
                       )}>{inv.status}</span>
                     </div>
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-3xs text-muted-foreground">
                       {new Date(inv.raisedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
                       {' · '}{inv.source === 'census' ? 'Census price' : 'Quote price'}
                     </p>

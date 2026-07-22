@@ -100,7 +100,7 @@ function AcceptNegotiationPage() {
             <AlertTriangle className="size-4 text-amber-600 mt-0.5 shrink-0" />
             <div>
               <p className="text-sm font-semibold text-amber-800">This negotiation loop is already closed.</p>
-              <p className="text-[11px] text-amber-700 mt-0.5">Return to the negotiation tab to see the outcome.</p>
+              <p className="text-2xs text-amber-700 mt-0.5">Return to the negotiation tab to see the outcome.</p>
             </div>
           </div>
         )}
@@ -120,30 +120,30 @@ function AcceptNegotiationPage() {
           </div>
           <div className="px-4 py-4 flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] text-muted-foreground">Version</span>
+              <span className="text-2xs text-muted-foreground">Version</span>
               <span className="text-sm font-semibold">{activeVersion?.name ?? versionId}</span>
             </div>
             {priceRun && (
               <div className="flex items-center justify-between">
-                <span className="text-[11px] text-muted-foreground">Priced premium</span>
+                <span className="text-2xs text-muted-foreground">Priced premium</span>
                 <span className="text-sm font-semibold tabular-nums">{fmtINR(priceRun.finalPremiumInclGst)}</span>
               </div>
             )}
             {alignedDiscountPct !== undefined && (
               <div className="flex items-center justify-between">
-                <span className="text-[11px] text-muted-foreground">Aligned discount</span>
+                <span className="text-2xs text-muted-foreground">Aligned discount</span>
                 <span className="text-sm font-black tabular-nums text-sky-700">{alignedDiscountPct}%</span>
               </div>
             )}
             {alignedPremium !== undefined && (
               <div className="flex items-center justify-between">
-                <span className="text-[11px] text-muted-foreground">Aligned premium</span>
+                <span className="text-2xs text-muted-foreground">Aligned premium</span>
                 <span className="text-sm font-semibold tabular-nums">{fmtINR(alignedPremium)}</span>
               </div>
             )}
             {appetite && (
               <div className="flex items-center justify-between">
-                <span className="text-[11px] text-muted-foreground">Buffer on file</span>
+                <span className="text-2xs text-muted-foreground">Buffer on file</span>
                 <span className="text-sm font-semibold">{bufferPct}%</span>
               </div>
             )}
@@ -164,7 +164,7 @@ function AcceptNegotiationPage() {
         </div>
 
         {error && (
-          <p className="text-[11px] text-destructive flex items-center gap-1">
+          <p className="text-2xs text-destructive flex items-center gap-1">
             <AlertTriangle className="size-3.5 shrink-0" /> {error}
           </p>
         )}

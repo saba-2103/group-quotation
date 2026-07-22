@@ -39,7 +39,7 @@ const SCHEME_CHIP: Record<string, string> = {
 function SchemeChip({ scheme }: { scheme: string }) {
   return (
     <span
-      className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${
+      className={`inline-flex items-center rounded px-1.5 py-0.5 text-3xs font-semibold ring-1 ring-inset ${
         SCHEME_CHIP[scheme] ?? 'bg-muted text-muted-foreground ring-border'
       }`}
     >
@@ -116,7 +116,7 @@ export function Step1ProductsRiders({ schemeType, value, onChange, readOnly }: P
               <p className="text-xs text-muted-foreground">{product.description}</p>
               <div className="mt-1 flex flex-wrap gap-1">
                 {product.defaultBenefits.map((b) => (
-                  <Badge key={b.code} variant="secondary" className="text-[10px]">
+                  <Badge key={b.code} variant="secondary" className="text-3xs">
                     {b.name}
                   </Badge>
                 ))}
@@ -173,7 +173,7 @@ export function Step1ProductsRiders({ schemeType, value, onChange, readOnly }: P
                   </div>
                   <p className="text-xs text-muted-foreground">{rider.description}</p>
                   {blocked && reason && (
-                    <p className="mt-0.5 text-[11px] text-amber-600">{reason}</p>
+                    <p className="mt-0.5 text-2xs text-amber-600">{reason}</p>
                   )}
                 </div>
 

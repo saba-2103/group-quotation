@@ -299,7 +299,7 @@ export default function PlansPage() {
                     <td className="px-4 py-2.5 tabular-nums">{fmt(row.totalSI)}</td>
                     <td className="px-4 py-2.5">
                       {activePlans.length === 0 ? (
-                        <span className="text-[10px] text-muted-foreground italic">Create a plan to allocate</span>
+                        <span className="text-3xs text-muted-foreground italic">Create a plan to allocate</span>
                       ) : (
                         <select
                           className="text-xs border border-border rounded-md px-2 py-1 bg-background focus:outline-none focus:ring-1 focus:ring-primary/30 disabled:opacity-50"
@@ -336,21 +336,21 @@ export default function PlansPage() {
                 <p className="text-xs font-semibold leading-tight">{tmpl.name}</p>
                 <div className="flex gap-1 shrink-0">
                   {tmpl.censusAware && hasCensus && (
-                    <span className="text-[9px] bg-green-50 border border-green-200 text-green-700 rounded-full px-1.5 py-0.5">
+                    <span className="text-4xs bg-green-50 border border-green-200 text-green-700 rounded-full px-1.5 py-0.5">
                       Uses your census
                     </span>
                   )}
                   {tmpl.isCustom && (
-                    <span className="text-[9px] bg-violet-50 border border-violet-200 text-violet-700 rounded-full px-1.5 py-0.5">
+                    <span className="text-4xs bg-violet-50 border border-violet-200 text-violet-700 rounded-full px-1.5 py-0.5">
                       Custom
                     </span>
                   )}
                 </div>
               </div>
-              <p className="text-[10px] text-muted-foreground leading-snug mb-2">{tmpl.description}</p>
+              <p className="text-3xs text-muted-foreground leading-snug mb-2">{tmpl.description}</p>
               <div className="flex flex-wrap gap-1">
                 {tmpl.tags.slice(0, 3).map((t) => (
-                  <span key={t} className="text-[9px] bg-muted border border-border/50 rounded px-1.5 py-0.5">{t}</span>
+                  <span key={t} className="text-4xs bg-muted border border-border/50 rounded px-1.5 py-0.5">{t}</span>
                 ))}
               </div>
             </button>
@@ -397,17 +397,17 @@ export default function PlansPage() {
                     <tr key={plan.planId} className="border-b border-border/30 last:border-0 hover:bg-muted/20 align-top">
                       <td className="px-4 py-3">
                         <div className="font-medium">{plan.name}</div>
-                        <div className="text-muted-foreground text-[10px] font-mono">P{idx + 1}</div>
+                        <div className="text-muted-foreground text-3xs font-mono">P{idx + 1}</div>
                       </td>
                       <td className="px-4 py-3">
                         <span className={cn(
-                          'text-[10px] font-medium border rounded-full px-2 py-0.5 whitespace-nowrap',
+                          'text-3xs font-medium border rounded-full px-2 py-0.5 whitespace-nowrap',
                           ROUTING_COLORS[routing] ?? 'bg-muted text-muted-foreground border-border'
                         )}>
                           {ROUTING_LABELS[routing] ?? routing}
                         </span>
                       </td>
-                      <td className="px-4 py-3 font-mono text-[10px] text-muted-foreground">{plan.productCode ?? '—'}</td>
+                      <td className="px-4 py-3 font-mono text-3xs text-muted-foreground">{plan.productCode ?? '—'}</td>
                       <td className="px-4 py-3">{plan.coverPattern ?? '—'}</td>
                       <td className="px-4 py-3">{plan.sumAssuredBasis ?? '—'}</td>
                       <td className="px-4 py-3 tabular-nums">{allocLives > 0 ? allocLives.toLocaleString() : '—'}</td>
@@ -420,7 +420,7 @@ export default function PlansPage() {
                           <Button
                             size="sm"
                             variant="outline"
-                            className="text-[10px] h-6 px-2"
+                            className="text-3xs h-6 px-2"
                             onClick={() => router.push(`/rfqs/${rfqId}/plans/${plan.planId}`)}
                           >
                             Open detail
@@ -428,13 +428,13 @@ export default function PlansPage() {
                           <Button
                             size="sm"
                             variant="outline"
-                            className="text-[10px] h-6 px-2"
+                            className="text-3xs h-6 px-2"
                             onClick={() => router.push(`/rfqs/${rfqId}/plans/new?planId=${plan.planId}`)}
                           >
                             Edit in wizard
                           </Button>
                           {routing === 'STP' ? (
-                            <span className="text-[10px] text-green-700 flex items-center gap-1 py-0.5">
+                            <span className="text-3xs text-green-700 flex items-center gap-1 py-0.5">
                               <CheckCircle2 className="size-3" /> Pre-approved
                             </span>
                           ) : (
@@ -443,7 +443,7 @@ export default function PlansPage() {
                                 <Button
                                   size="sm"
                                   variant="ghost"
-                                  className="text-[10px] h-6 px-2 text-violet-700 hover:text-violet-800"
+                                  className="text-3xs h-6 px-2 text-violet-700 hover:text-violet-800"
                                   onClick={() => handleRequestPricing(plan)}
                                 >
                                   Request pricing
@@ -454,12 +454,12 @@ export default function PlansPage() {
                                   <Button
                                     size="sm"
                                     variant="ghost"
-                                    className="text-[10px] h-6 px-2 text-destructive hover:text-destructive"
+                                    className="text-3xs h-6 px-2 text-destructive hover:text-destructive"
                                     onClick={() => handleCancelTask(plan, HandoffKind.ACTUARY)}
                                   >
                                     Cancel pricing req.
                                   </Button>
-                                  <span className="text-[10px] text-muted-foreground underline cursor-pointer">
+                                  <span className="text-3xs text-muted-foreground underline cursor-pointer">
                                     Open in actuary queue
                                   </span>
                                 </>
@@ -468,7 +468,7 @@ export default function PlansPage() {
                                 <Button
                                   size="sm"
                                   variant="ghost"
-                                  className="text-[10px] h-6 px-2 text-amber-700 hover:text-amber-800"
+                                  className="text-3xs h-6 px-2 text-amber-700 hover:text-amber-800"
                                   onClick={() => handleReferToUW(plan)}
                                 >
                                   Refer to UW
@@ -479,12 +479,12 @@ export default function PlansPage() {
                                   <Button
                                     size="sm"
                                     variant="ghost"
-                                    className="text-[10px] h-6 px-2 text-destructive hover:text-destructive"
+                                    className="text-3xs h-6 px-2 text-destructive hover:text-destructive"
                                     onClick={() => handleCancelTask(plan, HandoffKind.UW)}
                                   >
                                     Cancel UW referral
                                   </Button>
-                                  <span className="text-[10px] text-muted-foreground underline cursor-pointer">
+                                  <span className="text-3xs text-muted-foreground underline cursor-pointer">
                                     Open in UW queue
                                   </span>
                                 </>

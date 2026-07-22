@@ -110,7 +110,7 @@ export function ProposalSideNav({
         const groupTabs = keys.map((k) => TABS.find((t) => t.key === k)!);
         return (
           <div key={groupLabel} className="flex flex-col mb-1">
-            <p className="px-3 pt-0 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60 select-none">
+            <p className="px-3 pt-0 pb-1 text-3xs font-semibold uppercase tracking-wider text-muted-foreground/60 select-none">
               {groupLabel}
             </p>
             {groupTabs.map(({ key, label, icon: Icon, description }) => {
@@ -157,7 +157,7 @@ export function ProposalSideNav({
                   {isWorkflow && description ? (
                     <span className="flex-1 min-w-0 flex flex-col gap-0">
                       <span className="truncate leading-tight">{label}</span>
-                      <span className="truncate text-[10px] text-muted-foreground leading-tight font-normal">{description}</span>
+                      <span className="truncate text-3xs text-muted-foreground leading-tight font-normal">{description}</span>
                     </span>
                   ) : (
                     <span className="flex-1 truncate">{label}</span>

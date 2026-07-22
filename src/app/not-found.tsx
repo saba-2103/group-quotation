@@ -11,7 +11,7 @@ export default function NotFound() {
         <span className="relative bottom-3 text-[5rem] font-black tracking-tighter text-foreground/20">0</span>
         <span className="text-[11rem] font-black tracking-tighter text-foreground/[0.06]">4</span>
         {/* Floating label */}
-        <span className="absolute inset-0 flex items-center justify-center text-[11px] font-semibold uppercase tracking-[0.3em] text-muted-foreground">
+        <span className="absolute inset-0 flex items-center justify-center text-2xs font-semibold uppercase tracking-[0.3em] text-muted-foreground">
           Not found
         </span>
       </div>

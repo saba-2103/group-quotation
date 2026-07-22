@@ -36,7 +36,7 @@ function DealProfileHero() {
       <div className="grid grid-cols-12 gap-6">
         {/* Left block */}
         <div className="col-span-5 flex flex-col gap-2">
-          <h2 className="text-xl font-semibold text-[#1B2B5E] leading-tight">{mockQuoteDetail.dealName}</h2>
+          <h2 className="text-xl font-semibold text-brand leading-tight">{mockQuoteDetail.dealName}</h2>
           <div className="flex flex-col gap-1.5 mt-1">
             <ProfileRow label="Policy Type" value={d.policyType} />
             <ProfileRow label="Inception Date" value={d.inceptionDate} />
@@ -82,7 +82,7 @@ function HighlightRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline justify-between">
       <span className="text-xs text-muted-foreground">{label}</span>
-      <span className="text-sm font-semibold text-[#1B2B5E]">{value}</span>
+      <span className="text-sm font-semibold text-brand">{value}</span>
     </div>
   );
 }
@@ -191,7 +191,7 @@ function evaluateMphAppetite(p: Partial<MphFormState>): PreviewResult {
 
 function AdvisoryChip({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-medium text-amber-700 mt-1.5">
+    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-3xs font-medium text-amber-700 mt-1.5">
       <AlertTriangle className="size-2.5 shrink-0" /> {children}
     </span>
   );
@@ -203,7 +203,7 @@ function PanelSection({ title, badge, children }: { title: string; badge?: strin
       <div className="flex items-center gap-2 pb-2 border-b border-border/30">
         <p className="text-xs font-semibold text-foreground">{title}</p>
         {badge && (
-          <span className="rounded-full bg-muted border border-border/40 px-2 py-0 text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">
+          <span className="rounded-full bg-muted border border-border/40 px-2 py-0 text-3xs font-semibold text-muted-foreground uppercase tracking-wide">
             {badge}
           </span>
         )}
@@ -216,7 +216,7 @@ function PanelSection({ title, badge, children }: { title: string; badge?: strin
 function PreviewRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-[10px] text-muted-foreground">{label}</span>
+      <span className="text-3xs text-muted-foreground">{label}</span>
       <span className="text-xs font-semibold text-foreground">{value}</span>
     </div>
   );
@@ -225,7 +225,7 @@ function PreviewRow({ label, value }: { label: string; value: string }) {
 function EnvRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-[10px] text-muted-foreground">{label}</span>
+      <span className="text-3xs text-muted-foreground">{label}</span>
       <span className="text-xs font-medium text-foreground">{value}</span>
     </div>
   );
@@ -257,7 +257,7 @@ function MphCategorizationCard() {
       ? 'bg-blue-50 text-blue-700 border-blue-200'
       : segmentBand === 'MID_CORPORATE'
       ? 'bg-purple-50 text-purple-700 border-purple-200'
-      : 'bg-[#1B2B5E]/10 text-[#1B2B5E] border-[#1B2B5E]/20';
+      : 'bg-brand/10 text-brand border-brand/20';
 
   const handleSave = () => {
     const appetite = {
@@ -279,7 +279,7 @@ function MphCategorizationCard() {
       <div className="flex items-start justify-between px-5 py-4 border-b border-border/30">
         <div>
           <h4 className="text-sm font-semibold text-foreground">MPH Categorization</h4>
-          <p className="text-[11px] text-muted-foreground mt-0.5 max-w-2xl">
+          <p className="text-2xs text-muted-foreground mt-0.5 max-w-2xl">
             Profiles the master policyholder — pre-configures the rate card, UW authority band, and discount buffer via the rule engine.
             Determines whether the case quotes straight-through.
           </p>
@@ -302,7 +302,7 @@ function MphCategorizationCard() {
 
             {/* Industry */}
             <div>
-              <label className="text-[11px] text-muted-foreground block mb-1">Industry</label>
+              <label className="text-2xs text-muted-foreground block mb-1">Industry</label>
               <Input
                 value={industry}
                 onChange={(e) => { setIndustry(e.target.value); dirty(); }}
@@ -312,7 +312,7 @@ function MphCategorizationCard() {
 
             {/* Lives */}
             <div>
-              <label className="text-[11px] text-muted-foreground block mb-1">Lives</label>
+              <label className="text-2xs text-muted-foreground block mb-1">Lives</label>
               <Input
                 type="number"
                 min="1"
@@ -320,14 +320,14 @@ function MphCategorizationCard() {
                 onChange={(e) => { setLives(Number(e.target.value) || 0); dirty(); }}
                 className="h-7 text-xs"
               />
-              <p className="text-[10px] text-muted-foreground mt-1 leading-snug">
+              <p className="text-3xs text-muted-foreground mt-1 leading-snug">
                 Drives segment band (SME &lt;100 / Mid-corporate 100–500 / Corporate &gt;500)
               </p>
             </div>
 
             {/* White collar % */}
             <div>
-              <label className="text-[11px] text-muted-foreground block mb-1">White collar %</label>
+              <label className="text-2xs text-muted-foreground block mb-1">White collar %</label>
               <Input
                 type="number"
                 min="0"
@@ -336,13 +336,13 @@ function MphCategorizationCard() {
                 onChange={(e) => { setWhiteCollarPct(Math.min(100, Math.max(0, Number(e.target.value)))); dirty(); }}
                 className="h-7 text-xs"
               />
-              <p className="text-[10px] text-muted-foreground mt-1">Blue collar: {blueCollarPct}%</p>
+              <p className="text-3xs text-muted-foreground mt-1">Blue collar: {blueCollarPct}%</p>
               {whiteCollarPct < 50 && <AdvisoryChip>Blue-collar majority — referral required</AdvisoryChip>}
             </div>
 
             {/* Zones */}
             <div>
-              <label className="text-[11px] text-muted-foreground block mb-1">Locations / zones</label>
+              <label className="text-2xs text-muted-foreground block mb-1">Locations / zones</label>
               <Input
                 type="number"
                 min="1"
@@ -355,7 +355,7 @@ function MphCategorizationCard() {
 
             {/* Hazard class */}
             <div>
-              <label className="text-[11px] text-muted-foreground block mb-1">Sector hazard class</label>
+              <label className="text-2xs text-muted-foreground block mb-1">Sector hazard class</label>
               <Select value={hazardClass} onValueChange={(v) => { setHazardClass(v as HazardClass); dirty(); }}>
                 <SelectTrigger className="h-7 text-xs">
                   <SelectValue />
@@ -374,7 +374,7 @@ function MphCategorizationCard() {
 
             {/* Hazardous roles toggle */}
             <div>
-              <label className="text-[11px] text-muted-foreground block mb-1">Hazardous roles present</label>
+              <label className="text-2xs text-muted-foreground block mb-1">Hazardous roles present</label>
               <div className="flex items-center gap-2 mt-1.5">
                 <button
                   role="switch"
@@ -387,18 +387,18 @@ function MphCategorizationCard() {
                 >
                   <span className={cn('block h-4 w-4 rounded-full bg-white shadow-sm transition-transform', hazardousRoles ? 'translate-x-4' : 'translate-x-0.5')} />
                 </button>
-                <span className="text-[11px] text-muted-foreground">Heights, machinery, or driving duties present</span>
+                <span className="text-2xs text-muted-foreground">Heights, machinery, or driving duties present</span>
               </div>
               {hazardousRoles && <AdvisoryChip>Actuary referral required</AdvisoryChip>}
             </div>
 
             {/* Business type (read-only) */}
             <div className="col-span-2">
-              <label className="text-[11px] text-muted-foreground block mb-1">Business type</label>
+              <label className="text-2xs text-muted-foreground block mb-1">Business type</label>
               <div className="rounded-md bg-muted/30 border border-border/40 px-3 py-1.5 text-xs font-medium text-foreground">
                 {businessType.replace(/_/g, ' ')}
               </div>
-              <p className="text-[10px] text-muted-foreground mt-1">
+              <p className="text-3xs text-muted-foreground mt-1">
                 Sourced from Key Data. TAKEOVER adds a referral reason to the rule engine evaluation.
               </p>
             </div>
@@ -410,7 +410,7 @@ function MphCategorizationCard() {
 
           {/* Panel 3 — Preapproved package preview */}
           <PanelSection title="Preapproved package" badge="PREVIEW">
-            <p className="text-[10px] text-muted-foreground -mt-1 mb-2">
+            <p className="text-3xs text-muted-foreground -mt-1 mb-2">
               Indicative — local mirror. Engine stamps the governing package on Save.
             </p>
             <div className="grid grid-cols-2 gap-4">
@@ -426,7 +426,7 @@ function MphCategorizationCard() {
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 border border-green-200 px-2.5 py-1 text-xs font-medium text-green-700 w-fit">
                       <Check className="size-3" /> Straight-through
                     </span>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-2xs text-muted-foreground">
                       Sales can quote and discount up to {preview.maxDiscountPct}% without referral.
                     </p>
                   </>
@@ -435,16 +435,16 @@ function MphCategorizationCard() {
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-1 text-xs font-medium text-amber-700 w-fit">
                       <AlertTriangle className="size-3" /> Referral required
                     </span>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-2xs text-muted-foreground">
                       Discounts beyond the buffer require UW or actuary sign-off. The rate card enforces this.
                     </p>
                   </>
                 )}
                 {preview.referralReasons.length > 0 && (
                   <div className="flex flex-col gap-1 pt-1">
-                    <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">Why it&rsquo;s flagged</p>
+                    <p className="text-3xs font-semibold text-muted-foreground uppercase tracking-wide">Why it&rsquo;s flagged</p>
                     {preview.referralReasons.map((r) => (
-                      <div key={r} className="flex items-center gap-1.5 text-[11px] text-amber-700">
+                      <div key={r} className="flex items-center gap-1.5 text-2xs text-amber-700">
                         <AlertTriangle className="size-2.5 shrink-0" /> {r}
                       </div>
                     ))}
@@ -456,7 +456,7 @@ function MphCategorizationCard() {
 
           {/* Panel 4 — Governing envelope */}
           <PanelSection title="Governing envelope" badge="STAMPED">
-            <p className="text-[10px] text-muted-foreground -mt-1 mb-2">
+            <p className="text-3xs text-muted-foreground -mt-1 mb-2">
               Stamped by rule engine · binds rate card, scenarios &amp; dispatch
             </p>
             {governingAppetite ? (
@@ -467,9 +467,9 @@ function MphCategorizationCard() {
                   <EnvRow label="UW authority" value={governingAppetite.uwAuthorityBand} />
                   <EnvRow label="Rate card ref" value={governingAppetite.preapprovedCardRef ?? '—'} />
                   <div>
-                    <p className="text-[10px] text-muted-foreground mb-0.5">Source</p>
+                    <p className="text-3xs text-muted-foreground mb-0.5">Source</p>
                     <span className={cn(
-                      'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium',
+                      'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-3xs font-medium',
                       governingAppetite.source === 'engine-server'
                         ? 'bg-green-50 text-green-700 border-green-200'
                         : 'bg-amber-50 text-amber-700 border-amber-200'
@@ -486,12 +486,12 @@ function MphCategorizationCard() {
                     })}
                   />
                 </div>
-                <p className="text-[10px] text-muted-foreground border-t border-border/30 pt-2 leading-snug">
+                <p className="text-3xs text-muted-foreground border-t border-border/30 pt-2 leading-snug">
                   This package was stamped by the rule engine on save and cannot be overridden from this screen. Re-save to update it.
                 </p>
               </div>
             ) : (
-              <div className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-[11px] text-amber-700 leading-snug">
+              <div className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-2xs text-amber-700 leading-snug">
                 No governing package on this RFQ yet. Save the profile above and the rule engine will stamp it server-side.
               </div>
             )}
@@ -499,38 +499,38 @@ function MphCategorizationCard() {
 
           {/* Panel 5 — Client segmentation */}
           <PanelSection title="Client segmentation">
-            <p className="text-[10px] text-muted-foreground -mt-1 mb-2">Derived · updates as you edit</p>
+            <p className="text-3xs text-muted-foreground -mt-1 mb-2">Derived · updates as you edit</p>
             <div className="grid grid-cols-3 gap-4">
               <div className="flex flex-col gap-1.5">
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wide font-medium">Segment band</p>
+                <p className="text-3xs text-muted-foreground uppercase tracking-wide font-medium">Segment band</p>
                 <span className={cn('inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold w-fit', segmentColor)}>
                   {segmentLabel}
                 </span>
               </div>
               <div className="flex flex-col gap-1.5">
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wide font-medium">Occupation mix</p>
+                <p className="text-3xs text-muted-foreground uppercase tracking-wide font-medium">Occupation mix</p>
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center gap-2">
                     <div className="h-2 rounded-full bg-blue-400 min-w-[4px]" style={{ width: `${whiteCollarPct}%` }} />
-                    <span className="text-[11px] text-muted-foreground">{whiteCollarPct}% white</span>
+                    <span className="text-2xs text-muted-foreground">{whiteCollarPct}% white</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <div className="h-2 rounded-full bg-muted-foreground/30 min-w-[4px]" style={{ width: `${blueCollarPct}%` }} />
-                    <span className="text-[11px] text-muted-foreground">{blueCollarPct}% blue</span>
+                    <span className="text-2xs text-muted-foreground">{blueCollarPct}% blue</span>
                   </div>
                 </div>
                 {blueCollarPct > whiteCollarPct && (
-                  <p className="text-[10px] text-amber-600 mt-0.5">Blue-collar majority — referral band applies</p>
+                  <p className="text-3xs text-amber-600 mt-0.5">Blue-collar majority — referral band applies</p>
                 )}
               </div>
               <div className="flex flex-col gap-1.5">
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wide font-medium">Locations</p>
+                <p className="text-3xs text-muted-foreground uppercase tracking-wide font-medium">Locations</p>
                 <p className="text-sm font-semibold tabular-nums">{zones} location{zones !== 1 ? 's' : ''}</p>
                 {zones > 5 && (
-                  <p className="text-[10px] text-amber-600">Multi-zone — referral required</p>
+                  <p className="text-3xs text-amber-600">Multi-zone — referral required</p>
                 )}
                 <button
-                  className="text-[11px] text-primary hover:underline text-left mt-1"
+                  className="text-2xs text-primary hover:underline text-left mt-1"
                   onClick={() => console.log('Navigate to /rfqs/:rfqId/subsidiaries')}
                 >
                   Plans can be scoped per subsidiary →
@@ -561,14 +561,14 @@ function SubsidiariesCard() {
             </div>
             <Badge
               variant={s.status === 'ACTIVE' ? 'success' : 'secondary'}
-              className="text-[10px]"
+              className="text-3xs"
             >
               {s.status}
             </Badge>
           </div>
         ))}
       </div>
-      <p className="text-[11px] text-muted-foreground mt-3">Subsidiary lives are included in total headcount</p>
+      <p className="text-2xs text-muted-foreground mt-3">Subsidiary lives are included in total headcount</p>
     </Card>
   );
 }
@@ -580,7 +580,7 @@ function CensusHeadcountCard() {
       <div className="flex items-center gap-3 mb-3">
         <div className="flex items-center gap-1.5">
           <Users className="size-4 text-muted-foreground" />
-          <span className="text-lg font-bold text-[#1B2B5E]">{c.totalLives.toLocaleString()}</span>
+          <span className="text-lg font-bold text-brand">{c.totalLives.toLocaleString()}</span>
           <span className="text-xs text-muted-foreground">Total Lives</span>
         </div>
       </div>
@@ -618,7 +618,7 @@ function ClaimsExperiencePanel() {
               <span className="text-xs text-muted-foreground shrink-0">{formatSize(f.sizeKb)}</span>
             </div>
             <div className="flex items-center justify-between mt-2">
-              <span className="text-[11px] text-muted-foreground">Uploaded {f.uploadedOn} by {f.uploadedBy}</span>
+              <span className="text-2xs text-muted-foreground">Uploaded {f.uploadedOn} by {f.uploadedBy}</span>
               <div className="flex items-center gap-1">
                 <ActionBtn icon={Eye} label="Preview" />
                 <ActionBtn icon={Download} label="Download" />
@@ -641,7 +641,7 @@ function DispatchPanel() {
   return (
     <Card title="Dispatch">
       <div className="flex flex-col gap-0 mb-3">
-        <div className="grid grid-cols-4 gap-2 text-[11px] text-muted-foreground font-medium uppercase tracking-wider pb-1.5 border-b border-border/30">
+        <div className="grid grid-cols-4 gap-2 text-2xs text-muted-foreground font-medium uppercase tracking-wider pb-1.5 border-b border-border/30">
           <span>Version</span>
           <span>Dispatched To</span>
           <span>Date</span>
@@ -670,14 +670,14 @@ function DispatchPanel() {
 function NegotiationPanel() {
   const neg = mockQuoteDetail.negotiation;
   return (
-    <Card title="Negotiation" action={<Badge className="bg-blue-100 text-blue-800 border-blue-200 text-[10px]">Round 2 Complete</Badge>}>
+    <Card title="Negotiation" action={<Badge className="bg-blue-100 text-blue-800 border-blue-200 text-3xs">Round 2 Complete</Badge>}>
       <div className="flex flex-col gap-3 mb-3">
         {neg.rounds.map((r) => (
           <div key={r.number} className="relative pl-5 pb-3 border-l-2 border-border/40 last:border-0">
-            <div className="absolute left-[-5px] top-0.5 size-2 rounded-full bg-[#1B2B5E]" />
+            <div className="absolute left-[-5px] top-0.5 size-2 rounded-full bg-brand" />
             <div className="flex items-center gap-2 mb-1">
               <span className="text-xs font-semibold text-foreground">Round {r.number}</span>
-              <span className="text-[11px] text-muted-foreground">{r.date}</span>
+              <span className="text-2xs text-muted-foreground">{r.date}</span>
             </div>
             <div className="grid grid-cols-3 gap-2 text-xs">
               <div><span className="text-muted-foreground">Broker ask:</span> <span className="font-medium">{r.brokerAsk}</span></div>
@@ -721,16 +721,16 @@ function QuoteVersionsSection() {
             <div className="flex items-center justify-between">
               <span className="text-sm font-semibold">{v.label}</span>
               {v.isFrozen && (
-                <Badge className="bg-green-100 text-green-800 border-green-200 text-[10px] gap-1">
+                <Badge className="bg-green-100 text-green-800 border-green-200 text-3xs gap-1">
                   <Lock className="size-2.5" /> FROZEN
                 </Badge>
               )}
               {v.isActive && (
                 <div className="flex items-center gap-1.5">
-                  <Badge className="bg-blue-100 text-blue-800 border-blue-200 text-[10px] gap-1">
+                  <Badge className="bg-blue-100 text-blue-800 border-blue-200 text-3xs gap-1">
                     <Circle className="size-2.5 fill-blue-600" /> PRICED
                   </Badge>
-                  <Badge variant="outline" className="text-[10px]">ACTIVE</Badge>
+                  <Badge variant="outline" className="text-3xs">ACTIVE</Badge>
                 </div>
               )}
             </div>
@@ -778,7 +778,7 @@ function Card({ title, action, children }: { title: string; action?: React.React
 function KV({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-[11px] text-muted-foreground">{label}</span>
+      <span className="text-2xs text-muted-foreground">{label}</span>
       <span className={cn('text-sm font-medium text-foreground', mono && 'font-mono text-xs')}>{value}</span>
     </div>
   );
@@ -820,7 +820,7 @@ export default function ExploreQuoteDetailPage() {
                 <div
                   key={m.label}
                   className={cn(
-                    'flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border',
+                    'flex items-center gap-1 px-2 py-0.5 rounded-full text-3xs font-medium border',
                     m.status === 'done' && 'bg-green-50 text-green-700 border-green-200',
                     m.status === 'in_progress' && 'bg-amber-50 text-amber-700 border-amber-200',
                     m.status === 'pending' && 'bg-muted text-muted-foreground border-border/40',

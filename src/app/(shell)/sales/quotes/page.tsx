@@ -309,7 +309,7 @@ export default function SalesQuotesPage() {
               key={g}
               onClick={() => toggleStatus(g)}
               className={cn(
-                'h-6 px-2.5 rounded-full text-[11px] font-medium border transition-colors',
+                'h-6 px-2.5 rounded-full text-2xs font-medium border transition-colors',
                 statusFilter.has(g)
                   ? 'bg-foreground text-background border-foreground'
                   : 'border-border text-muted-foreground hover:text-foreground',
@@ -327,7 +327,7 @@ export default function SalesQuotesPage() {
               key={s}
               onClick={() => toggleScheme(s)}
               className={cn(
-                'h-6 px-2.5 rounded-full text-[11px] font-medium border transition-colors',
+                'h-6 px-2.5 rounded-full text-2xs font-medium border transition-colors',
                 schemeFilter.has(s)
                   ? 'bg-foreground text-background border-foreground'
                   : 'border-border text-muted-foreground hover:text-foreground',
@@ -353,7 +353,7 @@ export default function SalesQuotesPage() {
           <AlertTriangle className="size-3" />
           Needs Attention
           <span className={cn(
-            'rounded-full px-1.5 py-0 text-[10px] font-bold',
+            'rounded-full px-1.5 py-0 text-3xs font-bold',
             needsAttentionFilter ? 'bg-white/30 text-white' : 'bg-amber-100 text-amber-700',
           )}>
             {attentionCount}
@@ -410,25 +410,25 @@ export default function SalesQuotesPage() {
           <table className="w-full text-sm border-collapse">
             <thead className="sticky top-0 z-10 bg-background border-b border-border">
               <tr>
-                <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wide px-5 py-2 w-[220px]">
+                <th className="text-left text-2xs font-medium text-muted-foreground uppercase tracking-wide px-5 py-2 w-[220px]">
                   Client
                 </th>
-                <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wide px-3 py-2 w-[130px]">
+                <th className="text-left text-2xs font-medium text-muted-foreground uppercase tracking-wide px-3 py-2 w-[130px]">
                   Quote #
                 </th>
-                <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wide px-3 py-2 w-[120px]">
+                <th className="text-left text-2xs font-medium text-muted-foreground uppercase tracking-wide px-3 py-2 w-[120px]">
                   Scheme / Type
                 </th>
-                <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wide px-3 py-2 w-[190px]">
+                <th className="text-left text-2xs font-medium text-muted-foreground uppercase tracking-wide px-3 py-2 w-[190px]">
                   Active Version
                 </th>
-                <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wide px-3 py-2 w-[110px]">
+                <th className="text-left text-2xs font-medium text-muted-foreground uppercase tracking-wide px-3 py-2 w-[110px]">
                   Premium
                 </th>
-                <th className="text-left text-[11px] font-medium text-muted-foreground uppercase tracking-wide px-3 py-2 w-[130px]">
+                <th className="text-left text-2xs font-medium text-muted-foreground uppercase tracking-wide px-3 py-2 w-[130px]">
                   Action Needed
                 </th>
-                <th className="text-right text-[11px] font-medium text-muted-foreground uppercase tracking-wide px-5 py-2 w-[120px]">
+                <th className="text-right text-2xs font-medium text-muted-foreground uppercase tracking-wide px-5 py-2 w-[120px]">
                   Actions
                 </th>
               </tr>
@@ -470,7 +470,7 @@ function QuoteRow({ quote: q, onClick }: { quote: SalesPipelineQuote; onClick: (
       <td className="px-5 py-3">
         <p className="font-medium text-foreground truncate max-w-[200px]">{q.employerName}</p>
         {enrich.brokerName && (
-          <p className="text-[11px] text-muted-foreground">{enrich.brokerName}</p>
+          <p className="text-2xs text-muted-foreground">{enrich.brokerName}</p>
         )}
       </td>
 
@@ -488,10 +488,10 @@ function QuoteRow({ quote: q, onClick }: { quote: SalesPipelineQuote; onClick: (
       {/* Scheme / Type */}
       <td className="px-3 py-3">
         <div className="flex flex-col gap-1">
-          <span className={cn('text-[11px] font-semibold border rounded px-1.5 py-0.5 w-fit', SCHEME_CLS[q.scheme])}>
+          <span className={cn('text-2xs font-semibold border rounded px-1.5 py-0.5 w-fit', SCHEME_CLS[q.scheme])}>
             {q.scheme}
           </span>
-          <span className={cn('text-[10px] font-medium rounded px-1.5 py-0.5 w-fit', BIZ_CLS[enrich.businessType])}>
+          <span className={cn('text-3xs font-medium rounded px-1.5 py-0.5 w-fit', BIZ_CLS[enrich.businessType])}>
             {BIZ_LABEL[enrich.businessType]}
           </span>
         </div>
@@ -499,7 +499,7 @@ function QuoteRow({ quote: q, onClick }: { quote: SalesPipelineQuote; onClick: (
 
       {/* Active Version */}
       <td className="px-3 py-3">
-        <span className={cn('text-[11px] font-medium rounded-md px-2 py-1', versionDisplay.chipClass)}>
+        <span className={cn('text-2xs font-medium rounded-md px-2 py-1', versionDisplay.chipClass)}>
           {versionDisplay.label}
         </span>
       </td>
@@ -511,7 +511,7 @@ function QuoteRow({ quote: q, onClick }: { quote: SalesPipelineQuote; onClick: (
             'text-sm font-medium tabular-nums',
             isTerminal(q.pipelineStatus) ? 'text-muted-foreground' : 'text-foreground',
           )}>
-            {fmtINR(q.premiumInclGst)}<span className="text-[10px] text-muted-foreground">/yr</span>
+            {fmtINR(q.premiumInclGst)}<span className="text-3xs text-muted-foreground">/yr</span>
           </span>
         ) : (
           <span className="text-muted-foreground">—</span>
@@ -521,7 +521,7 @@ function QuoteRow({ quote: q, onClick }: { quote: SalesPipelineQuote; onClick: (
       {/* Action Needed */}
       <td className="px-3 py-3">
         {action ? (
-          <span className={cn('text-[11px] font-semibold rounded-md px-2 py-1', action.chipClass)}>
+          <span className={cn('text-2xs font-semibold rounded-md px-2 py-1', action.chipClass)}>
             {action.label}
           </span>
         ) : (
@@ -535,7 +535,7 @@ function QuoteRow({ quote: q, onClick }: { quote: SalesPipelineQuote; onClick: (
           {/* Quick action button */}
           {action && action.buttonClass && (
             <button
-              className={cn('h-6 px-2.5 rounded text-[11px] font-medium transition-colors', action.buttonClass)}
+              className={cn('h-6 px-2.5 rounded text-2xs font-medium transition-colors', action.buttonClass)}
               onClick={(e) => { e.stopPropagation(); /* TODO: open modal */ }}
             >
               {action.label}

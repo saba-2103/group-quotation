@@ -64,10 +64,10 @@ function RoundCard({
       )}
     >
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-[10px] font-mono text-muted-foreground">R{round.roundNo}</span>
+        <span className="text-3xs font-mono text-muted-foreground">R{round.roundNo}</span>
         <span
           className={cn(
-            'text-[10px] font-bold uppercase rounded-full px-2 py-0.5 border',
+            'text-3xs font-bold uppercase rounded-full px-2 py-0.5 border',
             isBroker
               ? 'bg-amber-100 text-amber-800 border-amber-300'
               : 'bg-blue-100 text-blue-800 border-blue-300'
@@ -77,7 +77,7 @@ function RoundCard({
         </span>
         <span
           className={cn(
-            'text-[10px] font-medium rounded-full px-2 py-0.5 border',
+            'text-3xs font-medium rounded-full px-2 py-0.5 border',
             isAccept
               ? 'bg-green-100 text-green-800 border-green-300'
               : isDecline
@@ -87,8 +87,8 @@ function RoundCard({
         >
           {round.kind}
         </span>
-        <span className="text-[10px] text-muted-foreground">{versionName}</span>
-        <span className="text-[10px] text-muted-foreground ml-auto">
+        <span className="text-3xs text-muted-foreground">{versionName}</span>
+        <span className="text-3xs text-muted-foreground ml-auto">
           {new Date(round.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' })}
         </span>
       </div>
@@ -109,7 +109,7 @@ function RoundCard({
           <span className="text-muted-foreground">by {round.by}</span>
         )}
       </div>
-      {round.note && <p className="text-[11px] text-muted-foreground italic">{round.note}</p>}
+      {round.note && <p className="text-2xs text-muted-foreground italic">{round.note}</p>}
     </div>
   );
 }
@@ -343,7 +343,7 @@ export default function NegotiationPage() {
               >
                 <p className="font-semibold">
                   V{v.versionNo} — {v.name}
-                  <span className="ml-2 text-[10px] text-muted-foreground font-normal">{v.status}</span>
+                  <span className="ml-2 text-3xs text-muted-foreground font-normal">{v.status}</span>
                 </p>
                 <p className="text-muted-foreground mt-0.5">
                   {run ? fmt(run.finalPremiumInclGst) : 'Not priced yet'}
@@ -495,7 +495,7 @@ export default function NegotiationPage() {
                 <span className="text-muted-foreground">Effective authority: </span>
                 <span className="font-bold tabular-nums">{effectiveAuthority}%</span>
                 {activeOverride && (
-                  <span className="ml-1 text-[10px] text-green-700">(override active)</span>
+                  <span className="ml-1 text-3xs text-green-700">(override active)</span>
                 )}
               </div>
               {!isWithinAuthority && (
@@ -519,7 +519,7 @@ export default function NegotiationPage() {
                 title={`Authority: ${effectiveAuthority}%`}
               />
             </div>
-            <div className="flex justify-between text-[10px] text-muted-foreground">
+            <div className="flex justify-between text-3xs text-muted-foreground">
               <span>0%</span>
               <span>Authority: {effectiveAuthority}%</span>
               <span>Ask: {latestAsk}%</span>
@@ -565,7 +565,7 @@ export default function NegotiationPage() {
                     placeholder={`max ${effectiveAuthority}%`}
                   />
                   {counterError && (
-                    <p className="text-[10px] text-destructive">{counterError}</p>
+                    <p className="text-3xs text-destructive">{counterError}</p>
                   )}
                 </div>
                 <div className="space-y-1 flex-1 min-w-[160px]">
@@ -599,7 +599,7 @@ export default function NegotiationPage() {
                   <div className="flex items-center gap-1.5 text-xs text-green-700">
                     <Shield className="size-3.5 shrink-0" />
                     Override approved up to {approvedEsc.askedPct}% by {approvedEsc.decidedBy}
-                    <span className="ml-1 text-muted-foreground text-[10px]">
+                    <span className="ml-1 text-muted-foreground text-3xs">
                       (effective authority has widened — use the respond section)
                     </span>
                   </div>
@@ -636,7 +636,7 @@ export default function NegotiationPage() {
               {/* Option B — Refer to actuary */}
               <div className="rounded-lg border border-violet-200 bg-violet-50 px-4 py-3 space-y-2">
                 <p className="text-xs font-semibold text-violet-800">B — Refer to actuary for repricing</p>
-                <p className="text-[11px] text-violet-700">
+                <p className="text-2xs text-violet-700">
                   Send the broker's ask to the actuary desk for a revised pricing run.
                 </p>
                 <Button
@@ -668,13 +668,13 @@ export default function NegotiationPage() {
                 <CheckCircle2 className="size-4 mr-1.5" /> Accept & align
               </Button>
               {!canAccept && (
-                <p className="text-[10px] text-muted-foreground">Requires SALES L2+</p>
+                <p className="text-3xs text-muted-foreground">Requires SALES L2+</p>
               )}
               {canAccept && !isWithinAuthority && latestAsk !== null && (
-                <p className="text-[10px] text-muted-foreground">Ask exceeds authority</p>
+                <p className="text-3xs text-muted-foreground">Ask exceeds authority</p>
               )}
               {canAccept && latestAsk === null && (
-                <p className="text-[10px] text-muted-foreground">No broker ask on the table</p>
+                <p className="text-3xs text-muted-foreground">No broker ask on the table</p>
               )}
             </div>
             <Button

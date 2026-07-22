@@ -224,7 +224,7 @@ export default function SalesVersionWorkspacePage() {
             key={s}
             onClick={() => setDemoState(s)}
             className={cn(
-              'px-2.5 py-0.5 rounded-full border text-[11px] transition-colors',
+              'px-2.5 py-0.5 rounded-full border text-2xs transition-colors',
               demoState === s ? 'bg-foreground text-background border-foreground' : 'border-border hover:text-foreground',
             )}
           >
@@ -268,7 +268,7 @@ export default function SalesVersionWorkspacePage() {
                 <p className="text-xl font-bold text-emerald-700 tabular-nums leading-none">
                   {fmtINR(v.premium.amount)}
                 </p>
-                <p className="text-[10px] text-emerald-600 mt-0.5">/ yr · incl. GST</p>
+                <p className="text-3xs text-emerald-600 mt-0.5">/ yr · incl. GST</p>
               </div>
             )}
             {cta.show && (
@@ -324,7 +324,7 @@ export default function SalesVersionWorkspacePage() {
                         {past && <Check className="size-2.5 text-white" strokeWidth={3} />}
                       </div>
                       <span className={cn(
-                        'text-[9px] whitespace-nowrap',
+                        'text-4xs whitespace-nowrap',
                         current ? 'font-bold text-primary' : past ? 'text-foreground/60' : 'text-muted-foreground/40',
                       )}>
                         {step.label}
@@ -397,7 +397,7 @@ export default function SalesVersionWorkspacePage() {
                       <div key={p.id} className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <span className="text-sm font-medium text-foreground">{p.name}</span>
-                          <span className={cn('ml-2 text-[10px] font-semibold rounded px-1.5 py-0.5', 'bg-indigo-50 text-indigo-700')}>
+                          <span className={cn('ml-2 text-3xs font-semibold rounded px-1.5 py-0.5', 'bg-indigo-50 text-indigo-700')}>
                             {p.baseProduct}
                           </span>
                           <p className="text-xs text-muted-foreground mt-0.5">
@@ -474,7 +474,7 @@ export default function SalesVersionWorkspacePage() {
             {/* Readiness checklist */}
             {!isTerminal(v.status) && !isReferred(v.status) && v.status !== 'SUBMITTED' && v.status !== 'SENT_TO_CLIENT' && v.status !== 'ACCEPTED' && (
               <div className="rounded-xl border border-border bg-card p-4">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+                <p className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
                   Version Readiness
                 </p>
                 <div className="grid grid-cols-3 gap-2">
@@ -512,7 +512,7 @@ export default function SalesVersionWorkspacePage() {
 
             {/* Metadata panel */}
             <div className="rounded-xl border border-border bg-card p-4 space-y-2.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Version Info
               </p>
               <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
@@ -583,7 +583,7 @@ function CockpitCard({
   return (
     <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-3 shadow-sm">
       <div className="flex items-center justify-between">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</p>
+        <p className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">{title}</p>
         {link && onLink && (
           <button onClick={onLink} className="flex items-center gap-1 text-xs text-primary hover:underline">
             {link} <ArrowRight className="size-3" />
@@ -760,14 +760,14 @@ function UWTab({ v }: { v: SalesVersionWorkspace }) {
   return (
     <div className="max-w-2xl space-y-4">
       <div className="rounded-xl border border-border bg-card p-4">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+        <p className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
           UW Evaluation Result
         </p>
         <UWStatusContent outcome={v.uwStatus.outcome} status={v.uwStatus} plans={v.plans} />
       </div>
       {v.plans.some((p) => p.fcl) && (
         <div className="rounded-xl border border-border bg-card p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+          <p className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
             FCL / NML by Plan
           </p>
           <table className="w-full text-sm border-collapse">
@@ -838,7 +838,7 @@ function PricingTab({ v }: { v: SalesVersionWorkspace }) {
         </div>
       )}
       <div className="rounded-xl border border-border bg-card p-4">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+        <p className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
           Pricing Status
         </p>
         <PricingStatusContent outcome={v.pricingStatus.outcome} status={v.pricingStatus} onReview={() => {}} />
@@ -851,7 +851,7 @@ function PricingTab({ v }: { v: SalesVersionWorkspace }) {
 function RoundLogTab({ v }: { v: SalesVersionWorkspace }) {
   return (
     <div className="max-w-2xl">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-4">
+      <p className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground mb-4">
         {v.roundLog.length} round{v.roundLog.length !== 1 ? 's' : ''}
       </p>
       <div className="space-y-0">
@@ -871,7 +871,7 @@ function RoundLogTab({ v }: { v: SalesVersionWorkspace }) {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className={cn(
-                  'text-[10px] font-bold rounded-md px-1.5 py-0.5 shrink-0',
+                  'text-3xs font-bold rounded-md px-1.5 py-0.5 shrink-0',
                   entry.type === 'UW' ? 'bg-indigo-50 text-indigo-700' : 'bg-teal-50 text-teal-700',
                 )}>
                   {entry.type} R{entry.roundNo}

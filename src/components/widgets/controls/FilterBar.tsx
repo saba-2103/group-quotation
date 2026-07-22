@@ -316,7 +316,7 @@ export const FilterBar: React.FC<{ config: WidgetConfig }> = ({ config }) => {
                   aria-pressed={isFocused}
                   onClick={() => handleActivateTextFilter(filter.id)}
                   className={cn(
-                    "h-full px-2.5 rounded-none text-[11px] font-medium whitespace-nowrap transition-colors hover:bg-transparent",
+                    "h-full px-2.5 rounded-none text-2xs font-medium whitespace-nowrap transition-colors hover:bg-transparent",
                     isFocused ? "text-primary" : "text-muted-foreground"
                   )}
                 >

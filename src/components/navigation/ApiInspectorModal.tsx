@@ -171,7 +171,7 @@ export function ApiInspectorModal({ open, onClose }: Props) {
                 API Inspector
               </h2>
               {spec && (
-                <p className="text-[10px] text-muted-foreground mt-0.5">
+                <p className="text-3xs text-muted-foreground mt-0.5">
                   {spec.title} · v{spec.version}
                 </p>
               )}
@@ -195,8 +195,8 @@ export function ApiInspectorModal({ open, onClose }: Props) {
 
         {/* Page context pill */}
         <div className="px-5 py-2 border-b border-border/50 bg-muted/30 shrink-0">
-          <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground mb-1">Current page</p>
-          <code className="text-[11px] font-mono text-foreground">{pathname}</code>
+          <p className="text-4xs font-black uppercase tracking-widest text-muted-foreground mb-1">Current page</p>
+          <code className="text-2xs font-mono text-foreground">{pathname}</code>
         </div>
 
         {/* Body */}
@@ -212,7 +212,7 @@ export function ApiInspectorModal({ open, onClose }: Props) {
             <div className="flex flex-col items-center gap-3 py-16 text-center px-6">
               <AlertCircle className="size-6 text-red-400" />
               <p className="text-sm text-red-600 font-medium">Could not load spec</p>
-              <p className="text-[11px] text-muted-foreground">{error}</p>
+              <p className="text-2xs text-muted-foreground">{error}</p>
               <Button variant="outline" size="sm" onClick={fetchSpec} className="mt-2 gap-1.5">
                 <RefreshCw className="size-3" /> Retry
               </Button>
@@ -224,11 +224,11 @@ export function ApiInspectorModal({ open, onClose }: Props) {
 
               {/* ── APIs used on this page ─────────────────────── */}
               <section>
-                <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground mb-3">
+                <p className="text-4xs font-black uppercase tracking-[0.12em] text-muted-foreground mb-3">
                   APIs used on this page
                 </p>
                 {Object.keys(byTag).length === 0 ? (
-                  <p className="text-[11px] text-muted-foreground italic">No matching paths found in spec for this page.</p>
+                  <p className="text-2xs text-muted-foreground italic">No matching paths found in spec for this page.</p>
                 ) : (
                   <div className="flex flex-col gap-2">
                     {Object.entries(byTag).map(([tag, paths]) => {
@@ -244,9 +244,9 @@ export function ApiInspectorModal({ open, onClose }: Props) {
                               return s;
                             })}
                           >
-                            <span className="text-[11px] font-semibold text-foreground">{tag}</span>
+                            <span className="text-2xs font-semibold text-foreground">{tag}</span>
                             <span className="flex items-center gap-2">
-                              <span className="text-[10px] text-muted-foreground">{paths.length} endpoint{paths.length !== 1 ? "s" : ""}</span>
+                              <span className="text-3xs text-muted-foreground">{paths.length} endpoint{paths.length !== 1 ? "s" : ""}</span>
                               {isExpanded ? <ChevronDown className="size-3.5 text-muted-foreground" /> : <ChevronRight className="size-3.5 text-muted-foreground" />}
                             </span>
                           </button>
@@ -255,13 +255,13 @@ export function ApiInspectorModal({ open, onClose }: Props) {
                               {paths.map((p) =>
                                 p.methods.map((m) => (
                                   <div key={p.path + m.method} className="px-4 py-2.5 flex items-start gap-3">
-                                    <span className={cn("text-[9px] font-bold px-1.5 py-0.5 rounded border shrink-0 tabular-nums", METHOD_COLOR[m.method] ?? "bg-muted text-muted-foreground border-border")}>
+                                    <span className={cn("text-4xs font-bold px-1.5 py-0.5 rounded border shrink-0 tabular-nums", METHOD_COLOR[m.method] ?? "bg-muted text-muted-foreground border-border")}>
                                       {m.method}
                                     </span>
                                     <div className="min-w-0">
-                                      <code className="text-[11px] font-mono text-foreground break-all">{p.path}</code>
+                                      <code className="text-2xs font-mono text-foreground break-all">{p.path}</code>
                                       {m.summary && (
-                                        <p className="text-[10px] text-muted-foreground mt-0.5">{m.summary}</p>
+                                        <p className="text-3xs text-muted-foreground mt-0.5">{m.summary}</p>
                                       )}
                                     </div>
                                   </div>
@@ -279,14 +279,14 @@ export function ApiInspectorModal({ open, onClose }: Props) {
               {/* ── Mock / local data not in API ──────────────── */}
               {pageConfig.mockOnly.length > 0 && (
                 <section>
-                  <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground mb-3">
+                  <p className="text-4xs font-black uppercase tracking-[0.12em] text-muted-foreground mb-3">
                     Data not in API (mock / local)
                   </p>
                   <div className="rounded-xl border border-border/50 bg-muted/10 divide-y divide-border/40">
                     {pageConfig.mockOnly.map((item) => (
                       <div key={item} className="px-4 py-2.5 flex items-center gap-2">
                         <span className="size-1.5 rounded-full bg-amber-400 shrink-0" />
-                        <p className="text-[11px] text-foreground">{item}</p>
+                        <p className="text-2xs text-foreground">{item}</p>
                       </div>
                     ))}
                   </div>
@@ -307,7 +307,7 @@ export function ApiInspectorModal({ open, onClose }: Props) {
                     return s;
                   })}
                 >
-                  <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground">
+                  <p className="text-4xs font-black uppercase tracking-[0.12em] text-muted-foreground">
                     Full API spec ({spec.paths.length} paths)
                   </p>
                   <ChevronDown className="size-3.5 text-muted-foreground" />
@@ -330,9 +330,9 @@ export function ApiInspectorModal({ open, onClose }: Props) {
                             return s;
                           })}
                         >
-                          <span className="text-[11px] font-medium text-muted-foreground">{tag}</span>
+                          <span className="text-2xs font-medium text-muted-foreground">{tag}</span>
                           <span className="flex items-center gap-2">
-                            <span className="text-[10px] text-muted-foreground/60">{tagPaths.length}</span>
+                            <span className="text-3xs text-muted-foreground/60">{tagPaths.length}</span>
                             {isExpanded ? <ChevronDown className="size-3 text-muted-foreground/60" /> : <ChevronRight className="size-3 text-muted-foreground/60" />}
                           </span>
                         </button>
@@ -343,13 +343,13 @@ export function ApiInspectorModal({ open, onClose }: Props) {
                                 .filter((m) => m.tags?.includes(tag))
                                 .map((m) => (
                                   <div key={p.path + m.method} className="px-4 py-2 flex items-start gap-3">
-                                    <span className={cn("text-[9px] font-bold px-1.5 py-0.5 rounded border shrink-0", METHOD_COLOR[m.method] ?? "bg-muted text-muted-foreground border-border")}>
+                                    <span className={cn("text-4xs font-bold px-1.5 py-0.5 rounded border shrink-0", METHOD_COLOR[m.method] ?? "bg-muted text-muted-foreground border-border")}>
                                       {m.method}
                                     </span>
                                     <div className="min-w-0">
-                                      <code className="text-[10px] font-mono text-muted-foreground break-all">{p.path}</code>
+                                      <code className="text-3xs font-mono text-muted-foreground break-all">{p.path}</code>
                                       {m.summary && (
-                                        <p className="text-[9px] text-muted-foreground/70 mt-0.5">{m.summary}</p>
+                                        <p className="text-4xs text-muted-foreground/70 mt-0.5">{m.summary}</p>
                                       )}
                                     </div>
                                   </div>

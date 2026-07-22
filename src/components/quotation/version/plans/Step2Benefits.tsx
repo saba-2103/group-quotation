@@ -139,7 +139,7 @@ function ConstraintInput({
           onChange={(e) => onChange({ ...override, overrideValue: Number(e.target.value) })}
           className="h-7 w-24 text-xs"
         />
-        <span className="text-[10px] text-muted-foreground">
+        <span className="text-3xs text-muted-foreground">
           [{c.min} – {c.max}]
         </span>
       </div>
@@ -157,7 +157,7 @@ function ConstraintInput({
           onChange={(e) => onChange({ ...override, overrideValue: Number(e.target.value) })}
           className="h-7 w-24 text-xs"
         />
-        <span className="text-[10px] text-muted-foreground">
+        <span className="text-3xs text-muted-foreground">
           {c.direction === 'UP_ONLY' ? `≥ ${c.baseValue}` : `≤ ${c.baseValue}`}
         </span>
       </div>
@@ -267,12 +267,12 @@ function BenefitRow({
         {/* Badges */}
         <div className="flex items-center gap-1.5">
           {benefit.mandatory && (
-            <Badge variant="secondary" className="text-[10px]">
+            <Badge variant="secondary" className="text-3xs">
               Mandatory
             </Badge>
           )}
           {benefit.productType === 'RIDER' && (
-            <Badge variant="outline" className="text-[10px]">
+            <Badge variant="outline" className="text-3xs">
               Rider
             </Badge>
           )}
@@ -282,7 +282,7 @@ function BenefitRow({
         {overrides.length > 0 && enabled && (
           <button
             onClick={() => setExpanded((p) => !p)}
-            className="flex items-center gap-0.5 text-[11px] text-muted-foreground hover:text-foreground"
+            className="flex items-center gap-0.5 text-2xs text-muted-foreground hover:text-foreground"
           >
             {expanded ? (
               <ChevronDown className="size-3.5" />
@@ -387,7 +387,7 @@ export function Step2Benefits({ schemeType, step1, value, onChange, readOnly }: 
         <div key={product.productCode}>
           <div className="mb-2 flex items-center gap-2">
             <p className="text-sm font-semibold">{product.productName}</p>
-            <Badge variant={product.productType === 'BASE' ? 'secondary' : 'outline'} className="text-[10px]">
+            <Badge variant={product.productType === 'BASE' ? 'secondary' : 'outline'} className="text-3xs">
               {product.productType}
             </Badge>
           </div>

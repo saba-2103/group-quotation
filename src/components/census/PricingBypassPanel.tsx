@@ -102,15 +102,15 @@ function PricingSummaryStrip({ pricing, approvedBypassTotal, isLoading, bifurcat
         'flex items-center justify-between px-4 py-2.5 border-b',
         isFullyCovered ? 'bg-green-50/50 border-green-200/60' : 'bg-amber-50/40 border-amber-200/50',
       )}>
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <p className="text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
           Census Pricing
         </p>
         {isFullyCovered ? (
-          <span className="flex items-center gap-1 text-[10px] font-semibold text-green-700 bg-green-100 border border-green-200 px-2 py-0.5 rounded-full">
+          <span className="flex items-center gap-1 text-3xs font-semibold text-green-700 bg-green-100 border border-green-200 px-2 py-0.5 rounded-full">
             <CheckCircle2 className="size-2.5" /> All priced
           </span>
         ) : (
-          <span className="flex items-center gap-1 text-[10px] font-semibold text-amber-700 bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-full">
+          <span className="flex items-center gap-1 text-3xs font-semibold text-amber-700 bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-full">
             <AlertTriangle className="size-2.5" /> {pricing.gapLives} unpriced
           </span>
         )}
@@ -127,7 +127,7 @@ function PricingSummaryStrip({ pricing, approvedBypassTotal, isLoading, bifurcat
           { label: 'Projected total',                 value: fmtINR(effectiveProjected) },
         ].map(({ label, value, hi }) => (
           <div key={label} className="px-3 py-2.5 flex flex-col gap-0.5">
-            <p className="text-[10px] text-muted-foreground font-medium">{label}</p>
+            <p className="text-3xs text-muted-foreground font-medium">{label}</p>
             <p className={cn('text-sm font-semibold tabular-nums', hi ? 'text-amber-700' : 'text-foreground')}>{value}</p>
           </div>
         ))}
@@ -136,10 +136,10 @@ function PricingSummaryStrip({ pricing, approvedBypassTotal, isLoading, bifurcat
       {/* Three-bucket premium bifurcation — STP / Referred to UW / Bypassed */}
       {showBifurcation && (
         <div className="px-4 py-3 border-t border-border/20 flex flex-wrap items-start gap-x-8 gap-y-3">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground w-full mb-0">Premium bifurcation</p>
+          <p className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground w-full mb-0">Premium bifurcation</p>
           {stpTotal > 0 && (
             <div>
-              <p className="text-[10px] text-muted-foreground flex items-center gap-1.5">
+              <p className="text-3xs text-muted-foreground flex items-center gap-1.5">
                 <span className="size-2 rounded-full bg-green-400" /> STP (auto-priced)
               </p>
               <p className="text-sm font-bold text-green-700 tabular-nums">{fmtINR(stpTotal)}</p>
@@ -147,7 +147,7 @@ function PricingSummaryStrip({ pricing, approvedBypassTotal, isLoading, bifurcat
           )}
           {referredTotal > 0 && (
             <div>
-              <p className="text-[10px] text-muted-foreground flex items-center gap-1.5">
+              <p className="text-3xs text-muted-foreground flex items-center gap-1.5">
                 <span className="size-2 rounded-full bg-blue-400" /> Referred to UW
               </p>
               <p className="text-sm font-bold text-blue-700 tabular-nums">{fmtINR(referredTotal)}</p>
@@ -155,11 +155,11 @@ function PricingSummaryStrip({ pricing, approvedBypassTotal, isLoading, bifurcat
           )}
           {approvedBypassTotal > 0 && (
             <div>
-              <p className="text-[10px] text-muted-foreground flex items-center gap-1.5">
+              <p className="text-3xs text-muted-foreground flex items-center gap-1.5">
                 <span className="size-2 rounded-full bg-violet-400" /> Bypassed (est.)
               </p>
               <p className="text-sm font-bold text-violet-700 tabular-nums">{fmtINR(approvedBypassTotal)}</p>
-              <p className="text-[9px] text-muted-foreground/70 mt-0.5">BR-PRP-57 / 58</p>
+              <p className="text-4xs text-muted-foreground/70 mt-0.5">BR-PRP-57 / 58</p>
             </div>
           )}
         </div>
@@ -167,7 +167,7 @@ function PricingSummaryStrip({ pricing, approvedBypassTotal, isLoading, bifurcat
 
       {approvedBypassTotal > 0 && (
         <div className="px-4 py-2 bg-teal-50 border-t border-teal-200/60">
-          <p className="text-[10px] text-teal-700 font-medium">
+          <p className="text-3xs text-teal-700 font-medium">
             Includes <span className="font-bold">{fmtINR(approvedBypassTotal)}</span> from approved pricing bypass
             — Census &amp; Pricing closed (BR-PRP-57).
           </p>
@@ -218,7 +218,7 @@ function PerMemberPicker({
             />
             <div className="flex-1 min-w-0">
               <p className="text-xs font-medium text-foreground truncate">{m.name}</p>
-              <p className="text-[10px] text-muted-foreground font-mono">{m.memberRef}</p>
+              <p className="text-3xs text-muted-foreground font-mono">{m.memberRef}</p>
             </div>
             {selected && (
               <div className="flex items-center gap-1 shrink-0">
@@ -416,7 +416,7 @@ export function PricingBypassPanel({
             <div className="flex items-center gap-2">
               <ShieldAlert className="size-3.5 text-amber-600 shrink-0" />
               <span className="text-xs font-semibold text-amber-900">Record Pricing Bypass</span>
-              <span className="flex items-center gap-0.5 shrink-0 text-[9px] font-bold uppercase tracking-wide bg-amber-200 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded-sm">
+              <span className="flex items-center gap-0.5 shrink-0 text-4xs font-bold uppercase tracking-wide bg-amber-200 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded-sm">
                 <Lock className="size-2.5" /> 2nd sign-off
               </span>
             </div>
@@ -424,7 +424,7 @@ export function PricingBypassPanel({
               <button
                 type="button"
                 onClick={() => setOpen(v => !v)}
-                className="text-[11px] text-amber-700 hover:text-amber-900 flex items-center gap-0.5"
+                className="text-2xs text-amber-700 hover:text-amber-900 flex items-center gap-0.5"
               >
                 {open ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
                 {open ? 'Collapse' : 'Expand form'}
@@ -440,11 +440,11 @@ export function PricingBypassPanel({
                 <CheckCircle2 className="size-3.5 text-teal-600 shrink-0 mt-0.5" />
                 <div>
                   <p className="text-xs font-semibold text-teal-800">Bypass Approved</p>
-                  <p className="text-[10px] text-teal-700 mt-0.5">
+                  <p className="text-3xs text-teal-700 mt-0.5">
                     {fmtINR(bypassRequest.totalBypassAmount)} approved by {bypassRequest.checkerName}
                     {' '}· {relTime(bypassRequest.decidedAt!)}
                   </p>
-                  <p className="text-[10px] text-teal-600/80 mt-0.5">
+                  <p className="text-3xs text-teal-600/80 mt-0.5">
                     Census &amp; Pricing requirement closed (BR-PRP-57).
                   </p>
                 </div>
@@ -458,13 +458,13 @@ export function PricingBypassPanel({
                   <Clock className="size-3.5 text-amber-600 shrink-0 mt-0.5" />
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-semibold text-amber-800">Awaiting Senior Ops Sign-off</p>
-                    <p className="text-[10px] text-amber-700 mt-0.5">
+                    <p className="text-3xs text-amber-700 mt-0.5">
                       {bypassRequest.mode === 'PER_MEMBER'
                         ? `Per-member bypass for ${bypassRequest.perMemberEntries.length} member(s)`
                         : `Lump-sum bypass — "${bypassRequest.lumpSumLabel}"`}
                       {' '}· {fmtINR(bypassRequest.totalBypassAmount)}
                     </p>
-                    <div className="flex items-center gap-1 mt-1 text-[10px] text-amber-600/80">
+                    <div className="flex items-center gap-1 mt-1 text-3xs text-amber-600/80">
                       <User className="size-2.5 shrink-0" />
                       Requested by {bypassRequest.makerName} · {relTime(bypassRequest.requestedAt)}
                     </div>
@@ -480,7 +480,7 @@ export function PricingBypassPanel({
                   />
                 )}
                 {(!isChecker || isMaker) && (
-                  <p className="text-[11px] text-amber-700 italic">
+                  <p className="text-2xs text-amber-700 italic">
                     {isMaker
                       ? 'You submitted this — a different Senior Ops user must decide.'
                       : 'Awaiting Senior Ops / Manager sign-off.'}
@@ -495,10 +495,10 @@ export function PricingBypassPanel({
                 <XCircle className="size-3.5 text-red-600 shrink-0 mt-0.5" />
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-semibold text-red-800">Bypass Rejected</p>
-                  <p className="text-[10px] text-red-700 mt-0.5">
+                  <p className="text-3xs text-red-700 mt-0.5">
                     &ldquo;{bypassRequest.rejectionReason}&rdquo;
                   </p>
-                  <p className="text-[10px] text-red-600/70 mt-0.5">
+                  <p className="text-3xs text-red-600/70 mt-0.5">
                     By {bypassRequest.checkerName} · {relTime(bypassRequest.decidedAt!)}
                   </p>
                 </div>
@@ -511,7 +511,7 @@ export function PricingBypassPanel({
                 {/* Important note — surface prominently per spec */}
                 <div className="flex items-start gap-1.5 px-2.5 py-2 rounded-md border border-amber-200 bg-amber-50/60">
                   <AlertTriangle className="size-3 text-amber-600 shrink-0 mt-0.5" />
-                  <p className="text-[10px] text-amber-800 leading-snug">
+                  <p className="text-3xs text-amber-800 leading-snug">
                     <span className="font-semibold">A bypass never resolves a member&apos;s own DATA_FIX.</span>{' '}
                     The member stays in Repair with its own open requirement; this only lets the
                     aggregate bill proceed without waiting on every last row.
@@ -555,7 +555,7 @@ export function PricingBypassPanel({
                 {mode === 'LUMP_SUM' && (
                   <div className="space-y-2">
                     <div>
-                      <label className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground block mb-1">
+                      <label className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground block mb-1">
                         Amount (₹)
                       </label>
                       <input
@@ -569,7 +569,7 @@ export function PricingBypassPanel({
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground block mb-1">
+                      <label className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground block mb-1">
                         Basis / label
                       </label>
                       <input

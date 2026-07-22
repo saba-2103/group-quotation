@@ -81,16 +81,16 @@ export default function ScenariosPage() {
                 >
                   <div className="px-4 pt-4 pb-3 border-b border-border/50">
                     <div className="flex items-center justify-between mb-1.5 gap-2">
-                      <span className="text-[10px] font-mono text-muted-foreground">V{v.versionNo}</span>
+                      <span className="text-3xs font-mono text-muted-foreground">V{v.versionNo}</span>
                       {isActive && (
-                        <span className="text-[10px] bg-primary/10 text-primary border border-primary/20 rounded-full px-1.5 py-0.5">
+                        <span className="text-3xs bg-primary/10 text-primary border border-primary/20 rounded-full px-1.5 py-0.5">
                           Active
                         </span>
                       )}
                     </div>
                     <p className="text-sm font-semibold truncate">{v.name}</p>
                     <span className={cn(
-                      'text-[10px] font-medium border rounded-full px-2 py-0.5 mt-1.5 inline-block',
+                      'text-3xs font-medium border rounded-full px-2 py-0.5 mt-1.5 inline-block',
                       VERSION_STATUS_COLORS[v.status]
                     )}>
                       {v.status}
@@ -145,14 +145,14 @@ export default function ScenariosPage() {
               <div key={snap.id} className="px-5 py-3 flex items-start justify-between gap-4">
                 <div>
                   <p className="text-xs font-medium">{snap.name}</p>
-                  {snap.note && <p className="text-[10px] text-muted-foreground mt-0.5">{snap.note}</p>}
-                  <p className="text-[10px] text-muted-foreground mt-1">
+                  {snap.note && <p className="text-3xs text-muted-foreground mt-0.5">{snap.note}</p>}
+                  <p className="text-3xs text-muted-foreground mt-1">
                     {new Date(snap.capturedAt).toLocaleString('en-IN')}
                   </p>
                 </div>
                 <Button
                   size="sm" variant="ghost"
-                  className="text-[10px] h-6 px-2 text-destructive hover:text-destructive"
+                  className="text-3xs h-6 px-2 text-destructive hover:text-destructive"
                   onClick={() => remove(snap.id)}
                 >
                   Remove

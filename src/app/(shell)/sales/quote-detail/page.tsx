@@ -240,10 +240,10 @@ export default function SalesQuoteDetailPage() {
               <span className={cn('text-xs font-semibold rounded-full px-2.5 py-0.5', STATUS_CLS[q.status])}>
                 {q.status}
               </span>
-              <span className={cn('text-[11px] font-semibold border rounded-md px-2 py-0.5', SCHEME_CLS[q.scheme])}>
+              <span className={cn('text-2xs font-semibold border rounded-md px-2 py-0.5', SCHEME_CLS[q.scheme])}>
                 {q.scheme}
               </span>
-              <span className={cn('text-[11px] font-medium rounded-md px-2 py-0.5', BIZ_CLS[q.businessType])}>
+              <span className={cn('text-2xs font-medium rounded-md px-2 py-0.5', BIZ_CLS[q.businessType])}>
                 {q.businessType === 'NEW' ? 'New Business' : q.businessType === 'RENEWAL' ? 'Renewal' : 'Takeover'}
               </span>
             </div>
@@ -257,7 +257,7 @@ export default function SalesQuoteDetailPage() {
                 <p className="text-xl font-bold text-emerald-700 tabular-nums leading-none">
                   {fmtINR(activeVersion.premiumInclGst)}
                 </p>
-                <p className="text-[10px] text-emerald-600 mt-0.5">/ yr · incl. GST</p>
+                <p className="text-3xs text-emerald-600 mt-0.5">/ yr · incl. GST</p>
               </div>
             )}
             {primaryAction.show && (
@@ -325,7 +325,7 @@ export default function SalesQuoteDetailPage() {
         <TabsContent value="versions" className="flex-1 min-h-0 overflow-y-auto mt-0 px-5 py-4 space-y-4">
           {/* Header row */}
           <div className="flex items-center justify-between">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
               {nonTerminalVersions.length} active version{nonTerminalVersions.length !== 1 ? 's' : ''}
             </p>
             <div className="flex items-center gap-2">
@@ -365,7 +365,7 @@ export default function SalesQuoteDetailPage() {
               {/* Other non-terminal */}
               {otherNonTerminal.length > 0 && (
                 <div className="space-y-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <p className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Other Active Versions
                   </p>
                   {otherNonTerminal.map((v) => (
@@ -401,7 +401,7 @@ export default function SalesQuoteDetailPage() {
         <TabsContent value="documents" className="flex-1 min-h-0 overflow-y-auto mt-0 px-5 py-4 space-y-4">
           {/* Readiness checklist */}
           <div className="rounded-xl border border-border bg-card p-4 space-y-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+            <p className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
               Document Readiness
             </p>
             <DocCheck
@@ -423,7 +423,7 @@ export default function SalesQuoteDetailPage() {
 
           {/* Document table */}
           <div className="flex items-center justify-between">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
               {q.documents.length} documents
             </p>
             <Button variant="outline" size="sm" className="h-7 gap-1.5 text-xs">
@@ -436,11 +436,11 @@ export default function SalesQuoteDetailPage() {
             <table className="w-full text-sm border-collapse">
               <thead className="bg-muted/40 border-b border-border">
                 <tr>
-                  <th className="text-left text-[11px] font-medium text-muted-foreground uppercase px-4 py-2">File</th>
-                  <th className="text-left text-[11px] font-medium text-muted-foreground uppercase px-3 py-2">Type</th>
-                  <th className="text-left text-[11px] font-medium text-muted-foreground uppercase px-3 py-2">Uploaded by</th>
-                  <th className="text-left text-[11px] font-medium text-muted-foreground uppercase px-3 py-2">Date</th>
-                  <th className="text-right text-[11px] font-medium text-muted-foreground uppercase px-4 py-2">Size</th>
+                  <th className="text-left text-2xs font-medium text-muted-foreground uppercase px-4 py-2">File</th>
+                  <th className="text-left text-2xs font-medium text-muted-foreground uppercase px-3 py-2">Type</th>
+                  <th className="text-left text-2xs font-medium text-muted-foreground uppercase px-3 py-2">Uploaded by</th>
+                  <th className="text-left text-2xs font-medium text-muted-foreground uppercase px-3 py-2">Date</th>
+                  <th className="text-right text-2xs font-medium text-muted-foreground uppercase px-4 py-2">Size</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/40">
@@ -453,7 +453,7 @@ export default function SalesQuoteDetailPage() {
                       </div>
                     </td>
                     <td className="px-3 py-2.5">
-                      <span className={cn('text-[11px] font-medium rounded px-2 py-0.5', DOC_TYPE_CLS[doc.type])}>
+                      <span className={cn('text-2xs font-medium rounded px-2 py-0.5', DOC_TYPE_CLS[doc.type])}>
                         {DOC_TYPE_LABEL[doc.type]}
                       </span>
                     </td>
@@ -486,7 +486,7 @@ export default function SalesQuoteDetailPage() {
                 key={key}
                 onClick={() => setAuditFilter(key)}
                 className={cn(
-                  'h-6 px-2.5 rounded-full text-[11px] font-medium border transition-colors',
+                  'h-6 px-2.5 rounded-full text-2xs font-medium border transition-colors',
                   auditFilter === key
                     ? 'bg-foreground text-background border-foreground'
                     : 'border-border text-muted-foreground hover:text-foreground',
@@ -519,7 +519,7 @@ export default function SalesQuoteDetailPage() {
                   <div className="flex items-center gap-2">
                     <p className="text-sm text-foreground">{evt.description}</p>
                     {evt.isNew && (
-                      <span className="text-[10px] font-bold bg-blue-100 text-blue-700 rounded-full px-1.5 py-0.5">
+                      <span className="text-3xs font-bold bg-blue-100 text-blue-700 rounded-full px-1.5 py-0.5">
                         New
                       </span>
                     )}
@@ -537,7 +537,7 @@ export default function SalesQuoteDetailPage() {
         <TabsContent value="info" className="flex-1 min-h-0 overflow-y-auto mt-0 px-5 py-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl">
             <div className="rounded-xl border border-border bg-card p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-3">Client Details</p>
+              <p className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Client Details</p>
               <div className="space-y-2.5">
                 <InfoRow label="Employer" value={q.employerName} />
                 <InfoRow label="Industry" value={q.industry} />
@@ -547,7 +547,7 @@ export default function SalesQuoteDetailPage() {
               </div>
             </div>
             <div className="rounded-xl border border-border bg-card p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-3">Scheme Configuration</p>
+              <p className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Scheme Configuration</p>
               <div className="space-y-2.5">
                 <InfoRow label="Scheme Type" value={q.scheme} />
                 <InfoRow label="Business Type" value={q.businessType === 'NEW' ? 'New Business' : q.businessType} />
@@ -558,7 +558,7 @@ export default function SalesQuoteDetailPage() {
               </div>
             </div>
             <div className="rounded-xl border border-border bg-card p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-3">Underwriting</p>
+              <p className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Underwriting</p>
               <div className="space-y-2.5">
                 <InfoRow label="UW Method" value={q.uwMethod} />
                 <InfoRow label="Participation" value={q.participationType} />
@@ -590,7 +590,7 @@ function ActiveVersionCard({ version: v }: { version: QDVersion }) {
           <span className="text-2xl font-black text-foreground shrink-0">V{v.versionNo}</span>
           <div className="min-w-0">
             <p className="text-sm font-semibold text-foreground leading-tight truncate">{v.label}</p>
-            <span className={cn('text-[11px] font-semibold rounded-md px-2 py-0.5 mt-0.5 inline-block', VER_STATUS_CLS[v.status])}>
+            <span className={cn('text-2xs font-semibold rounded-md px-2 py-0.5 mt-0.5 inline-block', VER_STATUS_CLS[v.status])}>
               {VER_STATUS_LABEL[v.status]}
             </span>
           </div>
@@ -625,10 +625,10 @@ function ActiveVersionCard({ version: v }: { version: QDVersion }) {
           </div>
           {v.planNames.length > 0 && (
             <div>
-              <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Plans</p>
+              <p className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Plans</p>
               <div className="flex flex-wrap gap-1.5">
                 {v.planNames.map((n) => (
-                  <span key={n} className="text-[11px] border border-border bg-muted/30 rounded-lg px-2.5 py-0.5">{n}</span>
+                  <span key={n} className="text-2xs border border-border bg-muted/30 rounded-lg px-2.5 py-0.5">{n}</span>
                 ))}
               </div>
             </div>
@@ -641,9 +641,9 @@ function ActiveVersionCard({ version: v }: { version: QDVersion }) {
         {/* Right: premium hero */}
         {v.premiumInclGst && (
           <div className="text-right shrink-0 rounded-2xl border-2 border-emerald-200 bg-emerald-50 px-4 py-3 min-w-[120px]">
-            <p className="text-[10px] font-semibold text-emerald-600 uppercase tracking-wider mb-1">Premium</p>
+            <p className="text-3xs font-semibold text-emerald-600 uppercase tracking-wider mb-1">Premium</p>
             <p className="text-3xl font-bold text-emerald-700 tabular-nums leading-none">{fmtINR(v.premiumInclGst)}</p>
-            <p className="text-[11px] text-emerald-600 mt-1">per year · incl. GST</p>
+            <p className="text-2xs text-emerald-600 mt-1">per year · incl. GST</p>
           </div>
         )}
       </div>
@@ -666,7 +666,7 @@ function ActiveVersionCard({ version: v }: { version: QDVersion }) {
                     )}
                   />
                   <span className={cn(
-                    'text-[9px] whitespace-nowrap',
+                    'text-4xs whitespace-nowrap',
                     current ? 'font-bold text-primary' : past ? 'text-foreground/60' : 'text-muted-foreground/40',
                   )}>
                     {step.label}
@@ -692,7 +692,7 @@ function SecondaryVersionCard({ version: v }: { version: QDVersion }) {
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-sm font-semibold text-foreground">{v.label}</span>
-          <span className={cn('text-[11px] font-semibold rounded-md px-2 py-0.5', VER_STATUS_CLS[v.status])}>
+          <span className={cn('text-2xs font-semibold rounded-md px-2 py-0.5', VER_STATUS_CLS[v.status])}>
             {VER_STATUS_LABEL[v.status]}
           </span>
         </div>
@@ -718,7 +718,7 @@ function TerminalVersionRow({ version: v }: { version: QDVersion }) {
   return (
     <div className="flex items-center gap-3 py-1.5">
       <span className="text-xs font-mono text-muted-foreground w-6">V{v.versionNo}</span>
-      <span className={cn('text-[11px] font-medium rounded px-1.5 py-0.5', VER_STATUS_CLS[v.status])}>
+      <span className={cn('text-2xs font-medium rounded px-1.5 py-0.5', VER_STATUS_CLS[v.status])}>
         {VER_STATUS_LABEL[v.status]}
       </span>
       <span className="text-xs text-muted-foreground truncate flex-1">{v.label}</span>
@@ -747,7 +747,7 @@ function CompareView({ versions }: { versions: QDVersion[] }) {
   return (
     <div className="rounded-xl border border-border overflow-hidden">
       <div className="grid grid-cols-3 border-b border-border bg-muted/40">
-        <div className="px-4 py-2 text-[11px] font-medium text-muted-foreground uppercase">Field</div>
+        <div className="px-4 py-2 text-2xs font-medium text-muted-foreground uppercase">Field</div>
         <div className="px-4 py-2 text-sm font-bold border-l border-border">V{a.versionNo} · {a.label}</div>
         <div className="px-4 py-2 text-sm font-bold border-l border-border">V{b.versionNo} · {b.label}</div>
       </div>
@@ -778,7 +778,7 @@ function MetaPill({ label, value }: { label: string; value: string }) {
 function MetricPair({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">{label}</p>
+      <p className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">{label}</p>
       <p className="text-sm font-semibold text-foreground">{value}</p>
     </div>
   );

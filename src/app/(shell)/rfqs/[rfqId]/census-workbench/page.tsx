@@ -159,7 +159,7 @@ export default function CensusWorkbenchPage() {
                 </tbody>
               </table>
             </div>
-            <p className="text-[10px] text-muted-foreground mt-1.5">Showing first 5 rows</p>
+            <p className="text-3xs text-muted-foreground mt-1.5">Showing first 5 rows</p>
           </div>
         )}
       </div>

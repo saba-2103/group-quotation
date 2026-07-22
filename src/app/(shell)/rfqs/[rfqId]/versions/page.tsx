@@ -102,7 +102,7 @@ function FreezeAction({
           <ShieldCheck className="size-3.5" /> Frozen
         </div>
         {receipt && (
-          <div className="text-[10px] text-violet-600 space-y-0.5 font-mono">
+          <div className="text-3xs text-violet-600 space-y-0.5 font-mono">
             <div>Hash: {receipt.configHash}</div>
             <div>{receipt.productPins.length} product pin(s)</div>
           </div>
@@ -149,7 +149,7 @@ function FreezeAction({
   if (rejected) {
     return (
       <div className="space-y-1.5">
-        <div className="text-[10px] text-destructive bg-destructive/5 border border-destructive/20 rounded-md px-2 py-1.5">
+        <div className="text-3xs text-destructive bg-destructive/5 border border-destructive/20 rounded-md px-2 py-1.5">
           <AlertTriangle className="size-3 inline mr-1" />
           Rejected: {rejected.decisionNote ?? 'No reason given'}
         </div>
@@ -251,7 +251,7 @@ function VersionCard({
       <div className="px-4 pt-4 pb-3 border-b border-border/50">
         <div className="flex items-start justify-between gap-2 mb-1.5">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-[10px] font-mono text-muted-foreground shrink-0">
+            <span className="text-3xs font-mono text-muted-foreground shrink-0">
               V{version.versionNo}
             </span>
             {isSalesRole && !isFrozen ? (
@@ -266,20 +266,20 @@ function VersionCard({
             )}
           </div>
           {isActive && (
-            <Badge className="shrink-0 text-[10px] bg-primary/10 text-primary border-primary/20 hover:bg-primary/10">
+            <Badge className="shrink-0 text-3xs bg-primary/10 text-primary border-primary/20 hover:bg-primary/10">
               Active
             </Badge>
           )}
         </div>
         {version.note && (
-          <p className="text-[11px] text-muted-foreground mb-2 line-clamp-2">{version.note}</p>
+          <p className="text-2xs text-muted-foreground mb-2 line-clamp-2">{version.note}</p>
         )}
         {/* Status */}
         <div className="flex items-center gap-2">
           {isSalesRole && !isFrozen ? (
             <select
               className={cn(
-                'text-[11px] font-medium border rounded-full px-2 py-0.5 appearance-none cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary/40',
+                'text-2xs font-medium border rounded-full px-2 py-0.5 appearance-none cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary/40',
                 STATUS_COLORS[version.status]
               )}
               value={version.status}
@@ -290,7 +290,7 @@ function VersionCard({
               ))}
             </select>
           ) : (
-            <span className={cn('text-[11px] font-medium border rounded-full px-2 py-0.5', STATUS_COLORS[version.status])}>
+            <span className={cn('text-2xs font-medium border rounded-full px-2 py-0.5', STATUS_COLORS[version.status])}>
               {version.status}
             </span>
           )}
@@ -299,7 +299,7 @@ function VersionCard({
 
       {/* FCL Override */}
       <div className="px-4 py-3 border-b border-border/50">
-        <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
+        <div className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
           FCL Pattern
         </div>
         {isSalesRole ? (
@@ -325,15 +325,15 @@ function VersionCard({
 
       {/* Profitability */}
       <div className="px-4 py-3 border-b border-border/50">
-        <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-2">
+        <div className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-2">
           Profitability
           {isMostCompetitive && (
-            <span className="text-[9px] bg-green-50 border border-green-200 text-green-700 rounded-full px-1.5 py-0.5">
+            <span className="text-4xs bg-green-50 border border-green-200 text-green-700 rounded-full px-1.5 py-0.5">
               Most competitive
             </span>
           )}
           {isMostProfitable && (
-            <span className="text-[9px] bg-blue-50 border border-blue-200 text-blue-700 rounded-full px-1.5 py-0.5">
+            <span className="text-4xs bg-blue-50 border border-blue-200 text-blue-700 rounded-full px-1.5 py-0.5">
               Most profitable
             </span>
           )}
@@ -345,29 +345,29 @@ function VersionCard({
             <PricedRow label="Loss ratio proxy" value={`${(priceRun.modelFactor * 100).toFixed(1)}%`} />
           </div>
         ) : (
-          <p className="text-[11px] text-muted-foreground italic">Not priced yet</p>
+          <p className="text-2xs text-muted-foreground italic">Not priced yet</p>
         )}
       </div>
 
       {/* Plan digest */}
       <div className="px-4 py-3 border-b border-border/50 flex-1">
-        <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
+        <div className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
           Plans
         </div>
         {visiblePlans.length === 0 ? (
-          <p className="text-[11px] text-muted-foreground italic">No plans yet</p>
+          <p className="text-2xs text-muted-foreground italic">No plans yet</p>
         ) : (
           <div className="flex flex-wrap gap-1">
             {visiblePlans.map((p) => (
               <span
                 key={p.planId}
-                className="text-[10px] bg-muted border border-border rounded px-1.5 py-0.5 max-w-[120px] truncate"
+                className="text-3xs bg-muted border border-border rounded px-1.5 py-0.5 max-w-[120px] truncate"
               >
                 {p.name}
               </span>
             ))}
             {overflow > 0 && (
-              <span className="text-[10px] text-muted-foreground">+{overflow} more</span>
+              <span className="text-3xs text-muted-foreground">+{overflow} more</span>
             )}
           </div>
         )}
@@ -640,7 +640,7 @@ export default function VersionsPage() {
             </select>
           </div>
         </div>
-        <div className="mt-3 text-[11px] text-muted-foreground bg-muted/40 rounded-md px-3 py-2 border border-border/30">
+        <div className="mt-3 text-2xs text-muted-foreground bg-muted/40 rounded-md px-3 py-2 border border-border/30">
           Limits from treaty <span className="font-mono">RI-GTL-2026-V1</span>
         </div>
       </div>
@@ -681,7 +681,7 @@ export default function VersionsPage() {
       )}
 
       {/* P-PROMPT — Guidance footnote */}
-      <div className="rounded-xl border border-border/50 bg-muted/30 px-5 py-4 text-[11px] text-muted-foreground space-y-1">
+      <div className="rounded-xl border border-border/50 bg-muted/30 px-5 py-4 text-2xs text-muted-foreground space-y-1">
         <p>
           <strong className="text-foreground">Active version</strong> is the version currently being edited and used as the basis for pricing, plans, and rate-card allocation.
           Switching to another version updates the active pointer and takes you to the plans screen for that version.

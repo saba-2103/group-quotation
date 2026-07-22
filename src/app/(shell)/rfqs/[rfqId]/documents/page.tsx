@@ -95,7 +95,7 @@ export default function DocumentsPage() {
                     </td>
                     <td className="px-4 py-3">
                       <span className={cn(
-                        'text-[10px] font-medium border rounded-full px-2 py-0.5',
+                        'text-3xs font-medium border rounded-full px-2 py-0.5',
                         DOC_STATUS_STYLES[doc.status] ?? 'bg-muted text-muted-foreground border-border'
                       )}>
                         {doc.status}
@@ -109,7 +109,7 @@ export default function DocumentsPage() {
                     <td className="px-4 py-3">
                       <Button
                         size="sm" variant="ghost"
-                        className="text-[10px] h-6 px-2 text-destructive hover:text-destructive"
+                        className="text-3xs h-6 px-2 text-destructive hover:text-destructive"
                         onClick={() => router.push(`/rfqs/${rfqId}/documents/${doc.documentId}/delete`)}
                       >
                         Delete

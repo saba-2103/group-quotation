@@ -57,7 +57,7 @@ export default function QuoteLetterPage() {
           </span>
         </div>
         <div className="pointer-events-none absolute top-4 right-4">
-          <span className="text-[10px] font-semibold uppercase tracking-widest border border-amber-300 text-amber-600 bg-amber-50 rounded px-2 py-0.5">
+          <span className="text-3xs font-semibold uppercase tracking-widest border border-amber-300 text-amber-600 bg-amber-50 rounded px-2 py-0.5">
             Draft — for internal review
           </span>
         </div>
@@ -164,7 +164,7 @@ export default function QuoteLetterPage() {
         </div>
       </div>
 
-      <p className="text-[11px] text-center text-muted-foreground italic">
+      <p className="text-2xs text-center text-muted-foreground italic">
         This is a draft letter for internal review only. It has not been dispatched to the client.
       </p>
     </div>

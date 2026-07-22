@@ -143,17 +143,17 @@ export default function PolicyFlagsPage() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="text-sm font-medium">{flag.label}</p>
                     {flag.requiresEscalation && (
-                      <span className="text-[10px] bg-amber-50 border border-amber-200 text-amber-700 rounded-full px-1.5 py-0.5">
+                      <span className="text-3xs bg-amber-50 border border-amber-200 text-amber-700 rounded-full px-1.5 py-0.5">
                         Requires approval
                       </span>
                     )}
                     {flag.value && (
-                      <span className="text-[10px] bg-primary/10 border border-primary/20 text-primary rounded-full px-1.5 py-0.5">
+                      <span className="text-3xs bg-primary/10 border border-primary/20 text-primary rounded-full px-1.5 py-0.5">
                         Enabled
                       </span>
                     )}
                     {saving[flag.id] && (
-                      <span className="text-[10px] text-muted-foreground">Saving…</span>
+                      <span className="text-3xs text-muted-foreground">Saving…</span>
                     )}
                   </div>
 
@@ -176,7 +176,7 @@ export default function PolicyFlagsPage() {
                             {rejectedEsc.decisionNote ?? 'Request rejected'}
                           </div>
                           <Button
-                            size="sm" variant="outline" className="text-[10px] h-6 px-2"
+                            size="sm" variant="outline" className="text-3xs h-6 px-2"
                             onClick={() => handleRaiseEscalation(flag)}
                           >
                             Request again
@@ -185,7 +185,7 @@ export default function PolicyFlagsPage() {
                       ) : (
                         <Button
                           size="sm" variant="outline"
-                          className="text-[10px] h-6 px-2 mt-1 border-amber-300 text-amber-800 hover:bg-amber-50"
+                          className="text-3xs h-6 px-2 mt-1 border-amber-300 text-amber-800 hover:bg-amber-50"
                           onClick={() => handleRaiseEscalation(flag)}
                         >
                           Request supervisor approval to enable this flag
@@ -196,7 +196,7 @@ export default function PolicyFlagsPage() {
 
                   {/* Read-only notice for non-SALES */}
                   {!canEditDirectly && !needsEscalationGate && (
-                    <p className="text-[10px] text-muted-foreground mt-1 italic">Read-only</p>
+                    <p className="text-3xs text-muted-foreground mt-1 italic">Read-only</p>
                   )}
                 </div>
               </div>

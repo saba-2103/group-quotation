@@ -101,7 +101,7 @@ function VersionHeroBar({ status, onFreeze }: { status: string; onFreeze: () => 
       <div className="flex items-start justify-between">
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-3">
-            <h2 className="text-xl font-semibold text-[#1B2B5E]">V{data.versionNumber} — {data.label}</h2>
+            <h2 className="text-xl font-semibold text-brand">V{data.versionNumber} — {data.label}</h2>
             <Badge className={cn('text-xs font-semibold', statusColor)}>{status}</Badge>
           </div>
           <div className="flex items-center gap-4 text-sm text-muted-foreground">
@@ -158,11 +158,11 @@ function PlansPanel() {
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-sm font-semibold text-foreground">{p.id.toUpperCase()} — {p.name}</span>
               {p.isComplete ? (
-                <Badge className="bg-green-100 text-green-700 border-green-200 text-[10px] gap-0.5">
+                <Badge className="bg-green-100 text-green-700 border-green-200 text-3xs gap-0.5">
                   <Check className="size-2.5" /> Complete
                 </Badge>
               ) : (
-                <Badge className="bg-amber-100 text-amber-700 border-amber-200 text-[10px] gap-0.5">
+                <Badge className="bg-amber-100 text-amber-700 border-amber-200 text-3xs gap-0.5">
                   <AlertTriangle className="size-2.5" /> Incomplete
                 </Badge>
               )}
@@ -180,11 +180,11 @@ function PlansPanel() {
             )}
             <div className="flex items-center justify-end gap-1 mt-2">
               {!p.isComplete ? (
-                <Button variant="outline" size="sm" className="text-[10px] h-6 px-2">Complete</Button>
+                <Button variant="outline" size="sm" className="text-3xs h-6 px-2">Complete</Button>
               ) : (
-                <Button variant="ghost" size="sm" className="text-[10px] h-6 px-2 gap-0.5"><Pencil className="size-2.5" /> Edit</Button>
+                <Button variant="ghost" size="sm" className="text-3xs h-6 px-2 gap-0.5"><Pencil className="size-2.5" /> Edit</Button>
               )}
-              <Button variant="ghost" size="sm" className="text-[10px] h-6 px-2 gap-0.5 text-destructive hover:text-destructive"><Trash2 className="size-2.5" /> Delete</Button>
+              <Button variant="ghost" size="sm" className="text-3xs h-6 px-2 gap-0.5 text-destructive hover:text-destructive"><Trash2 className="size-2.5" /> Delete</Button>
             </div>
           </div>
         ))}
@@ -194,7 +194,7 @@ function PlansPanel() {
       <div className="border-t border-border/30 pt-3">
         <h5 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Grade Allocation Summary</h5>
         <div className="flex flex-col gap-0">
-          <div className="grid grid-cols-4 gap-2 text-[10px] text-muted-foreground font-medium uppercase tracking-wider pb-1.5 border-b border-border/30">
+          <div className="grid grid-cols-4 gap-2 text-3xs text-muted-foreground font-medium uppercase tracking-wider pb-1.5 border-b border-border/30">
             <span>Grade</span>
             <span className="text-right">Members</span>
             <span className="text-right">SA (Total)</span>
@@ -216,7 +216,7 @@ function PlansPanel() {
           </div>
         </div>
         <div className="mt-2">
-          <Badge variant="secondary" className="text-[10px]">Final premium post actuary: ₹5.61 Cr</Badge>
+          <Badge variant="secondary" className="text-3xs">Final premium post actuary: ₹5.61 Cr</Badge>
         </div>
       </div>
     </Card>
@@ -232,11 +232,11 @@ function CommercialRateCardPanel() {
   return (
     <Card
       title="Commercial Rate Card"
-      action={<Badge className="bg-green-100 text-green-700 border-green-200 text-[10px]">Pricing Received</Badge>}
+      action={<Badge className="bg-green-100 text-green-700 border-green-200 text-3xs">Pricing Received</Badge>}
     >
       {/* Actuary Pricing Summary */}
       <div className="mb-4">
-        <p className="text-[11px] text-muted-foreground mb-2">Actuary pricing received {actuaryPricing.receivedAt}</p>
+        <p className="text-2xs text-muted-foreground mb-2">Actuary pricing received {actuaryPricing.receivedAt}</p>
         <div className="grid grid-cols-2 gap-x-4 gap-y-2">
           <KV label="Claims Rate (projected)" value={actuaryPricing.claimsRate} />
           <KV label="Mortality Loading" value={actuaryPricing.mortalityLoading} />
@@ -252,7 +252,7 @@ function CommercialRateCardPanel() {
       <div className="border-t border-border/30 pt-3 mb-3">
         <h5 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Rate Table by Grade</h5>
         <div className="flex flex-col gap-0">
-          <div className="grid grid-cols-4 gap-2 text-[10px] text-muted-foreground font-medium uppercase tracking-wider pb-1.5 border-b border-border/30">
+          <div className="grid grid-cols-4 gap-2 text-3xs text-muted-foreground font-medium uppercase tracking-wider pb-1.5 border-b border-border/30">
             <span>Grade</span>
             <span className="text-right">Rate/₹1K SA</span>
             <span className="text-right">Total SA</span>
@@ -328,27 +328,27 @@ function ScenariosPanel() {
                 <AlertTriangle className="size-3.5 text-amber-500" />
               )}
             </div>
-            <div className="text-sm font-bold text-[#1B2B5E] mb-1">{s.premium}</div>
-            <div className="flex items-center gap-3 text-[11px] text-muted-foreground mb-1">
+            <div className="text-sm font-bold text-brand mb-1">{s.premium}</div>
+            <div className="flex items-center gap-3 text-2xs text-muted-foreground mb-1">
               <span>Discount: {s.discountPct}</span>
               <span>Margin: {s.marginPct}</span>
             </div>
-            <div className="text-[11px] text-muted-foreground">{s.basis}</div>
+            <div className="text-2xs text-muted-foreground">{s.basis}</div>
             <div className="flex items-center gap-1 mt-2 justify-end">
               {s.needsApproval && (
-                <Button variant="outline" size="sm" className="text-[10px] h-6 px-2 text-amber-700 border-amber-300 hover:bg-amber-50">
+                <Button variant="outline" size="sm" className="text-3xs h-6 px-2 text-amber-700 border-amber-300 hover:bg-amber-50">
                   Request Override
                 </Button>
               )}
-              <Button variant="ghost" size="sm" className="text-[10px] h-6 px-2">View</Button>
-              <Button variant="ghost" size="sm" className="text-[10px] h-6 px-2 text-destructive hover:text-destructive">Delete</Button>
+              <Button variant="ghost" size="sm" className="text-3xs h-6 px-2">View</Button>
+              <Button variant="ghost" size="sm" className="text-3xs h-6 px-2 text-destructive hover:text-destructive">Delete</Button>
             </div>
           </div>
         ))}
       </div>
 
       {/* Comparison strip */}
-      <div className="rounded-md bg-amber-50 border border-amber-200 p-2.5 text-[11px] text-amber-800 leading-relaxed">
+      <div className="rounded-md bg-amber-50 border border-amber-200 p-2.5 text-2xs text-amber-800 leading-relaxed">
         <strong>SC3</strong> is ₹0.15 Cr below SC1. Headroom consumed: <strong>96.9%</strong>
       </div>
     </Card>
@@ -372,8 +372,8 @@ function Card({ title, action, children }: { title: string; action?: React.React
 function StatTile({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-border/40 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.08)] px-4 py-3 flex flex-col items-center gap-0.5">
-      <span className="text-[11px] text-muted-foreground">{label}</span>
-      <span className="text-base font-bold text-[#1B2B5E]">{value}</span>
+      <span className="text-2xs text-muted-foreground">{label}</span>
+      <span className="text-base font-bold text-brand">{value}</span>
     </div>
   );
 }
@@ -381,10 +381,10 @@ function StatTile({ label, value }: { label: string; value: string }) {
 function KV({ label, value, highlight, mono }: { label: string; value: string; highlight?: boolean; mono?: boolean }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-[10px] text-muted-foreground">{label}</span>
+      <span className="text-3xs text-muted-foreground">{label}</span>
       <span className={cn(
         'text-xs font-medium',
-        highlight ? 'text-[#1B2B5E] font-semibold' : 'text-foreground',
+        highlight ? 'text-brand font-semibold' : 'text-foreground',
         mono && 'font-mono',
       )}>{value}</span>
     </div>
@@ -400,7 +400,7 @@ function KpiTile({ label, value, good, neutral }: { label: string; value: string
       <div className={cn('text-sm font-bold', good && !neutral ? 'text-green-700' : 'text-foreground')}>
         {value} {good && !neutral && '🟢'}{neutral && '⚪'}
       </div>
-      <div className="text-[10px] text-muted-foreground mt-0.5">{label}</div>
+      <div className="text-3xs text-muted-foreground mt-0.5">{label}</div>
     </div>
   );
 }

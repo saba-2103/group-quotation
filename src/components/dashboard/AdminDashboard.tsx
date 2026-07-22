@@ -164,7 +164,7 @@ export function AdminDashboard() {
                     <td className="px-4 py-3 text-xs">{rfqMap.get(esc.rfqId)?.employerName ?? esc.rfqId}</td>
                     <td className="px-4 py-3 text-xs text-muted-foreground hidden md:table-cell">{esc.requestedBy}</td>
                     <td className="px-4 py-3">
-                      <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${STATUS_TONE[esc.status]}`}>
+                      <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-3xs font-medium ${STATUS_TONE[esc.status]}`}>
                         {esc.status}
                       </span>
                     </td>

@@ -63,7 +63,7 @@ export default function ClaimsUploadPage() {
     <div className="max-w-2xl mx-auto px-6 py-5">
       <h1 className="text-base font-semibold mb-1">Upload Claims File</h1>
       <p className="text-xs text-muted-foreground mb-4">
-        Expected CSV columns: <span className="font-mono text-[10px]">year, lives, premium, claims</span>
+        Expected CSV columns: <span className="font-mono text-3xs">year, lives, premium, claims</span>
       </p>
 
       <div

@@ -50,7 +50,7 @@ function StatePreview({ label, dark, children }: { label: string; dark?: boolean
   return (
     <div className="flex flex-col items-start gap-1.5 shrink-0">
       <div className="flex items-center gap-1.5">
-        <span className="text-[10px] font-semibold text-muted-foreground">{label}</span>
+        <span className="text-3xs font-semibold text-muted-foreground">{label}</span>
         <button
           type="button"
           title="Toggle dark background"
@@ -85,15 +85,15 @@ function ComponentEntry({ entry }: { entry: RegistryEntry }) {
       >
         <div className="flex items-center gap-3 min-w-0">
           <span className="text-sm font-semibold text-foreground">{entry.name}</span>
-          <span className="text-[10px] text-muted-foreground">{entry.states.length} state{entry.states.length !== 1 ? 's' : ''}</span>
+          <span className="text-3xs text-muted-foreground">{entry.states.length} state{entry.states.length !== 1 ? 's' : ''}</span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <span className={cn('text-[9px] font-bold px-2 py-0.5 rounded-full border uppercase tracking-wide', TYPE_COLOR[entry.type])}>
+          <span className={cn('text-4xs font-bold px-2 py-0.5 rounded-full border uppercase tracking-wide', TYPE_COLOR[entry.type])}>
             {entry.type}
           </span>
           <div className="flex gap-1">
             {entry.pages.map(p => (
-              <span key={p} className="text-[9px] font-medium px-1.5 py-0.5 rounded border border-border/40 bg-muted/50 text-muted-foreground">
+              <span key={p} className="text-4xs font-medium px-1.5 py-0.5 rounded border border-border/40 bg-muted/50 text-muted-foreground">
                 {PAGE_LABELS[p] ?? p}
               </span>
             ))}
@@ -157,7 +157,7 @@ export function ComponentLibrary() {
 
           <div className="flex-1 min-w-0">
             <h1 className="text-lg font-semibold text-foreground leading-none">Component Library</h1>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
+            <p className="text-2xs text-muted-foreground mt-0.5">
               {COMPONENT_REGISTRY.length} components · {counts.atom} atoms · {counts.molecule} molecules · {counts.organism} organisms
             </p>
           </div>
@@ -178,7 +178,7 @@ export function ComponentLibrary() {
         <div className="max-w-7xl mx-auto px-6 pb-3 flex flex-col gap-2">
           {/* Page filter */}
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[10px] font-semibold text-muted-foreground/60 uppercase tracking-widest mr-1">Page</span>
+            <span className="text-3xs font-semibold text-muted-foreground/60 uppercase tracking-widest mr-1">Page</span>
             <FilterChip active={pageFilter === null} onClick={() => setPageFilter(null)}>All</FilterChip>
             {ALL_PAGES.map(p => (
               <FilterChip key={p} active={pageFilter === p} onClick={() => setPageFilter(pageFilter === p ? null : p)}>
@@ -188,12 +188,12 @@ export function ComponentLibrary() {
           </div>
           {/* Type filter */}
           <div className="flex items-center gap-1.5">
-            <span className="text-[10px] font-semibold text-muted-foreground/60 uppercase tracking-widest mr-1">Type</span>
+            <span className="text-3xs font-semibold text-muted-foreground/60 uppercase tracking-widest mr-1">Type</span>
             <FilterChip active={typeFilter === null} onClick={() => setTypeFilter(null)}>All</FilterChip>
             {TYPE_OPTIONS.map(t => (
               <FilterChip key={t} active={typeFilter === t} onClick={() => setTypeFilter(typeFilter === t ? null : t)}>
                 {t.charAt(0).toUpperCase() + t.slice(1)}
-                <span className="ml-1 text-[9px] opacity-60">
+                <span className="ml-1 text-4xs opacity-60">
                   ({counts[t]})
                 </span>
               </FilterChip>
@@ -226,7 +226,7 @@ function FilterChip({ active, onClick, children }: { active: boolean; onClick: (
       type="button"
       onClick={onClick}
       className={cn(
-        'text-[11px] font-medium px-2.5 py-1 rounded-md border transition-all',
+        'text-2xs font-medium px-2.5 py-1 rounded-md border transition-all',
         active
           ? 'bg-foreground text-background border-foreground'
           : 'border-border/50 text-muted-foreground hover:border-border hover:text-foreground',

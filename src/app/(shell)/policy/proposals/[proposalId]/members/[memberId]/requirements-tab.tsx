@@ -145,7 +145,7 @@ function SlaChip({ slaDate }: { slaDate: string }) {
   const info = slaStatus(slaDate);
   if (!info) return null;
   return (
-    <span className={cn('inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium', info.cls)}>
+    <span className={cn('inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-3xs font-medium', info.cls)}>
       <Clock className="size-2.5 shrink-0" />
       {info.label}
     </span>
@@ -191,12 +191,12 @@ function DataFixDetail({ req }: { req: MemberRequirementRow }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
       {req.df_fieldName && (
-        <span className="font-mono text-[11px] bg-muted border border-border px-1.5 py-0.5 rounded text-foreground">
+        <span className="font-mono text-2xs bg-muted border border-border px-1.5 py-0.5 rounded text-foreground">
           {req.df_fieldName}
         </span>
       )}
       {reasonCfg && (
-        <span className={cn('text-[10px] font-medium px-1.5 py-0.5 rounded border', reasonCfg.cls)}>
+        <span className={cn('text-3xs font-medium px-1.5 py-0.5 rounded border', reasonCfg.cls)}>
           {reasonCfg.label}
         </span>
       )}
@@ -216,43 +216,43 @@ function MedicalEvidenceDetail({ req }: { req: MemberRequirementRow }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
       {kindLabel && (
-        <span className="text-[11px] font-medium text-foreground bg-muted border border-border px-1.5 py-0.5 rounded">
+        <span className="text-2xs font-medium text-foreground bg-muted border border-border px-1.5 py-0.5 rounded">
           {kindLabel}
         </span>
       )}
       {/* Origin — FURTHER is amber to signal escalation */}
       {req.me_origin === 'INITIAL' && (
-        <span className="text-[10px] text-muted-foreground bg-muted border border-border/60 px-1.5 py-0.5 rounded">
+        <span className="text-3xs text-muted-foreground bg-muted border border-border/60 px-1.5 py-0.5 rounded">
           Initial request
         </span>
       )}
       {req.me_origin === 'FURTHER' && (
-        <span className="text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded">
+        <span className="text-3xs font-medium bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded">
           Further request
         </span>
       )}
       {/* Dispatch status */}
       {req.me_dispatchStatus === 'NOT_DISPATCHED' && (
-        <span className="text-[10px] text-muted-foreground italic">Awaiting dispatch</span>
+        <span className="text-3xs text-muted-foreground italic">Awaiting dispatch</span>
       )}
       {req.me_dispatchStatus === 'RECEIVED' && (
-        <span className="text-[10px] font-medium bg-teal-50 text-teal-700 border border-teal-200 px-1.5 py-0.5 rounded">
+        <span className="text-3xs font-medium bg-teal-50 text-teal-700 border border-teal-200 px-1.5 py-0.5 rounded">
           Received
         </span>
       )}
       {req.me_dispatchStatus === 'REVIEWED' && (
-        <span className="text-[10px] font-medium bg-green-50 text-green-700 border border-green-200 px-1.5 py-0.5 rounded">
+        <span className="text-3xs font-medium bg-green-50 text-green-700 border border-green-200 px-1.5 py-0.5 rounded">
           Reviewed
         </span>
       )}
       {/* Elapsed / overdue */}
       {isDispatched && !isOverdue && (
-        <span className="text-[10px] text-muted-foreground">
+        <span className="text-3xs text-muted-foreground">
           Dispatched {daysAwaited}d ago
         </span>
       )}
       {isOverdue && (
-        <span className="inline-flex items-center gap-1 text-[10px] font-medium bg-red-50 text-red-700 border border-red-200 px-1.5 py-0.5 rounded">
+        <span className="inline-flex items-center gap-1 text-3xs font-medium bg-red-50 text-red-700 border border-red-200 px-1.5 py-0.5 rounded">
           <AlertCircle className="size-2.5 shrink-0" />
           {daysAwaited}d awaited — overdue
         </span>
@@ -270,22 +270,22 @@ function AdditionalInfoDetail({ req, canViewFinancial }: { req: MemberRequiremen
     <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
       {/* Request class */}
       {req.ai_requestClass === 'MEDICAL' && (
-        <span className="text-[10px] bg-blue-50 text-blue-700 border border-blue-200 px-1.5 py-0.5 rounded font-medium">
+        <span className="text-3xs bg-blue-50 text-blue-700 border border-blue-200 px-1.5 py-0.5 rounded font-medium">
           Medical
         </span>
       )}
       {isFinancial && (
-        <span className="text-[10px] bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded font-medium">
+        <span className="text-3xs bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded font-medium">
           Financial
         </span>
       )}
 
       {/* Requested field */}
       {canView && req.ai_requestedField && (
-        <span className="text-[11px] text-foreground">{req.ai_requestedField}</span>
+        <span className="text-2xs text-foreground">{req.ai_requestedField}</span>
       )}
       {!canView && (
-        <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground italic">
+        <span className="inline-flex items-center gap-1 text-3xs text-muted-foreground italic">
           <EyeOff className="size-2.5" />
           Financial details — restricted to authorised roles
         </span>
@@ -293,7 +293,7 @@ function AdditionalInfoDetail({ req, canViewFinancial }: { req: MemberRequiremen
 
       {/* Origin */}
       {req.ai_origin === 'FURTHER' && (
-        <span className="text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded">
+        <span className="text-3xs font-medium bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded">
           Follow-up
         </span>
       )}
@@ -307,12 +307,12 @@ function ConsentDetail({ req }: { req: MemberRequirementRow }) {
     <div className="flex flex-col gap-1 mt-1.5">
       <div className="flex flex-wrap items-center gap-1.5">
         {req.co_consentType && (
-          <span className="text-[11px] font-medium text-foreground">
+          <span className="text-2xs font-medium text-foreground">
             {CO_TYPE_LABELS[req.co_consentType] ?? req.co_consentType}
           </span>
         )}
       </div>
-      <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+      <div className="flex items-center gap-2 text-2xs text-muted-foreground">
         {req.co_signer && (
           <span className="flex items-center gap-1">
             <User className="size-3 shrink-0" />
@@ -347,8 +347,8 @@ function PaymentDetail({ req }: { req: MemberRequirementRow }) {
       )}
       {req.pa_verified != null && (
         req.pa_verified
-          ? <span className="inline-flex items-center gap-1 text-[10px] font-medium bg-green-50 text-green-700 border border-green-200 px-1.5 py-0.5 rounded"><CheckCircle2 className="size-2.5" />Funds confirmed</span>
-          : <span className="inline-flex items-center gap-1 text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded"><AlertTriangle className="size-2.5" />Pending verification</span>
+          ? <span className="inline-flex items-center gap-1 text-3xs font-medium bg-green-50 text-green-700 border border-green-200 px-1.5 py-0.5 rounded"><CheckCircle2 className="size-2.5" />Funds confirmed</span>
+          : <span className="inline-flex items-center gap-1 text-3xs font-medium bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded"><AlertTriangle className="size-2.5" />Pending verification</span>
       )}
     </div>
   );
@@ -362,15 +362,15 @@ function DocumentCollectionDetail({ req }: { req: MemberRequirementRow }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
       {req.dc_docType && (
-        <span className="text-[11px] font-medium text-foreground">{req.dc_docType}</span>
+        <span className="text-2xs font-medium text-foreground">{req.dc_docType}</span>
       )}
       {ruleCfg && (
-        <span className={cn('text-[10px] font-medium px-1.5 py-0.5 rounded border', ruleCfg.cls)}>
+        <span className={cn('text-3xs font-medium px-1.5 py-0.5 rounded border', ruleCfg.cls)}>
           {ruleCfg.label}
         </span>
       )}
       {statusCfg && (
-        <span className={cn('text-[10px] font-medium', statusCfg.cls)}>
+        <span className={cn('text-3xs font-medium', statusCfg.cls)}>
           {statusCfg.label}
         </span>
       )}
@@ -440,7 +440,7 @@ function MemberRequirementCard({
               {TYPE_LABELS[req.type]}
             </span>
             {waiver?.status === 'PENDING' && (
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-medium uppercase tracking-wide bg-muted text-muted-foreground border border-border">
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-4xs font-medium uppercase tracking-wide bg-muted text-muted-foreground border border-border">
                 <Clock className="size-2.5" /> Waiver Requested
               </span>
             )}
@@ -456,7 +456,7 @@ function MemberRequirementCard({
 
           {/* Regression */}
           {req.hadRegression && req.status !== 'CLOSED' && (
-            <p className="flex items-center gap-1 text-[10px] text-muted-foreground mt-0.5">
+            <p className="flex items-center gap-1 text-3xs text-muted-foreground mt-0.5">
               <RotateCcw className="size-2.5 shrink-0" />
               Previously closed — reopened (repair round)
             </p>
@@ -466,7 +466,7 @@ function MemberRequirementCard({
           <TypeDetail req={req} canViewFinancial={canViewFinancial} />
 
           {/* Meta row */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-2 text-[11px] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-2 text-2xs text-muted-foreground">
             {req.assignee ? (
               <span className="flex items-center gap-1">
                 <User className="size-3 shrink-0" />
@@ -502,7 +502,7 @@ function MemberRequirementCard({
       {req.df_exhausted && (
         <div className="px-4 py-2.5 border-t border-border/30 bg-muted/10 flex items-center gap-2">
           <XCircle className="size-3 text-muted-foreground shrink-0" />
-          <span className="text-[10px] font-semibold text-muted-foreground">
+          <span className="text-3xs font-semibold text-muted-foreground">
             Repair attempts exhausted — member has failed and will not proceed.
           </span>
         </div>
@@ -570,17 +570,17 @@ function MemberRequirementCard({
             <div className="px-4 py-6 rounded-xl border border-dashed border-border/60 bg-muted/10 flex flex-col items-center gap-2 text-center">
               <Wrench className="size-5 text-muted-foreground/40" />
               <p className="text-xs font-medium text-muted-foreground">Requirement Workbench</p>
-              <p className="text-[10px] text-muted-foreground/70">Separate build.</p>
+              <p className="text-3xs text-muted-foreground/70">Separate build.</p>
             </div>
           )}
 
           {/* ── Authority Waiver ── */}
           {showWaiver && (
             <div className="border-t border-border/20 pt-4">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-1">
+              <p className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
                 Authority Waiver
               </p>
-              <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
+              <p className="text-2xs text-muted-foreground mb-3 leading-relaxed">
                 Escalation path — requires senior authority sign-off (BR-PRP-13).
                 Does not substitute for correcting the underlying data.
               </p>

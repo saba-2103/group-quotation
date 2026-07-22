@@ -54,7 +54,7 @@ export default function MembersPage() {
           { label: 'Avg sum assured', value: avgSA > 0 ? `₹${avgSA.toLocaleString()}` : '—' },
         ].map(({ label, value }) => (
           <div key={label} className="rounded-lg border border-border bg-card px-4 py-3">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{label}</p>
+            <p className="text-3xs text-muted-foreground uppercase tracking-wider">{label}</p>
             <p className="text-lg font-semibold mt-0.5">{value}</p>
           </div>
         ))}
@@ -99,14 +99,14 @@ export default function MembersPage() {
                     <div className="flex items-center gap-1 justify-end">
                       <Link
                         href={`/rfqs/${rfqId}/members/${m.memberNumber}/master`}
-                        className="text-[10px] text-primary hover:underline whitespace-nowrap"
+                        className="text-3xs text-primary hover:underline whitespace-nowrap"
                       >
                         View
                       </Link>
                       <ChevronRight className="size-3 text-muted-foreground/30" />
                       <Link
                         href={`/rfqs/${rfqId}/members/${m.memberNumber}/coverages`}
-                        className="text-[10px] text-primary hover:underline whitespace-nowrap"
+                        className="text-3xs text-primary hover:underline whitespace-nowrap"
                       >
                         Coverages
                       </Link>

@@ -64,7 +64,7 @@ const SCHEME_COLOR: Record<string, string> = {
 
 function SchemeChip({ scheme }: { scheme: string }) {
   return (
-    <span className={cn('text-[10px] font-semibold border rounded px-1.5 py-0.5', SCHEME_COLOR[scheme])}>
+    <span className={cn('text-3xs font-semibold border rounded px-1.5 py-0.5', SCHEME_COLOR[scheme])}>
       {scheme}
     </span>
   );
@@ -429,7 +429,7 @@ export default function SalesDashboardPage() {
                 <div className={cn('text-2xl font-bold tabular-nums leading-none', seg.textClass)}>
                   {seg.count}
                 </div>
-                <div className="text-[11px] text-muted-foreground mt-1 leading-tight">{seg.label}</div>
+                <div className="text-2xs text-muted-foreground mt-1 leading-tight">{seg.label}</div>
               </button>
             ))}
           </div>
@@ -447,7 +447,7 @@ export default function SalesDashboardPage() {
         {/* Section 2 — Needs Action */}
         <div>
           <div className="flex items-center justify-between mb-3">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
               Needs Action
             </p>
             {actionItems.length > 0 && (
@@ -483,7 +483,7 @@ export default function SalesDashboardPage() {
           <div>
             <div className="flex items-center gap-2 mb-3">
               <Trophy className="size-3.5 text-amber-500" />
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Recent Wins
               </p>
             </div>
@@ -523,7 +523,7 @@ export default function SalesDashboardPage() {
       <div className="w-72 xl:w-80 shrink-0 border-l border-border/60 overflow-y-auto px-4 py-5 space-y-5">
         {/* My Numbers header */}
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+          <p className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
             This Month
           </p>
           <div className="grid grid-cols-2 gap-2">
@@ -560,7 +560,7 @@ export default function SalesDashboardPage() {
 
         {/* Pipeline by Stage */}
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">
+          <p className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
             Pipeline by Stage
           </p>
           <div className="space-y-1.5">
@@ -576,7 +576,7 @@ export default function SalesDashboardPage() {
           <div>
             <div className="flex items-center gap-1.5 mb-2">
               <Clock className="size-3.5 text-muted-foreground" />
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Expiry Watch
               </p>
             </div>
@@ -593,7 +593,7 @@ export default function SalesDashboardPage() {
                   >
                     <div className="min-w-0">
                       <p className="text-xs font-medium text-foreground truncate">{q.employerName}</p>
-                      <p className="text-[10px] text-muted-foreground">{q.quoteNo}</p>
+                      <p className="text-3xs text-muted-foreground">{q.quoteNo}</p>
                     </div>
                     <span className={cn('text-xs font-semibold tabular-nums shrink-0', urgencyColor)}>
                       {days}d
@@ -627,7 +627,7 @@ function ActionCard({ item, onClick }: { item: ActionItem; onClick: () => void }
           <span className="text-sm font-semibold text-foreground truncate">{q.employerName}</span>
           <SchemeChip scheme={q.scheme} />
         </div>
-        <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+        <div className="flex items-center gap-2 text-2xs text-muted-foreground">
           <span className="font-mono">{q.quoteNo}</span>
           <span>·</span>
           <span>{q.activeVersionLabel}</span>
@@ -638,7 +638,7 @@ function ActionCard({ item, onClick }: { item: ActionItem; onClick: () => void }
 
       {/* Elapsed + action */}
       <div className="flex items-center gap-3 shrink-0">
-        <span className="text-[11px] text-muted-foreground whitespace-nowrap">{elapsedText}</span>
+        <span className="text-2xs text-muted-foreground whitespace-nowrap">{elapsedText}</span>
         <Button
           size="sm"
           variant={actionVariant}
@@ -669,7 +669,7 @@ function MetricCard({
 }) {
   return (
     <div className="rounded-xl border border-border bg-card px-3 py-3">
-      <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1">{label}</p>
+      <p className="text-3xs text-muted-foreground uppercase tracking-wide mb-1">{label}</p>
       <p className={cn('font-bold tabular-nums leading-tight', valueSize === 'lg' ? 'text-xl' : 'text-base')}>
         {value}
       </p>
