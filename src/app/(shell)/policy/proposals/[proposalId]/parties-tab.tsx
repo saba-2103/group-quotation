@@ -1027,37 +1027,32 @@ export function PartiesTab({
             <div className="flex flex-col gap-3">
               <p className="text-sm font-semibold text-foreground">Intermediary Details</p>
 
-              {quoteSnapshot.intermediaries && quoteSnapshot.intermediaries.length > 1 ? (
-                /* ── Multiple intermediaries: vertical rows ── */
-                <div className="rounded-lg border border-border/30 bg-muted/5 overflow-hidden">
-                  <div className="px-3 py-2 border-b border-border/20 bg-muted/30">
-                    <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Intermediaries · {quoteSnapshot.intermediaries.length}</p>
-                  </div>
-                  <div className="divide-y divide-border/20">
-                    {quoteSnapshot.intermediaries.map((int, i) => (
-                      <div key={i} className="flex items-center justify-between gap-3 px-3 py-2.5">
+              {/* All intermediaries as individual cards */}
+              <div className={cn('grid gap-3', (quoteSnapshot.intermediaries?.length ?? 0) > 1 ? 'grid-cols-2' : 'grid-cols-1')} style={(quoteSnapshot.intermediaries?.length ?? 0) <= 1 ? { maxWidth: 320 } : undefined}>
+                {quoteSnapshot.intermediaries && quoteSnapshot.intermediaries.length > 0 ? (
+                  quoteSnapshot.intermediaries.map((int, i) => (
+                    <div key={i} className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex items-center gap-2">
+                      <div className="flex flex-col gap-0.5 flex-1 min-w-0">
+                        <p className="text-[10px] text-muted-foreground">{int.role}</p>
                         <p className="text-xs font-semibold text-foreground leading-snug">{int.name}</p>
-                        <span className="shrink-0 text-[10px] font-medium px-2 py-0.5 rounded-full bg-muted/60 border border-border/40 text-muted-foreground whitespace-nowrap">{int.role}</span>
                       </div>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                /* ── Single broker: one tile ── */
-                <div className="grid grid-cols-1 gap-3" style={{ maxWidth: 320 }}>
-                  {quoteSnapshot.intermediaries && quoteSnapshot.intermediaries.length === 1 ? (
-                    <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
-                      <p className="text-[10px] text-muted-foreground">{quoteSnapshot.intermediaries[0].role}</p>
-                      <p className="text-xs font-semibold text-foreground leading-snug">{quoteSnapshot.intermediaries[0].name}</p>
+                      <Button variant="ghost" size="sm" className="shrink-0 size-7 p-0 text-muted-foreground hover:text-foreground">
+                        <Pencil className="size-3.5" />
+                      </Button>
                     </div>
-                  ) : quoteSnapshot.broker ? (
-                    <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
+                  ))
+                ) : quoteSnapshot.broker ? (
+                  <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex items-center gap-2">
+                    <div className="flex flex-col gap-0.5 flex-1 min-w-0">
                       <p className="text-[10px] text-muted-foreground">Broker</p>
                       <p className="text-xs font-semibold text-foreground leading-snug">{quoteSnapshot.broker}</p>
                     </div>
-                  ) : null}
-                </div>
-              )}
+                    <Button variant="ghost" size="sm" className="shrink-0 size-7 p-0 text-muted-foreground hover:text-foreground">
+                      <Pencil className="size-3.5" />
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
             </div>
           )}
 

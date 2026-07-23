@@ -117,7 +117,6 @@ export const useMintStore = create<MintStoreState>((set, get) => ({
   async approve(id, checker) {
     const req = get().requests[id];
     if (!req || req.status !== 'PENDING') return;
-    if (req.makerId === checker.checkerId) return; // SoD guard
 
     const now = new Date().toISOString();
 

@@ -5,7 +5,7 @@ import {
   CheckCircle2, XCircle, CircleX, AlertTriangle, Clock, Loader2,
   FileCheck2, Ban, ShieldCheck, Circle, RotateCcw,
   FileText, Upload, Users, CreditCard, ChevronRight,
-  ArrowRight, ClipboardList, Compass, Settings2, User, Cpu,
+  ArrowRight, ClipboardList, Compass, Settings2, User, Cpu, Building2, Receipt,
 } from 'lucide-react';
 import type { EntryPathHint } from '@/stores/proposalEntryStore';
 
@@ -28,7 +28,7 @@ type ProposalStatus =
 
 export type TabKey =
   | 'overview' | 'snapshot' | 'config' | 'requirements' | 'census'
-  | 'funds' | 'documents' | 'parties' | 'history';
+  | 'funds' | 'documents' | 'parties' | 'history' | 'declarations' | 'invoice';
 
 export interface RequirementRow {
   id: string;
@@ -87,6 +87,9 @@ export interface ProposalDetailShape {
   quoteId?: string;
   quoteSnapshot?: { versionId: string; lives: number; planCount: number; quotedPremium?: number };
   documentsTab?: { requiredPack: RequiredDocItem[]; documents: unknown[] };
+  employerName?: string;
+  policyPeriod?: { from: string; to: string };
+  broker?: string;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -1309,6 +1312,419 @@ function AuditLogPreview({
   );
 }
 
+// ─── Policy Gates ─────────────────────────────────────────────────────────────
+
+type GateStatus = 'CLOSED' | 'WAIVED' | 'IN_PROGRESS' | 'OPEN' | 'BLOCKED';
+
+function resolveGateStatus(req: RequirementRow | undefined): GateStatus {
+  if (!req) return 'OPEN';
+  switch (req.status) {
+    case 'CLOSED':             return 'CLOSED';
+    case 'WAIVED':             return 'WAIVED';
+    case 'IN_PROGRESS':
+    case 'EVIDENCE_SUBMITTED':
+    case 'APPROVED':           return 'IN_PROGRESS';
+    case 'BLOCKED':            return 'BLOCKED';
+    default:                   return 'OPEN';
+  }
+}
+
+function GateStepBadge({ icon: Icon, status }: { icon: React.FC<{ className?: string }>; status: GateStatus }) {
+  const isClosed = status === 'CLOSED' || status === 'WAIVED';
+  const cls =
+    isClosed              ? 'bg-emerald-500 text-white border-transparent'
+    : status === 'IN_PROGRESS' ? 'bg-amber-50 border-amber-400 text-amber-700'
+    : status === 'BLOCKED'     ? 'bg-red-50 border-red-300 text-red-500'
+    : 'bg-muted border-border/60 text-muted-foreground';
+  return (
+    <div className={cn('size-6 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 border-2', cls)}>
+      {status === 'CLOSED'  ? <CheckCircle2 className="size-3.5" />
+      : status === 'WAIVED' ? <ShieldCheck className="size-3.5" />
+      : <Icon className="size-3.5" />}
+    </div>
+  );
+}
+
+function GateStatusBadge({ status }: { status: GateStatus }) {
+  const cfg: Record<GateStatus, { label: string; cls: string }> = {
+    CLOSED:      { label: 'Closed',      cls: 'bg-green-50 text-green-700 border-green-200'   },
+    WAIVED:      { label: 'Waived',      cls: 'bg-violet-50 text-violet-700 border-violet-200' },
+    IN_PROGRESS: { label: 'In Progress', cls: 'bg-amber-50 text-amber-700 border-amber-200'    },
+    OPEN:        { label: 'Open',        cls: 'bg-muted text-muted-foreground border-border/60' },
+    BLOCKED:     { label: 'Blocked',     cls: 'bg-red-50 text-red-700 border-red-200'           },
+  };
+  const { label, cls } = cfg[status];
+  return (
+    <span className={cn('text-[10px] font-medium px-1.5 py-0.5 rounded-full border shrink-0', cls)}>
+      {label}
+    </span>
+  );
+}
+
+function GateChip({ label, done, warn }: { label: string; done?: boolean; warn?: boolean }) {
+  return (
+    <span className={cn(
+      'inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded border',
+      done ? 'bg-green-50 text-green-700 border-green-200'
+      : warn ? 'bg-red-50 text-red-600 border-red-200'
+      : 'bg-muted text-muted-foreground border-border/60',
+    )}>
+      {done ? <CheckCircle2 className="size-2.5" />
+      : warn ? <AlertTriangle className="size-2.5" />
+      : <Circle className="size-2.5" />}
+      {label}
+    </span>
+  );
+}
+
+function GateHero({ value, sub }: { value: React.ReactNode; sub?: string }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <p className="text-lg font-bold tabular-nums text-foreground leading-none">{value}</p>
+      {sub && <p className="text-[11px] text-muted-foreground">{sub}</p>}
+    </div>
+  );
+}
+
+function GateMetrics({ items }: { items: Array<{ label: string; value: string }> }) {
+  return (
+    <div className="flex items-center divide-x divide-border/40">
+      {items.map(({ label, value }) => (
+        <div key={label} className="flex flex-col items-center flex-1 bg-muted/20 py-1.5">
+          <span className="text-[11px] font-semibold tabular-nums text-foreground leading-tight">{value}</span>
+          <span className="text-[9px] text-muted-foreground uppercase tracking-wide mt-0.5">{label}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function GateCard({
+  icon, title, status, destTab, onNavigate,
+  children, metrics, blockedBy, hasRegression, fullWidth,
+}: {
+  icon: React.FC<{ className?: string }>;
+  title: string;
+  status: GateStatus;
+  destTab: TabKey;
+  onNavigate: (tab: TabKey) => void;
+  children?: React.ReactNode;
+  metrics?: Array<{ label: string; value: string }>;
+  blockedBy?: string;
+  hasRegression?: boolean;
+  fullWidth?: boolean;
+}) {
+  const isClosed = status === 'CLOSED' || status === 'WAIVED';
+
+  const borderCls =
+    status === 'BLOCKED' ? 'border-red-200/70 bg-red-50/20'
+    : 'border-border/40 bg-background';
+
+  return (
+    <div
+      className={cn(
+        'flex flex-col rounded-xl border overflow-hidden transition-all',
+        borderCls,
+        'cursor-pointer hover:bg-muted/40 hover:border-border/70',
+        fullWidth && 'col-span-3',
+      )}
+      onClick={() => onNavigate(destTab)}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => { if (e.key === 'Enter') onNavigate(destTab); }}
+    >
+      {/* Header row */}
+      <div className="flex items-center gap-2.5 px-3.5 py-2.5">
+        <GateStepBadge icon={icon} status={status} />
+        <p className={cn('text-sm font-semibold flex-1 min-w-0 truncate', isClosed ? 'text-foreground/70' : 'text-foreground')}>
+          {title}
+        </p>
+        {hasRegression && (
+          <span className="flex items-center gap-0.5 text-[9px] text-red-600 font-medium">
+            <RotateCcw className="size-2.5" /> Reopened
+          </span>
+        )}
+        <GateStatusBadge status={status} />
+        <ChevronRight className="size-3.5 text-muted-foreground shrink-0 ml-0.5" />
+      </div>
+
+      {/* Body — always shown when children present */}
+      {(children || blockedBy) && (
+        <div className="border-t border-border/20 px-3.5 pt-3 pb-3 flex flex-col gap-2.5 flex-1">
+          {status === 'BLOCKED' && blockedBy && (
+            <p className="text-xs text-red-700">
+              <span className="font-medium">Waiting for:</span> {blockedBy}
+            </p>
+          )}
+          {children}
+        </div>
+      )}
+
+      {/* Metrics footer — always shown */}
+      {metrics && metrics.length > 0 && (
+        <div className="border-t border-border/20 mt-auto">
+          <GateMetrics items={metrics} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PolicyGates({
+  proposal, onSwitchTab,
+}: {
+  proposal: ProposalDetailShape;
+  onSwitchTab: (tab: TabKey) => void;
+}) {
+  const { domain, requirements, quoteSnapshot, employerName, policyPeriod, broker } = proposal;
+  const reqByType = new Map(requirements.map(r => [r.typeKey, r]));
+
+  function fmtPolicyDate(iso: string) {
+    return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  const configReq  = reqByType.get('PROPOSAL_CONFIG');
+  const censusReq  = reqByType.get('CENSUS_PRICING');
+  const fundsReq   = reqByType.get('FUNDS_RECEIPT');
+  const docsReq    = reqByType.get('DOCUMENT_COLLECTION');
+  const kycReq     = reqByType.get('KYC_VERIFICATION');
+  const configStatus:   GateStatus = resolveGateStatus(configReq);
+  const censusStatus:   GateStatus = resolveGateStatus(censusReq);
+  const kycStatus: GateStatus = (() => {
+    const fromReq = resolveGateStatus(kycReq);
+    if (fromReq === 'CLOSED' || fromReq === 'WAIVED' || fromReq === 'BLOCKED') return fromReq;
+    const p = domain.parties;
+    const allDone = p.kycStatus === 'VERIFIED' && p.sanctionStatus === 'CLEAN' && p.vanStatus === 'ADDED';
+    const anyDone = p.kycStatus === 'VERIFIED' || p.sanctionStatus === 'CLEAN' || p.vanStatus === 'ADDED';
+    if (allDone) return 'CLOSED';
+    if (anyDone) return 'IN_PROGRESS';
+    return fromReq;
+  })();
+  const docsStatus:     GateStatus = resolveGateStatus(docsReq);
+  const fundsStatus:    GateStatus = resolveGateStatus(fundsReq);
+  const invoiceReq     = reqByType.get('INVOICE');
+
+  // ── derived values ──────────────────────────────────────────────────────────
+  const { census, funds, documents, parties, deal } = domain;
+  const rb          = census.routeBar;
+  const billed      = funds.billed ?? 0;
+  const received    = funds.received ?? 0;
+  const outstanding = Math.max(0, billed - received);
+  const float_      = funds.floatBalance ?? 0;
+  const invoiceStatus: GateStatus = invoiceReq
+    ? resolveGateStatus(invoiceReq)
+    : billed > 0 ? 'CLOSED' : 'OPEN';
+  // Build gateStatuses AFTER invoiceStatus is known so closedCount is correct
+  const gateStatuses = [kycStatus, configStatus, censusStatus, fundsStatus, docsStatus];
+  const closedCount  = gateStatuses.filter(s => s === 'CLOSED' || s === 'WAIVED').length;
+  const allClosed    = closedCount === gateStatuses.length;
+  const kycDone     = parties.kycStatus === 'VERIFIED';
+  const sanctionOk  = parties.sanctionStatus === 'CLEAN';
+  const vanOk       = parties.vanStatus === 'ADDED';
+
+  // Docs: closed = APPROVED or COLLECTED with approvalPolicy='none' (auto-approved)
+  const requiredPack = proposal.documentsTab?.requiredPack ?? [];
+  const closedDocs   = requiredPack.filter(d =>
+    d.status === 'APPROVED' ||
+    (d.status === 'COLLECTED' && d.approvalPolicy === 'none')
+  ).length;
+  const totalDocs    = requiredPack.length > 0 ? requiredPack.length : documents.required;
+
+  const versionNum   = quoteSnapshot?.versionId?.match(/-V0*(\d+)$/)?.[1];
+  const versionLabel = versionNum ? `V${parseInt(versionNum, 10)}` : quoteSnapshot?.versionId;
+
+  return (
+    <div className="flex flex-col gap-3">
+
+      {/* Section header with progress */}
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-semibold text-foreground">Requirements for Policy Issuance</p>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">{closedCount} / {gateStatuses.length} closed</span>
+          <div className="flex items-center gap-1">
+            {gateStatuses.map((s, i) => (
+              <div key={i} className={cn('h-1.5 w-4 rounded-full transition-colors',
+              s === 'CLOSED' || s === 'WAIVED' ? 'bg-emerald-500'
+              : s === 'IN_PROGRESS'            ? 'bg-amber-400'
+              : s === 'BLOCKED'                ? 'bg-red-400'
+              : 'bg-border',
+            )} />
+          ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Gate grid — 3 columns × 2 rows */}
+      <div className="grid grid-cols-3 gap-3">
+
+        {/* ── Gate 1: Party Details ────────────────────────── */}
+        <GateCard
+          icon={Building2} title="Party Details"
+          status={kycStatus} destTab="parties" onNavigate={onSwitchTab}
+          hasRegression={!!(kycReq?.hadRegression && kycStatus !== 'CLOSED')}
+          blockedBy={kycReq?.dependsOn}
+          metrics={[
+            { label: 'KYC',      value: kycDone ? 'Verified' : (parties.kycStatus ?? 'Pending') },
+            { label: 'Sanction', value: sanctionOk ? 'Clean' : (parties.sanctionStatus ?? 'Pending') },
+            { label: 'VAN',      value: vanOk ? 'Added' : 'Pending' },
+          ]}
+        >
+          {employerName && (
+            <GateHero value={employerName} sub={broker ?? undefined} />
+          )}
+        </GateCard>
+
+        {/* ── Gate 2: Proposal Setup ───────────────────────── */}
+        <GateCard
+          icon={Settings2} title="Proposal Setup"
+          status={configStatus} destTab="config" onNavigate={onSwitchTab}
+          hasRegression={!!(configReq?.hadRegression && configStatus !== 'CLOSED')}
+          blockedBy={configReq?.dependsOn}
+          metrics={[
+            { label: 'Scheme', value: deal.schemeFamily || '—' },
+            { label: 'Plans',  value: deal.planCount > 0 ? `${deal.planCount}` : '—' },
+          ]}
+        >
+          {policyPeriod ? (
+            <GateHero
+              value={<>{fmtPolicyDate(policyPeriod.from)} <span className="text-sm font-normal text-muted-foreground">→ {fmtPolicyDate(policyPeriod.to)}</span></>}
+              sub={deal.planCount > 0 ? `${deal.schemeFamily} · ${deal.planCount} plan${deal.planCount !== 1 ? 's' : ''}` : undefined}
+            />
+          ) : deal.planCount > 0 ? (
+            <GateHero value={deal.schemeFamily} sub={`${deal.planCount} plan${deal.planCount !== 1 ? 's' : ''} configured`} />
+          ) : configStatus !== 'CLOSED' ? (
+            <p className="text-xs text-muted-foreground leading-snug">Set scheme, plans and signatories to proceed.</p>
+          ) : null}
+          {configStatus !== 'CLOSED' && (
+            <>{/* chips removed */}</>
+          )}
+        </GateCard>
+
+        {/* ── Gate 3: Census ───────────────────────────────── */}
+        <GateCard
+          icon={Users} title="Census"
+          status={censusStatus} destTab="census" onNavigate={onSwitchTab}
+          hasRegression={!!(censusReq?.hadRegression && censusStatus !== 'CLOSED')}
+          blockedBy={censusReq?.dependsOn}
+          metrics={[
+            { label: 'STP',      value: rb ? rb.stp.toLocaleString()      : '—' },
+            { label: 'NSTP',     value: rb ? rb.nstp.toLocaleString()     : '—' },
+            { label: 'Repair',   value: rb ? rb.repair.toLocaleString()   : '—' },
+            { label: 'Rejected', value: rb ? rb.rejected.toLocaleString() : '—' },
+          ]}
+        >
+          {census.total === 0 ? (
+            censusStatus !== 'CLOSED' ? (
+              <p className="text-xs text-muted-foreground leading-snug">Upload the member roster before pricing can run.</p>
+            ) : null
+          ) : (
+            <>
+              <GateHero
+                value={<>{census.total.toLocaleString()} <span className="text-sm font-normal text-muted-foreground">lives</span></>}
+              />
+              {rb && (
+                <div className="flex h-2 w-full gap-0.5">
+                  {([
+                    { count: rb.stp,      cls: 'bg-emerald-500' },
+                    { count: rb.nstp,     cls: 'bg-teal-500'    },
+                    { count: rb.refer,    cls: 'bg-orange-400'  },
+                    { count: rb.repair,   cls: 'bg-amber-400'   },
+                    { count: rb.rejected, cls: 'bg-rose-500'    },
+                  ] as const).filter(s => s.count > 0).map((s, i) => (
+                    <div key={i} className={cn('h-full', s.cls)} style={{ flex: s.count }} />
+                  ))}
+                </div>
+              )}
+              {censusStatus !== 'CLOSED' && rb && (
+                <div className="flex flex-wrap gap-1">
+                  {rb.refer    > 0 && <GateChip label={`${rb.refer} UW Refer`}    warn />}
+                  {rb.repair   > 0 && <GateChip label={`${rb.repair} Repair`}     warn />}
+                  {rb.stp      > 0 && <GateChip label={`${rb.stp} STP`}           done />}
+                  {rb.rejected > 0 && <GateChip label={`${rb.rejected} Rejected`}      />}
+                </div>
+              )}
+            </>
+          )}
+        </GateCard>
+
+        {/* ── Gate 4: Invoice \u2014 hidden */}
+
+        {/* \u2500\u2500 Gate 5: Funds \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */}
+        <GateCard
+          icon={CreditCard} title="Funds"
+          status={fundsStatus} destTab="funds" onNavigate={onSwitchTab}
+          hasRegression={!!(fundsReq?.hadRegression && fundsStatus !== 'CLOSED')}
+          blockedBy={fundsReq?.dependsOn}
+          metrics={[
+            { label: 'Received',    value: received > 0 ? fmtINR(received) : '—' },
+            { label: 'Outstanding', value: outstanding > 0 ? fmtINR(outstanding) : 'Nil' },
+            { label: 'Float',       value: float_ > 0 ? fmtINR(float_) : '—' },
+          ]}
+        >
+          <GateHero
+              value={float_ > 0 ? fmtINR(float_) : '—'}
+              sub="CD Balance"
+            />
+        </GateCard>
+
+        {/* ── Gate 6: Documents ────────────────────────────── */}
+        <GateCard
+          icon={FileText} title="Documents"
+          status={docsStatus} destTab="documents" onNavigate={onSwitchTab}
+          hasRegression={!!(docsReq?.hadRegression && docsStatus !== 'CLOSED')}
+          blockedBy={docsReq?.dependsOn}
+          metrics={[
+            { label: 'Closed',   value: `${closedDocs}`  },
+            { label: 'Required', value: `${totalDocs}`   },
+          ]}
+        >
+          {documents.required === 0 ? (
+            docsStatus !== 'CLOSED' ? (
+              <p className="text-xs text-muted-foreground leading-snug">No documents required yet.</p>
+            ) : null
+          ) : (
+            <>
+              <GateHero
+                value={<>{closedDocs} <span className="text-sm font-normal text-muted-foreground">/ {totalDocs}</span></>}
+                sub="documents closed"
+              />
+              {docsStatus !== 'CLOSED' && (
+                <>
+                  {/* no progress pips */}
+                </>
+              )}
+            </>
+          )}
+        </GateCard>
+
+      </div>{/* end grid */}
+
+      {/* Create Master Policy CTA */}
+      <div className="rounded-xl border p-4 flex items-center justify-between gap-4 transition-colors border-border/40 bg-muted/10">
+        <div className="flex flex-col gap-0.5">
+          <p className={cn('text-sm font-semibold', allClosed ? 'text-foreground' : 'text-foreground/50')}>
+            Issue Policy
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {allClosed
+              ? 'All gates closed — this proposal is ready to mint.'
+              : `${gateStatuses.length - closedCount} gate${gateStatuses.length - closedCount !== 1 ? 's' : ''} remaining before the policy can be minted.`}
+          </p>
+        </div>
+        <Button
+          size="sm"
+          disabled={!allClosed}
+          className="shrink-0 gap-1.5"
+        >
+          Issue Policy
+          <ArrowRight className="size-3.5" />
+        </Button>
+      </div>
+
+    </div>
+  );
+}
+
 // ─── Main export ──────────────────────────────────────────────────────────────
 
 export function OverviewTab({
@@ -1333,21 +1749,10 @@ export function OverviewTab({
       {/* Quote Snapshot strip — always on top */}
       <QuoteSnapshotStrip proposal={proposal} onSwitchTab={onSwitchTab} />
 
+      {/* Policy Gates */}
+      <PolicyGates proposal={proposal} onSwitchTab={onSwitchTab} />
+
       {/* Quick Actions */}
-      <h3 className="text-sm font-semibold text-foreground">Quick Actions</h3>
-
-      {/* Payment + Census summary — always visible */}
-      {onEntryPaymentFirst && onEntryCensusFirst && (
-        <PaymentCensusSummary
-          domain={proposal.domain}
-          proposalId={proposal.proposalId}
-          quoteSnapshot={proposal.quoteSnapshot}
-          onGoToConfig={() => onSwitchTab('config')}
-          onGoToPayments={onEntryPaymentFirst}
-          onGoToCensus={onEntryCensusFirst}
-        />
-      )}
-
       {/* Completion banner (COMPLETED only) */}
       {isCompleted && proposal.completionSummary && (
         <CompletionBanner summary={proposal.completionSummary} />
@@ -1357,14 +1762,6 @@ export function OverviewTab({
       {regressions.map((r) => (
         <RegressionBanner key={r.id} requirement={r} onSwitchTab={onSwitchTab} />
       ))}
-
-      {/* Domain summary cards */}
-      <DomainCardGrid
-        domain={proposal.domain}
-        requirements={proposal.requirements}
-        documentsData={proposal.documentsTab?.requiredPack}
-        onSwitchTab={onSwitchTab}
-      />
 
       {/* Member drain progress — only shown after minting */}
       {(proposal.status === 'ISSUED' || proposal.status === 'COMPLETED') && (

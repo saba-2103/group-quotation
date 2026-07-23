@@ -222,6 +222,13 @@ function OpenItemsBadge({ count }: { count: number }) {
   );
 }
 
+// Sample rows matching FILE_HEADERS columns for the preview table
+const SAMPLE_FILE_ROWS: Record<string, string>[] = [
+  { member_ref: 'EMP-001', first_name: 'Arjun',   last_name: 'Mehta',   birth_date: '1988-04-12', gender: 'M', plan_code: 'PLN-GTL-A', sum_assured: '30,00,000', ctc: '8,40,000', occupation: 'Engineer',  nominee_name: 'Priya Mehta',   nominee_relation: 'Spouse'  },
+  { member_ref: 'EMP-002', first_name: 'Sunita',  last_name: 'Sharma',  birth_date: '1993-11-05', gender: 'F', plan_code: 'PLN-GTL-A', sum_assured: '25,00,000', ctc: '6,00,000', occupation: 'Analyst',  nominee_name: 'Ramesh Sharma', nominee_relation: 'Father'  },
+  { member_ref: 'EMP-003', first_name: 'Karthik', last_name: 'Iyer',    birth_date: '1980-08-22', gender: 'M', plan_code: 'PLN-GTL-B', sum_assured: '50,00,000', ctc: '15,00,000', occupation: 'Manager',  nominee_name: 'Deepa Iyer',    nominee_relation: 'Spouse'  },
+];
+
 // ─── Column mapping panel ─────────────────────────────────────────────────────
 
 // Simulated file headers — dob is named "birth_date" so it doesn't auto-match
@@ -442,11 +449,51 @@ function ColumnMappingPanel({ fileNames, onConfirm, onCancel, onReadyChange }: {
           </div>
         )}
       </div>
+
+      {/* ── Data Preview ── */}
+      {(() => {
+        // Build ordered list of [targetLabel, sourceColumn] for all mapped columns
+        const mappedPairs = SCHEMA_COLS
+          .map(sc => ({ label: sc.label, src: mapping[sc.key] }))
+          .filter(p => p.src && p.src !== '__none__');
+        if (mappedPairs.length === 0) return null;
+        return (
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-foreground">Data Preview</p>
+              <span className="text-[10px] text-muted-foreground">First 3 rows · reflects current mapping</span>
+            </div>
+            <div className="rounded-xl border border-border/40 overflow-x-auto bg-background">
+              <table className="w-full text-[11px]">
+                <thead>
+                  <tr className="bg-muted/30 border-b border-border/30">
+                    {mappedPairs.map(({ label, src }, ci) => (
+                      <th key={ci} className="px-3 py-2 text-left font-semibold text-foreground whitespace-nowrap">
+                        {label}
+                        <p className="text-[9px] font-normal text-muted-foreground font-mono mt-0.5">{src}</p>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/20">
+                  {SAMPLE_FILE_ROWS.map((row, i) => (
+                    <tr key={i} className="hover:bg-muted/10 transition-colors">
+                      {mappedPairs.map(({ src }, ci) => (
+                        <td key={ci} className="px-3 py-2 text-muted-foreground whitespace-nowrap tabular-nums">
+                          {row[src] ?? <span className="text-red-400 italic">—</span>}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
-
-// ─── File header bar ──────────────────────────────────────────────────────────
 
 interface LiveStream {
   batchRef: string; startedAt: string; lastUpdatedAt: string;
@@ -1592,6 +1639,9 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
   onPhaseChange?: (phase: 'empty' | 'column-mapping' | 'streaming' | 'populated') => void;
 }) {
   const { role } = useRole();
+  const router = useRouter();
+  const [repairInput, setRepairInput] = useState('');
+  const [reviewInput, setReviewInput] = useState('');
 
   // Underwriter sees UW-only worklist — skip the full state machine
   if (role === 'UNDERWRITER') {
@@ -2045,12 +2095,23 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
               <h3 className="text-sm font-semibold text-foreground">{livePricing.gapLives === 0 ? 'Final GWP' : 'Provisional GWP'}</h3>
               {/* Hero */}
               <div className="flex flex-col gap-1 mb-1">
-                  <span className="text-3xl font-bold tabular-nums text-foreground leading-none">
-                    {fmtINRFull(Math.round(livePricing.pricedAggregatePremium * 1.18))}
-                  </span>
-                  <p className="text-[10px] text-muted-foreground leading-snug mt-0.5">
-                    {livePricing.pricedLives} priced lives · GST @ 18% incl.{livePricing.gapLives > 0 && <> · <span className="text-amber-600">{livePricing.gapLives} gap</span></>}
-                  </p>
+                  {(() => {
+                    const repairRecovered = Object.values(memberOverrides).filter(ov => ov.route === 'RESOLVED').reduce((s, ov) => s + (ov.premium ?? 0), 0);
+                    const reviewApproved  = premiumBifurcation.referredTotal;
+                    const repairAmt  = repairRecovered > 0 ? repairRecovered : (parseFloat(repairInput.replace(/,/g,'')) || 0);
+                    const reviewAmt  = reviewApproved  > 0 ? reviewApproved  : (parseFloat(reviewInput.replace(/,/g,'')) || 0);
+                    const totalBase  = livePricing.pricedAggregatePremium + repairAmt + reviewAmt;
+                    return (
+                      <>
+                        <span className="text-3xl font-bold tabular-nums text-foreground leading-none">
+                          {fmtINRFull(Math.round(totalBase * 1.18))}
+                        </span>
+                        <p className="text-[10px] text-muted-foreground leading-snug mt-0.5">
+                          {livePricing.pricedLives} priced lives · GST @ 18% incl.{livePricing.gapLives > 0 && <> · <span className="text-amber-600">{livePricing.gapLives} gap</span></>}
+                        </p>
+                      </>
+                    );
+                  })()}
               </div>
 
               {/* Line items */}
@@ -2060,6 +2121,9 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
                   const reviewApproved  = premiumBifurcation.referredTotal;
                   const repairCount     = activeMembers.filter(m => m.route === 'REPAIR' || m.route === 'FAILED').length;
                   const referCount      = activeMembers.filter(m => m.route === 'IN_ASSESSMENT').length;
+                  const repairAmt       = repairRecovered > 0 ? repairRecovered : (parseFloat(repairInput.replace(/,/g,'')) || 0);
+                  const reviewAmt       = reviewApproved  > 0 ? reviewApproved  : (parseFloat(reviewInput.replace(/,/g,'')) || 0);
+                  const totalBase       = livePricing.pricedAggregatePremium + repairAmt + reviewAmt;
                   return (
                     <>
                       <div className="flex items-center justify-between gap-2">
@@ -2068,41 +2132,53 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
                       </div>
                       {(repairCount > 0 || repairRecovered > 0) && (
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] text-muted-foreground">Repair recovered · {repairCount} lives</span>
+                          <span className="text-[11px] text-muted-foreground shrink-0">Repair · {repairCount} lives</span>
                           {repairRecovered > 0
                             ? <span className="text-[11px] tabular-nums font-medium text-foreground">{fmtINRFull(repairRecovered)}</span>
-                            : <span className="text-[11px] tabular-nums text-muted-foreground/50">pending</span>}
+                            : <input
+                                type="text"
+                                value={repairInput}
+                                onChange={e => setRepairInput(e.target.value)}
+                                placeholder="₹ amount"
+                                className="w-24 text-right text-[11px] tabular-nums border border-input rounded px-1.5 py-0.5 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                              />}
                         </div>
                       )}
                       {(referCount > 0 || reviewApproved > 0) && (
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] text-muted-foreground">Review approved · {referCount} lives</span>
+                          <span className="text-[11px] text-muted-foreground shrink-0">Review · {referCount} lives</span>
                           {reviewApproved > 0
                             ? <span className="text-[11px] tabular-nums font-medium text-foreground">{fmtINRFull(reviewApproved)}</span>
-                            : <span className="text-[11px] tabular-nums text-muted-foreground/50">pending</span>}
+                            : <input
+                                type="text"
+                                value={reviewInput}
+                                onChange={e => setReviewInput(e.target.value)}
+                                placeholder="₹ amount"
+                                className="w-24 text-right text-[11px] tabular-nums border border-input rounded px-1.5 py-0.5 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                              />}
                         </div>
                       )}
+
+                      {/* Base + GST */}
+                      <div className="border-t border-dashed border-border/40 mt-2 pt-2.5 flex flex-col gap-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold text-foreground">Base premium</span>
+                          <span className="text-[11px] tabular-nums font-semibold text-foreground">{fmtINRFull(totalBase)}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] text-muted-foreground">GST @ 18%</span>
+                          <span className="text-[11px] tabular-nums text-muted-foreground">{fmtINRFull(Math.round(totalBase * 0.18))}</span>
+                        </div>
+                      </div>
+
+                      {/* Final GWP */}
+                      <div className="border-t border-border/30 mt-2 pt-2.5 flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-foreground">Final GWP (invoice amount)</span>
+                        <span className="text-sm font-bold tabular-nums text-foreground">{fmtINRFull(Math.round(totalBase * 1.18))}</span>
+                      </div>
                     </>
                   );
                 })()}
-              </div>
-
-              {/* Base + GST */}
-              <div className="border-t border-dashed border-border/40 mt-2 pt-2.5 flex flex-col gap-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold text-foreground">Base premium</span>
-                  <span className="text-[11px] tabular-nums font-semibold text-foreground">{fmtINRFull(livePricing.pricedAggregatePremium)}</span>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-muted-foreground">GST @ 18%</span>
-                  <span className="text-[11px] tabular-nums text-muted-foreground">{fmtINRFull(Math.round(livePricing.pricedAggregatePremium * 0.18))}</span>
-                </div>
-              </div>
-
-              {/* Final GWP */}
-              <div className="border-t border-border/30 mt-2 pt-2.5 flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-foreground">Final GWP (invoice amount)</span>
-                <span className="text-sm font-bold tabular-nums text-foreground">{fmtINRFull(Math.round(livePricing.pricedAggregatePremium * 1.18))}</span>
               </div>
 
               {/* Raise Invoice */}
@@ -2110,7 +2186,8 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
                 <Button variant="outline" className="w-full h-9 text-xs gap-1.5 text-muted-foreground">
                   <Download className="size-3.5" /> GWP Breakdown (.xlsx)
                 </Button>
-                <Button className="w-full h-9 text-xs gap-1.5">
+                <Button className="w-full h-9 text-xs gap-1.5"
+                  onClick={() => router.push(`/policy/proposals/${proposalId}?tab=invoice`)}>
                   <FileText className="size-3.5" /> Raise Premium Invoice
                 </Button>
                 {livePricing.gapLives > 0 ? (
