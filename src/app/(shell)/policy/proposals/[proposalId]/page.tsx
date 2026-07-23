@@ -45,6 +45,7 @@ import { usePartyVerifStore } from '@/stores/partyVerifStore';
 import { usePricingBypassStore } from '@/stores/pricingBypassStore';
 import { useShortfallStore } from '@/stores/shortfallStore';
 import { useMintStore } from '@/stores/mintStore';
+import { useRole } from '@/hooks/useRole';
 
 import type { HistoryEntry, HistoryEventType } from './history-tab';
 
@@ -171,7 +172,7 @@ const TABS: { key: TabKey; label: string; icon: React.FC<{ className?: string }>
   { key: 'config',       label: 'Proposal Setup',   icon: Settings2,      description: 'Deal config & signatories' },
   { key: 'census',       label: 'Census & Members', icon: Users,          description: 'Upload & price members'    },
   { key: 'funds',        label: 'Payments',         icon: CreditCard,     description: 'Funds & payments'          },
-  { key: 'documents',    label: 'Documents',        icon: FileText,       description: 'Collect required docs'     },
+  { key: 'documents',    label: 'Documents',        icon: FileText,       description: 'Closed / required docs'     },
   { key: 'parties',      label: 'Party Details',    icon: Building2,      description: 'KYC, VAN & parties'        },
   { key: 'history',      label: 'History',          icon: History         },
   { key: 'notes',        label: 'Notes',            icon: NotebookPen     },
@@ -296,6 +297,23 @@ export default function ProposalDetailPage() {
   const shortfallHistory  = useShortfallStore((s) => s.historyEvents);
   // Subscribe to mint store — for button state + rejection banner
   const mintRequest = useMintStore((s) => s.getByProposal(proposalId));
+  const mintApprove  = useMintStore((s) => s.approve);
+  const mintReject   = useMintStore((s) => s.reject);
+  const { userId, userName, role } = useRole();
+  const isSeniorOps = role === 'SENIOR_OPS';
+  const [mintRejectOpen, setMintRejectOpen] = useState(false);
+  const [mintRejectReason, setMintRejectReason] = useState('');
+
+  // Re-fetch proposal after mint approval to pick up ISSUED status + policy number
+  const refetchProposal = () => {
+    if (!proposalId) return;
+    // Small delay to let the server-side in-memory store commit the PATCH before reading
+    setTimeout(() => {
+      fetch(`/api/proposals/${proposalId}`)
+        .then(async (res) => { if (res.ok) setProposal(await res.json() as ProposalSummary); })
+        .catch(() => {});
+    }, 200);
+  };
   // Census phase — drives milestone override
   const [censusPhase, setCensusPhase] = useState<'empty' | 'column-mapping' | 'streaming' | 'populated'>('empty');
 
@@ -446,6 +464,28 @@ export default function ProposalDetailPage() {
     ? Math.round((proposal.mintReadiness.closed / proposal.mintReadiness.total) * 100)
     : 0;
 
+  // ── Gate statuses (mirrors PolicyGates in overview-tab) ─────────────────
+  const _reqByType = new Map(requirements.map(r => [r.typeKey, r]));
+  function _gateStatus(typeKey: string): 'CLOSED' | 'WAIVED' | 'IN_PROGRESS' | 'OPEN' | 'BLOCKED' {
+    const r = _reqByType.get(typeKey);
+    if (!r) return 'OPEN';
+    if (r.status === 'CLOSED') return 'CLOSED';
+    if (r.status === 'WAIVED') return 'WAIVED';
+    if (r.status === 'IN_PROGRESS' || r.status === 'EVIDENCE_SUBMITTED' || r.status === 'APPROVED') return 'IN_PROGRESS';
+    if (r.status === 'BLOCKED') return 'BLOCKED';
+    return 'OPEN';
+  }
+  const _billed = proposal.domain?.funds?.billed ?? 0;
+  const _gateStatuses = [
+    _gateStatus('KYC_VERIFICATION'),
+    _gateStatus('PROPOSAL_CONFIG'),
+    _gateStatus('CENSUS_PRICING'),
+    _reqByType.has('INVOICE') ? _gateStatus('INVOICE') : (_billed > 0 ? 'CLOSED' as const : 'OPEN' as const),
+    _gateStatus('FUNDS_RECEIPT'),
+    _gateStatus('DOCUMENT_COLLECTION'),
+  ];
+  const _gatesClosed = _gateStatuses.filter(s => s === 'CLOSED' || s === 'WAIVED').length;
+
   // Open requirements = actionable (not yet closed/cancelled/waived)
   const openReqCount = requirements.filter(
     (r) => r.status === 'OPEN' || r.status === 'IN_PROGRESS' || r.status === 'EVIDENCE_SUBMITTED'
@@ -478,56 +518,15 @@ export default function ProposalDetailPage() {
           {/* Actions */}
           <div className="flex flex-col items-end gap-1.5 shrink-0">
             <div className="flex items-center gap-2">
-              {/* Stage-aware CTAs */}
-              {proposal.status === 'UNDER_PROCESSING' && openReqCount > 0 && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-8 text-body-sm gap-1.5"
-                  onClick={() => setTab('overview')}
-                >
-                  {openReqCount} Requirement{openReqCount !== 1 ? 's' : ''} Open
-                  <ChevronRight className="size-3.5" />
-                </Button>
-              )}
-              {(proposal.status === 'READY_TO_ISSUE') && proposal.status !== 'ISSUED' && proposal.status !== 'COMPLETED' && (
-                <Button
-                  size="sm"
-                  className="h-8 text-body-sm gap-1.5"
-                  onClick={() => router.push(`/policy/proposals/${proposalId}/mint`)}
-                >
-                  <CheckCircle2 className="size-3.5" />
-                  {mintRequest?.status === 'PENDING' ? 'Issuing…' : 'Issue Policy'}
-                </Button>
-              )}
-              {(proposal.status === 'INITIATED' || proposal.status === 'UNDER_PROCESSING') && (
-                <Button
-                  size="sm"
-                  className="h-8 text-body-sm gap-1.5"
-                  disabled
-                >
-                  <CheckCircle2 className="size-3.5" />
-                  Issue Policy
-                </Button>
-              )}
-              {/* Quiet completion badge replaces the CTA area for settled proposals */}
-              {proposal.status === 'COMPLETED' && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-stone-100 border border-stone-200 text-caption font-medium text-stone-600">
-                  <CheckCircle2 className="size-3" />
-                  {proposal.completionSummary?.policyRef ?? 'Completed'}
-                </span>
-              )}
-              {(proposal.status === 'ISSUED' || proposal.status === 'COMPLETED') && (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  className="h-8 text-body-sm gap-1.5"
-                  onClick={() => router.push('/policy/issuance')}
-                >
-                  Go to Issuance
-                  <ArrowUpRight className="size-3.5" />
-                </Button>
-              )}
+              {/* Single Master Policy CTA for all states */}
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 text-body-sm gap-1.5"
+                onClick={() => setTab('policy')}
+              >
+                Master Policy <ArrowRight className="size-3.5" />
+              </Button>
               {/* More menu */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -593,18 +592,20 @@ export default function ProposalDetailPage() {
             >
               <span className="text-caption-sm text-muted-foreground">Mint</span>
               <div className="flex items-center gap-0.5">
-                {Array.from({ length: proposal.mintReadiness.total }).map((_, i) => (
+                {_gateStatuses.map((s, i) => (
                   <div
                     key={i}
-                    className={cn('w-3 h-1.5 rounded-sm transition-all', i < proposal.mintReadiness.closed
-                      ? (mintPct === 100 ? 'bg-emerald-500' : 'bg-blue-400')
-                      : 'bg-muted'
+                    className={cn('w-3 h-1.5 rounded-sm transition-all',
+                      s === 'CLOSED' || s === 'WAIVED' ? 'bg-emerald-500'
+                      : s === 'IN_PROGRESS'            ? 'bg-amber-400'
+                      : s === 'BLOCKED'                ? 'bg-red-400'
+                      : 'bg-muted',
                     )}
                   />
                 ))}
               </div>
               <span className="text-caption-sm font-medium text-foreground tabular-nums">
-                {proposal.mintReadiness.closed}/{proposal.mintReadiness.total}
+                {_gatesClosed}/{_gateStatuses.length}
               </span>
             </button>
 
@@ -693,6 +694,7 @@ export default function ProposalDetailPage() {
                 receivedAmount={proposal.fundsTab?.legs
                   ?.filter((l: { status: string }) => l.status === 'REALIZED' || l.status === 'PARTIAL')
                   ?.reduce((s: number, l: { collectedAmount?: number }) => s + (l.collectedAmount ?? 0), 0)}
+                floatBalance={proposal.fundsTab?.floatBalance}
                 onGoToParties={() => setTab('parties')}
                 onGoToCensus={() => setTab('census')}
               />
@@ -700,6 +702,7 @@ export default function ProposalDetailPage() {
                 proposalId={proposal.proposalId}
                 employerName={proposal.employerName}
                 premium={proposal.finalPremiumInclGst}
+                billedAmount={proposal.fundsTab?.billedAmount}
                 inceptionDate={proposal.createdAt}
                 mph={proposal.partiesTab?.mph ? {
                   companyName:       proposal.partiesTab.mph.companyName,
@@ -813,7 +816,7 @@ export default function ProposalDetailPage() {
                   ) : proposal.configTab?.proposalConfig.snapshotFrozen ? (
                     <span className="inline-flex items-center gap-1.5 text-caption font-medium px-2.5 py-1 rounded-lg border bg-success-subtle text-success-emphasis border-success-border">
                       <Lock className="size-3" />
-                      Snapshot frozen{proposal.configTab.proposalConfig.snapshotFrozenAt
+                      Approved &amp; Frozen{proposal.configTab.proposalConfig.snapshotFrozenAt
                         ? ` · ${new Date(proposal.configTab.proposalConfig.snapshotFrozenAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`
                         : ''}
                     </span>
@@ -891,6 +894,9 @@ export default function ProposalDetailPage() {
                 quotedPremium: proposal.quoteSnapshotTab.quotedPremium,
               } : undefined,
               documentsTab: proposal.documentsTab,
+              employerName: proposal.partiesTab?.mph?.companyName ?? proposal.employerName,
+              policyPeriod: proposal.quoteSnapshotTab?.policyPeriod,
+              broker: proposal.quoteSnapshotTab?.broker,
             }}
             onSwitchTab={setTab}
             onEntryPaymentFirst={handleGoToPayments}

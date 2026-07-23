@@ -47,6 +47,9 @@ import {
   ArrowLeftRight,
   ChevronDown as ChevronDownIcon,
   Search,
+  LayoutDashboard,
+  History,
+  NotebookPen,
 } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -69,6 +72,9 @@ import {
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { HistoryTab } from '../../proposals/[proposalId]/history-tab';
+import type { HistoryTabData } from '../../proposals/[proposalId]/history-tab';
+import { NotesTab } from '../../proposals/[proposalId]/notes-tab';
 import { uploadStore } from '@/lib/upload-store';
 import { RfqBundleProvider, useRfqBundle } from '@/context/RfqBundleContext';
 import { useBreadcrumbStore } from '@/stores/breadcrumbStore';
@@ -4990,8 +4996,8 @@ function Rfq2DetailInner() {
   const [pendingEditTab, setPendingEditTab] = useState<string | null>(null);
   const setLabel = useBreadcrumbStore((s) => s.setLabel);
 
-  type MiddleTab = 'deal-summary' | 'versions' | 'quote-info' | 'mph' | 'subsidiaries' | 'claims-experience' | 'headcount' | 'census' | 'documents' | 'audit';
-  const VALID_TABS = new Set<string>(['deal-summary', 'versions', 'quote-info', 'mph', 'subsidiaries', 'claims-experience', 'headcount', 'census', 'documents']);
+  type MiddleTab = 'deal-summary' | 'versions' | 'quote-info' | 'mph' | 'subsidiaries' | 'claims-experience' | 'headcount' | 'census' | 'documents' | 'audit' | 'history' | 'notes';
+  const VALID_TABS = new Set<string>(['deal-summary', 'versions', 'quote-info', 'mph', 'subsidiaries', 'claims-experience', 'headcount', 'census', 'documents', 'history', 'notes']);
   const tabParam = searchParams.get('tab') ?? '';
   const middleTab: MiddleTab = VALID_TABS.has(tabParam) ? (tabParam as MiddleTab) : 'deal-summary';
   const setMiddleTab = (tab: MiddleTab) => {
@@ -5072,16 +5078,18 @@ function Rfq2DetailInner() {
   }, [rfqId, employerName, setLabel]);
 
   // Middle tab button group config
-  const MIDDLE_TABS: { key: typeof middleTab; label: string }[] = [
-    { key: 'deal-summary', label: 'Deal Summary' },
-    { key: 'versions', label: 'Versions' },
-    { key: 'mph', label: 'MPH Appetite' },
-    { key: 'subsidiaries', label: 'Subsidiaries' },
-    { key: 'headcount', label: 'Headcount' },
-    { key: 'census', label: 'Census' },
-    { key: 'claims-experience', label: 'Claims Experience' },
-    { key: 'quote-info', label: 'Quote Info' },
-    { key: 'documents', label: 'Documents' },
+  const MIDDLE_TABS: { key: typeof middleTab; label: string; icon?: React.FC<{ className?: string }>; description?: string }[] = [
+    { key: 'deal-summary',      label: 'Overview',          icon: LayoutDashboard },
+    { key: 'quote-info',        label: 'Quote Info',        icon: Info,            description: 'Effective date & terms'  },
+    { key: 'mph',               label: 'MPH Appetite',      icon: ShieldUser,      description: 'Risk appetite bands'     },
+    { key: 'subsidiaries',      label: 'Subsidiaries',      icon: Building2,       description: 'Group structure'         },
+    { key: 'headcount',         label: 'Headcount',         icon: Users,           description: 'Lives covered'           },
+    { key: 'census',            label: 'Census',            icon: FileSpreadsheet, description: 'Member data'             },
+    { key: 'claims-experience', label: 'Claims Experience', icon: BarChart2,       description: 'Loss history'            },
+    { key: 'versions',          label: 'Versions',          icon: GitPullRequest,  description: 'Rates & revisions'       },
+    { key: 'documents',         label: 'Documents',         icon: Clipboard,       description: 'Supporting docs'         },
+    { key: 'history',           label: 'History',           icon: History                                                         },
+    { key: 'notes',             label: 'Notes',             icon: NotebookPen                                                     },
     // { key: 'audit', label: 'Audit Log' }, // hidden — unhide when ready
   ];
 
@@ -5185,43 +5193,77 @@ function Rfq2DetailInner() {
         {/* statusBanner hidden */}
       </div>
 
-      {/* ── Three-column body ── */}
+      {/* ── Body: left nav + content ── */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
-        {/* Middle — Tabbed content area */}
-        <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-          {/* Button group row */}
-          <div className="shrink-0 px-4 pt-3 pb-2 border-b border-border/40">
-            <div className="flex items-center gap-1 bg-muted rounded-lg p-1 overflow-x-auto scrollbar-none">
-              {MIDDLE_TABS.map(({ key, label }) => {
+
+        {/* Left sidebar nav */}
+        <div className="shrink-0 w-[220px] border-r border-border/40 flex flex-col gap-2 overflow-y-auto scrollbar-none px-3 py-4">
+          {([
+            { label: 'Overview',   keys: ['deal-summary'] as const,                                                                                           isWorkflow: false },
+            { label: 'Workflow',   keys: ['quote-info', 'mph', 'subsidiaries', 'headcount', 'census', 'claims-experience', 'versions', 'documents'] as const, isWorkflow: true  },
+            { label: 'Others',     keys: ['history', 'notes'] as const,                                                                                        isWorkflow: false },
+          ] as { label: string; keys: (typeof middleTab)[]; isWorkflow: boolean }[]).map(({ label: groupLabel, keys, isWorkflow }) => (
+            <div key={groupLabel} className="flex flex-col mb-1">
+              <p className="px-3 pt-0 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60 select-none">
+                {groupLabel}
+              </p>
+              {keys.map((key) => {
+                const tab = MIDDLE_TABS.find((t) => t.key === key);
+                if (!tab) return null;
                 const status = tabStatus[key];
                 const isActive = middleTab === key;
+                const milestone = status === 'ok' ? 'COMPLETED' : status === 'warn' ? 'IN_PROGRESS' : undefined;
+                const iconBadgeCls = isActive
+                  ? 'bg-foreground text-background'
+                  : milestone === 'COMPLETED' ? 'bg-emerald-100 text-emerald-600'
+                  : milestone === 'IN_PROGRESS' ? 'bg-amber-100 text-amber-600'
+                  : 'bg-muted/60 text-muted-foreground';
                 return (
                   <button
                     key={key}
+                    type="button"
                     onClick={() => setMiddleTab(key)}
                     className={cn(
-                      'px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all inline-flex items-center gap-1',
+                      'relative flex items-center gap-2 px-3 py-2 rounded-sm text-xs transition-colors text-left w-full',
                       isActive
-                        ? 'bg-background shadow-sm text-foreground'
-                        : 'text-muted-foreground hover:text-foreground',
+                        ? 'text-foreground font-medium bg-border'
+                        : 'text-foreground/60 hover:bg-sidebar-accent hover:text-foreground',
                     )}
                   >
-                    {label}
-                    {key === 'versions' && (
-                      <span className="ml-0.5 text-[10px] text-muted-foreground">{quoteVersions.length}</span>
+                    {isWorkflow && tab.icon ? (
+                      <span className={cn('size-6 rounded-full flex items-center justify-center shrink-0 transition-colors', iconBadgeCls)}>
+                        <tab.icon className="size-3 shrink-0" aria-hidden />
+                      </span>
+                    ) : tab.icon ? (
+                      <tab.icon className="size-4 shrink-0" aria-hidden />
+                    ) : null}
+                    {isWorkflow && tab.description ? (
+                      <span className="flex-1 min-w-0 flex flex-col gap-0">
+                        <span className="truncate leading-tight">{tab.label}</span>
+                        <span className="truncate text-[10px] text-muted-foreground leading-tight font-normal">{tab.description}</span>
+                      </span>
+                    ) : (
+                      <span className="flex-1 truncate">{tab.label}</span>
                     )}
-                    {status === 'ok' && (
-                      <CheckCircle2 className={cn('size-3 shrink-0', isActive ? 'text-foreground' : 'text-muted-foreground')} />
+                    {isWorkflow && milestone === 'COMPLETED' && <CheckCircle2 className="size-3 shrink-0 text-emerald-500" />}
+                    {isWorkflow && milestone === 'IN_PROGRESS' && <Clock className="size-3 shrink-0 text-amber-500" />}
+                    {isWorkflow && !milestone && (
+                      <svg className="size-3 shrink-0 text-muted-foreground/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="3 3" strokeLinecap="round">
+                        <circle cx="12" cy="12" r="9" />
+                      </svg>
                     )}
-                    {status === 'warn' && (
-                      <AlertTriangle className={cn('size-3 shrink-0', isActive ? 'text-foreground' : 'text-muted-foreground')} />
+                    {!isWorkflow && key === 'versions' && (
+                      <span className="text-[10px] text-muted-foreground tabular-nums">{quoteVersions.length}</span>
                     )}
                   </button>
                 );
               })}
             </div>
-          </div>
+          ))}
+        </div>
 
+        {/* Content area */}
+        <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
           {/* Tab content */}
           <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4">
             {middleTab === 'versions' && (
@@ -5424,6 +5466,10 @@ function Rfq2DetailInner() {
             {middleTab === 'deal-summary' && <DealCockpitTab onSwitchTab={(tab, edit) => { setMiddleTab(tab); if (edit) setPendingEditTab(tab); }} />}
 
             {middleTab === 'documents' && <DocumentsTab />}
+
+            {middleTab === 'history' && <HistoryTab historyData={{ entries: [], totalCount: 0 }} localEntries={[]} />}
+
+            {middleTab === 'notes' && <NotesTab proposalId={rfqId} />}
 
             {/* middleTab === 'audit' && <AuditLogTab /> */}
           </div>

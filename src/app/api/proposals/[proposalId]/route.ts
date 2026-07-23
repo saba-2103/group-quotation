@@ -8352,11 +8352,22 @@ const DETAIL_CONFIG: Record<string, ConfigTabData> = {
     },
   },
 
-  // ── DEMO PROPOSAL — config empty (fill live), consent not dispatched ───────
+  // ── DEMO PROPOSAL — config pre-filled from quote snapshot ─────────────────
   'PRO-2026-0142': {
     proposalConfig: {
       requirementStatus: 'OPEN',
-      fields: {},
+      fields: {
+        effectiveDate:                '2026-08-01',
+        originalCommencementDate:     null,
+        premiumPaymentMode:           'Annual',
+        billingFrequency:             'Annual',
+        collectionFrequency:          'Same as Billing',
+        ccmPreferences:               ['Email', 'Portal'],
+        deliveryPreferences:          'EMAIL',
+        beneficiaryNominationDefault: 'EMPLOYEE_CHOICE',
+        kycResponsibility:            'MPH',
+        servicingConfig: { gracePeriodDays: 30, cdFloatDays: 15, renewal: 'AUTO', coiIssuance: true, mpsIssuance: false, rhlIssuance: false },
+      },
       signers: [],
       snapshotFrozen: false,
     },
@@ -8690,11 +8701,22 @@ const DETAIL_CONFIG: Record<string, ConfigTabData> = {
     },
   },
 
-  // PRO-2026-0131 — Novus Retail, INITIATED; freshly created, no config started
+  // PRO-2026-0131 — Novus Retail, INITIATED; config pre-filled from quote snapshot
   'PRO-2026-0131': {
     proposalConfig: {
       requirementStatus: 'OPEN',
-      fields: {},
+      fields: {
+        effectiveDate:                '2026-08-01',
+        originalCommencementDate:     null,
+        premiumPaymentMode:           'Annual',
+        billingFrequency:             'Annual',
+        collectionFrequency:          'Same as Billing',
+        ccmPreferences:               ['Email', 'Portal'],
+        deliveryPreferences:          'EMAIL',
+        beneficiaryNominationDefault: 'EMPLOYEE_CHOICE',
+        kycResponsibility:            'MPH',
+        servicingConfig: { gracePeriodDays: 30, cdFloatDays: 15, renewal: 'AUTO', coiIssuance: true, mpsIssuance: false, rhlIssuance: false },
+      },
       signers: [],
       snapshotFrozen: false,
     },
@@ -8746,13 +8768,30 @@ export async function PATCH(req: NextRequest, ctx: RouteContext) {
 
   const updated = { ...store[idx], status: body.status } as typeof store[0];
 
-  // When transitioning to ISSUED, initialise memberDrain from the census count so
-  // the Overview member-drain panel shows a real progress bar right away.
-  if (body.status === 'ISSUED' && updated.memberDrain === null) {
-    const censusTotalRaw = DETAIL[proposalId]?.domain?.census?.total;
-    const censusTotal = typeof censusTotalRaw === 'number' ? censusTotalRaw : 0;
-    if (censusTotal > 0) {
-      updated.memberDrain = { resolved: 0, total: censusTotal };
+  // When transitioning to ISSUED, initialise memberDrain and generate policy number.
+  if (body.status === 'ISSUED') {
+    if (updated.memberDrain === null) {
+      const censusTotalRaw = DETAIL[proposalId]?.domain?.census?.total;
+      const censusTotal = typeof censusTotalRaw === 'number' ? censusTotalRaw : 0;
+      if (censusTotal > 0) {
+        updated.memberDrain = { resolved: 0, total: censusTotal };
+      }
+    }
+    // Generate a policy reference if not already set
+    if (!updated.completionSummary?.policyRef) {
+      const snap = DETAIL_SNAPSHOT[proposalId];
+      const scheme = snap?.schemeFamily ?? 'GTL';
+      const year   = new Date().getFullYear();
+      const seq    = Math.floor(1000 + Math.random() * 9000);
+      const policyRef = `${scheme}-POL-${year}-${seq}`;
+      if (updated.completionSummary) {
+        updated.completionSummary = { ...updated.completionSummary, policyRef };
+      } else {
+        (updated as typeof updated & { completionSummary?: { policyRef: string; completedAt: string } }).completionSummary = {
+          policyRef,
+          completedAt: new Date().toISOString(),
+        };
+      }
     }
   }
 

@@ -34,6 +34,7 @@ interface ServicingConfig {
   coiIssuance?: boolean;
   mpsIssuance?: boolean;
   rhlIssuance?: boolean;
+  subsidiaryBilling?: boolean;
 }
 
 interface DealConfigFields {
@@ -459,6 +460,7 @@ export interface ConfigSummaryState {
   coiIssuance: boolean;
   mpsIssuance: boolean;
   rhlIssuance: boolean;
+  subsidiaryBilling: boolean;
   beneficiaryDefault: string;
   gracePeriod: string;
   cdFloat: string;
@@ -517,6 +519,7 @@ function DealSetupOpen({
   const [coiIssuance,        setCoiIssuance]        = useState(sc.coiIssuance ?? false);
   const [mpsIssuance,        setMpsIssuance]        = useState(sc.mpsIssuance ?? false);
   const [rhlIssuance,        setRhlIssuance]        = useState(sc.rhlIssuance ?? false);
+  const [subsidiaryBilling,  setSubsidiaryBilling]  = useState(sc.subsidiaryBilling ?? false);
   const [signers,            setSigners]            = useState<SignerRecord[]>(initialSigners);
   const [signerFrozen,       setSignerFrozen]       = useState(false);
   const [showAddSigner,      setShowAddSigner]      = useState(false);
@@ -550,7 +553,7 @@ function DealSetupOpen({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [effectiveDate, noOrigCommencement, origCommencement, premiumMode, billingFreq,
       collectionFreq, ccmPrefs, deliveryPref, beneficiaryDefault, waiverHolders, kycResp,
-      cdFloat, gracePeriod, renewal, coiIssuance, mpsIssuance, rhlIssuance, signers]);
+      cdFloat, gracePeriod, renewal, coiIssuance, mpsIssuance, rhlIssuance, subsidiaryBilling, signers]);
 
   const availableParties = MOCK_PARTIES.filter((p) => !signers.some((s) => s.id === p.id));
 
@@ -628,18 +631,6 @@ function DealSetupOpen({
       <SectionDivider label="Policy Dates" icon={Calendar}/>
       <div className="rounded-xl border border-border/40 bg-background px-4 py-4 flex flex-col gap-4">
         <div className="grid grid-cols-3 gap-4">
-          <FormField label="Effective Date" required>
-            <Input type="date" value={effectiveDate} onChange={(e) => setEffectiveDate(e.target.value)} className="h-10 text-body" />
-          </FormField>
-          <FormField label="Policy End Date">
-            <Input
-              type="date"
-              disabled
-              value={effectiveDate ? (() => { const d = new Date(effectiveDate); d.setFullYear(d.getFullYear() + 1); d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10); })() : ''}
-              className="h-10 text-body bg-muted/30"
-            />
-            <p className="text-caption text-muted-foreground mt-1">Auto-calculated: effective date + 1 year.</p>
-          </FormField>
           <FormField label="Original Commencement Date" hint="Leave blank for new policies without a prior commencement date.">
             <Input type="date" value={origCommencement} onChange={(e) => setOrigCommencement(e.target.value)} disabled={noOrigCommencement} className="h-10 text-body" />
             <label className="flex items-center gap-2 text-body-sm text-muted-foreground cursor-pointer mt-1">
@@ -649,6 +640,18 @@ function DealSetupOpen({
               New policy — no original commencement date
             </label>
           </FormField>
+          <FormField label="Policy Start Date" required>
+            <Input type="date" value={effectiveDate} onChange={(e) => setEffectiveDate(e.target.value)} className="h-10 text-body" />
+          </FormField>
+          <FormField label="Policy End Date">
+            <Input
+              type="date"
+              disabled
+              value={effectiveDate ? (() => { const d = new Date(effectiveDate); d.setFullYear(d.getFullYear() + 1); d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10); })() : ''}
+              className="h-10 text-body bg-muted/30"
+            />
+            <p className="text-caption text-muted-foreground mt-1">Auto-calculated: start date + 1 year.</p>
+          </FormField>
         </div>
       </div>
       </div>
@@ -657,29 +660,6 @@ function DealSetupOpen({
       <div className="flex flex-col gap-3">
       <SectionDivider label="Premium & Billing" icon={CreditCard}/>
       <div className="rounded-xl border border-border/40 bg-background px-4 py-4 flex flex-col gap-5">
-        <FormField label="Premium Payment Mode">
-          <div className="grid grid-cols-4 gap-2">
-            {([
-              {v:'ANNUAL',      l:'Annual',      s:'Yearly'},
-              {v:'HALF_YEARLY', l:'Half-Yearly', s:'2× / yr'},
-              {v:'QUARTERLY',   l:'Quarterly',   s:'4× / yr'},
-              {v:'MONTHLY',     l:'Monthly',     s:'12× / yr'},
-            ] as const).map(({v,l,s}) => (
-              <button key={v} type="button"
-                onClick={() => setPremiumMode(premiumMode === v ? '' : v)}
-                className={cn(
-                  'flex flex-col items-center gap-0.5 rounded-xl border-2 py-2.5 px-1.5 text-center transition-all',
-                  premiumMode === v
-                    ? 'border-foreground/50 bg-muted/60 shadow-sm'
-                    : 'border-border bg-card hover:border-foreground/20 hover:bg-muted/30',
-                )}
-              >
-                <span className="text-body-sm font-semibold text-foreground">{l}</span>
-                <span className="text-caption-sm text-muted-foreground leading-tight">{s}</span>
-              </button>
-            ))}
-          </div>
-        </FormField>
         <FormField label="Billing Frequency">
           <div className="grid grid-cols-4 gap-2">
             {([
@@ -693,6 +673,29 @@ function DealSetupOpen({
                 className={cn(
                   'flex flex-col items-center gap-0.5 rounded-xl border-2 py-2.5 px-1.5 text-center transition-all',
                   billingFreq === v
+                    ? 'border-foreground/50 bg-muted/60 shadow-sm'
+                    : 'border-border bg-card hover:border-foreground/20 hover:bg-muted/30',
+                )}
+              >
+                <span className="text-body-sm font-semibold text-foreground">{l}</span>
+                <span className="text-caption-sm text-muted-foreground leading-tight">{s}</span>
+              </button>
+            ))}
+          </div>
+        </FormField>
+        <FormField label="Adjustment Frequency">
+          <div className="grid grid-cols-4 gap-2">
+            {([
+              {v:'ANNUAL',      l:'Annual',      s:'Yearly'},
+              {v:'HALF_YEARLY', l:'Half-Yearly', s:'2× / yr'},
+              {v:'QUARTERLY',   l:'Quarterly',   s:'4× / yr'},
+              {v:'MONTHLY',     l:'Monthly',     s:'12× / yr'},
+            ] as const).map(({v,l,s}) => (
+              <button key={v} type="button"
+                onClick={() => setPremiumMode(premiumMode === v ? '' : v)}
+                className={cn(
+                  'flex flex-col items-center gap-0.5 rounded-xl border-2 py-2.5 px-1.5 text-center transition-all',
+                  premiumMode === v
                     ? 'border-foreground/50 bg-muted/60 shadow-sm'
                     : 'border-border bg-card hover:border-foreground/20 hover:bg-muted/30',
                 )}
@@ -875,6 +878,7 @@ function DealSetupOpen({
             {k:'coi',l:'COI Issuance',s:coiIssuance,fn:setCoiIssuance},
             {k:'mps',l:'MPS Issuance',s:mpsIssuance,fn:setMpsIssuance},
             {k:'rhl',l:'RHL Issuance',s:rhlIssuance,fn:setRhlIssuance},
+            {k:'sub',l:'Subsidiary Billing',s:subsidiaryBilling,fn:setSubsidiaryBilling},
           ].map(({k,l,s,fn}) => (
             <button
               key={k}
@@ -1115,13 +1119,13 @@ export function ConfigSummaryPanel({ proposalId, proposalName }: { proposalId?: 
 function DealSetupReadOnlyFields({ f }: { f: DealConfigFields }) {
   return (
     <div>
-      {f.effectiveDate               && <FieldRow label="Effective Date"                value={fmtDate(f.effectiveDate)} />}
+      {f.effectiveDate               && <FieldRow label="Policy Start Date"              value={fmtDate(f.effectiveDate)} />}
       {f.originalCommencementDate     && <FieldRow label="Original Commencement Date"   value={fmtDate(f.originalCommencementDate)} />}
       {f.originalCommencementDate === null && (
         <FieldRow label="Original Commencement Date" value={<span className="text-body-sm text-muted-foreground">New policy</span>} />
       )}
-      {f.premiumPaymentMode           && <FieldRow label="Premium Payment Mode"         value={f.premiumPaymentMode} />}
       {f.billingFrequency             && <FieldRow label="Billing Frequency"             value={f.billingFrequency} />}
+      {f.premiumPaymentMode           && <FieldRow label="Adjustment Frequency"          value={f.premiumPaymentMode} />}
       {f.collectionFrequency          && <FieldRow label="Collection Frequency"          value={f.collectionFrequency} />}
       {f.ccmPreferences?.length       ? <FieldRow label="CCM Preferences"               value={f.ccmPreferences.join(', ')} /> : null}
       {f.deliveryPreferences          && <FieldRow label="Delivery Preferences"          value={f.deliveryPreferences} />}
@@ -1211,9 +1215,7 @@ function DealSetupPending({
         </div>
 
         {/* Read-only snapshot of submitted fields */}
-        <DealSetupReadOnlyFields f={f} />
-        {f.servicingConfig && <ServicingBlock cfg={f.servicingConfig} />}
-        {section.signers.length > 0 && <SignersTable signers={section.signers} locked />}
+        <DealSetupFrozen section={section} />
 
         {/* Approve / Reject actions moved to page-level header */}
       </div>
@@ -1223,9 +1225,7 @@ function DealSetupPending({
   // ── Cases A & B: read-only banner (non-checker, or same person as maker) ──
   return (
     <div className="flex flex-col gap-5">
-      <DealSetupReadOnlyFields f={f} />
-      {f.servicingConfig && <ServicingBlock cfg={f.servicingConfig} />}
-      <SignersTable signers={section.signers} locked={section.snapshotFrozen} />
+      <DealSetupFrozen section={section} />
     </div>
   );
 }
@@ -1245,7 +1245,7 @@ function DealSetupFrozen({ section }: { section: ProposalConfigSection }) {
         <div className="grid grid-cols-3 gap-3">
           {f.effectiveDate && (
             <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
-              <p className="text-caption-sm text-muted-foreground">Effective Date</p>
+              <p className="text-caption-sm text-muted-foreground">Policy Start Date</p>
               <p className="text-body font-semibold text-foreground">{fmtDate(f.effectiveDate)}</p>
             </div>
           )}
@@ -1257,7 +1257,7 @@ function DealSetupFrozen({ section }: { section: ProposalConfigSection }) {
           </div>
           {f.premiumPaymentMode && (
             <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
-              <p className="text-caption-sm text-muted-foreground">Payment Mode</p>
+              <p className="text-caption-sm text-muted-foreground">Adjustment Frequency</p>
               <p className="text-body font-semibold text-foreground">{f.premiumPaymentMode}</p>
             </div>
           )}
@@ -1377,39 +1377,6 @@ function DealSetupFrozen({ section }: { section: ProposalConfigSection }) {
         </div>
       )}
 
-      {/* ── Signatories ─────────────────────────────────────────────────── */}
-      {section.signers.length > 0 && (
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <p className="text-body font-semibold text-foreground">Signatories</p>
-            {section.snapshotFrozenAt && (
-              <p className="text-body-sm text-muted-foreground">Frozen {fmtDate(section.snapshotFrozenAt)}</p>
-            )}
-          </div>
-          <div className="grid grid-cols-4 gap-2">
-            {section.signers.map((signer) => {
-              const initials = signer.name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase();
-              return (
-                <div key={signer.id} className="flex flex-col items-center gap-3 rounded-xl border border-border/40 bg-background p-4 text-center">
-                  <div className="size-12 rounded-full bg-muted flex items-center justify-center">
-                    <span className="text-body font-semibold text-muted-foreground">{initials}</span>
-                  </div>
-                  <div>
-                    <p className="text-body font-semibold text-foreground leading-tight">{signer.name}</p>
-                    <p className="text-caption text-muted-foreground mt-0.5">{signer.role}</p>
-                  </div>
-                  <span className="text-caption-sm font-medium px-2.5 py-0.5 rounded-full bg-muted/60 text-muted-foreground border border-border/40">
-                    {signer.scope}
-                  </span>
-                  <div className="w-full border-t border-border/40 pt-2">
-                    <span className="font-mono text-caption font-semibold text-foreground/70">{signer.authorityLimit}</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import { useRouter, useParams } from 'next/navigation';
 import {
   AlertTriangle, CheckCircle2, Lock, ShieldAlert,
   Building2, Briefcase, Layers, Users, User, Package,
@@ -755,6 +756,8 @@ function PremiumLanePanel({ billedAmount, currency, status, exceptionClose, lane
   laneBreakdown?: { lane: 'STP' | 'NSTP'; label: string; lives: number; premium: number }[];
   receivedAmount?: number;
 }) {
+  const router     = useRouter();
+  const { proposalId } = useParams<{ proposalId: string }>();
   const sc         = REQ_STATUS_CFG[status];
   const basePremium = billedAmount;
   const gst         = Math.round(basePremium * 0.18);
@@ -856,7 +859,8 @@ function PremiumLanePanel({ billedAmount, currency, status, exceptionClose, lane
         <Button variant="outline" className="w-full h-9 text-body-sm gap-1.5 text-muted-foreground" disabled={billedAmount === 0}>
           <Download className="size-3.5" /> GWP Breakdown (.xlsx)
         </Button>
-        <Button className="w-full h-9 text-body-sm gap-1.5" disabled={billedAmount === 0}>
+        <Button className="w-full h-9 text-body-sm gap-1.5" disabled={billedAmount === 0}
+          onClick={() => router.push(`/policy/proposals/${proposalId}?tab=invoice`)}>
           <FileText className="size-3.5" /> Raise Premium Invoice
         </Button>
       </div>
