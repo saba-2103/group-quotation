@@ -221,7 +221,7 @@ export function QuoteSnapshotTab({ snapshotData, proposalId, clientName, onSwitc
           </span>
         </div>
         <a href={`/policy/quotes/${snapshotData.quoteId}`}
-          className="inline-flex items-center gap-1.5 px-2.5 h-7 text-xs font-medium rounded-md border border-border bg-background shadow-xs hover:bg-accent transition-colors">
+          className="inline-flex items-center gap-1.5 px-2.5 h-7 text-body-sm font-medium rounded-md border border-border bg-background shadow-xs hover:bg-accent transition-colors">
           Open Quote <ArrowUpRight className="size-3.5" />
         </a>
       </div>
