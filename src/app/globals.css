@@ -184,12 +184,31 @@ body {
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
 
-  /* ── Micro type scale (below Tailwind's text-xs = 12px) ──
-   * Font-size only, no paired line-height, to stay byte-identical to the
-   * text-[9px]/[10px]/[11px] arbitrary values these replace. */
-  --text-2xs: 11px;
-  --text-3xs: 10px;
-  --text-4xs: 9px;
+  /* ── Semantic type ramp (portable design-system scale) ──
+   * Single-property (font-size + line-height only). Standard tiers alias
+   * Tailwind's own --text-* defaults so generated utilities are byte-identical
+   * to the text-3xl…text-xs classes they replace. The micro tier
+   * (caption, caption-sm, micro) is font-size-only, matching the
+   * text-[11/10/9px] values it came from.
+   * Weight/color stay separate utilities. This is the closed set — codegen
+   * should pick sizes ONLY from here. Copy this block verbatim into keystone. */
+  --text-display: var(--text-3xl);
+  --text-display--line-height: var(--text-3xl--line-height);
+  --text-heading-lg: var(--text-2xl);
+  --text-heading-lg--line-height: var(--text-2xl--line-height);
+  --text-heading: var(--text-xl);
+  --text-heading--line-height: var(--text-xl--line-height);
+  --text-heading-sm: var(--text-lg);
+  --text-heading-sm--line-height: var(--text-lg--line-height);
+  --text-body-lg: var(--text-base);
+  --text-body-lg--line-height: var(--text-base--line-height);
+  --text-body: var(--text-sm);
+  --text-body--line-height: var(--text-sm--line-height);
+  --text-body-sm: var(--text-xs);
+  --text-body-sm--line-height: var(--text-xs--line-height);
+  --text-caption: 11px;      /* was --text-2xs, font-size only */
+  --text-caption-sm: 10px;   /* was --text-3xs */
+  --text-micro: 9px;         /* was --text-4xs */
 
   /* ── Semantic soft-status palette (badges, pills, callouts) ──
    * Each role is a subtle bg (-50) / border (-200) / emphasis text (-700)
