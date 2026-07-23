@@ -1,10 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import { useMintStore } from '@/stores/mintStore';
+import { useRole } from '@/hooks/useRole';
 import {
   CheckCircle2, Clock, XCircle, ShieldCheck, ShieldAlert, ShieldX,
   Building2, FileText, Users, CreditCard, Lock, AlertTriangle,
-  BookOpen, Hash, Calendar, Zap, CircleCheck, Download, ChevronDown, ChevronUp, Search, ChevronRight,
+  BookOpen, Hash, Calendar, Zap, CircleCheck, Download, ChevronDown, ChevronUp, Search, ChevronRight, Send,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -713,7 +715,20 @@ const INSURER_MAP: Record<string, string> = {
 
 function MasterPolicyStatusCard({
   status, configTab, quoteSnapshotTab, census, requirements, completionSummary, fundsTab, proposalId,
-}: Pick<MasterPolicyTabProps, 'status' | 'configTab' | 'quoteSnapshotTab' | 'census' | 'requirements' | 'completionSummary' | 'fundsTab' | 'proposalId'>) {
+  showForm, isPending, isSeniorOps, mintRequest, submissionNote, onSubmissionNoteChange, onSubmit, onApprove, onReject,
+}: Pick<MasterPolicyTabProps, 'status' | 'configTab' | 'quoteSnapshotTab' | 'census' | 'requirements' | 'completionSummary' | 'fundsTab' | 'proposalId'> & {
+  showForm?: boolean;
+  isPending?: boolean;
+  isSeniorOps?: boolean;
+  mintRequest?: import('@/stores/mintStore').MintRequest;
+  submissionNote?: string;
+  onSubmissionNoteChange?: (v: string) => void;
+  onSubmit?: () => void;
+  onApprove?: () => void;
+  onReject?: (reason: string) => void;
+}) {
+  const [mintRejectOpen, setMintRejectOpen] = useState(false);
+  const [mintRejectReason, setMintRejectReason] = useState('');
   const f             = configTab?.proposalConfig.fields;
   const effectiveDate = fmtDate(f?.effectiveDate);
   const insurer       = INSURER_MAP[quoteSnapshotTab?.schemeFamily ?? ''] ?? `Group ${quoteSnapshotTab?.schemeFamily ?? '—'}`;
@@ -759,13 +774,61 @@ function MasterPolicyStatusCard({
         <div className="flex items-center gap-2">
           <Clock className={cn('size-4 shrink-0', iconCls)} />
           <span className={cn('text-body font-semibold', titleCls)}>Master policy</span>
+          <span className={cn(
+            'inline-flex items-center px-2 py-0.5 rounded-md text-caption-sm font-bold tracking-wide',
+            statusBadgeCls,
+          )}>
+            {statusLabel}
+          </span>
         </div>
-        <span className={cn(
-          'inline-flex items-center px-2.5 py-0.5 rounded-md text-caption font-bold tracking-wide',
-          statusBadgeCls,
-        )}>
-          {statusLabel}
-        </span>
+
+        {/* Card-level CTAs */}
+        {showForm && !isPending && (
+          <Button size="sm" className="h-7 text-body-sm gap-1.5" onClick={onSubmit}>
+            <Send className="size-3" /> Send for Approval
+          </Button>
+        )}
+        {isPending && !isSeniorOps && (
+          <Button size="sm" className="h-7 text-body-sm gap-1.5" disabled>
+            <Clock className="size-3" /> Pending Approval
+          </Button>
+        )}
+        {isPending && isSeniorOps && (
+          <div className="flex items-center gap-1.5">
+            {mintRejectOpen ? (
+              <>
+                <input
+                  autoFocus
+                  value={mintRejectReason}
+                  onChange={e => setMintRejectReason(e.target.value)}
+                  placeholder="Rejection reason…"
+                  className="h-7 text-body-sm rounded-md border border-input bg-background px-2 focus:outline-none focus:ring-1 focus:ring-ring w-36"
+                />
+                <Button size="sm" variant="outline" className="h-7 text-body-sm border-red-300 text-destructive-emphasis hover:bg-destructive-subtle"
+                  disabled={!mintRejectReason.trim()}
+                  onClick={() => { onReject?.(mintRejectReason.trim()); setMintRejectOpen(false); setMintRejectReason(''); }}>
+                  Confirm
+                </Button>
+                <Button size="sm" variant="ghost" className="h-7 text-body-sm" onClick={() => setMintRejectOpen(false)}>Cancel</Button>
+              </>
+            ) : (
+              <>
+                <Button size="sm" className="h-7 text-body-sm gap-1" onClick={onApprove}>
+                  <CheckCircle2 className="size-3" /> Approve
+                </Button>
+                <Button size="sm" variant="outline" className="h-7 text-body-sm gap-1 border-red-300 text-destructive-emphasis hover:bg-destructive-subtle"
+                  onClick={() => setMintRejectOpen(true)}>
+                  <XCircle className="size-3" /> Reject
+                </Button>
+              </>
+            )}
+          </div>
+        )}
+        {!showForm && !isPending && (status === 'INITIATED' || status === 'UNDER_PROCESSING') && (
+          <Button size="sm" className="h-7 text-body-sm gap-1.5" disabled>
+            <CheckCircle2 className="size-3" /> Issue Policy
+          </Button>
+        )}
       </div>
 
       {/* Info grid */}
@@ -783,12 +846,44 @@ function MasterPolicyStatusCard({
         ))}
       </div>
 
-    </div>
+      {/* Inline submission form — below metric grid */}
+      {showForm && (
+        <div className="flex flex-col gap-2.5 pt-1">
+          {mintRequest?.status === 'REJECTED' && mintRequest.rejectionReason && (
+            <div className="flex items-start gap-2 px-3 py-2 rounded-lg border border-destructive-border bg-destructive-subtle text-body-sm text-destructive-emphasis">
+              <XCircle className="size-3.5 shrink-0 mt-0.5 text-red-500" />
+              <span><span className="font-medium">Previously rejected</span> by {mintRequest.checkerName}: “{mintRequest.rejectionReason}”</span>
+            </div>
+          )}
+          <div>
+            <label className="text-body-sm font-medium text-foreground block mb-1.5">Submission note <span className="text-muted-foreground font-normal">(optional)</span></label>
+            <textarea
+              value={submissionNote}
+              onChange={e => onSubmissionNoteChange?.(e.target.value)}
+              placeholder="Any context for the approver — timing constraints, special instructions, etc."
+              rows={3}
+              className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-body resize-none"
+            />
+          </div>
+        </div>
+      )}
 
-    {/* Issuance gates — all requirements, open=amber / done=green */}
+      {/* Pending banner */}
+      {isPending && mintRequest && (
+        <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-lg border border-info-border bg-info-subtle/60 text-body-sm">
+          <Clock className="size-3.5 text-blue-600 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-semibold text-blue-900">Pending issuance approval</p>
+            <p className="text-info-emphasis mt-0.5">Submitted by <span className="font-semibold">{mintRequest.makerName}</span> · awaiting Senior Ops sign-off</p>
+          </div>
+        </div>
+      )}
+
+    </div>{/* end inner card */}
+
+    {/* Issuance gates — requirements accordion */}
     {allGating.length > 0 && (
       <div className="rounded-xl rounded-t-none border border-t-0 border-border/40 bg-muted/30">
-        {/* Collapsible header */}
         <button
           type="button"
           onClick={() => setGatesOpen(o => !o)}
@@ -805,13 +900,9 @@ function MasterPolicyStatusCard({
               return (
                 <span className={cn(
                   'inline-flex items-center gap-1 text-caption-sm font-semibold px-2 py-0.5 rounded-full border',
-                  allDone
-                    ? 'bg-success-subtle text-success-emphasis border-success-border'
-                    : 'bg-warning-subtle text-warning-emphasis border-warning-border',
+                  allDone ? 'bg-success-subtle text-success-emphasis border-success-border' : 'bg-warning-subtle text-warning-emphasis border-warning-border',
                 )}>
-                  {allDone
-                    ? <CheckCircle2 className="size-2.5" aria-hidden="true" />
-                    : <AlertTriangle className="size-2.5" aria-hidden="true" />}
+                  {allDone ? <CheckCircle2 className="size-2.5" /> : <AlertTriangle className="size-2.5" />}
                   {closed}/{total}
                 </span>
               );
@@ -832,14 +923,8 @@ function MasterPolicyStatusCard({
                     key={r.id}
                     {...(href ? { href, className: 'flex flex-col gap-2 rounded-lg border p-3 bg-background border-border/40 cursor-pointer hover:bg-muted/20 transition-colors' } : { className: 'flex flex-col gap-2 rounded-lg border p-3 bg-background border-border/40' })}
                   >
-                    <div className={cn(
-                      'size-7 rounded-full flex items-center justify-center',
-                      isDone ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600',
-                    )}>
-                      {isDone
-                        ? <CheckCircle2 className="size-3.5" />
-                        : <Clock className="size-3.5" />
-                      }
+                    <div className={cn('size-7 rounded-full flex items-center justify-center', isDone ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600')}>
+                      {isDone ? <CheckCircle2 className="size-3.5" /> : <Clock className="size-3.5" />}
                     </div>
                     <p className="text-caption font-medium leading-tight text-foreground">{r.label}</p>
                     <div className="flex items-center justify-between gap-1">
@@ -857,6 +942,7 @@ function MasterPolicyStatusCard({
         )}
       </div>
     )}
+
     </div>
   );
 }
@@ -930,6 +1016,15 @@ export function MasterPolicyTab({
   const f      = config?.fields;
   const signers = config?.signers ?? [];
 
+  const mintRequest  = useMintStore((s) => s.getByProposal(proposalId));
+  const mintSubmit   = useMintStore((s) => s.submit);
+  const mintApprove  = useMintStore((s) => s.approve);
+  const mintReject   = useMintStore((s) => s.reject);
+  const { userId, userName, role } = useRole();
+  const [submissionNote, setSubmissionNote] = useState('');
+  const isReady      = status === 'READY_TO_ISSUE';
+  const showForm     = isReady && (!mintRequest || mintRequest.status === 'REJECTED');
+
   const totalReceived = (fundsTab?.reconciliation ?? [])
     .filter(e => e.isRealized).reduce((s, e) => s + e.amount, 0);
 
@@ -948,10 +1043,10 @@ export function MasterPolicyTab({
       <div className="shrink-0 bg-background px-4 pt-4 pb-3 border-b border-border/40 flex items-center justify-between">
         <h3 className="text-body font-semibold text-foreground">Master Policy Issuance</h3>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" className="h-7 text-body-sm gap-1.5 text-muted-foreground">
+          <Button variant="outline" size="sm" className="h-7 text-body-sm gap-1.5 text-muted-foreground" disabled={status !== 'ISSUED' && status !== 'COMPLETED'}>
             <Download className="size-3" /> Master Policy
           </Button>
-          <Button variant="outline" size="sm" className="h-7 text-body-sm gap-1.5 text-muted-foreground">
+          <Button variant="outline" size="sm" className="h-7 text-body-sm gap-1.5 text-muted-foreground" disabled={status !== 'ISSUED' && status !== 'COMPLETED'}>
             <Download className="size-3" /> COI Bundle
           </Button>
         </div>
@@ -963,7 +1058,7 @@ export function MasterPolicyTab({
         {/* Left: scrollable column */}
         <div className="flex-1 min-w-0 overflow-y-auto px-4 py-4 flex flex-col gap-4 border-r border-border/40">
 
-        {/* ── Master Policy Status ────────────────────────────────────────── */}
+        {/* ── Master Policy Status (includes inline form + pending banner) ── */}
         <MasterPolicyStatusCard
           status={status}
           configTab={configTab}
@@ -973,6 +1068,25 @@ export function MasterPolicyTab({
           completionSummary={completionSummary}
           fundsTab={fundsTab}
           proposalId={proposalId}
+          showForm={showForm}
+          isPending={isReady && mintRequest?.status === 'PENDING'}
+          isSeniorOps={role === 'SENIOR_OPS'}
+          mintRequest={mintRequest ?? undefined}
+          submissionNote={submissionNote}
+          onSubmissionNoteChange={setSubmissionNote}
+          onSubmit={() => {
+            mintSubmit({
+              proposalId,
+              proposalName: employerName,
+              submissionNote: submissionNote.trim() || undefined,
+              makerId: userId,
+              makerName: userName,
+              makerRole: role,
+            });
+            setSubmissionNote('');
+          }}
+          onApprove={() => mintApprove(mintRequest!.id, { checkerId: userId, checkerName: userName, checkerRole: role })}
+          onReject={(reason) => mintReject(mintRequest!.id, { checkerId: userId, checkerName: userName, checkerRole: role }, reason)}
         />
 
         {/* ── Members in Policy ─────────────────────────────────────────── */}

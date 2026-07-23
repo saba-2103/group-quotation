@@ -31,8 +31,72 @@ function useInvoiceHistory(proposalId?: string): InvoiceRecord[] {
   return records;
 }
 
-// ─── Invoice Tab ──────────────────────────────────────────────────────────────
-// Styled to match quote-letter/page.tsx document design.
+// ─── Seed invoice history for proposals with billing ─────────────────────────
+// Run once at module load. Only adds if not already populated.
+;(function seedHistory() {
+  const seeds: Record<string, InvoiceRecord[]> = {
+    'PRO-2026-0097': [
+      { invoiceNo: 'ACM20260097-01', raisedAt: '2026-07-02T11:00:00Z', amount: 174_168, source: 'census', status: 'PAID' },
+    ],
+    'PRO-2026-0118': [
+      { invoiceNo: 'ACM20260118-01', raisedAt: '2026-07-01T09:30:00Z', amount: 67_685, source: 'census', status: 'PAID' },
+    ],
+    'PRO-2026-0089': [
+      { invoiceNo: 'ACM20260089-01', raisedAt: '2026-06-10T10:00:00Z', amount: 475_776, source: 'census', status: 'PARTIAL' },
+      { invoiceNo: 'ACM20260089-02', raisedAt: '2026-06-14T09:00:00Z', amount: 2_124, source: 'census', status: 'PENDING' },
+    ],
+    'PRO-2026-0074': [
+      { invoiceNo: 'ACM20260074-01', raisedAt: '2026-05-21T10:00:00Z', amount: 149_624, source: 'census', status: 'PAID' },
+    ],
+    'PRO-2026-0103': [
+      { invoiceNo: 'ACM20260103-01', raisedAt: '2026-07-03T10:00:00Z', amount: 274_893, source: 'census', status: 'PAID' },
+    ],
+    'PRO-2026-0142': [
+      { invoiceNo: 'ACM20260142-01', raisedAt: '2026-07-06T10:00:00Z', amount: 71_862, source: 'census', status: 'PAID' },
+    ],
+    'PRO-2026-0147': [
+      { invoiceNo: 'ACM20260147-01', raisedAt: '2026-07-11T10:00:00Z', amount: 165_200, source: 'census', status: 'PENDING' },
+    ],
+  };
+  for (const [id, records] of Object.entries(seeds)) {
+    if (!_invoiceHistory.has(id)) _invoiceHistory.set(id, records);
+  }
+})();
+
+// ─── Invoice preview sync store ──────────────────────────────────────────────
+interface PreviewState { amount: number; source: 'quote' | 'census'; billedAmount?: number; }
+const _previewState  = new Map<string, PreviewState>();
+const _previewListeners = new Set<() => void>();
+function setPreviewState(proposalId: string, s: PreviewState) {
+  _previewState.set(proposalId, s);
+  _previewListeners.forEach(fn => fn());
+}
+
+// ─── Selected invoice store ───────────────────────────────────────────────────
+const _selectedInvoice = new Map<string, string | null>(); // proposalId → invoiceNo
+const _selectedListeners = new Set<() => void>();
+function setSelectedInvoice(proposalId: string, invoiceNo: string | null) {
+  _selectedInvoice.set(proposalId, invoiceNo);
+  _selectedListeners.forEach(fn => fn());
+}
+function useSelectedInvoice(proposalId: string): string | null {
+  const [sel, setSel] = useState<string | null>(() => _selectedInvoice.get(proposalId) ?? null);
+  useEffect(() => {
+    const h = () => setSel(_selectedInvoice.get(proposalId) ?? null);
+    _selectedListeners.add(h);
+    return () => { _selectedListeners.delete(h); };
+  }, [proposalId]);
+  return sel;
+}
+function usePreviewState(proposalId: string, fallback: number): PreviewState {
+  const [state, setState] = useState<PreviewState>(() => _previewState.get(proposalId) ?? { amount: fallback, source: 'census', billedAmount: fallback });
+  useEffect(() => {
+    const h = () => setState(_previewState.get(proposalId) ?? { amount: fallback, source: 'census', billedAmount: fallback });
+    _previewListeners.add(h);
+    return () => { _previewListeners.delete(h); };
+  }, [proposalId, fallback]);
+  return state;
+}
 
 interface MphSummary {
   companyName: string;
@@ -54,9 +118,11 @@ interface InvoiceTabProps {
   proposalId: string;
   employerName: string;
   premium?: number;
+  billedAmount?: number;
   inceptionDate?: string;
   mph?: MphSummary;
   van?: VanSummary;
+  selectedRecord?: InvoiceRecord | null;
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -81,11 +147,35 @@ function deriveAmounts(totalInclGst: number) {
 
 // ─── Invoice Preview ──────────────────────────────────────────────────────────
 
-export function InvoicePreview({ proposalId, employerName, premium, inceptionDate, mph, van }: InvoiceTabProps) {
+export function InvoicePreview({ proposalId, employerName, premium, billedAmount, inceptionDate, mph, van, selectedRecord: _sr }: InvoiceTabProps) {
   const today     = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-  const invoiceNo = `ACM${proposalId.replace('PRO-', '').replace(/-/g, '')}`;
-  const amounts   = premium ? deriveAmounts(premium) : null;
-  const cc        = 'px-3 py-2 border border-gray-200 text-body';
+  const baseInvoiceNo = `ACM${proposalId.replace('PRO-', '').replace(/-/g, '')}`;
+
+  // Read selected invoice from shared store
+  const selNo   = useSelectedInvoice(proposalId);
+  const allHist = useInvoiceHistory(proposalId);
+  const selRec  = selNo ? allHist.find(r => r.invoiceNo === selNo) ?? null : null;
+
+  // When a history record is selected, use its amount; otherwise use the live preview state
+  const fallbackAmt = billedAmount ?? premium ?? 0;
+  const preview     = usePreviewState(proposalId, fallbackAmt);
+  const selectedAmt = selRec ? selRec.amount : (preview.amount ?? 0);
+  const invoiceNo   = selRec ? selRec.invoiceNo : baseInvoiceNo;
+  const invoiceDate = selRec
+    ? new Date(selRec.raisedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+    : today;
+  const fullBase    = preview.billedAmount ?? billedAmount ?? 0;
+  const fullGwp     = fullBase > 0 ? fullBase + Math.round(fullBase * 0.18) : 0;
+
+  // Compute invoice lines: always derive from selectedAmt
+  // Back-calculate base + GST from the invoice total
+  const baseForLines  = Math.round(selectedAmt / 1.18);
+  const gstForLines   = selectedAmt - baseForLines;
+  const gwpForLines   = selectedAmt;
+  const cdReplenish   = 0; // no CD replenishment in this flow
+  const totalInvoice  = gwpForLines;
+
+  const cc = 'px-3 py-2 border border-gray-200 text-body';
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
@@ -102,7 +192,8 @@ export function InvoicePreview({ proposalId, employerName, premium, inceptionDat
       {/* Canvas */}
       <div className="flex-1 min-h-0 overflow-y-auto" style={{ background: '#f1f1f3' }}>
 
-      {/* Paper */}
+      {/* Paper — scaled down to 70% */}
+      <div style={{ transformOrigin: 'top center', transform: 'scale(0.85)', marginBottom: '-15%' }}>
       <div style={{ maxWidth: 560, margin: '20px auto', padding: '28px', background: 'white', borderRadius: 4, boxShadow: '0 1px 4px rgba(0,0,0,0.08)', lineHeight: 1.5, fontSize: 12 }}>
 
         {/* Header */}
@@ -116,7 +207,7 @@ export function InvoicePreview({ proposalId, employerName, premium, inceptionDat
             <p className="text-body-sm text-gray-500">Invoice No.</p>
             <p className="text-body font-semibold">{invoiceNo}</p>
             <p className="text-body-sm text-gray-500 mt-1">Date of Issue</p>
-            <p className="text-body font-semibold">{today}</p>
+            <p className="text-body font-semibold">{invoiceDate}</p>
           </div>
         </div>
 
@@ -149,23 +240,25 @@ export function InvoicePreview({ proposalId, employerName, premium, inceptionDat
           <tbody>
             <tr>
               <td className={cc}>Base Premium</td>
-              <td className={`${cc} text-right tabular-nums`}>{amounts ? fmtINR(amounts.basePremium) : '—'}</td>
+              <td className={`${cc} text-right tabular-nums`}>{selectedAmt > 0 ? fmtINR(baseForLines) : '—'}</td>
             </tr>
             <tr>
               <td className={cc}>GST @ 18%</td>
-              <td className={`${cc} text-right tabular-nums`}>{amounts ? fmtINR(amounts.gst) : '—'}</td>
+              <td className={`${cc} text-right tabular-nums`}>{selectedAmt > 0 ? fmtINR(gstForLines) : '—'}</td>
             </tr>
             <tr>
               <td className={cc}>Total Premium (A)</td>
-              <td className={`${cc} text-right tabular-nums`}>{amounts ? fmtINR(amounts.totalPremium) : '—'}</td>
+              <td className={`${cc} text-right tabular-nums`}>{selectedAmt > 0 ? fmtINR(gwpForLines) : '—'}</td>
             </tr>
-            <tr>
-              <td className={cc}>CD Replenishment (B)</td>
-              <td className={`${cc} text-right tabular-nums`}>{amounts ? fmtINR(amounts.cdReplenish) : '—'}</td>
-            </tr>
+            {cdReplenish > 0 && (
+              <tr>
+                <td className={cc}>CD Replenishment (B)</td>
+                <td className={`${cc} text-right tabular-nums`}>{fmtINR(cdReplenish)}</td>
+              </tr>
+            )}
             <tr style={{ background: '#f0fdf4', fontWeight: 700 }}>
-              <td className={`${cc} font-bold`}>Total Invoice Amount (A+B)</td>
-              <td className={`${cc} text-right tabular-nums font-bold`}>{amounts ? fmtINR(amounts.totalInclGst) : '—'}</td>
+              <td className={`${cc} font-bold`}>Total Invoice Amount{cdReplenish > 0 ? ' (A+B)' : ''}</td>
+              <td className={`${cc} text-right tabular-nums font-bold`}>{selectedAmt > 0 ? fmtINR(totalInvoice) : '—'}</td>
             </tr>
           </tbody>
         </table>
@@ -197,6 +290,7 @@ export function InvoicePreview({ proposalId, employerName, premium, inceptionDat
         </div>
 
       </div>
+      </div>
 
       {/* Footer note */}
       <p className="text-center text-caption-sm text-gray-400 italic my-3">
@@ -217,6 +311,7 @@ export interface InvoiceEditingColProps {
   census?: { priced: number; total: number };
   billedAmount?: number;
   receivedAmount?: number;
+  floatBalance?: number;
   onGoToParties?: () => void;
   onGoToCensus?: () => void;
 }
@@ -228,23 +323,54 @@ export function InvoiceEditingCol({
   census,
   billedAmount,
   receivedAmount,
+  floatBalance,
   onGoToParties,
   onGoToCensus,
 }: InvoiceEditingColProps) {
   const [amountMode, setAmountMode] = useState<'full' | 'remaining' | 'custom'>('full');
   const [customAmt, setCustomAmt] = useState('');
+  const [gstMode, setGstMode] = useState<'incl' | 'excl'>('incl');
   const [source, setSource] = useState<'quote' | 'census'>(census && census.priced > 0 ? 'census' : 'quote');
   const [panel, setPanel] = useState<'create' | 'history'>('create');
   const history = useInvoiceHistory(proposalId);
+  const [selectedInvoiceNo, setSelectedInvoiceNoLocal] = useState<string | null>(
+    () => _selectedInvoice.get(proposalId ?? '') ?? (history[0]?.invoiceNo ?? null)
+  );
+
+  const setSelectedInvoiceNo = (no: string | null) => {
+    setSelectedInvoiceNoLocal(no);
+    if (proposalId) setSelectedInvoice(proposalId, no);
+  };
+
+  // Keep first selected when history loads/changes
+  useEffect(() => {
+    if (history.length > 0 && !selectedInvoiceNo) setSelectedInvoiceNo(history[0].invoiceNo);
+  }, [history, selectedInvoiceNo]);
 
   const censusDone   = census && census.priced > 0;
   const fullAmt      = billedAmount ?? quoteSnapshot?.quotedPremium ?? 0;
+  const gwpInclGst   = billedAmount ? billedAmount + Math.round(billedAmount * 0.18) : (quoteSnapshot?.quotedPremium ?? 0);
   const paidAmt      = receivedAmount ?? 0;
-  const remaining    = Math.max(0, fullAmt - paidAmt);
+  const remaining    = Math.max(0, fullAmt - paidAmt - (floatBalance ?? 0));
+
+  // Sync preview state whenever selection changes
+  const quotedPremium = quoteSnapshot?.quotedPremium ?? 0;
+  const computeCustomTotal = (raw: string) => {
+    const n = parseFloat(raw.replace(/,/g, '')) || 0;
+    return gstMode === 'excl' ? Math.round(n * 1.18) : n;
+  };
+  useEffect(() => {
+    if (!proposalId) return;
+    const invoiceAmt = source === 'quote'
+      ? quotedPremium
+      : amountMode === 'remaining' ? remaining
+      : amountMode === 'custom' ? computeCustomTotal(customAmt)
+      : gwpInclGst;
+    // Push 0 when custom+empty so preview blanks out
+    setPreviewState(proposalId, { amount: invoiceAmt, source, billedAmount: source === 'quote' ? undefined : billedAmount });
+  }, [proposalId, amountMode, source, customAmt, gstMode, remaining, gwpInclGst, billedAmount, quotedPremium]);
 
   function fmtCr(n: number) {
-    if (n >= 10_000_000) return `₹${(n / 10_000_000).toFixed(2)}Cr`;
-    if (n >= 100_000)    return `₹${(n / 100_000).toFixed(1)}L`;
     return `₹${n.toLocaleString('en-IN')}`;
   }
 
@@ -299,7 +425,7 @@ export function InvoiceEditingCol({
             ].map(({ key, label, sub, Icon }) => (
               <button
                 key={key}
-                onClick={() => setSource(key)}
+                onClick={() => { setSource(key); setAmountMode('full'); }}
                 className={cn(
                   'flex flex-col gap-1 p-3 rounded-lg border text-left transition-colors',
                   source === key
@@ -359,13 +485,19 @@ export function InvoiceEditingCol({
               </div>
               <div className="flex items-center justify-between px-4 py-2.5 text-body-sm">
                 <span className="text-muted-foreground">Priced Premium</span>
-                <span className="font-semibold tabular-nums">{billedAmount ? fmtCr(billedAmount) : '—'}</span>
+                <div className="text-right">
+                  <span className="font-semibold tabular-nums">{billedAmount ? fmtCr(gwpInclGst) : '—'}</span>
+                  {billedAmount && <p className="text-caption-sm text-muted-foreground">incl. GST</p>}
+                </div>
               </div>
               <div className="flex items-center justify-between px-4 py-2.5 text-body-sm">
                 <span className="text-muted-foreground">To be collected</span>
-                <span className={cn('font-semibold tabular-nums', paidAmt >= fullAmt ? 'text-emerald-600' : 'text-amber-600')}>
-                  {fmtCr(paidAmt)}
-                </span>
+                <div className="text-right">
+                  <span className={cn('font-semibold tabular-nums', remaining === 0 ? 'text-emerald-600' : 'text-amber-600')}>
+                    {remaining > 0 ? fmtCr(remaining) : '✓ Nil'}
+                  </span>
+                  {remaining > 0 && <p className="text-caption-sm text-muted-foreground">incl. GST</p>}
+                </div>
               </div>
             </div>
           </div>
@@ -387,35 +519,69 @@ export function InvoiceEditingCol({
                 </span>
               </label>
             ) : (
-              /* Census source — three options */
+              /* Census source — three options (only Custom when no census) */
               <>
-                {[
-                  { key: 'full' as const,      label: 'Final GWP',        amount: fmtCr(fullAmt) },
-                  { key: 'remaining' as const, label: 'To be Collected',  amount: remaining > 0 ? fmtCr(remaining) : 'Fully paid' },
-                  { key: 'custom' as const,    label: 'Custom Amount',    amount: null },
-                ].map(({ key, label, amount }) => (
-                  <label key={key} className={cn(
-                    'flex items-center gap-2.5 px-3 py-2.5 rounded-lg border cursor-pointer transition-colors',
-                    amountMode === key ? 'border-blue-300 bg-info-subtle/60' : 'border-border/40 hover:bg-muted/30',
-                  )}>
-                    <input type="radio" name="amountMode" checked={amountMode === key} onChange={() => setAmountMode(key)} className="accent-blue-600" />
-                    <span className="flex-1 text-body-sm font-medium text-foreground">{label}</span>
-                    {amount && <span className="text-body-sm tabular-nums text-muted-foreground">{amount}</span>}
-                  </label>
-                ))}
+                {censusDone && billedAmount ? (
+                  <>
+                    {[
+                      { key: 'full' as const,      label: 'Final GWP',        amount: `${fmtCr(gwpInclGst)} incl. GST` },
+                      { key: 'remaining' as const, label: 'To be Collected',  amount: remaining > 0 ? `${fmtCr(remaining)} incl. GST` : 'Fully paid' },
+                    ].map(({ key, label, amount }) => (
+                      <label key={key} className={cn(
+                        'flex items-center gap-2.5 px-3 py-2.5 rounded-lg border cursor-pointer transition-colors',
+                        amountMode === key ? 'border-blue-300 bg-info-subtle/60' : 'border-border/40 hover:bg-muted/30',
+                      )}>
+                        <input type="radio" name="amountMode" checked={amountMode === key} onChange={() => setAmountMode(key)} className="accent-blue-600" />
+                        <span className="flex-1 text-body-sm font-medium text-foreground">{label}</span>
+                        {amount && <span className="text-body-sm tabular-nums text-muted-foreground">{amount}</span>}
+                      </label>
+                    ))}
+                  </>
+                ) : null}
+                <label className={cn(
+                  'flex items-center gap-2.5 px-3 py-2.5 rounded-lg border cursor-pointer transition-colors',
+                  amountMode === 'custom' ? 'border-blue-300 bg-info-subtle/60' : 'border-border/40 hover:bg-muted/30',
+                )}>
+                  <input type="radio" name="amountMode" checked={amountMode === 'custom'} onChange={() => setAmountMode('custom')} className="accent-blue-600" />
+                  <span className="flex-1 text-body-sm font-medium text-foreground">Custom Amount</span>
+                </label>
+                {amountMode === 'custom' && (
+                  <div className="flex flex-col gap-2 mt-1">
+                    <div className="relative">
+                      <IndianRupee className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+                      <input
+                        type="text"
+                        placeholder="Enter amount"
+                        value={customAmt}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setCustomAmt(val);
+                          if (proposalId) {
+                            const n = parseFloat(val.replace(/,/g, '')) || 0;
+                            const total = gstMode === 'excl' ? Math.round(n * 1.18) : n;
+                            setPreviewState(proposalId, { amount: total, source, billedAmount });
+                          }
+                        }}
+                        className="w-full pl-8 pr-3 py-2 text-body rounded-lg border border-border/60 bg-background focus:outline-none focus:ring-2 focus:ring-ring/30"
+                      />
+                    </div>
+                    <Tabs value={gstMode} onValueChange={(v) => setGstMode(v as 'incl' | 'excl')} className="w-full">
+                      <TabsList variant="default" className="w-full h-8">
+                        <TabsTrigger value="incl" variant="default" className="flex-1 text-caption">Incl. GST</TabsTrigger>
+                        <TabsTrigger value="excl" variant="default" className="flex-1 text-caption">Excl. GST</TabsTrigger>
+                      </TabsList>
+                    </Tabs>
+                    {customAmt && (
+                      <p className="text-caption-sm text-muted-foreground">
+                        {gstMode === 'excl'
+                          ? `Total incl. GST: ₹${Math.round((parseFloat(customAmt.replace(/,/g,''))||0)*1.18).toLocaleString('en-IN')}`
+                          : `Base (excl. GST): ₹${Math.round((parseFloat(customAmt.replace(/,/g,''))||0)/1.18).toLocaleString('en-IN')}`
+                        }
+                      </p>
+                    )}
+                  </div>
+                )}
               </>
-            )}
-            {amountMode === 'custom' && (
-              <div className="relative mt-1">
-                <IndianRupee className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
-                <input
-                  type="text"
-                  placeholder="Enter amount"
-                  value={customAmt}
-                  onChange={(e) => setCustomAmt(e.target.value)}
-                  className="w-full pl-8 pr-3 py-2 text-body rounded-lg border border-border/60 bg-background focus:outline-none focus:ring-2 focus:ring-ring/30"
-                />
-              </div>
             )}
           </div>
         </div>
@@ -430,17 +596,21 @@ export function InvoiceEditingCol({
           disabled={!partyLinked || !quoteSnapshot}
           onClick={() => {
             if (!proposalId || !partyLinked || !quoteSnapshot) return;
-            const invoiceAmt = amountMode === 'remaining' ? remaining
+            const invoiceAmt = source === 'quote'
+              ? (quoteSnapshot?.quotedPremium ?? 0)
+              : amountMode === 'remaining' ? remaining
               : amountMode === 'custom' ? (parseFloat(customAmt.replace(/,/g, '')) || 0)
-              : fullAmt;
+              : gwpInclGst;
             const seq = (_invoiceHistory.get(proposalId)?.length ?? 0) + 1;
+            const newInvoiceNo = `ACM${proposalId.replace('PRO-', '').replace(/-/g, '')}-${String(seq).padStart(2, '0')}`;
             pushInvoice(proposalId, {
-              invoiceNo: `ACM${proposalId.replace('PRO-', '').replace(/-/g, '')}-${String(seq).padStart(2, '0')}`,
+              invoiceNo: newInvoiceNo,
               raisedAt: new Date().toISOString(),
               amount: invoiceAmt,
               source,
               status: 'PENDING',
             });
+            setSelectedInvoiceNo(newInvoiceNo);
             setPanel('history');
           }}
         >
@@ -460,38 +630,46 @@ export function InvoiceEditingCol({
               <p className="text-body-sm text-muted-foreground/60">Invoices you raise will appear here.</p>
               <button
                 onClick={() => setPanel('create')}
-                className="mt-1 text-body-sm font-medium text-primary hover:underline"
+                className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border text-body-sm font-medium text-foreground bg-background hover:bg-muted/40 transition-colors"
               >
                 Create invoice →
               </button>
             </div>
           ) : (
-            <div className="divide-y divide-border/20">
-              {history.map((inv) => (
-                <div key={inv.invoiceNo} className="px-4 py-3.5 flex items-start justify-between gap-3 hover:bg-muted/20 transition-colors">
-                  <div className="min-w-0 flex flex-col gap-0.5">
-                    <div className="flex items-center gap-2">
-                      <p className="text-body-sm font-mono font-semibold text-foreground">{inv.invoiceNo}</p>
-                      <span className={cn(
-                        'text-caption-sm font-medium px-1.5 py-0.5 rounded-full border',
-                        inv.status === 'PAID'    ? 'bg-success-subtle text-success-emphasis border-success-border' :
-                        inv.status === 'PARTIAL' ? 'bg-warning-subtle text-warning-emphasis border-warning-border' :
-                                                  'bg-muted/50 text-muted-foreground border-border/40',
-                      )}>{inv.status}</span>
+            <div className="flex flex-col gap-0.5 p-2">
+              {history.map((inv) => {
+                const isSelected = inv.invoiceNo === selectedInvoiceNo;
+                return (
+                  <button
+                    key={inv.invoiceNo}
+                    type="button"
+                    onClick={() => setSelectedInvoiceNo(inv.invoiceNo)}
+                    className={cn(
+                      'w-full text-left flex items-start justify-between gap-3 px-3 py-2.5 rounded-lg transition-colors',
+                      isSelected
+                        ? 'bg-muted text-foreground'
+                        : 'text-foreground hover:bg-muted/50',
+                    )}
+                  >
+                    <div className="min-w-0 flex flex-col gap-0.5">
+                      <div className="flex items-center gap-2">
+                        <p className="text-body-sm font-mono font-semibold text-foreground">{inv.invoiceNo}</p>
+                        <span className={cn(
+                          'text-caption-sm font-medium px-1.5 py-0.5 rounded-full border',
+                          inv.status === 'PAID'    ? 'bg-success-subtle text-success-emphasis border-success-border' :
+                          inv.status === 'PARTIAL' ? 'bg-warning-subtle text-warning-emphasis border-warning-border' :
+                                                    'bg-muted/50 text-muted-foreground border-border/40',
+                        )}>{inv.status}</span>
+                      </div>
+                      <p className="text-caption-sm text-muted-foreground">
+                        {new Date(inv.raisedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                        {' · '}{inv.source === 'census' ? 'Census price' : 'Quote price'}
+                      </p>
                     </div>
-                    <p className="text-caption-sm text-muted-foreground">
-                      {new Date(inv.raisedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-                      {' · '}{inv.source === 'census' ? 'Census price' : 'Quote price'}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-body font-semibold tabular-nums text-foreground">{fmtCr(inv.amount)}</span>
-                    <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-muted-foreground">
-                      <Download className="size-3" />
-                    </Button>
-                  </div>
-                </div>
-              ))}
+                    <span className="text-body font-semibold tabular-nums text-foreground shrink-0">{fmtCr(inv.amount)}</span>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
