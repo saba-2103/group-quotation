@@ -85,7 +85,7 @@ function Section({ title, children, action }: { title: string; children: React.R
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold text-foreground">{title}</p>
+        <p className="text-body font-semibold text-foreground">{title}</p>
         {action}
       </div>
       {children}
@@ -100,8 +100,8 @@ function FieldGrid({ children }: { children: React.ReactNode }) {
 function Field({ label, value, wide }: { label: string; value: React.ReactNode; wide?: boolean }) {
   return (
     <div className={cn('rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5', wide && 'col-span-2')}>
-      <p className="text-3xs text-muted-foreground">{label}</p>
-      <div className="text-sm font-semibold text-foreground">{value}</div>
+      <p className="text-caption-sm text-muted-foreground">{label}</p>
+      <div className="text-body font-semibold text-foreground">{value}</div>
     </div>
   );
 }
@@ -196,10 +196,10 @@ function MembersInPolicySection({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Users className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <span className="text-sm font-semibold text-foreground">Members in Policy</span>
+            <span className="text-body font-semibold text-foreground">Members in Policy</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className={cn('inline-flex items-center px-2.5 py-0.5 rounded-md text-2xs font-bold tracking-wide', statusCls)}>
+            <span className={cn('inline-flex items-center px-2.5 py-0.5 rounded-md text-caption font-bold tracking-wide', statusCls)}>
               {statusLabel}
             </span>
           </div>
@@ -208,8 +208,8 @@ function MembersInPolicySection({
         <div className="grid grid-cols-4 gap-2">
           {metrics.map(({ label, value, cls }) => (
             <div key={label} className="rounded-lg border border-border/30 bg-background/70 px-3 py-2.5 flex flex-col gap-0.5">
-              <p className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground truncate">{label}</p>
-              <p className={cn('text-sm font-semibold leading-snug', cls)}>{value}</p>
+              <p className="text-caption-sm font-semibold uppercase tracking-wider text-muted-foreground truncate">{label}</p>
+              <p className={cn('text-body font-semibold leading-snug', cls)}>{value}</p>
             </div>
           ))}
         </div>
@@ -222,12 +222,12 @@ function MembersInPolicySection({
           onClick={() => setReqOpen(o => !o)}
           className="w-full flex items-center justify-between px-4 py-2.5 text-left"
         >
-          <span className="text-3xs font-semibold uppercase tracking-[0.15em] text-muted-foreground/70">
+          <span className="text-caption-sm font-semibold uppercase tracking-[0.15em] text-muted-foreground/70">
             Member requirements
           </span>
           <div className="flex items-center gap-2">
             <span className={cn(
-              'inline-flex items-center gap-1 text-3xs font-semibold px-2 py-0.5 rounded-full border',
+              'inline-flex items-center gap-1 text-caption-sm font-semibold px-2 py-0.5 rounded-full border',
               allReqsOk
                 ? 'bg-success-subtle text-success-emphasis border-success-border'
                 : 'bg-warning-subtle text-warning-emphasis border-warning-border',
@@ -252,9 +252,9 @@ function MembersInPolicySection({
                     <div className={cn('size-7 rounded-full flex items-center justify-center', circleCls)}>
                       {item.ok ? <CheckCircle2 className="size-3.5" /> : <AlertTriangle className="size-3.5" />}
                     </div>
-                    <p className="text-2xs font-medium leading-tight text-foreground">{item.label}</p>
+                    <p className="text-caption font-medium leading-tight text-foreground">{item.label}</p>
                     <div className="flex items-center justify-between gap-1">
-                      <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium', badgeCls)}>
+                      <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-medium', badgeCls)}>
                         {item.ok ? 'Done' : item.value}
                       </span>
                       <ChevronRight className="size-3 text-muted-foreground/40 shrink-0" aria-hidden="true" />
@@ -322,24 +322,24 @@ function UWReviewSection({ censusTab, censusReady, status, onGoToCensus, onGoToM
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold text-foreground">UW Review</p>
+        <p className="text-body font-semibold text-foreground">UW Review</p>
         {(() => {
           const isIssued = status === 'ISSUED' || status === 'COMPLETED';
           if (isIssued) return (
             <button type="button" onClick={onGoToMembers}
-              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+              className="flex items-center gap-1 text-body-sm text-muted-foreground hover:text-foreground transition-colors">
               View members <ChevronRight className="size-3.5" />
             </button>
           );
           if (censusReady) return (
             <button type="button" onClick={onGoToCensus}
-              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+              className="flex items-center gap-1 text-body-sm text-muted-foreground hover:text-foreground transition-colors">
               View census <ChevronRight className="size-3.5" />
             </button>
           );
           return (
             <button type="button" onClick={onGoToCensus}
-              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+              className="flex items-center gap-1 text-body-sm text-muted-foreground hover:text-foreground transition-colors">
               Upload census <ChevronRight className="size-3.5" />
             </button>
           );
@@ -355,8 +355,8 @@ function UWReviewSection({ censusTab, censusReady, status, onGoToCensus, onGoToM
           { label: 'Medicals Pending', value: censusReady ? medPendingCount.toString() : '—',                         cls: censusReady && medPendingCount > 0 ? 'text-accent-3-emphasis' : 'text-muted-foreground' },
         ].map(({ label, value, cls }) => (
           <div key={label} className="rounded-lg border border-border/40 bg-background px-3 py-2.5">
-            <p className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground leading-tight mb-0.5">{label}</p>
-            <p className={cn('text-lg font-bold tabular-nums leading-tight', cls)}>{value}</p>
+            <p className="text-caption-sm font-semibold uppercase tracking-wider text-muted-foreground leading-tight mb-0.5">{label}</p>
+            <p className={cn('text-heading-sm font-bold tabular-nums leading-tight', cls)}>{value}</p>
           </div>
         ))}
       </div>
@@ -371,7 +371,7 @@ function UWReviewSection({ censusTab, censusReady, status, onGoToCensus, onGoToM
               type="button"
               onClick={() => setActiveFilter(tab.key)}
               className={cn(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all',
+                'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-body-sm font-medium whitespace-nowrap transition-all',
                 activeFilter === tab.key
                   ? 'bg-background shadow-sm text-foreground'
                   : 'text-muted-foreground hover:text-foreground',
@@ -390,19 +390,19 @@ function UWReviewSection({ censusTab, censusReady, status, onGoToCensus, onGoToM
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search employee name or ID…"
-            className="h-8 w-full rounded-md border border-input bg-background pl-8 pr-3 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
+            className="h-8 w-full rounded-md border border-input bg-background pl-8 pr-3 text-body-sm focus:outline-none focus:ring-1 focus:ring-ring"
           />
         </div>
 
         {/* Header */}
-        <p className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground px-1">
+        <p className="text-caption-sm font-semibold uppercase tracking-wider text-muted-foreground px-1">
           Employee-level UW Status
         </p>
 
         {/* Rows */}
         <div className="flex flex-col gap-2">
           {filtered.length === 0 ? (
-            <p className="text-xs text-muted-foreground text-center py-4">No members match</p>
+            <p className="text-body-sm text-muted-foreground text-center py-4">No members match</p>
           ) : filtered.map(m => {
             const tags: { label: string; cls: string }[] = [];
             if (m.excessStatus === 'REVIEW_EXCESS' || m.excessStatus === 'EXCESS_BOUND')
@@ -431,15 +431,15 @@ function UWReviewSection({ censusTab, censusReady, status, onGoToCensus, onGoToM
               <div key={m.memberRef} className="rounded-xl border border-border/40 bg-background px-4 py-3 flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-semibold text-foreground">{m.name}</span>
-                    <span className="font-mono text-3xs text-muted-foreground">{m.memberRef}</span>
-                    <span className="text-3xs text-muted-foreground">{m.gender} · {m.age}y · {m.planLabel}</span>
+                    <span className="text-body-sm font-semibold text-foreground">{m.name}</span>
+                    <span className="font-mono text-caption-sm text-muted-foreground">{m.memberRef}</span>
+                    <span className="text-caption-sm text-muted-foreground">{m.gender} · {m.age}y · {m.planLabel}</span>
                   </div>
                   {tags.length > 0 && (
                     <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
                       {tags.map(t => (
                         <span key={t.label} className={cn(
-                          'inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium uppercase tracking-wide',
+                          'inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-medium uppercase tracking-wide',
                           t.cls,
                         )}>{t.label}</span>
                       ))}
@@ -449,12 +449,12 @@ function UWReviewSection({ censusTab, censusReady, status, onGoToCensus, onGoToM
                 <div className="flex items-center gap-4 shrink-0 mt-0.5">
                   {m.coverUnderReview != null && (
                     <div className="text-right">
-                      <p className="text-3xs text-muted-foreground uppercase tracking-wider">Sum Insured</p>
-                      <p className="text-xs font-semibold text-foreground tabular-nums">{fmtINR(m.coverUnderReview)}</p>
+                      <p className="text-caption-sm text-muted-foreground uppercase tracking-wider">Sum Insured</p>
+                      <p className="text-body-sm font-semibold text-foreground tabular-nums">{fmtINR(m.coverUnderReview)}</p>
                     </div>
                   )}
                   <span className={cn(
-                    'inline-flex items-center px-2 py-0.5 rounded-full border text-3xs font-semibold whitespace-nowrap',
+                    'inline-flex items-center px-2 py-0.5 rounded-full border text-caption-sm font-semibold whitespace-nowrap',
                     statusCls,
                   )}>{statusLabel}</span>
                 </div>
@@ -534,11 +534,11 @@ function RequirementsCard({
         onKeyDown={e => e.key === 'Enter' && setOpen(o => !o)}
         className="flex items-center justify-between px-2.5 py-1.5 cursor-pointer"
       >
-        <span className="text-sm font-semibold text-foreground">Requirements</span>
+        <span className="text-body font-semibold text-foreground">Requirements</span>
         <div className="flex items-center gap-2">
           {items.map(item => (
             <span key={item.key} className={cn(
-              'inline-flex items-center gap-1 text-3xs font-medium px-2 py-0.5 rounded-full border whitespace-nowrap',
+              'inline-flex items-center gap-1 text-caption-sm font-medium px-2 py-0.5 rounded-full border whitespace-nowrap',
               item.ok
                 ? 'bg-success-subtle text-success-emphasis border-success-border'
                 : 'bg-warning-subtle text-warning-emphasis border-warning-border',
@@ -578,10 +578,10 @@ function RequirementsCard({
                       : <AlertTriangle className="size-3.5" />
                     }
                   </div>
-                  <p className="text-2xs font-medium leading-tight text-foreground">{item.label}</p>
+                  <p className="text-caption font-medium leading-tight text-foreground">{item.label}</p>
                   <div className="flex items-center gap-1 flex-wrap">
                     <span className={cn(
-                      'inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium',
+                      'inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-medium',
                       badgeCls,
                     )}>
                       {item.value}
@@ -629,13 +629,13 @@ function PolicyPremiumPanel({
     <div className="flex flex-col gap-3">
       {/* ── Card 1: Premium Bifurcation ── */}
       <div className="rounded-xl border border-border/40 px-4 py-3 flex flex-col gap-3 bg-card">
-        <h3 className="text-sm font-semibold text-foreground">Premium Bifurcation</h3>
+        <h3 className="text-body font-semibold text-foreground">Premium Bifurcation</h3>
 
         <div className="flex flex-col gap-1 mb-1">
-          <span className="text-3xl font-bold tabular-nums text-foreground leading-none">
+          <span className="text-display font-bold tabular-nums text-foreground leading-none">
             {fmtINR(totalGWP)}
           </span>
-          <p className="text-3xs text-muted-foreground leading-snug mt-0.5">
+          <p className="text-caption-sm text-muted-foreground leading-snug mt-0.5">
             {totalLives > 0 ? `${totalLives.toLocaleString('en-IN')} lives` : '—'}
             {' · GST @ 18% incl.'}
           </p>
@@ -645,29 +645,29 @@ function PolicyPremiumPanel({
           <div className="border-t border-border/30 pt-2.5 flex flex-col gap-1.5">
             {stpLane && (
               <div className="flex items-start justify-between gap-2">
-                <span className="text-2xs text-muted-foreground flex items-start gap-1.5">
+                <span className="text-caption text-muted-foreground flex items-start gap-1.5">
                   <CheckCircle2 className="size-3 text-green-600 shrink-0 mt-0.5" />
                   <span>STP<br />{stpLane.lives.toLocaleString('en-IN')} lives</span>
                 </span>
-                <span className="text-2xs tabular-nums font-medium text-foreground">{fmtINR(stpLane.premium)}</span>
+                <span className="text-caption tabular-nums font-medium text-foreground">{fmtINR(stpLane.premium)}</span>
               </div>
             )}
             {nstpLane && nstpBelowFclLives > 0 && (
               <div className="flex items-start justify-between gap-2">
-                <span className="text-2xs text-muted-foreground flex items-start gap-1.5">
+                <span className="text-caption text-muted-foreground flex items-start gap-1.5">
                   <Clock className="size-3 text-amber-500 shrink-0 mt-0.5" />
                   <span>NSTP · Up to FCL<br />{nstpBelowFclLives.toLocaleString('en-IN')} lives</span>
                 </span>
-                <span className="text-2xs tabular-nums font-medium text-foreground">{fmtINR(nstpBelowFclPremium)}</span>
+                <span className="text-caption tabular-nums font-medium text-foreground">{fmtINR(nstpBelowFclPremium)}</span>
               </div>
             )}
             {nstpLane && nstpAboveFclLives > 0 && (
               <div className="flex items-start justify-between gap-2">
-                <span className="text-2xs text-muted-foreground flex items-start gap-1.5">
+                <span className="text-caption text-muted-foreground flex items-start gap-1.5">
                   <AlertTriangle className="size-3 text-orange-500 shrink-0 mt-0.5" />
                   <span>NSTP · Above FCL<br />{nstpAboveFclLives.toLocaleString('en-IN')} lives</span>
                 </span>
-                <span className="text-2xs tabular-nums font-medium text-foreground">{fmtINR(nstpAboveFclPremium)}</span>
+                <span className="text-caption tabular-nums font-medium text-foreground">{fmtINR(nstpAboveFclPremium)}</span>
               </div>
             )}
           </div>
@@ -675,25 +675,25 @@ function PolicyPremiumPanel({
 
         <div className="border-t border-dashed border-border/40 mt-1 pt-2.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-2xs font-semibold text-foreground">Base premium</span>
-            <span className="text-2xs tabular-nums font-semibold text-foreground">{fmtINR(basePremium)}</span>
+            <span className="text-caption font-semibold text-foreground">Base premium</span>
+            <span className="text-caption tabular-nums font-semibold text-foreground">{fmtINR(basePremium)}</span>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-2xs text-muted-foreground">GST @ 18%</span>
-            <span className="text-2xs tabular-nums text-muted-foreground">{fmtINR(gst)}</span>
+            <span className="text-caption text-muted-foreground">GST @ 18%</span>
+            <span className="text-caption tabular-nums text-muted-foreground">{fmtINR(gst)}</span>
           </div>
         </div>
 
         <div className="border-t border-border/30 mt-1 pt-2.5 flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-foreground">Final GWP</span>
-          <span className="text-sm font-bold tabular-nums text-foreground">{fmtINR(totalGWP)}</span>
+          <span className="text-body-sm font-semibold text-foreground">Final GWP</span>
+          <span className="text-body font-bold tabular-nums text-foreground">{fmtINR(totalGWP)}</span>
         </div>
 
         <div className="border-t border-border/30 mt-1 pt-3 flex flex-col gap-2">
-          <Button variant="outline" className="w-full h-9 text-xs gap-1.5 text-muted-foreground">
+          <Button variant="outline" className="w-full h-9 text-body-sm gap-1.5 text-muted-foreground">
             <Download className="size-3.5" /> GWP Breakdown (.xlsx)
           </Button>
-          <Button className="w-full h-9 text-xs gap-1.5">
+          <Button className="w-full h-9 text-body-sm gap-1.5">
             <FileText className="size-3.5" /> Raise Premium Invoice
           </Button>
         </div>
@@ -758,10 +758,10 @@ function MasterPolicyStatusCard({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Clock className={cn('size-4 shrink-0', iconCls)} />
-          <span className={cn('text-sm font-semibold', titleCls)}>Master policy</span>
+          <span className={cn('text-body font-semibold', titleCls)}>Master policy</span>
         </div>
         <span className={cn(
-          'inline-flex items-center px-2.5 py-0.5 rounded-md text-2xs font-bold tracking-wide',
+          'inline-flex items-center px-2.5 py-0.5 rounded-md text-caption font-bold tracking-wide',
           statusBadgeCls,
         )}>
           {statusLabel}
@@ -771,14 +771,14 @@ function MasterPolicyStatusCard({
       {/* Info grid */}
       <div className="grid grid-cols-2 gap-2">
         {([
-          { label: 'Policy Number',  value: policyRef ?? <span className="text-muted-foreground font-normal text-xs">Pending issuance</span> },
+          { label: 'Policy Number',  value: policyRef ?? <span className="text-muted-foreground font-normal text-body-sm">Pending issuance</span> },
           { label: 'Effective Date', value: effectiveDate },
           { label: 'Insurer',        value: insurer },
           { label: 'Lives on Cover', value: `${pricedLives} / ${totalLives}` },
         ] as { label: string; value: React.ReactNode }[]).map(({ label, value }) => (
           <div key={label} className="rounded-lg border border-border/30 bg-background/70 px-3 py-2.5 flex flex-col gap-0.5">
-            <p className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground truncate">{label}</p>
-            <p className="text-sm font-semibold text-foreground leading-snug">{value}</p>
+            <p className="text-caption-sm font-semibold uppercase tracking-wider text-muted-foreground truncate">{label}</p>
+            <p className="text-body font-semibold text-foreground leading-snug">{value}</p>
           </div>
         ))}
       </div>
@@ -794,7 +794,7 @@ function MasterPolicyStatusCard({
           onClick={() => setGatesOpen(o => !o)}
           className="w-full flex items-center justify-between px-4 py-2.5 text-left"
         >
-          <span className="text-3xs font-semibold uppercase tracking-[0.15em] text-muted-foreground/70">
+          <span className="text-caption-sm font-semibold uppercase tracking-[0.15em] text-muted-foreground/70">
             Required to issue policy
           </span>
           <div className="flex items-center gap-2">
@@ -804,7 +804,7 @@ function MasterPolicyStatusCard({
               const allDone = closed === total;
               return (
                 <span className={cn(
-                  'inline-flex items-center gap-1 text-3xs font-semibold px-2 py-0.5 rounded-full border',
+                  'inline-flex items-center gap-1 text-caption-sm font-semibold px-2 py-0.5 rounded-full border',
                   allDone
                     ? 'bg-success-subtle text-success-emphasis border-success-border'
                     : 'bg-warning-subtle text-warning-emphasis border-warning-border',
@@ -841,11 +841,11 @@ function MasterPolicyStatusCard({
                         : <Clock className="size-3.5" />
                       }
                     </div>
-                    <p className="text-2xs font-medium leading-tight text-foreground">{r.label}</p>
+                    <p className="text-caption font-medium leading-tight text-foreground">{r.label}</p>
                     <div className="flex items-center justify-between gap-1">
                       {isDone
-                        ? <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border">Done</span>
-                        : <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium bg-warning-subtle text-warning-emphasis border-warning-border">Open</span>
+                        ? <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-medium bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border">Done</span>
+                        : <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-medium bg-warning-subtle text-warning-emphasis border-warning-border">Open</span>
                       }
                       {href && <ChevronRight className="size-3 text-muted-foreground/40 shrink-0" />}
                     </div>
@@ -892,11 +892,11 @@ function ReadinessGate({ reqs, mintReadiness }: { reqs: RequirementRow[]; mintRe
             ? <CircleCheck className="size-4 text-green-600 shrink-0" />
             : <Clock className="size-4 text-amber-600 shrink-0" />
           }
-          <p className={cn('text-sm font-semibold', allClosed ? 'text-green-800' : 'text-amber-800')}>
+          <p className={cn('text-body font-semibold', allClosed ? 'text-green-800' : 'text-amber-800')}>
             {allClosed ? 'All mint-gate requirements closed — ready to issue' : 'Mint gate requirements pending'}
           </p>
         </div>
-        <span className={cn('font-mono text-xs font-semibold tabular-nums', allClosed ? 'text-success-emphasis' : 'text-warning-emphasis')}>
+        <span className={cn('font-mono text-body-sm font-semibold tabular-nums', allClosed ? 'text-success-emphasis' : 'text-warning-emphasis')}>
           {mintReadiness.closed}/{mintReadiness.total}
         </span>
       </div>
@@ -907,8 +907,8 @@ function ReadinessGate({ reqs, mintReadiness }: { reqs: RequirementRow[]; mintRe
           return (
             <div key={r.id} className="flex items-center gap-3 px-4 py-2.5">
               <div className={cn('size-2 rounded-full shrink-0', cfg.dot)} />
-              <p className={cn('text-xs flex-1', isDone ? 'text-foreground/60 line-through' : 'text-foreground')}>{r.label}</p>
-              <span className={cn('text-3xs font-medium', cfg.cls)}>{cfg.label}</span>
+              <p className={cn('text-body-sm flex-1', isDone ? 'text-foreground/60 line-through' : 'text-foreground')}>{r.label}</p>
+              <span className={cn('text-caption-sm font-medium', cfg.cls)}>{cfg.label}</span>
             </div>
           );
         })}
@@ -946,12 +946,12 @@ export function MasterPolicyTab({
     <div className="flex flex-col h-full">
       {/* Fixed header */}
       <div className="shrink-0 bg-background px-4 pt-4 pb-3 border-b border-border/40 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-foreground">Master Policy Issuance</h3>
+        <h3 className="text-body font-semibold text-foreground">Master Policy Issuance</h3>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5 text-muted-foreground">
+          <Button variant="outline" size="sm" className="h-7 text-body-sm gap-1.5 text-muted-foreground">
             <Download className="size-3" /> Master Policy
           </Button>
-          <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5 text-muted-foreground">
+          <Button variant="outline" size="sm" className="h-7 text-body-sm gap-1.5 text-muted-foreground">
             <Download className="size-3" /> COI Bundle
           </Button>
         </div>
@@ -1015,11 +1015,11 @@ export function MasterPolicyTab({
                   >
                     <div className="absolute inset-0" style={{ backgroundImage: 'radial-gradient(circle, rgba(0,0,0,0.04) 1px, transparent 1px)', backgroundSize: '18px 18px' }} />
                     <div className="relative">
-                      <p className="text-4xs font-semibold uppercase tracking-widest text-zinc-500 mb-1">Float Account</p>
+                      <p className="text-micro font-semibold uppercase tracking-widest text-zinc-500 mb-1">Float Account</p>
                       {partiesTab?.mph?.companyName && (
-                        <p className="text-xs font-semibold text-zinc-800 leading-snug">{partiesTab.mph.companyName}</p>
+                        <p className="text-body-sm font-semibold text-zinc-800 leading-snug">{partiesTab.mph.companyName}</p>
                       )}
-                      <p className="text-xl font-bold tracking-tight text-zinc-800 tabular-nums mt-2">₹{float.toLocaleString('en-IN')}</p>
+                      <p className="text-heading font-bold tracking-tight text-zinc-800 tabular-nums mt-2">₹{float.toLocaleString('en-IN')}</p>
                     </div>
                   </div>
                   {/* ── Premium Bifurcation style body ── */}
@@ -1035,9 +1035,9 @@ export function MasterPolicyTab({
                             onClick={() => setFloatBreakOpen(o => !o)}
                             className="px-4 py-2.5 flex items-center justify-between gap-2 border-t border-border/30 hover:bg-muted/20 transition-colors text-left w-full"
                           >
-                            <span className="text-xs font-semibold text-foreground">Final GWP</span>
+                            <span className="text-body-sm font-semibold text-foreground">Final GWP</span>
                             <div className="flex items-center gap-1.5">
-                              <span className="text-sm font-bold tabular-nums text-foreground">{billed > 0 ? fmtINR(totalGWP) : '—'}</span>
+                              <span className="text-body font-bold tabular-nums text-foreground">{billed > 0 ? fmtINR(totalGWP) : '—'}</span>
                               <ChevronDown className={cn('size-3 text-muted-foreground/50 transition-transform shrink-0', floatBreakOpen && 'rotate-180')} />
                             </div>
                           </button>
@@ -1060,19 +1060,19 @@ export function MasterPolicyTab({
                                     nstpLane && nstpAboveLives > 0 && { key: 'nstp-above', icon: <AlertTriangle className="size-3 text-orange-500 shrink-0 mt-0.5" />, label: 'NSTP > FCL', lives: nstpAboveLives, premium: nstpAbovePremium },
                                   ].filter(Boolean) as { key: string; icon: React.ReactNode; label: string; lives: number; premium: number }[];
                                   if (rows.length === 0) return (
-                                    <span className="text-2xs text-muted-foreground/40">No breakdown available</span>
+                                    <span className="text-caption text-muted-foreground/40">No breakdown available</span>
                                   );
                                   return rows.map(row => {
                                     const pct = billed > 0 ? Math.round((row.premium / billed) * 100) : 0;
                                     return (
                                       <div key={row.key} className="flex items-start justify-between gap-2">
-                                        <span className="text-2xs text-muted-foreground flex items-start gap-1.5">
+                                        <span className="text-caption text-muted-foreground flex items-start gap-1.5">
                                           {row.icon}
                                           <span>{row.label}<br />{row.lives} lives</span>
                                         </span>
                                         <div className="flex items-center gap-1.5 shrink-0">
-                                          <span className="text-3xs text-muted-foreground tabular-nums">{pct}%</span>
-                                          <span className="text-2xs tabular-nums font-medium text-foreground">{fmtINR(row.premium)}</span>
+                                          <span className="text-caption-sm text-muted-foreground tabular-nums">{pct}%</span>
+                                          <span className="text-caption tabular-nums font-medium text-foreground">{fmtINR(row.premium)}</span>
                                         </div>
                                       </div>
                                     );
@@ -1082,12 +1082,12 @@ export function MasterPolicyTab({
                               {/* Base + GST */}
                               <div className="border-t border-dashed border-border/40 pt-2.5 pb-0.5 flex flex-col gap-1.5">
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="text-2xs font-semibold text-foreground">Base premium</span>
-                                  <span className="text-2xs tabular-nums font-semibold text-foreground">{billed > 0 ? fmtINR(billed) : '—'}</span>
+                                  <span className="text-caption font-semibold text-foreground">Base premium</span>
+                                  <span className="text-caption tabular-nums font-semibold text-foreground">{billed > 0 ? fmtINR(billed) : '—'}</span>
                                 </div>
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="text-2xs text-muted-foreground">GST @ 18%</span>
-                                  <span className="text-2xs tabular-nums text-muted-foreground">{billed > 0 ? fmtINR(gst) : '—'}</span>
+                                  <span className="text-caption text-muted-foreground">GST @ 18%</span>
+                                  <span className="text-caption tabular-nums text-muted-foreground">{billed > 0 ? fmtINR(gst) : '—'}</span>
                                 </div>
                               </div>
                             </div>
@@ -1099,9 +1099,9 @@ export function MasterPolicyTab({
                             onClick={() => setRealizedOpen(o => !o)}
                             className="px-4 py-2.5 flex items-center justify-between gap-2 border-t border-border/30 hover:bg-muted/20 transition-colors text-left w-full"
                           >
-                            <span className="text-xs font-semibold text-foreground">Realized</span>
+                            <span className="text-body-sm font-semibold text-foreground">Realized</span>
                             <div className="flex items-center gap-1.5">
-                              <span className="text-sm font-bold tabular-nums text-foreground">{received > 0 ? fmtINR(received) : '₹0'}</span>
+                              <span className="text-body font-bold tabular-nums text-foreground">{received > 0 ? fmtINR(received) : '₹0'}</span>
                               {fundsTab.reconciliation && fundsTab.reconciliation.length > 0 && (
                                 <ChevronDown className={cn('size-3 text-muted-foreground/50 transition-transform shrink-0', realizedOpen && 'rotate-180')} />
                               )}
@@ -1112,11 +1112,11 @@ export function MasterPolicyTab({
                               {fundsTab.reconciliation.map(e => (
                                 <div key={e.id} className="flex items-start justify-between gap-2 pt-2 first:pt-2">
                                   <div className="min-w-0">
-                                    <p className="font-mono text-3xs font-medium text-foreground leading-tight">{e.utr}</p>
-                                    {e.remarks && <p className="text-4xs text-muted-foreground mt-0.5 truncate">{e.remarks}</p>}
-                                    <p className="text-4xs text-muted-foreground mt-0.5">{new Date(e.receivedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' })}</p>
+                                    <p className="font-mono text-caption-sm font-medium text-foreground leading-tight">{e.utr}</p>
+                                    {e.remarks && <p className="text-micro text-muted-foreground mt-0.5 truncate">{e.remarks}</p>}
+                                    <p className="text-micro text-muted-foreground mt-0.5">{new Date(e.receivedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' })}</p>
                                   </div>
-                                  <span className={cn('text-2xs tabular-nums font-semibold shrink-0', e.isRealized ? 'text-success-emphasis' : 'text-warning-emphasis')}>
+                                  <span className={cn('text-caption tabular-nums font-semibold shrink-0', e.isRealized ? 'text-success-emphasis' : 'text-warning-emphasis')}>
                                     {fmtINR(e.amount)}
                                   </span>
                                 </div>
@@ -1129,8 +1129,8 @@ export function MasterPolicyTab({
                             const shortfall = Math.max(0, billed - received);
                             return (
                               <div className="px-4 py-2.5 flex items-center justify-between gap-2 border-t border-border/30">
-                                <span className="text-xs font-semibold text-foreground">Shortfall</span>
-                                <span className={cn('text-sm font-bold tabular-nums', shortfall > 0 ? 'text-red-600' : 'text-muted-foreground')}>
+                                <span className="text-body-sm font-semibold text-foreground">Shortfall</span>
+                                <span className={cn('text-body font-bold tabular-nums', shortfall > 0 ? 'text-red-600' : 'text-muted-foreground')}>
                                   {shortfall > 0 ? fmtINR(shortfall) : '—'}
                                 </span>
                               </div>
@@ -1139,8 +1139,8 @@ export function MasterPolicyTab({
 
                           {/* Float available — separate row */}
                           <div className="px-4 py-2.5 flex items-center justify-between gap-2 border-t border-border/30">
-                            <span className="text-xs font-semibold text-foreground">Float available</span>
-                            <span className="text-sm font-bold tabular-nums text-blue-600">{fmtINR(float)}</span>
+                            <span className="text-body-sm font-semibold text-foreground">Float available</span>
+                            <span className="text-body font-bold tabular-nums text-blue-600">{fmtINR(float)}</span>
                           </div>
                         </>
                       );
@@ -1156,17 +1156,17 @@ export function MasterPolicyTab({
                           'mx-3 mt-2 rounded-lg border px-3 py-2.5 flex items-center justify-between gap-2',
                           toCollect > 0 ? 'bg-warning-subtle border-warning-border' : 'bg-success-subtle border-success-border',
                         )}>
-                          <p className={cn('text-4xs font-semibold uppercase tracking-wider', toCollect > 0 ? 'text-warning-emphasis' : 'text-success-emphasis')}>
+                          <p className={cn('text-micro font-semibold uppercase tracking-wider', toCollect > 0 ? 'text-warning-emphasis' : 'text-success-emphasis')}>
                             To be collected
                           </p>
-                          <p className={cn('text-sm font-bold tabular-nums', toCollect > 0 ? 'text-warning-emphasis' : 'text-success-emphasis')}>
+                          <p className={cn('text-body font-bold tabular-nums', toCollect > 0 ? 'text-warning-emphasis' : 'text-success-emphasis')}>
                             {toCollect > 0 ? fmtINR(toCollect) : '✓ Nil'}
                           </p>
                         </div>
                         {toCollect > 0 && proposalId && (
                           <a
                             href={`/policy/proposals/${proposalId}?tab=invoice&amount=${toCollect}`}
-                            className="mx-3 mb-3 mt-4 flex items-center justify-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-3 py-2 text-xs font-semibold hover:bg-primary/90 transition-colors"
+                            className="mx-3 mb-3 mt-4 flex items-center justify-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-3 py-2 text-body-sm font-semibold hover:bg-primary/90 transition-colors"
                           >
                             <FileText className="size-3.5 shrink-0" />
                             Raise Invoice for {fmtINR(toCollect)}

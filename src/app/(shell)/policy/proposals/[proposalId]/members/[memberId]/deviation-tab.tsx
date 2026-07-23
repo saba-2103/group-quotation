@@ -84,7 +84,7 @@ function PanelCard({
   return (
     <div className="rounded-xl overflow-hidden border border-border/40">
       <div className="px-4 py-2.5 border-b border-border/20 bg-muted/20 flex items-center justify-between gap-3">
-        <h4 className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">
+        <h4 className="text-caption-sm font-semibold text-muted-foreground uppercase tracking-wider">
           {title}
         </h4>
         {badge}
@@ -100,11 +100,11 @@ function KVRow({ label, value, mono }: {
   mono?: boolean;
 }) {
   return (
-    <div className="flex items-center justify-between py-1.5 text-xs gap-3">
+    <div className="flex items-center justify-between py-1.5 text-body-sm gap-3">
       <span className="text-muted-foreground shrink-0">{label}</span>
       <span className={cn(
         'font-medium text-foreground text-right max-w-[65%]',
-        mono && 'font-mono text-2xs',
+        mono && 'font-mono text-caption',
       )}>
         {value ?? '—'}
       </span>
@@ -130,8 +130,8 @@ function NullState() {
   return (
     <div className="rounded-xl border border-border/40 px-4 py-14 flex flex-col items-center gap-2 text-muted-foreground">
       <GitFork className="size-7 text-muted-foreground/25" />
-      <p className="text-sm font-medium mt-1">No coverage deviation on this member</p>
-      <p className="text-xs text-center max-w-sm text-muted-foreground/80">
+      <p className="text-body font-medium mt-1">No coverage deviation on this member</p>
+      <p className="text-body-sm text-center max-w-sm text-muted-foreground/80">
         Cover matches the terms originally requested and assessed — no endorsement will be applied on policy handoff.
       </p>
     </div>
@@ -147,7 +147,7 @@ function KindPanel({ record }: { record: MemberDeviationRecord }) {
       title="Deviation"
       badge={
         <span className={cn(
-          'text-3xs font-semibold px-2 py-0.5 rounded border',
+          'text-caption-sm font-semibold px-2 py-0.5 rounded border',
           cfg.badgeCls,
         )}>
           {cfg.label}
@@ -165,17 +165,17 @@ function BeforeAfterPanel({ record }: { record: MemberDeviationRecord }) {
   return (
     <div className="rounded-xl overflow-hidden border border-border/40">
       <div className="px-4 py-2.5 border-b border-border/20 bg-muted/20">
-        <h4 className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">
+        <h4 className="text-caption-sm font-semibold text-muted-foreground uppercase tracking-wider">
           Coverage Change
         </h4>
       </div>
       <div className="grid grid-cols-[1fr_auto_1fr] gap-0 divide-x divide-border/20">
         {/* Before */}
         <div className="px-4 py-4">
-          <p className="text-3xs text-muted-foreground uppercase tracking-wider mb-2">
+          <p className="text-caption-sm text-muted-foreground uppercase tracking-wider mb-2">
             Before (original)
           </p>
-          <p className="text-xs font-medium text-foreground leading-relaxed">
+          <p className="text-body-sm font-medium text-foreground leading-relaxed">
             {record.originalValue}
           </p>
         </div>
@@ -187,10 +187,10 @@ function BeforeAfterPanel({ record }: { record: MemberDeviationRecord }) {
 
         {/* After */}
         <div className="px-4 py-4">
-          <p className="text-3xs text-warning-emphasis uppercase tracking-wider mb-2 font-semibold">
+          <p className="text-caption-sm text-warning-emphasis uppercase tracking-wider mb-2 font-semibold">
             After (applied)
           </p>
-          <p className="text-xs font-semibold text-foreground leading-relaxed">
+          <p className="text-body-sm font-semibold text-foreground leading-relaxed">
             {record.newValue}
           </p>
         </div>
@@ -226,7 +226,7 @@ function PremiumDeltaPanel({ record }: { record: MemberDeviationRecord }) {
         {isReduction && <TrendingDown className="size-3.5 text-green-600 shrink-0" />}
         {isNeutral   && <Minus        className="size-3.5 text-muted-foreground/50 shrink-0" />}
         <h4 className={cn(
-          'text-3xs font-semibold uppercase tracking-wider',
+          'text-caption-sm font-semibold uppercase tracking-wider',
           isIncrease  ? 'text-amber-800' :
           isReduction ? 'text-green-800' :
                         'text-muted-foreground',
@@ -237,7 +237,7 @@ function PremiumDeltaPanel({ record }: { record: MemberDeviationRecord }) {
       <div className="px-4 py-3">
         <div className="flex items-baseline gap-2">
           <span className={cn(
-            'text-xl font-bold',
+            'text-heading font-bold',
             isIncrease  ? 'text-warning-emphasis' :
             isReduction ? 'text-success-emphasis' :
                           'text-muted-foreground',
@@ -247,11 +247,11 @@ function PremiumDeltaPanel({ record }: { record: MemberDeviationRecord }) {
             {isNeutral   && 'No change'}
           </span>
           {!isNeutral && (
-            <span className="text-xs text-muted-foreground">per annum</span>
+            <span className="text-body-sm text-muted-foreground">per annum</span>
           )}
         </div>
         {premiumDeltaNote && (
-          <p className="text-2xs text-muted-foreground mt-1">{premiumDeltaNote}</p>
+          <p className="text-caption text-muted-foreground mt-1">{premiumDeltaNote}</p>
         )}
       </div>
     </div>
@@ -278,14 +278,14 @@ function ActorPanel({ record }: { record: MemberDeviationRecord }) {
       {/* Originator */}
       <div className="py-2.5 flex items-start justify-between gap-3">
         <div className="flex flex-col gap-0.5">
-          <span className="text-3xs text-muted-foreground uppercase tracking-wider">
+          <span className="text-caption-sm text-muted-foreground uppercase tracking-wider">
             Originator
           </span>
-          <span className="text-xs font-medium text-foreground">{record.originator.name}</span>
-          <span className="text-2xs text-muted-foreground">{record.originator.role}</span>
+          <span className="text-body-sm font-medium text-foreground">{record.originator.name}</span>
+          <span className="text-caption text-muted-foreground">{record.originator.role}</span>
         </div>
         <div className="flex flex-col items-end gap-0.5">
-          <span className="text-3xs text-muted-foreground">{fmtDateTime(record.originatedAt)}</span>
+          <span className="text-caption-sm text-muted-foreground">{fmtDateTime(record.originatedAt)}</span>
           {/* Link back to assessment */}
           <button
             type="button"
@@ -295,7 +295,7 @@ function ActorPanel({ record }: { record: MemberDeviationRecord }) {
                 { scroll: false },
               )
             }
-            className="inline-flex items-center gap-1 text-3xs text-muted-foreground/70 hover:text-foreground underline underline-offset-2"
+            className="inline-flex items-center gap-1 text-caption-sm text-muted-foreground/70 hover:text-foreground underline underline-offset-2"
           >
             <ShieldCheck className="size-2.5" />
             {record.originatorRef}
@@ -311,21 +311,21 @@ function ActorPanel({ record }: { record: MemberDeviationRecord }) {
             isSamePerson && 'bg-destructive-subtle -mx-4 px-4',
           )}>
             <div className="flex flex-col gap-0.5">
-              <span className="text-3xs text-muted-foreground uppercase tracking-wider">
+              <span className="text-caption-sm text-muted-foreground uppercase tracking-wider">
                 Secondary Approver
               </span>
               <span className={cn(
-                'text-xs font-medium',
+                'text-body-sm font-medium',
                 isSamePerson ? 'text-destructive-emphasis' : 'text-foreground',
               )}>
                 {record.secondaryApprover.name}
               </span>
-              <span className="text-2xs text-muted-foreground">
+              <span className="text-caption text-muted-foreground">
                 {record.secondaryApprover.role}
               </span>
             </div>
             {record.secondaryApprovedAt && (
-              <span className="text-3xs text-muted-foreground shrink-0">
+              <span className="text-caption-sm text-muted-foreground shrink-0">
                 {fmtDateTime(record.secondaryApprovedAt)}
               </span>
             )}
@@ -333,7 +333,7 @@ function ActorPanel({ record }: { record: MemberDeviationRecord }) {
 
           {/* Integrity flag */}
           {isSamePerson && (
-            <div className="py-2 flex items-start gap-1.5 text-xs text-destructive-emphasis">
+            <div className="py-2 flex items-start gap-1.5 text-body-sm text-destructive-emphasis">
               <AlertTriangle className="size-3 shrink-0 mt-0.5" />
               <span>
                 <strong>Data-integrity issue:</strong> the secondary approver is the same person
@@ -344,7 +344,7 @@ function ActorPanel({ record }: { record: MemberDeviationRecord }) {
           )}
         </>
       ) : (
-        <div className="py-2 flex items-center gap-1.5 text-xs text-warning-emphasis">
+        <div className="py-2 flex items-center gap-1.5 text-body-sm text-warning-emphasis">
           <AlertTriangle className="size-3 shrink-0" />
           <span>Secondary approver not yet recorded — required before this deviation can be endorsed.</span>
         </div>
@@ -408,12 +408,12 @@ function EndorsementPanel({ record }: { record: MemberDeviationRecord }) {
       )}>
         <div className="flex items-center gap-1.5">
           <Icon className="size-3.5 text-muted-foreground/60 shrink-0" />
-          <h4 className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">
+          <h4 className="text-caption-sm font-semibold text-muted-foreground uppercase tracking-wider">
             Staged Endorsement
           </h4>
         </div>
         <span className={cn(
-          'text-3xs font-semibold px-1.5 py-0.5 rounded border',
+          'text-caption-sm font-semibold px-1.5 py-0.5 rounded border',
           cfg.chipCls,
         )}>
           {cfg.label}
@@ -424,13 +424,13 @@ function EndorsementPanel({ record }: { record: MemberDeviationRecord }) {
           <KVRow label="Endorsement Reference" value={record.endorsementRef} mono />
         ) : (
           <div className="py-1.5">
-            <span className="text-xs text-muted-foreground italic">
+            <span className="text-body-sm text-muted-foreground italic">
               Reference not yet assigned
             </span>
           </div>
         )}
         <div className="py-2.5">
-          <p className="text-xs text-muted-foreground">{stageNote}</p>
+          <p className="text-body-sm text-muted-foreground">{stageNote}</p>
         </div>
       </div>
     </div>
@@ -532,9 +532,9 @@ function RegisterDeviationForm({
         <div className="rounded-xl border border-destructive-border bg-destructive-subtle px-4 py-3 flex items-start gap-2.5">
           <AlertTriangle className="size-4 text-red-500 shrink-0 mt-0.5" />
           <div>
-            <p className="text-xs font-semibold text-red-800">UW Manager rejected this registration</p>
-            <p className="text-xs text-destructive-emphasis mt-0.5">{rejectionReason}</p>
-            <p className="text-3xs text-red-600 mt-1">Review the reason above and re-register with corrections.</p>
+            <p className="text-body-sm font-semibold text-red-800">UW Manager rejected this registration</p>
+            <p className="text-body-sm text-destructive-emphasis mt-0.5">{rejectionReason}</p>
+            <p className="text-caption-sm text-red-600 mt-1">Review the reason above and re-register with corrections.</p>
           </div>
         </div>
       )}
@@ -542,9 +542,9 @@ function RegisterDeviationForm({
       {/* Context strip */}
       <div className="rounded-xl border border-border/40 overflow-hidden">
         <div className="px-4 py-2.5 border-b border-border/20 bg-muted/20">
-          <h4 className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">Originating Assessment</h4>
+          <h4 className="text-caption-sm font-semibold text-muted-foreground uppercase tracking-wider">Originating Assessment</h4>
         </div>
-        <div className="px-4 py-3 flex flex-col gap-1.5 text-xs">
+        <div className="px-4 py-3 flex flex-col gap-1.5 text-body-sm">
           <div className="flex items-center gap-2">
             <span className="text-muted-foreground w-28 shrink-0">Case Reference</span>
             <span className="font-mono font-medium text-foreground">{ac.caseRef}</span>
@@ -558,7 +558,7 @@ function RegisterDeviationForm({
               <span className="text-muted-foreground w-28 shrink-0 pt-0.5">Excluded</span>
               <div className="flex flex-wrap gap-1">
                 {exclusionBenefits.map((b) => (
-                  <span key={b} className="inline-flex px-1.5 py-0.5 rounded border text-3xs font-medium bg-warning-subtle text-amber-800 border-warning-border">{b}</span>
+                  <span key={b} className="inline-flex px-1.5 py-0.5 rounded border text-caption-sm font-medium bg-warning-subtle text-amber-800 border-warning-border">{b}</span>
                 ))}
               </div>
             </div>
@@ -568,11 +568,11 @@ function RegisterDeviationForm({
 
       {/* Form fields */}
       <div className="flex flex-col gap-1.5">
-        <label className="text-xs font-medium text-foreground">Deviation Kind</label>
+        <label className="text-body-sm font-medium text-foreground">Deviation Kind</label>
         <select
           value={kind}
           onChange={(e) => setKind(e.target.value as StoreDeviationKind)}
-          className="h-9 rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="h-9 rounded-md border border-input bg-background px-2 text-body focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           {KIND_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>{o.label}</option>
@@ -581,51 +581,51 @@ function RegisterDeviationForm({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label className="text-xs font-medium text-foreground">Original Value (before)</label>
+        <label className="text-body-sm font-medium text-foreground">Original Value (before)</label>
         <textarea
           rows={2}
           value={originalValue}
           onChange={(e) => setOriginalValue(e.target.value)}
-          className="rounded-md border border-input bg-background px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none"
+          className="rounded-md border border-input bg-background px-3 py-2 text-body-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none"
         />
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label className="text-xs font-medium text-foreground">New Value (after exclusion) *</label>
+        <label className="text-body-sm font-medium text-foreground">New Value (after exclusion) *</label>
         <textarea
           rows={2}
           value={newValue}
           onChange={(e) => setNewValue(e.target.value)}
-          className="rounded-md border border-input bg-background px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none"
+          className="rounded-md border border-input bg-background px-3 py-2 text-body-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none"
         />
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-medium text-foreground">Premium Delta (₹, signed)</label>
+          <label className="text-body-sm font-medium text-foreground">Premium Delta (₹, signed)</label>
           <input
             type="number"
             step="1"
             value={premiumDelta}
             onChange={(e) => setPremiumDelta(e.target.value)}
             placeholder="e.g. 0 or -1200"
-            className="h-8 rounded-md border border-input bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="h-8 rounded-md border border-input bg-background px-2 text-body-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-medium text-foreground">Delta Note (optional)</label>
+          <label className="text-body-sm font-medium text-foreground">Delta Note (optional)</label>
           <input
             type="text"
             value={deltaNote}
             onChange={(e) => setDeltaNote(e.target.value)}
             placeholder="e.g. No adjustment — exclusion in lieu of loading"
-            className="h-8 rounded-md border border-input bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="h-8 rounded-md border border-input bg-background px-2 text-body-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           />
         </div>
       </div>
 
       {/* Originator (read-only) */}
-      <div className="rounded-lg border border-border/30 bg-muted/10 px-4 py-3 flex items-center justify-between text-xs">
+      <div className="rounded-lg border border-border/30 bg-muted/10 px-4 py-3 flex items-center justify-between text-body-sm">
         <span className="text-muted-foreground">Originator (you)</span>
         <span className="font-medium text-foreground">{userName} · {role}</span>
       </div>
@@ -634,11 +634,11 @@ function RegisterDeviationForm({
         <button
           type="submit"
           disabled={!isValid}
-          className="inline-flex items-center gap-1.5 h-8 px-4 rounded-md text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none transition-colors"
+          className="inline-flex items-center gap-1.5 h-8 px-4 rounded-md text-body-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none transition-colors"
         >
           Submit for UW Manager Sign-off
         </button>
-        <span className="text-3xs text-muted-foreground">Routes to the UW Manager approvals worklist.</span>
+        <span className="text-caption-sm text-muted-foreground">Routes to the UW Manager approvals worklist.</span>
       </div>
     </form>
   );
@@ -651,8 +651,8 @@ function AwaitingApprovalBanner() {
     <div className="rounded-xl border border-border/40 px-4 py-5 flex items-center gap-3">
       <Clock className="size-4 text-blue-400 shrink-0" />
       <div>
-        <p className="text-sm font-medium text-foreground">Awaiting sign-off from UW Manager</p>
-        <p className="text-xs text-muted-foreground mt-0.5">
+        <p className="text-body font-medium text-foreground">Awaiting sign-off from UW Manager</p>
+        <p className="text-body-sm text-muted-foreground mt-0.5">
           This deviation has been registered and is pending UW Manager approval before a staged endorsement can be generated.
         </p>
       </div>
@@ -665,8 +665,8 @@ function AwaitingRegistrationBanner() {
     <div className="rounded-xl border border-border/40 px-4 py-5 flex items-center gap-3">
       <GitFork className="size-4 text-amber-400 shrink-0" />
       <div>
-        <p className="text-sm font-medium text-foreground">Deviation pending Ops registration</p>
-        <p className="text-xs text-muted-foreground mt-0.5">
+        <p className="text-body font-medium text-foreground">Deviation pending Ops registration</p>
+        <p className="text-body-sm text-muted-foreground mt-0.5">
           A benefit exclusion was recorded on this member. Ops will register the formal deviation before UW Manager sign-off.
         </p>
       </div>
@@ -703,12 +703,12 @@ function UwManagerApprovalPanel({
       <PanelCard title="Decision Record" badge={<User className="size-3.5 text-muted-foreground/50" />}>
         <div className="py-2.5 flex items-start justify-between gap-3">
           <div className="flex flex-col gap-0.5">
-            <span className="text-3xs text-muted-foreground uppercase tracking-wider">Originator</span>
-            <span className="text-xs font-medium text-foreground">{item.originatorName}</span>
-            <span className="text-2xs text-muted-foreground">{item.originatorRole}</span>
+            <span className="text-caption-sm text-muted-foreground uppercase tracking-wider">Originator</span>
+            <span className="text-body-sm font-medium text-foreground">{item.originatorName}</span>
+            <span className="text-caption text-muted-foreground">{item.originatorRole}</span>
           </div>
           <div className="flex flex-col items-end gap-0.5">
-            <span className="text-3xs text-muted-foreground">
+            <span className="text-caption-sm text-muted-foreground">
               {new Date(item.submittedAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
             </span>
             <button
@@ -717,7 +717,7 @@ function UwManagerApprovalPanel({
                 `/policy/proposals/${params.proposalId}/members/${params.memberId}?tab=assessment`,
                 { scroll: false },
               )}
-              className="inline-flex items-center gap-1 text-3xs text-muted-foreground/70 hover:text-foreground underline underline-offset-2"
+              className="inline-flex items-center gap-1 text-caption-sm text-muted-foreground/70 hover:text-foreground underline underline-offset-2"
             >
               <ShieldCheck className="size-2.5" />
               {item.originatorRef} — view assessment decision
@@ -728,13 +728,13 @@ function UwManagerApprovalPanel({
 
       {/* Actions */}
       <div className="rounded-xl border border-border/40 p-4 flex flex-col gap-3">
-        <p className="text-xs font-medium text-foreground">UW Manager Sign-off</p>
+        <p className="text-body-sm font-medium text-foreground">UW Manager Sign-off</p>
         {!showReject ? (
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={onApprove}
-              className="inline-flex items-center gap-1.5 h-8 px-4 rounded-md text-xs font-medium border border-green-300 bg-success-subtle text-green-800 hover:bg-green-100 transition-colors"
+              className="inline-flex items-center gap-1.5 h-8 px-4 rounded-md text-body-sm font-medium border border-green-300 bg-success-subtle text-green-800 hover:bg-green-100 transition-colors"
             >
               <CheckCircle2 className="size-3.5" />
               Approve Deviation
@@ -742,7 +742,7 @@ function UwManagerApprovalPanel({
             <button
               type="button"
               onClick={() => setShowReject(true)}
-              className="inline-flex items-center gap-1.5 h-8 px-4 rounded-md text-xs font-medium border border-destructive-border bg-destructive-subtle text-destructive-emphasis hover:bg-red-100 transition-colors"
+              className="inline-flex items-center gap-1.5 h-8 px-4 rounded-md text-body-sm font-medium border border-destructive-border bg-destructive-subtle text-destructive-emphasis hover:bg-red-100 transition-colors"
             >
               Reject
             </button>
@@ -750,7 +750,7 @@ function UwManagerApprovalPanel({
         ) : (
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-medium text-foreground">Rejection Reason (required)</p>
+              <p className="text-body-sm font-medium text-foreground">Rejection Reason (required)</p>
               <button type="button" onClick={() => setShowReject(false)} className="text-muted-foreground hover:text-foreground transition-colors">
                 <X className="size-3.5" />
               </button>
@@ -760,19 +760,19 @@ function UwManagerApprovalPanel({
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
               placeholder="State the reason for rejecting this deviation registration…"
-              className="rounded-md border border-input bg-background px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none"
+              className="rounded-md border border-input bg-background px-3 py-2 text-body-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none"
             />
             <button
               type="button"
               disabled={!rejectReason.trim()}
               onClick={() => onReject(rejectReason)}
-              className="self-start inline-flex items-center h-8 px-4 rounded-md text-xs font-medium border border-red-300 bg-destructive-subtle text-red-800 hover:bg-red-100 disabled:opacity-50 disabled:pointer-events-none transition-colors"
+              className="self-start inline-flex items-center h-8 px-4 rounded-md text-body-sm font-medium border border-red-300 bg-destructive-subtle text-red-800 hover:bg-red-100 disabled:opacity-50 disabled:pointer-events-none transition-colors"
             >
               Confirm Rejection
             </button>
           </div>
         )}
-        <p className="text-3xs text-muted-foreground">
+        <p className="text-caption-sm text-muted-foreground">
           Approving generates a staged endorsement reference. Rejecting returns the registration to Ops for correction.
         </p>
       </div>
@@ -861,11 +861,11 @@ export function MemberDeviationTab({ member }: { member: DeviationMember }) {
           <div className="rounded-xl border border-destructive-border bg-destructive-subtle px-4 py-4 flex items-start gap-2.5">
             <AlertTriangle className="size-4 text-red-500 shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-semibold text-red-800">Registration rejected by UW Manager</p>
+              <p className="text-body font-semibold text-red-800">Registration rejected by UW Manager</p>
               {storeItem.rejectionReason && (
-                <p className="text-xs text-destructive-emphasis mt-0.5">{storeItem.rejectionReason}</p>
+                <p className="text-body-sm text-destructive-emphasis mt-0.5">{storeItem.rejectionReason}</p>
               )}
-              <p className="text-3xs text-red-600 mt-1">Ops will re-register with corrections.</p>
+              <p className="text-caption-sm text-red-600 mt-1">Ops will re-register with corrections.</p>
             </div>
           </div>
         </div>

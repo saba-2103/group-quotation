@@ -134,10 +134,10 @@ function EmptyHistory({ filtered }: { filtered?: boolean }) {
   return (
     <div className="flex flex-col items-center gap-2 py-16 text-center">
       <Info className="size-5 text-muted-foreground/40" />
-      <p className="text-sm font-medium text-muted-foreground">
+      <p className="text-body font-medium text-muted-foreground">
         {filtered ? 'No events match your filters' : 'No activity yet'}
       </p>
-      <p className="text-xs text-muted-foreground/60">
+      <p className="text-body-sm text-muted-foreground/60">
         {filtered
           ? 'Try adjusting the search or category filter.'
           : 'Events will appear here as the proposal moves through underwriting.'}
@@ -186,30 +186,30 @@ function EventCard({ entry, isLast }: { entry: HistoryEntry; isLast: boolean }) 
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2 flex-wrap">
               <span className={cn(
-                'inline-flex items-center px-2 py-0.5 rounded-md border text-3xs font-semibold uppercase tracking-wide',
+                'inline-flex items-center px-2 py-0.5 rounded-md border text-caption-sm font-semibold uppercase tracking-wide',
                 cfg.badgeCls,
               )}>
                 {cfg.label}
               </span>
               {entry.target && (
-                <span className="font-mono text-3xs text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded border border-border/40">
+                <span className="font-mono text-caption-sm text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded border border-border/40">
                   {entry.target}
                 </span>
               )}
             </div>
-            <span className="font-mono text-3xs text-muted-foreground/60 shrink-0 mt-0.5">
+            <span className="font-mono text-caption-sm text-muted-foreground/60 shrink-0 mt-0.5">
               {fmtTime(entry.ts)}
             </span>
           </div>
-          <p className="text-xs text-foreground leading-snug">{entry.detail}</p>
+          <p className="text-body-sm text-foreground leading-snug">{entry.detail}</p>
           <div className="flex items-center justify-between gap-2">
             {entry.actor === 'System' || entry.actor === 'AutoUW Engine' || entry.actor === 'Treasury' ? (
-              <span className="inline-flex items-center gap-1 text-3xs font-medium px-1.5 py-0.5 rounded border bg-muted/50 text-muted-foreground/70 border-border/40">
+              <span className="inline-flex items-center gap-1 text-caption-sm font-medium px-1.5 py-0.5 rounded border bg-muted/50 text-muted-foreground/70 border-border/40">
                 <Cpu className="size-2.5 shrink-0" />
                 {entry.actor}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 text-3xs font-medium px-1.5 py-0.5 rounded border bg-muted/30 text-muted-foreground border-border/40">
+              <span className="inline-flex items-center gap-1 text-caption-sm font-medium px-1.5 py-0.5 rounded border bg-muted/30 text-muted-foreground border-border/40">
                 <User className="size-2.5 shrink-0" />
                 {entry.actor}
               </span>
@@ -227,11 +227,11 @@ function DateGroup({ dateLabel, entries }: { dateLabel: string; entries: History
   return (
     <div className="flex flex-col gap-0">
       <div className="flex items-center gap-3 mb-3">
-        <span className="text-2xs font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">
+        <span className="text-caption font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">
           {dateLabel}
         </span>
         <div className="flex-1 h-px bg-border/30" />
-        <span className="text-3xs text-muted-foreground/50 shrink-0">
+        <span className="text-caption-sm text-muted-foreground/50 shrink-0">
           {entries.length} event{entries.length !== 1 ? 's' : ''}
         </span>
       </div>
@@ -302,8 +302,8 @@ export function HistoryTab({
       {/* ── Fixed header ──────────────────────────────────────────────────── */}
       <div className="shrink-0 bg-background border-b border-border/40 px-4 pt-4 pb-3 flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <p className="text-sm font-semibold text-foreground">Activity Log</p>
-          <span className="text-xs text-muted-foreground">
+          <p className="text-body font-semibold text-foreground">Activity Log</p>
+          <span className="text-body-sm text-muted-foreground">
             {filtered.length} of {allEntries.length} event{allEntries.length !== 1 ? 's' : ''}
           </span>
         </div>
@@ -318,7 +318,7 @@ export function HistoryTab({
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder="Search events, actors, details…"
-              className="h-8 w-full pl-8 text-sm"
+              className="h-8 w-full pl-8 text-body"
             />
           </div>
 
@@ -327,7 +327,7 @@ export function HistoryTab({
             variant="outline"
             size="sm"
             onClick={() => setSort(s => s === 'desc' ? 'asc' : 'desc')}
-            className="h-8 gap-1.5 text-sm"
+            className="h-8 gap-1.5 text-body"
           >
             {sort === 'desc'
               ? <ArrowDownWideNarrow className="size-3.5" />
@@ -344,7 +344,7 @@ export function HistoryTab({
               key={cat}
               onClick={() => setCategory(cat)}
               className={cn(
-                'px-2.5 py-0.5 rounded-full text-2xs font-medium border transition-colors',
+                'px-2.5 py-0.5 rounded-full text-caption font-medium border transition-colors',
                 category === cat
                   ? 'bg-foreground text-background border-foreground'
                   : 'bg-background text-muted-foreground border-border/60 hover:border-border hover:text-foreground',
@@ -365,7 +365,7 @@ export function HistoryTab({
             {groups.map(g => (
               <DateGroup key={g.label} dateLabel={g.label} entries={g.entries} />
             ))}
-            <p className="text-center text-3xs text-muted-foreground/40 pb-2">
+            <p className="text-center text-caption-sm text-muted-foreground/40 pb-2">
               Append-only log — no events removed.
             </p>
           </div>

@@ -253,7 +253,7 @@ function CompactMemberCard({
     <button
       onClick={onClick}
       className={cn(
-        'relative flex items-start gap-2 px-3 py-2 rounded-sm text-xs transition-colors text-left w-full',
+        'relative flex items-start gap-2 px-3 py-2 rounded-sm text-body-sm transition-colors text-left w-full',
         isActive
           ? 'text-foreground font-medium bg-border'
           : 'text-foreground/60 hover:bg-sidebar-accent hover:text-foreground',
@@ -262,19 +262,19 @@ function CompactMemberCard({
       <span className={cn('size-2 rounded-full shrink-0 mt-1', rc.dotCls)} />
       <div className="flex-1 min-w-0 flex flex-col gap-0">
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-xs font-medium text-foreground truncate leading-tight">{member.name}</span>
+          <span className="text-body-sm font-medium text-foreground truncate leading-tight">{member.name}</span>
           {member.classification === 'NSTP' && (
-            <span className="shrink-0 text-4xs font-bold text-warning-emphasis bg-warning-subtle border border-warning-border px-1 py-0.5 rounded uppercase leading-none">
+            <span className="shrink-0 text-micro font-bold text-warning-emphasis bg-warning-subtle border border-warning-border px-1 py-0.5 rounded uppercase leading-none">
               NSTP
             </span>
           )}
         </div>
         <div className="flex items-center gap-1.5 mt-0.5">
-          <span className="font-mono text-3xs text-muted-foreground leading-tight">{member.memberRef}</span>
+          <span className="font-mono text-caption-sm text-muted-foreground leading-tight">{member.memberRef}</span>
           {member.openItemsCount > 0 && (
             <>
-              <span className="text-muted-foreground/30 text-3xs">·</span>
-              <span className="text-3xs font-semibold text-red-600">
+              <span className="text-muted-foreground/30 text-caption-sm">·</span>
+              <span className="text-caption-sm font-semibold text-red-600">
                 {member.openItemsCount} item{member.openItemsCount !== 1 ? 's' : ''}
               </span>
             </>
@@ -455,10 +455,10 @@ export default function MemberDetailPage() {
               <HeaderSkeleton />
             ) : (
               <>
-                <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+                <h1 className="text-heading-lg font-semibold tracking-tight text-foreground">
                   {employerName}
                 </h1>
-                <p className="text-sm text-muted-foreground mt-0.5">
+                <p className="text-body text-muted-foreground mt-0.5">
                   {proposalMeta?.proposalId ?? proposalId}
                   {proposalMeta?.lob && <>{' · '}{proposalMeta.lob}</>}
                   {proposalMeta?.rfqId && <>{' · '}Linked to{' '}<span className="font-medium text-foreground">{proposalMeta.rfqId.toUpperCase()}</span></>}
@@ -471,7 +471,7 @@ export default function MemberDetailPage() {
           {!loading && member && rc && (
             <div className="flex flex-col items-end gap-1.5 shrink-0 mt-0.5">
               <span className={cn(
-                'inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg border',
+                'inline-flex items-center gap-1.5 text-body-sm font-semibold px-2.5 py-1 rounded-lg border',
                 rc.dotCls === 'bg-green-500'  ? 'bg-success-subtle text-success-emphasis border-success-border' :
                 rc.dotCls === 'bg-red-500'    ? 'bg-destructive-subtle text-destructive-emphasis border-destructive-border' :
                 rc.dotCls === 'bg-amber-500'  ? 'bg-warning-subtle text-warning-emphasis border-warning-border' :
@@ -482,7 +482,7 @@ export default function MemberDetailPage() {
                 {rc.label}
               </span>
               {member.premium != null && (
-                <span className="text-sm font-semibold text-foreground tabular-nums">
+                <span className="text-body font-semibold text-foreground tabular-nums">
                   ₹{member.premium.toLocaleString('en-IN')}
                 </span>
               )}
@@ -494,7 +494,7 @@ export default function MemberDetailPage() {
         <div className="flex items-center justify-between px-4 pb-3 gap-4 border-b border-border/40">
           <div className="flex items-center gap-2">
             {proposalMeta?.owner && (
-              <span className="inline-flex items-center gap-1 text-3xs px-2 py-0.5 rounded-full border border-border/40">
+              <span className="inline-flex items-center gap-1 text-caption-sm px-2 py-0.5 rounded-full border border-border/40">
                 <User className="size-2.5 text-muted-foreground" />
                 <span className="text-muted-foreground">Owner</span>
                 <span className="font-medium text-foreground">{proposalMeta.owner}</span>
@@ -502,7 +502,7 @@ export default function MemberDetailPage() {
             )}
             {sla && (
               <span className={cn(
-                'inline-flex items-center gap-1 text-3xs px-2 py-0.5 rounded-full border',
+                'inline-flex items-center gap-1 text-caption-sm px-2 py-0.5 rounded-full border',
                 sla.cls === 'text-red-600'   ? 'border-destructive-border bg-destructive-subtle' :
                 sla.cls === 'text-amber-600' ? 'border-warning-border bg-warning-subtle' :
                 'border-border/40',
@@ -516,7 +516,7 @@ export default function MemberDetailPage() {
           {proposalMeta && (
             <div className="flex items-center gap-5">
               <div className="flex items-center gap-2 rounded-md px-1.5 py-0.5">
-                <span className="text-3xs text-muted-foreground">Mint</span>
+                <span className="text-caption-sm text-muted-foreground">Mint</span>
                 <div className="flex items-center gap-0.5">
                   {Array.from({ length: proposalMeta.mintReadiness.total }).map((_, i) => (
                     <div key={i} className={cn('w-3 h-1.5 rounded-sm transition-all',
@@ -526,14 +526,14 @@ export default function MemberDetailPage() {
                     )} />
                   ))}
                 </div>
-                <span className="text-3xs font-medium text-foreground tabular-nums">
+                <span className="text-caption-sm font-medium text-foreground tabular-nums">
                   {proposalMeta.mintReadiness.closed}/{proposalMeta.mintReadiness.total}
                 </span>
               </div>
               <div className="flex items-center gap-1">
                 <Calendar className="size-3 text-muted-foreground shrink-0" />
-                <span className="text-3xs text-muted-foreground">Created</span>
-                <span className="text-3xs font-medium text-foreground">{fmtDate(proposalMeta.createdAt)}</span>
+                <span className="text-caption-sm text-muted-foreground">Created</span>
+                <span className="text-caption-sm font-medium text-foreground">{fmtDate(proposalMeta.createdAt)}</span>
               </div>
             </div>
           )}
@@ -557,17 +557,17 @@ export default function MemberDetailPage() {
           <div className="shrink-0 border-b border-border/40">
             {/* Title row */}
             <div className="flex items-center justify-between px-4 h-[44px]">
-              <h3 className="text-sm font-semibold text-foreground">Members</h3>
+              <h3 className="text-body font-semibold text-foreground">Members</h3>
               <div className="flex items-center gap-1.5">
                 {!loading && (
-                  <span className="text-2xs text-muted-foreground">{sortedMembers.length}</span>
+                  <span className="text-caption text-muted-foreground">{sortedMembers.length}</span>
                 )}
                 <button
                   type="button"
                   onClick={() => setSortAlpha(v => !v)}
                   title={sortAlpha ? 'Sort by status' : 'Sort A–Z'}
                   className={cn(
-                    'size-6 flex items-center justify-center rounded-md transition-colors text-xs font-bold',
+                    'size-6 flex items-center justify-center rounded-md transition-colors text-body-sm font-bold',
                     sortAlpha
                       ? 'bg-foreground text-background'
                       : 'text-muted-foreground hover:text-foreground hover:bg-muted',
@@ -584,7 +584,7 @@ export default function MemberDetailPage() {
                 value={memberSearch}
                 onChange={e => setMemberSearch(e.target.value)}
                 placeholder="Search members…"
-                className="h-7 w-full rounded-md border border-input bg-transparent px-2.5 text-xs placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-ring/50"
+                className="h-7 w-full rounded-md border border-input bg-transparent px-2.5 text-body-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-ring/50"
               />
             </div>
           </div>
@@ -599,7 +599,7 @@ export default function MemberDetailPage() {
                 <div key={i} className="h-[52px] rounded-lg bg-muted/40 animate-pulse" />
               ))
             ) : sortedMembers.length === 0 ? (
-              <p className="text-xs text-muted-foreground text-center py-8">
+              <p className="text-body-sm text-muted-foreground text-center py-8">
                 No members loaded for this proposal.
               </p>
             ) : (
@@ -646,7 +646,7 @@ export default function MemberDetailPage() {
                     type="button"
                     onClick={() => setActiveTab(key)}
                     className={cn(
-                      'relative px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all',
+                      'relative px-3 py-1.5 rounded-md text-body-sm font-medium whitespace-nowrap transition-all',
                       activeTab === key
                         ? 'bg-background shadow-sm text-foreground'
                         : hasData

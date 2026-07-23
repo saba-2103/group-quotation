@@ -133,13 +133,13 @@ function ShortfallBanner({ shortfall, proposalId, receivedAmount, billedAmount }
       <div className="flex items-start gap-3 px-4 py-3.5 rounded-xl border border-warning-border bg-warning-subtle">
         <CheckCircle2 className="size-4 text-amber-600 shrink-0 mt-0.5" />
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-amber-800">Shortfall Acknowledged</p>
-          <p className="text-xs text-warning-emphasis mt-0.5">
+          <p className="text-body font-semibold text-amber-800">Shortfall Acknowledged</p>
+          <p className="text-body-sm text-warning-emphasis mt-0.5">
             <span className="font-medium">{shortfall.legLabel}</span> was short by{' '}
             <span className="font-mono font-semibold">{fmtINR(shortfall.amount)}</span>.
             {' '}Issuance was authorised to proceed.
           </p>
-          <p className="text-xs text-amber-600/80 mt-1.5">
+          <p className="text-body-sm text-amber-600/80 mt-1.5">
             Acknowledged by{' '}
             <span className="font-medium">{shortfall.ack.name}</span>
             {' '}({shortfall.ack.role})
@@ -157,21 +157,21 @@ function ShortfallBanner({ shortfall, proposalId, receivedAmount, billedAmount }
       <div className="rounded-xl bg-background border border-warning-border overflow-hidden">
         <div className="flex items-center gap-2 px-4 py-2.5 bg-warning-subtle border-b border-warning-border">
           <AlertTriangle className="size-3.5 text-amber-600 shrink-0" />
-          <p className="text-xs font-semibold text-amber-800 flex-1">Shortfall Detected</p>
-          <span className="text-3xs font-medium text-warning-emphasis">{shortfall.legLabel}</span>
+          <p className="text-body-sm font-semibold text-amber-800 flex-1">Shortfall Detected</p>
+          <span className="text-caption-sm font-medium text-warning-emphasis">{shortfall.legLabel}</span>
         </div>
         <div className="grid grid-cols-3 divide-x divide-border/40">
           <div className="px-4 py-4">
-            <p className="text-3xs text-muted-foreground mb-0.5">Total Premium</p>
-            <p className="text-lg font-bold text-foreground tabular-nums">{billedAmount != null ? fmtINR(billedAmount) : '—'}</p>
+            <p className="text-caption-sm text-muted-foreground mb-0.5">Total Premium</p>
+            <p className="text-heading-sm font-bold text-foreground tabular-nums">{billedAmount != null ? fmtINR(billedAmount) : '—'}</p>
           </div>
           <div className="px-4 py-4">
-            <p className="text-3xs text-muted-foreground mb-0.5">Received</p>
-            <p className="text-lg font-bold text-foreground tabular-nums">{receivedAmount != null ? fmtINR(receivedAmount) : '—'}</p>
+            <p className="text-caption-sm text-muted-foreground mb-0.5">Received</p>
+            <p className="text-heading-sm font-bold text-foreground tabular-nums">{receivedAmount != null ? fmtINR(receivedAmount) : '—'}</p>
           </div>
           <div className="px-4 py-4">
-            <p className="text-3xs text-muted-foreground mb-0.5">Shortfall</p>
-            <p className="text-lg font-bold text-warning-emphasis tabular-nums">{fmtINR(shortfall.amount)}</p>
+            <p className="text-caption-sm text-muted-foreground mb-0.5">Shortfall</p>
+            <p className="text-heading-sm font-bold text-warning-emphasis tabular-nums">{fmtINR(shortfall.amount)}</p>
           </div>
         </div>
       </div>
@@ -201,28 +201,28 @@ function BillSummaryPanel({ billedAmount, currency, status, exceptionClose }: {
     <div className="rounded-xl border border-border bg-card px-5 py-4">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-2xs uppercase tracking-wider text-muted-foreground font-medium mb-1">
+          <p className="text-caption uppercase tracking-wider text-muted-foreground font-medium mb-1">
             Billed Amount
           </p>
-          <p className="text-2xl font-bold tracking-tight text-foreground">
+          <p className="text-heading-lg font-bold tracking-tight text-foreground">
             {billedAmount > 0 ? fmtINR(billedAmount) : '—'}
           </p>
-          <p className="text-xs text-muted-foreground mt-0.5">
+          <p className="text-body-sm text-muted-foreground mt-0.5">
             {currency === 'INR' ? 'Indian Rupees (INR)' : currency}
           </p>
         </div>
         <div className="flex flex-col items-end gap-1">
-          <p className="text-3xs uppercase tracking-wider text-muted-foreground font-medium">
+          <p className="text-caption-sm uppercase tracking-wider text-muted-foreground font-medium">
             Funds Check
           </p>
           <span className={cn(
-            'inline-flex items-center px-2 py-0.5 rounded-md border text-2xs font-medium',
+            'inline-flex items-center px-2 py-0.5 rounded-md border text-caption font-medium',
             sc.cls,
           )}>
             {sc.label}
           </span>
           {exceptionClose && (
-            <span className="text-4xs text-violet-600 font-medium">
+            <span className="text-micro text-violet-600 font-medium">
               Closed via exception — not a clean close
             </span>
           )}
@@ -240,25 +240,25 @@ function FundingLegsTable({ legs }: { legs: FundingLeg[] }) {
   return (
     <div className="rounded-2xl border border-border/40 bg-background overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
       <div className="overflow-x-auto">
-        <table className="min-w-full text-sm">
+        <table className="min-w-full text-body">
           <thead>
             <tr className="border-b border-border/40 bg-muted/50">
-              <th className="px-4 py-2 text-left text-2xs font-medium uppercase tracking-wider text-muted-foreground whitespace-nowrap">
+              <th className="px-4 py-2 text-left text-caption font-medium uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                 Source
               </th>
-              <th className="px-4 py-2 text-right text-2xs font-medium uppercase tracking-wider text-muted-foreground whitespace-nowrap">
+              <th className="px-4 py-2 text-right text-caption font-medium uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                 Expected
               </th>
-              <th className="px-4 py-2 text-right text-2xs font-medium uppercase tracking-wider text-muted-foreground whitespace-nowrap">
+              <th className="px-4 py-2 text-right text-caption font-medium uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                 Collected
               </th>
-              <th className="px-4 py-2 text-right text-2xs font-medium uppercase tracking-wider text-muted-foreground whitespace-nowrap">
+              <th className="px-4 py-2 text-right text-caption font-medium uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                 Over&nbsp;/&nbsp;Under
               </th>
-              <th className="px-4 py-2 text-center text-2xs font-medium uppercase tracking-wider text-muted-foreground whitespace-nowrap">
+              <th className="px-4 py-2 text-center text-caption font-medium uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                 Status
               </th>
-              <th className="px-4 py-2 text-left text-2xs font-medium uppercase tracking-wider text-muted-foreground whitespace-nowrap">
+              <th className="px-4 py-2 text-left text-caption font-medium uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                 Transaction Ref
               </th>
             </tr>
@@ -280,27 +280,27 @@ function FundingLegsTable({ legs }: { legs: FundingLeg[] }) {
                   <td className="px-4 py-3 min-h-[60px]">
                     <div className="flex items-center gap-2">
                       <Icon className="size-3.5 text-muted-foreground shrink-0" />
-                      <span className="text-xs font-medium text-foreground">{leg.label}</span>
+                      <span className="text-body-sm font-medium text-foreground">{leg.label}</span>
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-sm text-foreground/80">
+                  <td className="px-4 py-3 text-right font-mono text-body text-foreground/80">
                     {isWaived
-                      ? <span className="text-muted-foreground text-xs italic">waived</span>
+                      ? <span className="text-muted-foreground text-body-sm italic">waived</span>
                       : fmtINR(leg.expectedAmount)
                     }
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-sm text-foreground/80">
+                  <td className="px-4 py-3 text-right font-mono text-body text-foreground/80">
                     {isWaived
                       ? <span className="text-muted-foreground">—</span>
                       : fmtINR(leg.collectedAmount)
                     }
                   </td>
-                  <td className={cn('px-4 py-3 text-right font-mono text-sm', deltaCls)}>
+                  <td className={cn('px-4 py-3 text-right font-mono text-body', deltaCls)}>
                     {deltaText}
                   </td>
                   <td className="px-4 py-3 text-center">
                     <span className={cn(
-                      'inline-flex items-center px-2 py-0.5 rounded-md border text-2xs font-medium',
+                      'inline-flex items-center px-2 py-0.5 rounded-md border text-caption font-medium',
                       sc.cls,
                     )}>
                       {sc.label}
@@ -308,7 +308,7 @@ function FundingLegsTable({ legs }: { legs: FundingLeg[] }) {
                   </td>
                   <td className="px-4 py-3">
                     {leg.transactionRef
-                      ? <span className="font-mono text-xs text-muted-foreground">{leg.transactionRef}</span>
+                      ? <span className="font-mono text-body-sm text-muted-foreground">{leg.transactionRef}</span>
                       : <span className="text-muted-foreground/40">—</span>
                     }
                   </td>
@@ -334,12 +334,12 @@ function ReconciliationPanel({ entries }: { entries: ReconciliationEntry[] }) {
   return (
     <div className="rounded-xl border border-border overflow-hidden">
       <div className="flex items-center justify-between px-5 py-3 border-b border-border bg-muted/30">
-        <p className="text-2xs uppercase tracking-wider text-muted-foreground font-medium">
+        <p className="text-caption uppercase tracking-wider text-muted-foreground font-medium">
           Reconciliation
         </p>
         <div className="flex items-center gap-1.5">
-          <span className="text-xs text-muted-foreground">Total received:</span>
-          <span className="text-sm font-semibold font-mono text-foreground">{fmtINR(totalReceived)}</span>
+          <span className="text-body-sm text-muted-foreground">Total received:</span>
+          <span className="text-body font-semibold font-mono text-foreground">{fmtINR(totalReceived)}</span>
         </div>
       </div>
 
@@ -348,28 +348,28 @@ function ReconciliationPanel({ entries }: { entries: ReconciliationEntry[] }) {
           <div key={entry.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
             {/* Realized badge — system-set; never an interactive checkbox */}
             {entry.isRealized ? (
-              <span className="flex items-center gap-1 text-3xs font-bold uppercase tracking-wide bg-success-subtle text-success-emphasis border border-success-border px-1.5 py-0.5 rounded shrink-0">
+              <span className="flex items-center gap-1 text-caption-sm font-bold uppercase tracking-wide bg-success-subtle text-success-emphasis border border-success-border px-1.5 py-0.5 rounded shrink-0">
                 <CheckCircle2 className="size-2.5" />
                 System-matched
               </span>
             ) : (
-              <span className="flex items-center gap-1 text-3xs font-bold uppercase tracking-wide bg-warning-subtle text-warning-emphasis border border-warning-border px-1.5 py-0.5 rounded shrink-0">
+              <span className="flex items-center gap-1 text-caption-sm font-bold uppercase tracking-wide bg-warning-subtle text-warning-emphasis border border-warning-border px-1.5 py-0.5 rounded shrink-0">
                 <Clock className="size-2.5" />
                 Pending match
               </span>
             )}
-            <span className="font-mono text-xs text-foreground/70 shrink-0">{entry.utr}</span>
-            <span className="font-mono text-sm font-semibold text-foreground shrink-0">{fmtINR(entry.amount)}</span>
-            <span className="text-xs text-muted-foreground shrink-0">{fmtDate(entry.receivedAt)}</span>
+            <span className="font-mono text-body-sm text-foreground/70 shrink-0">{entry.utr}</span>
+            <span className="font-mono text-body font-semibold text-foreground shrink-0">{fmtINR(entry.amount)}</span>
+            <span className="text-body-sm text-muted-foreground shrink-0">{fmtDate(entry.receivedAt)}</span>
             {entry.remarks && (
-              <span className="text-xs text-muted-foreground/60 truncate">{entry.remarks}</span>
+              <span className="text-body-sm text-muted-foreground/60 truncate">{entry.remarks}</span>
             )}
           </div>
         ))}
       </div>
 
       <div className="px-5 py-2.5 bg-muted/10 border-t border-border/50">
-        <p className="flex items-center gap-1.5 text-3xs text-muted-foreground/60">
+        <p className="flex items-center gap-1.5 text-caption-sm text-muted-foreground/60">
           <Info className="size-3 shrink-0" />
           <span>
             <span className="font-semibold">System-matched</span> is set automatically on money-in confirmation.
@@ -397,7 +397,7 @@ function SensitiveActionButton({
       className={cn(
         'flex items-center gap-2 px-4 py-2.5 rounded-lg',
         'border border-amber-300 bg-warning-subtle/70',
-        'text-sm font-medium text-amber-900',
+        'text-body font-medium text-amber-900',
         'hover:bg-amber-100/80 transition-colors',
         'focus:outline-none focus:ring-1 focus:ring-amber-400',
         disabled && 'opacity-40 cursor-not-allowed pointer-events-none',
@@ -405,7 +405,7 @@ function SensitiveActionButton({
     >
       <ShieldAlert className="size-4 text-amber-600 shrink-0" />
       {label}
-      <span className="ml-0.5 flex items-center gap-0.5 shrink-0 text-4xs font-bold uppercase tracking-wide bg-amber-200 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded-sm">
+      <span className="ml-0.5 flex items-center gap-0.5 shrink-0 text-micro font-bold uppercase tracking-wide bg-amber-200 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded-sm">
         <Lock className="size-2.5" />
         2nd sign-off
       </span>
@@ -437,14 +437,14 @@ function ShortfallCheckerControls({
         <button
           type="button"
           onClick={() => approve(requestId, { checkerId: userId, checkerName: userName, checkerRole: userRole })}
-          className="flex-1 py-1.5 rounded-md bg-violet-600 text-white text-xs font-semibold hover:bg-violet-700 flex items-center justify-center gap-1.5"
+          className="flex-1 py-1.5 rounded-md bg-violet-600 text-white text-body-sm font-semibold hover:bg-violet-700 flex items-center justify-center gap-1.5"
         >
           <CheckCircle2 className="size-3" /> Approve — Close Funds Check
         </button>
         <button
           type="button"
           onClick={() => setShowReject(true)}
-          className="flex-1 py-1.5 rounded-md border border-red-300 text-red-800 bg-destructive-subtle text-xs font-semibold hover:bg-red-100 flex items-center justify-center gap-1.5"
+          className="flex-1 py-1.5 rounded-md border border-red-300 text-red-800 bg-destructive-subtle text-body-sm font-semibold hover:bg-red-100 flex items-center justify-center gap-1.5"
         >
           <XCircle className="size-3" /> Reject
         </button>
@@ -459,7 +459,7 @@ function ShortfallCheckerControls({
         onChange={(e) => setReason(e.target.value)}
         placeholder="Rejection reason (required)…"
         rows={2}
-        className="w-full rounded-md border border-destructive-border bg-background px-2.5 py-1.5 text-xs resize-none outline-none focus:ring-1 focus:ring-red-300"
+        className="w-full rounded-md border border-destructive-border bg-background px-2.5 py-1.5 text-body-sm resize-none outline-none focus:ring-1 focus:ring-red-300"
       />
       <div className="flex gap-2">
         <button
@@ -469,14 +469,14 @@ function ShortfallCheckerControls({
             reject(requestId, { checkerId: userId, checkerName: userName, checkerRole: userRole }, reason.trim());
             setShowReject(false);
           }}
-          className="flex-1 py-1.5 rounded-md bg-red-600 text-white text-xs font-semibold disabled:opacity-40 hover:bg-red-700"
+          className="flex-1 py-1.5 rounded-md bg-red-600 text-white text-body-sm font-semibold disabled:opacity-40 hover:bg-red-700"
         >
           Confirm Rejection
         </button>
         <button
           type="button"
           onClick={() => { setShowReject(false); setReason(''); }}
-          className="px-3 py-1.5 text-xs text-muted-foreground border border-border rounded-md"
+          className="px-3 py-1.5 text-body-sm text-muted-foreground border border-border rounded-md"
         >
           Cancel
         </button>
@@ -533,14 +533,14 @@ function ProceedOnShortfallSection({
       <div className="rounded-xl border border-accent-1-border bg-accent-1-subtle/40 overflow-hidden">
         <div className="px-4 py-3 border-b border-accent-1-border bg-accent-1-subtle flex items-center gap-2">
           <ShieldAlert className="size-3.5 text-violet-600 shrink-0" />
-          <p className="text-xs font-semibold text-violet-800 flex-1">
+          <p className="text-body-sm font-semibold text-violet-800 flex-1">
             Proceed on Shortfall — Approved
           </p>
-          <span className="inline-flex items-center gap-0.5 text-4xs font-bold uppercase tracking-wide bg-violet-200 text-violet-800 border border-violet-300 px-1.5 py-0.5 rounded-sm">
+          <span className="inline-flex items-center gap-0.5 text-micro font-bold uppercase tracking-wide bg-violet-200 text-violet-800 border border-violet-300 px-1.5 py-0.5 rounded-sm">
             <Lock className="size-2.5" /> Exception close
           </span>
         </div>
-        <div className="px-4 py-3 text-xs space-y-1.5">
+        <div className="px-4 py-3 text-body-sm space-y-1.5">
           <p className="text-foreground">
             Shortfall of <span className="font-semibold font-mono">{fmtINR(shortfallAmount)}</span> authorised.
             Funds check closed via exception.
@@ -550,7 +550,7 @@ function ProceedOnShortfallSection({
             {' '}({sfRequest.checkerRole})
             {' '}· {relTime(sfRequest.decidedAt!)}
           </p>
-          <p className="text-3xs text-muted-foreground/60 italic">
+          <p className="text-caption-sm text-muted-foreground/60 italic">
             Note: This closure is recorded as an exception — it is not identical to a fully-realised clean close.
             Reason: &ldquo;{sfRequest.reason}&rdquo;
           </p>
@@ -565,21 +565,21 @@ function ProceedOnShortfallSection({
       <div className="rounded-xl border border-warning-border bg-warning-subtle/30 overflow-hidden">
         <div className="px-4 py-2.5 border-b border-warning-border flex items-center gap-2">
           <Clock className="size-3.5 text-amber-600 shrink-0" />
-          <p className="text-xs font-semibold text-amber-800 flex-1">
+          <p className="text-body-sm font-semibold text-amber-800 flex-1">
             Proceed on Shortfall — Awaiting Sign-off
           </p>
-          <span className="inline-flex items-center gap-0.5 text-4xs font-bold uppercase tracking-wide bg-amber-200 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded-sm">
+          <span className="inline-flex items-center gap-0.5 text-micro font-bold uppercase tracking-wide bg-amber-200 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded-sm">
             <Lock className="size-2.5" /> 2nd sign-off
           </span>
         </div>
         <div className="px-4 py-3 space-y-3">
-          <div className="text-xs space-y-1.5">
+          <div className="text-body-sm space-y-1.5">
             <p className="text-foreground">
               Shortfall: <span className="font-mono font-semibold">{fmtINR(sfRequest.shortfallAmount)}</span>
               {' '}· Received: <span className="font-mono font-semibold">{fmtINR(sfRequest.receivedAmount)}</span>
             </p>
             <p className="text-muted-foreground">Reason: &ldquo;{sfRequest.reason}&rdquo;</p>
-            <p className="flex items-center gap-1 text-3xs text-muted-foreground">
+            <p className="flex items-center gap-1 text-caption-sm text-muted-foreground">
               <User className="size-2.5 shrink-0" />
               Requested by {sfRequest.makerName} · {relTime(sfRequest.requestedAt)}
             </p>
@@ -596,7 +596,7 @@ function ProceedOnShortfallSection({
             </div>
           )}
           {(!isChecker || isMaker) && (
-            <p className="text-2xs text-warning-emphasis italic">
+            <p className="text-caption text-warning-emphasis italic">
               {isMaker
                 ? 'You submitted this — a different Senior Ops / Manager must decide.'
                 : 'Awaiting Senior Ops / Manager sign-off.'}
@@ -611,10 +611,10 @@ function ProceedOnShortfallSection({
   if (sfRequest?.status === 'REJECTED') {
     return (
       <div className="space-y-2">
-        <div className="rounded-xl border border-destructive-border bg-destructive-subtle/40 px-4 py-3 text-xs space-y-1">
+        <div className="rounded-xl border border-destructive-border bg-destructive-subtle/40 px-4 py-3 text-body-sm space-y-1">
           <p className="font-semibold text-red-800">Proceed on Shortfall — Rejected</p>
           <p className="text-destructive-emphasis">&ldquo;{sfRequest.rejectionReason}&rdquo;</p>
-          <p className="text-3xs text-red-600/70">
+          <p className="text-caption-sm text-red-600/70">
             By {sfRequest.checkerName} · {relTime(sfRequest.decidedAt!)}
           </p>
         </div>
@@ -643,10 +643,10 @@ function ShortfallForm({
       <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg border border-red-300 bg-destructive-subtle">
         <AlertTriangle className="size-3.5 text-red-600 shrink-0 mt-0.5" />
         <div>
-          <p className="text-xs font-semibold text-red-800">
+          <p className="text-body-sm font-semibold text-red-800">
             Cannot proceed — no funds have been received yet
           </p>
-          <p className="text-3xs text-destructive-emphasis mt-0.5">
+          <p className="text-caption-sm text-destructive-emphasis mt-0.5">
             BR-PRP-51: At least some funds must be received before a proceed-on-shortfall can be authorised.
           </p>
         </div>
@@ -657,13 +657,13 @@ function ShortfallForm({
   return (
     <div className="space-y-3">
       <div>
-        <label className="text-xs text-muted-foreground block mb-1.5">Reason</label>
+        <label className="text-body-sm text-muted-foreground block mb-1.5">Reason</label>
         <textarea
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           placeholder="Explain why proceeding despite the shortfall is acceptable…"
           rows={3}
-          className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm resize-none outline-none focus:ring-1 focus:ring-ring"
+          className="w-full rounded-lg border border-input bg-background px-3 py-2 text-body resize-none outline-none focus:ring-1 focus:ring-ring"
         />
       </div>
       <div className="flex justify-end gap-2">
@@ -671,7 +671,7 @@ function ShortfallForm({
           type="button"
           disabled={!reason.trim()}
           onClick={handleSubmit}
-          className="px-4 py-2 rounded-lg bg-foreground text-background text-xs font-medium disabled:opacity-40 hover:opacity-90"
+          className="px-4 py-2 rounded-lg bg-foreground text-background text-body-sm font-medium disabled:opacity-40 hover:opacity-90"
         >
           Submit for Approval
         </button>
@@ -679,7 +679,7 @@ function ShortfallForm({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-lg border border-border text-xs font-medium text-muted-foreground hover:text-foreground"
+            className="px-4 py-2 rounded-lg border border-border text-body-sm font-medium text-muted-foreground hover:text-foreground"
           >
             Close
           </button>
@@ -698,8 +698,8 @@ function FundsBlockedState({ blockedOn }: { blockedOn?: string }) {
         <Lock className="size-5 text-muted-foreground" />
       </div>
       <div>
-        <p className="text-sm font-medium text-foreground">Funds check is not yet open</p>
-        <p className="text-xs text-muted-foreground mt-1 max-w-xs mx-auto">
+        <p className="text-body font-medium text-foreground">Funds check is not yet open</p>
+        <p className="text-body-sm text-muted-foreground mt-1 max-w-xs mx-auto">
           {blockedOn ? (
             <>
               Funds check is waiting on{' '}
@@ -722,8 +722,8 @@ function FundsCancelledState() {
         <Info className="size-5 text-muted-foreground/50" />
       </div>
       <div>
-        <p className="text-sm font-medium text-muted-foreground">Funds check cancelled</p>
-        <p className="text-xs text-muted-foreground/70 mt-1 max-w-xs mx-auto">
+        <p className="text-body font-medium text-muted-foreground">Funds check cancelled</p>
+        <p className="text-body-sm text-muted-foreground/70 mt-1 max-w-xs mx-auto">
           This proposal was withdrawn before the funding requirement opened.
           No billing record was raised.
         </p>
@@ -765,12 +765,12 @@ function PremiumLanePanel({ billedAmount, currency, status, exceptionClose, lane
     <div className="rounded-xl border border-border/40 px-4 py-3 flex flex-col gap-3 bg-card">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-foreground">Premium Bifurcation</h3>
+        <h3 className="text-body font-semibold text-foreground">Premium Bifurcation</h3>
         <div className="flex items-center gap-2">
           {exceptionClose && (
-            <span className="text-3xs text-violet-600 font-medium">Exception close</span>
+            <span className="text-caption-sm text-violet-600 font-medium">Exception close</span>
           )}
-          <span className={cn('text-3xs font-medium px-1.5 py-0.5 rounded border', sc.cls)}>
+          <span className={cn('text-caption-sm font-medium px-1.5 py-0.5 rounded border', sc.cls)}>
             {sc.label}
           </span>
         </div>
@@ -780,18 +780,18 @@ function PremiumLanePanel({ billedAmount, currency, status, exceptionClose, lane
       <div className="flex flex-col gap-1 mb-1">
         {billedAmount > 0 ? (
           <>
-            <span className="text-3xl font-bold tabular-nums text-foreground leading-none">
+            <span className="text-display font-bold tabular-nums text-foreground leading-none">
               {fmtINR(totalGWP)}
             </span>
-            <p className="text-3xs text-muted-foreground leading-snug mt-0.5">
+            <p className="text-caption-sm text-muted-foreground leading-snug mt-0.5">
               {totalLives > 0 ? `${totalLives.toLocaleString('en-IN')} lives` : (currency === 'INR' ? 'Indian Rupees' : currency)}
               {' · GST @ 18% incl.'}
             </p>
           </>
         ) : (
           <>
-            <span className="text-3xl font-bold tabular-nums text-muted-foreground/30 leading-none">—</span>
-            <p className="text-3xs text-muted-foreground/50 leading-snug mt-0.5">Not yet billed · GST @ 18% incl.</p>
+            <span className="text-display font-bold tabular-nums text-muted-foreground/30 leading-none">—</span>
+            <p className="text-caption-sm text-muted-foreground/50 leading-snug mt-0.5">Not yet billed · GST @ 18% incl.</p>
           </>
         )}
       </div>
@@ -802,7 +802,7 @@ function PremiumLanePanel({ billedAmount, currency, status, exceptionClose, lane
           const pct = billedAmount > 0 ? Math.round((lane.premium / billedAmount) * 100) : 0;
           return (
             <div key={lane.lane + i} className="flex items-start justify-between gap-2">
-              <span className="text-2xs text-muted-foreground flex items-start gap-1.5">
+              <span className="text-caption text-muted-foreground flex items-start gap-1.5">
                 {lane.lane === 'STP'
                   ? <CheckCircle2 className="size-3 text-green-600 shrink-0 mt-0.5" />
                   : <Clock className="size-3 text-amber-500 shrink-0 mt-0.5" />
@@ -810,8 +810,8 @@ function PremiumLanePanel({ billedAmount, currency, status, exceptionClose, lane
                 <span>{lane.label}<br />{lane.lives.toLocaleString('en-IN')} lives</span>
               </span>
               <div className="flex items-center gap-1.5 shrink-0">
-                <span className="text-3xs text-muted-foreground tabular-nums">{pct}%</span>
-                <span className="text-2xs tabular-nums font-medium text-foreground">{fmtINR(lane.premium)}</span>
+                <span className="text-caption-sm text-muted-foreground tabular-nums">{pct}%</span>
+                <span className="text-caption tabular-nums font-medium text-foreground">{fmtINR(lane.premium)}</span>
               </div>
             </div>
           );
@@ -819,14 +819,14 @@ function PremiumLanePanel({ billedAmount, currency, status, exceptionClose, lane
           <>
             {(['STP', 'NSTP'] as const).map(l => (
               <div key={l} className="flex items-start justify-between gap-2">
-                <span className="text-2xs text-muted-foreground/40 flex items-start gap-1.5">
+                <span className="text-caption text-muted-foreground/40 flex items-start gap-1.5">
                   {l === 'STP'
                     ? <CheckCircle2 className="size-3 text-muted-foreground/30 shrink-0 mt-0.5" />
                     : <Clock className="size-3 text-muted-foreground/30 shrink-0 mt-0.5" />
                   }
                   <span>{l} lane<br />— lives</span>
                 </span>
-                <span className="text-2xs tabular-nums font-medium text-muted-foreground/30">—</span>
+                <span className="text-caption tabular-nums font-medium text-muted-foreground/30">—</span>
               </div>
             ))}
           </>
@@ -836,27 +836,27 @@ function PremiumLanePanel({ billedAmount, currency, status, exceptionClose, lane
       {/* Base + GST breakdown */}
       <div className="border-t border-dashed border-border/40 mt-1 pt-2.5 flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-2xs font-semibold text-foreground">Base premium</span>
-          <span className="text-2xs tabular-nums font-semibold text-foreground">{billedAmount > 0 ? fmtINR(basePremium) : '—'}</span>
+          <span className="text-caption font-semibold text-foreground">Base premium</span>
+          <span className="text-caption tabular-nums font-semibold text-foreground">{billedAmount > 0 ? fmtINR(basePremium) : '—'}</span>
         </div>
         <div className="flex items-center justify-between gap-2">
-          <span className="text-2xs text-muted-foreground">GST @ 18%</span>
-          <span className="text-2xs tabular-nums text-muted-foreground">{billedAmount > 0 ? fmtINR(gst) : '—'}</span>
+          <span className="text-caption text-muted-foreground">GST @ 18%</span>
+          <span className="text-caption tabular-nums text-muted-foreground">{billedAmount > 0 ? fmtINR(gst) : '—'}</span>
         </div>
       </div>
 
       {/* Final total */}
       <div className="border-t border-border/30 mt-1 pt-2.5 flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-foreground">Final GWP (invoice amount)</span>
-        <span className="text-sm font-bold tabular-nums text-foreground">{billedAmount > 0 ? fmtINR(totalGWP) : '—'}</span>
+        <span className="text-body-sm font-semibold text-foreground">Final GWP (invoice amount)</span>
+        <span className="text-body font-bold tabular-nums text-foreground">{billedAmount > 0 ? fmtINR(totalGWP) : '—'}</span>
       </div>
 
       {/* Actions */}
       <div className="border-t border-border/30 mt-2 pt-3 flex flex-col gap-2">
-        <Button variant="outline" className="w-full h-9 text-xs gap-1.5 text-muted-foreground" disabled={billedAmount === 0}>
+        <Button variant="outline" className="w-full h-9 text-body-sm gap-1.5 text-muted-foreground" disabled={billedAmount === 0}>
           <Download className="size-3.5" /> GWP Breakdown (.xlsx)
         </Button>
-        <Button className="w-full h-9 text-xs gap-1.5" disabled={billedAmount === 0}>
+        <Button className="w-full h-9 text-body-sm gap-1.5" disabled={billedAmount === 0}>
           <FileText className="size-3.5" /> Raise Premium Invoice
         </Button>
       </div>
@@ -892,22 +892,22 @@ function FloatAccountCard({
       >
         <div className="absolute inset-0" style={{ backgroundImage: 'radial-gradient(circle, rgba(0,0,0,0.04) 1px, transparent 1px)', backgroundSize: '18px 18px' }} />
         <div className="relative flex flex-col gap-0.5 min-w-0">
-          <p className="text-3xs font-semibold uppercase tracking-widest text-zinc-500">Float Account</p>
+          <p className="text-caption-sm font-semibold uppercase tracking-widest text-zinc-500">Float Account</p>
           {clientName && (
-            <p className="text-sm font-semibold text-zinc-800 truncate">{clientName}</p>
+            <p className="text-body font-semibold text-zinc-800 truncate">{clientName}</p>
           )}
           {partyRef && (
-            <p className="font-mono text-3xs text-zinc-500">{partyRef}</p>
+            <p className="font-mono text-caption-sm text-zinc-500">{partyRef}</p>
           )}
         </div>
         <div className="relative flex flex-col items-end shrink-0 gap-2">
           <div className="text-right">
-            <p className="text-3xs font-medium text-zinc-500 uppercase tracking-wider mb-0.5">Balance</p>
-            <p className="text-2xl font-bold tracking-tight text-zinc-800 tabular-nums">{fmtINR(floatBalance)}</p>
+            <p className="text-caption-sm font-medium text-zinc-500 uppercase tracking-wider mb-0.5">Balance</p>
+            <p className="text-heading-lg font-bold tracking-tight text-zinc-800 tabular-nums">{fmtINR(floatBalance)}</p>
           </div>
           {/* Overall requirement realized badge — distinct from per-transaction matched */}
           <span className={cn(
-            'inline-flex items-center gap-1 text-3xs font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full border',
+            'inline-flex items-center gap-1 text-caption-sm font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full border',
             isRealized
               ? 'bg-success-subtle text-success-emphasis border-success-border'
               : 'bg-white/60 text-zinc-500 border-zinc-300',
@@ -921,25 +921,25 @@ function FloatAccountCard({
       {/* Metrics + action */}
       <div className="bg-background px-5 py-4 flex items-center gap-0 divide-x divide-border/40">
         <div className="flex flex-col gap-0.5 pr-5">
-          <p className="text-3xs text-muted-foreground uppercase tracking-wider">Applied</p>
-          <p className="text-sm font-semibold text-foreground tabular-nums">
+          <p className="text-caption-sm text-muted-foreground uppercase tracking-wider">Applied</p>
+          <p className="text-body font-semibold text-foreground tabular-nums">
             {applied > 0 ? fmtINR(applied) : '—'}
           </p>
-          <p className="text-3xs text-muted-foreground">To this policy</p>
+          <p className="text-caption-sm text-muted-foreground">To this policy</p>
         </div>
         <div className="flex flex-col gap-0.5 px-5">
-          <p className="text-3xs text-muted-foreground uppercase tracking-wider">Still to Collect</p>
-          <p className={cn('text-sm font-semibold tabular-nums', stillToCollect > 0 ? 'text-warning-emphasis' : 'text-success-emphasis')}>
+          <p className="text-caption-sm text-muted-foreground uppercase tracking-wider">Still to Collect</p>
+          <p className={cn('text-body font-semibold tabular-nums', stillToCollect > 0 ? 'text-warning-emphasis' : 'text-success-emphasis')}>
             {stillToCollect > 0 ? fmtINR(stillToCollect) : '—'}
           </p>
-          <p className="text-3xs text-muted-foreground">
+          <p className="text-caption-sm text-muted-foreground">
             {stillToCollect > 0 ? 'After float applied' : 'Fully covered'}
           </p>
         </div>
         <div className="flex flex-col gap-2 pl-5 ml-auto">
           <button
             type="button"
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-background text-xs font-medium text-foreground hover:bg-muted/40 transition-colors whitespace-nowrap"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-background text-body-sm font-medium text-foreground hover:bg-muted/40 transition-colors whitespace-nowrap"
           >
             <PlusCircle className="size-3.5" />
             Add Balance
@@ -947,7 +947,7 @@ function FloatAccountCard({
           {stillToCollect > 0 && (
             <button
               type="button"
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-amber-300 bg-warning-subtle text-xs font-medium text-amber-800 hover:bg-amber-100 transition-colors whitespace-nowrap"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-amber-300 bg-warning-subtle text-body-sm font-medium text-amber-800 hover:bg-amber-100 transition-colors whitespace-nowrap"
             >
               <ShieldAlert className="size-3.5 text-amber-600" />
               Proceed with shortfall of {fmtINR(stillToCollect)}
@@ -960,7 +960,7 @@ function FloatAccountCard({
       <button
         type="button"
         onClick={() => setShowStatement(v => !v)}
-        className="w-full flex items-center justify-between px-5 py-3 border-t border-border/40 bg-background hover:bg-muted/20 transition-colors text-xs font-medium text-foreground"
+        className="w-full flex items-center justify-between px-5 py-3 border-t border-border/40 bg-background hover:bg-muted/20 transition-colors text-body-sm font-medium text-foreground"
       >
         <span>Account Statement</span>
         {showStatement ? <ChevronUp className="size-3.5 text-muted-foreground" /> : <ChevronDown className="size-3.5 text-muted-foreground" />}
@@ -974,15 +974,15 @@ function FloatAccountCard({
                 <ArrowDownLeft className="size-3.5 text-green-600" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="font-mono text-xs font-medium text-foreground">{entry.utr}</p>
-                {entry.remarks && <p className="text-3xs text-muted-foreground mt-0.5 truncate">{entry.remarks}</p>}
+                <p className="font-mono text-body-sm font-medium text-foreground">{entry.utr}</p>
+                {entry.remarks && <p className="text-caption-sm text-muted-foreground mt-0.5 truncate">{entry.remarks}</p>}
               </div>
               <div className="text-right shrink-0">
-                <p className="text-sm font-semibold tabular-nums text-foreground">{fmtINR(entry.amount)}</p>
-                <p className="text-3xs text-muted-foreground">{fmtDate(entry.receivedAt)}</p>
+                <p className="text-body font-semibold tabular-nums text-foreground">{fmtINR(entry.amount)}</p>
+                <p className="text-caption-sm text-muted-foreground">{fmtDate(entry.receivedAt)}</p>
               </div>
               <span className={cn(
-                'self-start inline-flex items-center gap-1 text-3xs font-medium px-1.5 py-0.5 rounded border shrink-0 mt-0.5',
+                'self-start inline-flex items-center gap-1 text-caption-sm font-medium px-1.5 py-0.5 rounded border shrink-0 mt-0.5',
                 entry.isRealized
                   ? 'bg-success-subtle text-success-emphasis border-success-border'
                   : 'bg-warning-subtle text-warning-emphasis border-warning-border',
@@ -1012,8 +1012,8 @@ function FundingLegsCard({ legs }: { legs: FundingLeg[] }) {
     <div className="flex flex-col gap-2">
       {/* Section header */}
       <div className="flex items-center justify-between px-0.5">
-        <h3 className="text-sm font-semibold text-foreground">Funding Legs</h3>
-        <span className="text-3xs text-muted-foreground">
+        <h3 className="text-body font-semibold text-foreground">Funding Legs</h3>
+        <span className="text-caption-sm text-muted-foreground">
           Balance due:{' '}
           <span className={cn('font-semibold tabular-nums', balanceDue > 0 ? 'text-warning-emphasis' : 'text-success-emphasis')}>
             {balanceDue > 0 ? fmtINR(balanceDue) : '✓ Nil'}
@@ -1045,16 +1045,16 @@ function FundingLegsCard({ legs }: { legs: FundingLeg[] }) {
                 <div className="size-6 rounded-full bg-muted/60 flex items-center justify-center shrink-0">
                   <Icon className="size-3 text-muted-foreground" />
                 </div>
-                <span className="text-sm font-medium text-foreground truncate">{leg.label}</span>
+                <span className="text-body font-medium text-foreground truncate">{leg.label}</span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 {!isWaived && (
-                  <span className="text-sm font-semibold tabular-nums text-foreground">
+                  <span className="text-body font-semibold tabular-nums text-foreground">
                     {fmtINR(leg.collectedAmount)}
                   </span>
                 )}
                 <span className={cn(
-                  'inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium',
+                  'inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-medium',
                   sc.cls,
                 )}>
                   {sc.label}
@@ -1066,10 +1066,10 @@ function FundingLegsCard({ legs }: { legs: FundingLeg[] }) {
             {(leg.transactionRef || cutoffLabel) && (
               <div className="pl-8 flex flex-wrap items-center gap-x-3 gap-y-0.5">
                 {leg.transactionRef && (
-                  <span className="font-mono text-3xs text-muted-foreground">{leg.transactionRef}</span>
+                  <span className="font-mono text-caption-sm text-muted-foreground">{leg.transactionRef}</span>
                 )}
                 {cutoffLabel && (
-                  <span className="text-3xs text-muted-foreground">
+                  <span className="text-caption-sm text-muted-foreground">
                     Value-date cutoff: <span className="font-medium">{cutoffLabel}</span>
                     {leg.status === 'REALIZED' && <span className="ml-1 text-green-600 font-medium">✓ within cutoff</span>}
                     {leg.status === 'PARTIAL'  && <span className="ml-1 text-amber-600 font-medium">⚠ partial</span>}
@@ -1081,7 +1081,7 @@ function FundingLegsCard({ legs }: { legs: FundingLeg[] }) {
             {/* Progress bar */}
             {isWaived ? (
               <div className="pl-8">
-                <span className="text-3xs text-muted-foreground/60 italic">Waived — no collection required</span>
+                <span className="text-caption-sm text-muted-foreground/60 italic">Waived — no collection required</span>
               </div>
             ) : (
               <div className="pl-8 flex flex-col gap-1">
@@ -1092,9 +1092,9 @@ function FundingLegsCard({ legs }: { legs: FundingLeg[] }) {
                   />
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-3xs text-muted-foreground">{pct}%</span>
-                  <span className={cn('text-3xs font-medium tabular-nums', deltaCls)}>{deltaText}</span>
-                  <span className="text-3xs text-muted-foreground tabular-nums">of {fmtINR(leg.expectedAmount)}</span>
+                  <span className="text-caption-sm text-muted-foreground">{pct}%</span>
+                  <span className={cn('text-caption-sm font-medium tabular-nums', deltaCls)}>{deltaText}</span>
+                  <span className="text-caption-sm text-muted-foreground tabular-nums">of {fmtINR(leg.expectedAmount)}</span>
                 </div>
               </div>
             )}
@@ -1118,8 +1118,8 @@ function TransactionRegisterCard({ reconciliation }: { reconciliation: Reconcili
     <div className="flex flex-col gap-2">
       {/* Section header — same pattern as Funding Legs */}
       <div className="flex items-center justify-between px-0.5">
-        <h3 className="text-sm font-semibold text-foreground">Float Transaction History</h3>
-        <span className="text-3xs text-muted-foreground">
+        <h3 className="text-body font-semibold text-foreground">Float Transaction History</h3>
+        <span className="text-caption-sm text-muted-foreground">
           Received: <span className="font-semibold tabular-nums text-foreground">{fmtINR(totalReceived)}</span>
         </span>
       </div>
@@ -1132,17 +1132,17 @@ function TransactionRegisterCard({ reconciliation }: { reconciliation: Reconcili
               <ArrowDownLeft className="size-3.5 text-green-600" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="font-mono text-xs font-medium text-foreground">{entry.utr}</p>
+              <p className="font-mono text-body-sm font-medium text-foreground">{entry.utr}</p>
               {entry.remarks && (
-                <p className="text-3xs text-muted-foreground mt-0.5 truncate">{entry.remarks}</p>
+                <p className="text-caption-sm text-muted-foreground mt-0.5 truncate">{entry.remarks}</p>
               )}
             </div>
             <div className="text-right shrink-0">
-              <p className="text-sm font-semibold tabular-nums text-foreground">{fmtINR(entry.amount)}</p>
-              <p className="text-3xs text-muted-foreground">{fmtDate(entry.receivedAt)}</p>
+              <p className="text-body font-semibold tabular-nums text-foreground">{fmtINR(entry.amount)}</p>
+              <p className="text-caption-sm text-muted-foreground">{fmtDate(entry.receivedAt)}</p>
             </div>
             <span className={cn(
-              'self-start inline-flex items-center gap-1 text-3xs font-medium px-1.5 py-0.5 rounded border shrink-0 mt-0.5',
+              'self-start inline-flex items-center gap-1 text-caption-sm font-medium px-1.5 py-0.5 rounded border shrink-0 mt-0.5',
               entry.isRealized
                 ? 'bg-success-subtle text-success-emphasis border-success-border'
                 : 'bg-warning-subtle text-warning-emphasis border-warning-border',
@@ -1203,7 +1203,7 @@ export function FundsTab({ fundsData, proposalId, clientName, partyRef }: {
     <div className="flex flex-col h-full overflow-hidden">
       {/* Header */}
       <div className="shrink-0 bg-background px-4 pt-4 pb-3 border-b border-border/40 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-foreground">Payments</h3>
+        <h3 className="text-body font-semibold text-foreground">Payments</h3>
       </div>
 
       {/* Two-column body — each column scrolls independently */}

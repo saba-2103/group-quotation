@@ -179,7 +179,7 @@ const REQ_BADGE: Record<RequirementStatus, { label: string; cls: string }> = {
 function ReqStatusBadge({ status }: { status: RequirementStatus }) {
   const { label, cls } = REQ_BADGE[status];
   return (
-    <span className={cn('px-2.5 py-1 rounded-full border text-3xs font-semibold uppercase tracking-wide', cls)}>
+    <span className={cn('px-2.5 py-1 rounded-full border text-caption-sm font-semibold uppercase tracking-wide', cls)}>
       {label}
     </span>
   );
@@ -191,7 +191,7 @@ function SectionDivider({ label, icon: Icon }: { label: string; icon?: React.FC<
   return (
     <div className="flex items-center gap-2">
       {Icon && <Icon className="size-3.5 text-muted-foreground shrink-0" />}
-      <p className="text-sm font-semibold text-foreground">{label}</p>
+      <p className="text-body font-semibold text-foreground">{label}</p>
     </div>
   );
 }
@@ -206,12 +206,12 @@ function FormField({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <Label className="text-xs font-medium text-foreground">
+      <Label className="text-body-sm font-medium text-foreground">
         {label}
         {required && <span className="text-red-500 ml-0.5">*</span>}
       </Label>
       {children}
-      {hint && <p className="text-2xs text-muted-foreground">{hint}</p>}
+      {hint && <p className="text-caption text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -227,7 +227,7 @@ function FormSelect({
 }) {
   return (
     <Select value={value || undefined} onValueChange={onChange} disabled={disabled}>
-      <SelectTrigger className="h-9 text-sm">
+      <SelectTrigger className="h-9 text-body">
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
@@ -243,8 +243,8 @@ function FormSelect({
 function FieldRow({ label, value }: { label: string; value?: React.ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-6 py-2.5 border-b border-border/10 last:border-0">
-      <span className="text-xs text-muted-foreground shrink-0">{label}</span>
-      <span className="text-sm font-medium text-foreground text-right">
+      <span className="text-body-sm text-muted-foreground shrink-0">{label}</span>
+      <span className="text-body font-medium text-foreground text-right">
         {value ?? <span className="text-muted-foreground/60 font-normal">—</span>}
       </span>
     </div>
@@ -254,7 +254,7 @@ function FieldRow({ label, value }: { label: string; value?: React.ReactNode }) 
 /** Compact inline row used inside nested blocks */
 function InlineRow({ label, value }: { label: string; value?: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4 text-xs py-1">
+    <div className="flex items-center justify-between gap-4 text-body-sm py-1">
       <span className="text-muted-foreground">{label}</span>
       <span className="font-medium text-foreground text-right">
         {value ?? <span className="text-muted-foreground/50 font-normal">—</span>}
@@ -268,11 +268,11 @@ function ActorTag({ stamp }: { stamp: ActorStamp }) {
   const initials = stamp.name.split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
   return (
     <span className="flex items-center gap-1.5">
-      <div className="size-5 rounded-full bg-muted flex items-center justify-center shrink-0 text-4xs font-bold text-foreground/60">
+      <div className="size-5 rounded-full bg-muted flex items-center justify-center shrink-0 text-micro font-bold text-foreground/60">
         {initials}
       </div>
       <span className="font-medium text-foreground">{stamp.name}</span>
-      <span className="text-2xs text-muted-foreground">· {stamp.role} · {relTime(stamp.at)}</span>
+      <span className="text-caption text-muted-foreground">· {stamp.role} · {relTime(stamp.at)}</span>
     </span>
   );
 }
@@ -287,11 +287,11 @@ function MakerCheckerStrip({
 }) {
   if (!maker && !checker && !awaitingCheckFrom) return null;
   return (
-    <div className="rounded-xl border border-border/40 bg-muted/50 px-4 py-3 flex items-center justify-between gap-4 text-xs">
+    <div className="rounded-xl border border-border/40 bg-muted/50 px-4 py-3 flex items-center justify-between gap-4 text-body-sm">
       {/* Maker — left */}
       {maker ? (
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-4xs font-bold uppercase tracking-wider text-muted-foreground bg-background border border-border/60 px-1.5 py-0.5 rounded shrink-0">Maker</span>
+          <span className="text-micro font-bold uppercase tracking-wider text-muted-foreground bg-background border border-border/60 px-1.5 py-0.5 rounded shrink-0">Maker</span>
           <ActorTag stamp={maker} />
         </div>
       ) : <div />}
@@ -299,7 +299,7 @@ function MakerCheckerStrip({
       {/* Checker — right */}
       {checker ? (
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-4xs font-bold uppercase tracking-wider text-success-alt-emphasis bg-success-alt-subtle border border-success-alt-border px-1.5 py-0.5 rounded shrink-0">Checker</span>
+          <span className="text-micro font-bold uppercase tracking-wider text-success-alt-emphasis bg-success-alt-subtle border border-success-alt-border px-1.5 py-0.5 rounded shrink-0">Checker</span>
           <ActorTag stamp={checker} />
         </div>
       ) : awaitingCheckFrom ? (
@@ -318,7 +318,7 @@ function MakerCheckerStrip({
 function ServicingBlock({ cfg }: { cfg: ServicingConfig }) {
   return (
     <div className="rounded-lg bg-muted/30 border border-border/30 px-4 py-3">
-      <p className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">
+      <p className="text-caption-sm font-semibold uppercase tracking-wide text-muted-foreground mb-2">
         Servicing Config
       </p>
       <div className="space-y-0.5">
@@ -344,7 +344,7 @@ function SignersTable({
     return (
       <div className="flex flex-col items-center gap-2 py-8 rounded-xl border border-dashed border-border/50 bg-muted/10">
         <Users className="size-5 text-muted-foreground/30" />
-        <p className="text-xs text-muted-foreground">No signers designated yet</p>
+        <p className="text-body-sm text-muted-foreground">No signers designated yet</p>
       </div>
     );
   }
@@ -354,16 +354,16 @@ function SignersTable({
         const initials = s.name.split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
         return (
           <div key={s.id} className="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-border/40 bg-muted/10 hover:bg-muted/20 transition-colors">
-            <div className="size-8 rounded-full bg-muted flex items-center justify-center shrink-0 text-xs font-bold text-foreground/60">
+            <div className="size-8 rounded-full bg-muted flex items-center justify-center shrink-0 text-body-sm font-bold text-foreground/60">
               {initials}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-foreground leading-tight">{s.name}</p>
-              <p className="text-xs text-muted-foreground">{s.role}</p>
+              <p className="text-body font-semibold text-foreground leading-tight">{s.name}</p>
+              <p className="text-body-sm text-muted-foreground">{s.role}</p>
             </div>
             <div className="flex flex-col items-end gap-1 shrink-0">
-              <span className="text-3xs font-medium text-foreground/70 bg-muted px-2 py-0.5 rounded-full">{s.scope}</span>
-              <span className="text-3xs text-muted-foreground tabular-nums">{s.authorityLimit}</span>
+              <span className="text-caption-sm font-medium text-foreground/70 bg-muted px-2 py-0.5 rounded-full">{s.scope}</span>
+              <span className="text-caption-sm text-muted-foreground tabular-nums">{s.authorityLimit}</span>
             </div>
             {!locked && onRemove && (
               <button
@@ -618,8 +618,8 @@ function DealSetupOpen({
         <div className="flex items-start gap-2.5 px-4 py-3 rounded-lg border border-destructive-border bg-destructive-subtle/50">
           <XCircle className="size-4 text-red-600 shrink-0 mt-0.5" />
           <div>
-            <p className="text-xs font-semibold text-red-800">Rejected — rework required</p>
-            <p className="text-xs text-destructive-emphasis mt-0.5">{rejectionReason}</p>
+            <p className="text-body-sm font-semibold text-red-800">Rejected — rework required</p>
+            <p className="text-body-sm text-destructive-emphasis mt-0.5">{rejectionReason}</p>
           </div>
         </div>
       )}
@@ -629,20 +629,20 @@ function DealSetupOpen({
       <div className="rounded-xl border border-border/40 bg-background px-4 py-4 flex flex-col gap-4">
         <div className="grid grid-cols-3 gap-4">
           <FormField label="Effective Date" required>
-            <Input type="date" value={effectiveDate} onChange={(e) => setEffectiveDate(e.target.value)} className="h-10 text-sm" />
+            <Input type="date" value={effectiveDate} onChange={(e) => setEffectiveDate(e.target.value)} className="h-10 text-body" />
           </FormField>
           <FormField label="Policy End Date">
             <Input
               type="date"
               disabled
               value={effectiveDate ? (() => { const d = new Date(effectiveDate); d.setFullYear(d.getFullYear() + 1); d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10); })() : ''}
-              className="h-10 text-sm bg-muted/30"
+              className="h-10 text-body bg-muted/30"
             />
-            <p className="text-2xs text-muted-foreground mt-1">Auto-calculated: effective date + 1 year.</p>
+            <p className="text-caption text-muted-foreground mt-1">Auto-calculated: effective date + 1 year.</p>
           </FormField>
           <FormField label="Original Commencement Date" hint="Leave blank for new policies without a prior commencement date.">
-            <Input type="date" value={origCommencement} onChange={(e) => setOrigCommencement(e.target.value)} disabled={noOrigCommencement} className="h-10 text-sm" />
-            <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer mt-1">
+            <Input type="date" value={origCommencement} onChange={(e) => setOrigCommencement(e.target.value)} disabled={noOrigCommencement} className="h-10 text-body" />
+            <label className="flex items-center gap-2 text-body-sm text-muted-foreground cursor-pointer mt-1">
               <input type="checkbox" checked={noOrigCommencement}
                 onChange={(e) => { setNoOrigCommencement(e.target.checked); if (e.target.checked) setOrigCommencement(''); }}
                 className="rounded border-input" />
@@ -674,8 +674,8 @@ function DealSetupOpen({
                     : 'border-border bg-card hover:border-foreground/20 hover:bg-muted/30',
                 )}
               >
-                <span className="text-xs font-semibold text-foreground">{l}</span>
-                <span className="text-3xs text-muted-foreground leading-tight">{s}</span>
+                <span className="text-body-sm font-semibold text-foreground">{l}</span>
+                <span className="text-caption-sm text-muted-foreground leading-tight">{s}</span>
               </button>
             ))}
           </div>
@@ -697,8 +697,8 @@ function DealSetupOpen({
                     : 'border-border bg-card hover:border-foreground/20 hover:bg-muted/30',
                 )}
               >
-                <span className="text-xs font-semibold text-foreground">{l}</span>
-                <span className="text-3xs text-muted-foreground leading-tight">{s}</span>
+                <span className="text-body-sm font-semibold text-foreground">{l}</span>
+                <span className="text-caption-sm text-muted-foreground leading-tight">{s}</span>
               </button>
             ))}
           </div>
@@ -715,7 +715,7 @@ function DealSetupOpen({
               <button key={v} type="button"
                 onClick={() => setCollectionFreq(collectionFreq === v ? '' : v)}
                 className={cn(
-                  'px-3 py-1.5 rounded-full border-2 text-xs font-medium transition-all',
+                  'px-3 py-1.5 rounded-full border-2 text-body-sm font-medium transition-all',
                   collectionFreq === v
                     ? 'border-foreground/50 bg-muted/60 text-foreground shadow-sm'
                     : 'border-border bg-card hover:border-foreground/20 hover:bg-muted/30 text-muted-foreground',
@@ -741,7 +741,7 @@ function DealSetupOpen({
                 type="button"
                 onClick={() => toggleCcm(v)}
                 className={cn(
-                  'px-3 py-1.5 rounded-full border text-xs font-medium transition-all',
+                  'px-3 py-1.5 rounded-full border text-body-sm font-medium transition-all',
                   ccmPrefs.includes(v)
                     ? 'bg-foreground text-background border-foreground shadow-sm'
                     : 'bg-background text-muted-foreground border-border/60 hover:border-foreground/30 hover:text-foreground',
@@ -769,7 +769,7 @@ function DealSetupOpen({
                 )}
               >
                 <Icon className={cn('size-4', deliveryPref === v ? 'text-foreground' : 'text-muted-foreground')} />
-                <span className="text-xs font-semibold text-foreground">{l}</span>
+                <span className="text-body-sm font-semibold text-foreground">{l}</span>
               </button>
             ))}
           </div>
@@ -804,15 +804,15 @@ function DealSetupOpen({
                   {beneficiaryDefault === v && <span className="size-1.5 rounded-full bg-background block" />}
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-foreground">{l}</p>
-                  <p className="text-3xs text-muted-foreground leading-snug mt-0.5">{s}</p>
+                  <p className="text-body-sm font-semibold text-foreground">{l}</p>
+                  <p className="text-caption-sm text-muted-foreground leading-snug mt-0.5">{s}</p>
                 </div>
               </button>
             ))}
           </div>
         </FormField>
         <FormField label="Authorised Waiver Holders" hint="Comma-separated names of individuals authorised to waive specific requirements.">
-          <Input value={waiverHolders} onChange={(e) => setWaiverHolders(e.target.value)} placeholder="e.g. Priya Mehta, Rahul Sharma" className="h-10 text-sm" />
+          <Input value={waiverHolders} onChange={(e) => setWaiverHolders(e.target.value)} placeholder="e.g. Priya Mehta, Rahul Sharma" className="h-10 text-body" />
         </FormField>
         <FormField label="KYC Responsibility">
           <div className="inline-flex rounded-lg border border-border/50 overflow-hidden w-fit">
@@ -822,7 +822,7 @@ function DealSetupOpen({
                 type="button"
                 onClick={() => setKycResp(v)}
                 className={cn(
-                  'px-4 py-2 text-xs font-medium transition-all',
+                  'px-4 py-2 text-body-sm font-medium transition-all',
                   i > 0 && 'border-l border-border/50',
                   kycResp === v
                     ? 'bg-foreground text-background'
@@ -843,10 +843,10 @@ function DealSetupOpen({
       <div className="rounded-xl border border-border/40 bg-background px-4 py-4 flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-4">
           <FormField label="CD Float (days)">
-            <Input type="number" min={0} value={cdFloat} onChange={(e) => setCdFloat(e.target.value)} placeholder="e.g. 30" className="h-10 text-sm" />
+            <Input type="number" min={0} value={cdFloat} onChange={(e) => setCdFloat(e.target.value)} placeholder="e.g. 30" className="h-10 text-body" />
           </FormField>
           <FormField label="Grace Period (days)">
-            <Input type="number" min={0} value={gracePeriod} onChange={(e) => setGracePeriod(e.target.value)} placeholder="e.g. 15" className="h-10 text-sm" />
+            <Input type="number" min={0} value={gracePeriod} onChange={(e) => setGracePeriod(e.target.value)} placeholder="e.g. 15" className="h-10 text-body" />
           </FormField>
         </div>
         <FormField label="Renewal Mode">
@@ -864,8 +864,8 @@ function DealSetupOpen({
                     : 'border-border bg-card hover:border-foreground/20 hover:bg-muted/30',
                 )}
               >
-                <span className="text-xs font-semibold text-foreground">{l}</span>
-                <span className="text-3xs text-muted-foreground leading-snug">{s}</span>
+                <span className="text-body-sm font-semibold text-foreground">{l}</span>
+                <span className="text-caption-sm text-muted-foreground leading-snug">{s}</span>
               </button>
             ))}
           </div>
@@ -893,7 +893,7 @@ function DealSetupOpen({
                   s ? 'translate-x-4' : 'translate-x-0',
                 )} />
               </div>
-              <span className={cn('text-xs font-medium', s ? 'text-foreground' : 'text-muted-foreground')}>{l}</span>
+              <span className={cn('text-body-sm font-medium', s ? 'text-foreground' : 'text-muted-foreground')}>{l}</span>
             </button>
           ))}
         </div>
@@ -960,7 +960,7 @@ export function ConfigSummaryPanel({ proposalId, proposalName }: { proposalId?: 
         )}>
           <div className="flex items-start gap-3">
             <div className={cn(
-              'flex items-center justify-center rounded-xl size-10 text-sm font-bold shrink-0 transition-colors',
+              'flex items-center justify-center rounded-xl size-10 text-body font-bold shrink-0 transition-colors',
               hasName ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground/40',
             )}>
               {hasName ? initials : (
@@ -971,12 +971,12 @@ export function ConfigSummaryPanel({ proposalId, proposalName }: { proposalId?: 
             </div>
             <div className="min-w-0 flex-1 pt-0.5">
               {hasName ? (
-                <h2 className="text-base font-bold leading-tight text-foreground break-words">{proposalName}</h2>
+                <h2 className="text-body-lg font-bold leading-tight text-foreground break-words">{proposalName}</h2>
               ) : (
-                <h2 className="text-base font-bold leading-tight text-muted-foreground/30 italic select-none">Client name</h2>
+                <h2 className="text-body-lg font-bold leading-tight text-muted-foreground/30 italic select-none">Client name</h2>
               )}
               {proposalId && (
-                <span className="inline-flex items-center rounded border bg-background px-1.5 py-0.5 text-3xs font-mono text-muted-foreground/70 mt-1.5">
+                <span className="inline-flex items-center rounded border bg-background px-1.5 py-0.5 text-caption-sm font-mono text-muted-foreground/70 mt-1.5">
                   {proposalId}
                 </span>
               )}
@@ -988,59 +988,59 @@ export function ConfigSummaryPanel({ proposalId, proposalName }: { proposalId?: 
 
         {/* ── Policy Period ───────────────────────────────────── */}
         <div className="px-5 py-4">
-          <p className="text-4xs font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Policy period</p>
+          <p className="text-micro font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Policy period</p>
           {effectiveDate ? (
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold tabular-nums text-foreground">{fmt(effectiveDate)}</span>
-                <span className="text-muted-foreground/40 text-xs">→</span>
-                <span className="text-sm font-semibold tabular-nums text-foreground">{endDate}</span>
+                <span className="text-body font-semibold tabular-nums text-foreground">{fmt(effectiveDate)}</span>
+                <span className="text-muted-foreground/40 text-body-sm">→</span>
+                <span className="text-body font-semibold tabular-nums text-foreground">{endDate}</span>
               </div>
-              <p className="text-3xs text-muted-foreground">1 year policy</p>
+              <p className="text-caption-sm text-muted-foreground">1 year policy</p>
             </div>
-          ) : <p className="text-xs text-muted-foreground/40">—</p>}
+          ) : <p className="text-body-sm text-muted-foreground/40">—</p>}
         </div>
 
         <div className="h-px bg-border/40" />
 
         {/* ── Payment ─────────────────────────────────────────── */}
         <div className="px-5 py-4">
-          <p className="text-4xs font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Payment</p>
+          <p className="text-micro font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Payment</p>
           {premiumMode ? (
             <div className="space-y-1.5">
-              <span className={cn('inline-flex items-center text-2xs font-semibold rounded-lg px-2.5 py-1 border', modeClr)}>
+              <span className={cn('inline-flex items-center text-caption font-semibold rounded-lg px-2.5 py-1 border', modeClr)}>
                 {fmtMode(premiumMode)}
               </span>
               {(billingFreq || collectionFreq) && (
-                <p className="text-3xs text-muted-foreground">
+                <p className="text-caption-sm text-muted-foreground">
                   {[billingFreq && billingFreq !== premiumMode ? `${fmtMode(billingFreq)} billing` : null,
                     collectionFreq && collectionFreq !== 'SAME_AS_BILLING' ? `${fmtMode(collectionFreq)} collection` : null,
                   ].filter(Boolean).join(' · ') || 'Same billing & collection'}
                 </p>
               )}
             </div>
-          ) : <p className="text-xs text-muted-foreground/40">—</p>}
+          ) : <p className="text-body-sm text-muted-foreground/40">—</p>}
         </div>
 
         <div className="h-px bg-border/40" />
 
         {/* ── Delivery ────────────────────────────────────────── */}
         <div className="px-5 py-4">
-          <p className="text-4xs font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Delivery</p>
+          <p className="text-micro font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Delivery</p>
           {deliveryPref ? (
             <div className="space-y-1.5">
-              <span className={cn('inline-flex items-center text-2xs font-semibold rounded-lg px-2.5 py-1 border', delivClr)}>
+              <span className={cn('inline-flex items-center text-caption font-semibold rounded-lg px-2.5 py-1 border', delivClr)}>
                 {fmtMode(deliveryPref)}
               </span>
               {ccmPrefs.length > 0 && (
                 <div className="flex flex-wrap gap-1 mt-1">
                   {ccmPrefs.map(p => (
-                    <span key={p} className="text-3xs bg-muted/60 border border-border/40 rounded px-1.5 py-0.5 text-muted-foreground">{p}</span>
+                    <span key={p} className="text-caption-sm bg-muted/60 border border-border/40 rounded px-1.5 py-0.5 text-muted-foreground">{p}</span>
                   ))}
                 </div>
               )}
             </div>
-          ) : <p className="text-xs text-muted-foreground/40">—</p>}
+          ) : <p className="text-body-sm text-muted-foreground/40">—</p>}
         </div>
 
         {/* ── Compliance ─────────────────────────────────────── */}
@@ -1048,21 +1048,21 @@ export function ConfigSummaryPanel({ proposalId, proposalName }: { proposalId?: 
           <>
           <div className="h-px bg-border/40" />
           <div className="px-5 py-4">
-            <p className="text-4xs font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Compliance</p>
+            <p className="text-micro font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Compliance</p>
             <div className="space-y-1.5">
               {kycResp && (
                 <div className="flex items-center justify-between">
-                  <span className="text-3xs text-muted-foreground/70">KYC</span>
+                  <span className="text-caption-sm text-muted-foreground/70">KYC</span>
                   <span className={cn(
-                    'text-3xs font-medium px-1.5 py-0.5 rounded border',
+                    'text-caption-sm font-medium px-1.5 py-0.5 rounded border',
                     kycResp === 'MPH' ? 'bg-info-subtle text-info-emphasis border-info-border' : 'bg-accent-1-subtle text-accent-1-emphasis border-accent-1-border',
                   )}>{kycResp === 'MPH' ? 'Employer' : 'Insurer'}</span>
                 </div>
               )}
               {beneficiaryDefault && (
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-3xs text-muted-foreground/70 shrink-0">Beneficiary</span>
-                  <span className="text-3xs font-medium text-foreground text-right truncate">
+                  <span className="text-caption-sm text-muted-foreground/70 shrink-0">Beneficiary</span>
+                  <span className="text-caption-sm font-medium text-foreground text-right truncate">
                     {beneficiaryDefault === 'EMPLOYER_ASSIGNEE' ? 'Employer (Assignee)' :
                      beneficiaryDefault === 'EMPLOYEE_CHOICE'  ? "Employee's Choice" :
                      beneficiaryDefault === 'NOMINEE_FORM'     ? 'Nominee Declaration' :
@@ -1079,31 +1079,31 @@ export function ConfigSummaryPanel({ proposalId, proposalName }: { proposalId?: 
 
         {/* ── Servicing ───────────────────────────────────────── */}
         <div className="px-5 py-4">
-          <p className="text-4xs font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Servicing</p>
+          <p className="text-micro font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Servicing</p>
           {(renewal || gracePeriod || cdFloat || coiIssuance || mpsIssuance || rhlIssuance) ? (
             <div className="space-y-1.5">
               {renewal && (
                 <span className={cn(
-                  'inline-flex items-center text-2xs font-semibold rounded-lg px-2.5 py-1 border',
+                  'inline-flex items-center text-caption font-semibold rounded-lg px-2.5 py-1 border',
                   renewal === 'AUTO' ? 'bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border' : 'bg-muted text-muted-foreground border-border',
                 )}>
                   {renewal === 'AUTO' ? 'Auto-renew' : 'Manual renewal'}
                 </span>
               )}
               {(gracePeriod || cdFloat) && (
-                <p className="text-3xs text-muted-foreground">
+                <p className="text-caption-sm text-muted-foreground">
                   {[gracePeriod ? `${gracePeriod}d grace` : null,
                     cdFloat    ? `${cdFloat}d float`  : null,
                   ].filter(Boolean).join(' · ')}
                 </p>
               )}
               <div className="flex flex-wrap gap-1">
-                {coiIssuance && <span className="text-3xs bg-muted/60 border border-border/40 rounded px-1.5 py-0.5 text-muted-foreground">COI</span>}
-                {mpsIssuance && <span className="text-3xs bg-muted/60 border border-border/40 rounded px-1.5 py-0.5 text-muted-foreground">MPS</span>}
-                {rhlIssuance && <span className="text-3xs bg-muted/60 border border-border/40 rounded px-1.5 py-0.5 text-muted-foreground">RHL</span>}
+                {coiIssuance && <span className="text-caption-sm bg-muted/60 border border-border/40 rounded px-1.5 py-0.5 text-muted-foreground">COI</span>}
+                {mpsIssuance && <span className="text-caption-sm bg-muted/60 border border-border/40 rounded px-1.5 py-0.5 text-muted-foreground">MPS</span>}
+                {rhlIssuance && <span className="text-caption-sm bg-muted/60 border border-border/40 rounded px-1.5 py-0.5 text-muted-foreground">RHL</span>}
               </div>
             </div>
-          ) : <p className="text-xs text-muted-foreground/40">—</p>}
+          ) : <p className="text-body-sm text-muted-foreground/40">—</p>}
         </div>
 
       </div>
@@ -1118,7 +1118,7 @@ function DealSetupReadOnlyFields({ f }: { f: DealConfigFields }) {
       {f.effectiveDate               && <FieldRow label="Effective Date"                value={fmtDate(f.effectiveDate)} />}
       {f.originalCommencementDate     && <FieldRow label="Original Commencement Date"   value={fmtDate(f.originalCommencementDate)} />}
       {f.originalCommencementDate === null && (
-        <FieldRow label="Original Commencement Date" value={<span className="text-xs text-muted-foreground">New policy</span>} />
+        <FieldRow label="Original Commencement Date" value={<span className="text-body-sm text-muted-foreground">New policy</span>} />
       )}
       {f.premiumPaymentMode           && <FieldRow label="Premium Payment Mode"         value={f.premiumPaymentMode} />}
       {f.billingFrequency             && <FieldRow label="Billing Frequency"             value={f.billingFrequency} />}
@@ -1129,7 +1129,7 @@ function DealSetupReadOnlyFields({ f }: { f: DealConfigFields }) {
       {f.authorisedWaiverHolders?.length ? <FieldRow label="Authorised Waiver Holders" value={f.authorisedWaiverHolders.join(', ')} /> : null}
       {f.kycResponsibility && (
         <FieldRow label="KYC Responsibility" value={
-          <span className={cn('px-1.5 py-0.5 rounded text-3xs font-semibold uppercase tracking-wide',
+          <span className={cn('px-1.5 py-0.5 rounded text-caption-sm font-semibold uppercase tracking-wide',
             f.kycResponsibility === 'MPH' ? 'bg-info-subtle text-info-emphasis' : 'bg-accent-1-subtle text-accent-1-emphasis')}>
             {f.kycResponsibility === 'MPH' ? 'MPH (Employer)' : 'Insurer'}
           </span>} />
@@ -1198,8 +1198,8 @@ function DealSetupPending({
         <div className="flex items-start gap-3 px-4 py-3.5 rounded-lg border border-info-border bg-info-subtle/60">
           <ShieldCheck className="size-4 text-blue-600 shrink-0 mt-0.5" />
           <div>
-            <p className="text-sm font-semibold text-blue-900">Pending your sign-off</p>
-            <p className="text-2xs text-info-emphasis mt-0.5">
+            <p className="text-body font-semibold text-blue-900">Pending your sign-off</p>
+            <p className="text-caption text-info-emphasis mt-0.5">
               Submitted by{' '}
               <span className="font-semibold">{storeItem.makerName}</span>
               {' ('}
@@ -1240,25 +1240,25 @@ function DealSetupFrozen({ section }: { section: ProposalConfigSection }) {
       {/* ── Policy Terms ───────────────────────────────────────────────── */}
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <p className="text-sm font-semibold text-foreground">Policy Terms</p>
+          <p className="text-body font-semibold text-foreground">Policy Terms</p>
         </div>
         <div className="grid grid-cols-3 gap-3">
           {f.effectiveDate && (
             <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
-              <p className="text-3xs text-muted-foreground">Effective Date</p>
-              <p className="text-sm font-semibold text-foreground">{fmtDate(f.effectiveDate)}</p>
+              <p className="text-caption-sm text-muted-foreground">Effective Date</p>
+              <p className="text-body font-semibold text-foreground">{fmtDate(f.effectiveDate)}</p>
             </div>
           )}
           <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
-            <p className="text-3xs text-muted-foreground">Original Commencement</p>
-            <p className="text-sm font-semibold text-foreground">
+            <p className="text-caption-sm text-muted-foreground">Original Commencement</p>
+            <p className="text-body font-semibold text-foreground">
               {f.originalCommencementDate ? fmtDate(f.originalCommencementDate) : <span className="text-muted-foreground font-normal">New policy</span>}
             </p>
           </div>
           {f.premiumPaymentMode && (
             <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
-              <p className="text-3xs text-muted-foreground">Payment Mode</p>
-              <p className="text-sm font-semibold text-foreground">{f.premiumPaymentMode}</p>
+              <p className="text-caption-sm text-muted-foreground">Payment Mode</p>
+              <p className="text-body font-semibold text-foreground">{f.premiumPaymentMode}</p>
             </div>
           )}
         </div>
@@ -1268,25 +1268,25 @@ function DealSetupFrozen({ section }: { section: ProposalConfigSection }) {
       {(f.billingFrequency || f.collectionFrequency || f.servicingConfig?.cdFloatDays) && (
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold text-foreground">Billing & Collection</p>
+            <p className="text-body font-semibold text-foreground">Billing & Collection</p>
           </div>
           <div className="grid grid-cols-3 gap-3">
             {f.billingFrequency && (
               <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
-                <p className="text-3xs text-muted-foreground">Billing Frequency</p>
-                <p className="text-sm font-semibold text-foreground">{f.billingFrequency}</p>
+                <p className="text-caption-sm text-muted-foreground">Billing Frequency</p>
+                <p className="text-body font-semibold text-foreground">{f.billingFrequency}</p>
               </div>
             )}
             {f.collectionFrequency && (
               <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
-                <p className="text-3xs text-muted-foreground">Collection Frequency</p>
-                <p className="text-sm font-semibold text-foreground">{f.collectionFrequency}</p>
+                <p className="text-caption-sm text-muted-foreground">Collection Frequency</p>
+                <p className="text-body font-semibold text-foreground">{f.collectionFrequency}</p>
               </div>
             )}
             {f.servicingConfig?.cdFloatDays != null && (
               <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
-                <p className="text-3xs text-muted-foreground">CD Float</p>
-                <p className="text-sm font-semibold text-foreground">{f.servicingConfig.cdFloatDays} days</p>
+                <p className="text-caption-sm text-muted-foreground">CD Float</p>
+                <p className="text-body font-semibold text-foreground">{f.servicingConfig.cdFloatDays} days</p>
               </div>
             )}
           </div>
@@ -1296,13 +1296,13 @@ function DealSetupFrozen({ section }: { section: ProposalConfigSection }) {
       {/* ── Compliance & Delivery ───────────────────────────────────────── */}
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <p className="text-sm font-semibold text-foreground">Compliance & Delivery</p>
+          <p className="text-body font-semibold text-foreground">Compliance & Delivery</p>
         </div>
         <div className="grid grid-cols-2 gap-3">
           {f.kycResponsibility && (
             <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-1">
-              <p className="text-3xs text-muted-foreground">KYC Responsibility</p>
-              <span className={cn('self-start px-2 py-0.5 rounded text-2xs font-semibold uppercase tracking-wide',
+              <p className="text-caption-sm text-muted-foreground">KYC Responsibility</p>
+              <span className={cn('self-start px-2 py-0.5 rounded text-caption font-semibold uppercase tracking-wide',
                 f.kycResponsibility === 'MPH' ? 'bg-info-subtle text-info-emphasis' : 'bg-accent-1-subtle text-accent-1-emphasis')}>
                 {f.kycResponsibility === 'MPH' ? 'MPH (Employer)' : 'Insurer'}
               </span>
@@ -1310,32 +1310,32 @@ function DealSetupFrozen({ section }: { section: ProposalConfigSection }) {
           )}
           {f.deliveryPreferences && (
             <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
-              <p className="text-3xs text-muted-foreground">Delivery Preferences</p>
-              <p className="text-sm font-semibold text-foreground">{f.deliveryPreferences}</p>
+              <p className="text-caption-sm text-muted-foreground">Delivery Preferences</p>
+              <p className="text-body font-semibold text-foreground">{f.deliveryPreferences}</p>
             </div>
           )}
           {f.ccmPreferences?.length ? (
             <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-1.5">
-              <p className="text-3xs text-muted-foreground">CCM Preferences</p>
+              <p className="text-caption-sm text-muted-foreground">CCM Preferences</p>
               <div className="flex flex-wrap gap-1">
                 {f.ccmPreferences.map(p => (
-                  <span key={p} className="text-2xs font-medium px-2 py-0.5 rounded-full bg-muted/60 border border-border/40 text-foreground/80">{p}</span>
+                  <span key={p} className="text-caption font-medium px-2 py-0.5 rounded-full bg-muted/60 border border-border/40 text-foreground/80">{p}</span>
                 ))}
               </div>
             </div>
           ) : null}
           {f.beneficiaryNominationDefault && (
             <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
-              <p className="text-3xs text-muted-foreground">Beneficiary Nomination</p>
-              <p className="text-sm font-semibold text-foreground">{f.beneficiaryNominationDefault}</p>
+              <p className="text-caption-sm text-muted-foreground">Beneficiary Nomination</p>
+              <p className="text-body font-semibold text-foreground">{f.beneficiaryNominationDefault}</p>
             </div>
           )}
           {f.authorisedWaiverHolders?.length ? (
             <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-1.5">
-              <p className="text-3xs text-muted-foreground">Authorised Waiver Holders</p>
+              <p className="text-caption-sm text-muted-foreground">Authorised Waiver Holders</p>
               <div className="flex flex-wrap gap-1">
                 {f.authorisedWaiverHolders.map(h => (
-                  <span key={h} className="text-2xs font-medium px-2 py-0.5 rounded-full bg-muted/60 border border-border/40 text-foreground/80">{h}</span>
+                  <span key={h} className="text-caption font-medium px-2 py-0.5 rounded-full bg-muted/60 border border-border/40 text-foreground/80">{h}</span>
                 ))}
               </div>
             </div>
@@ -1347,29 +1347,29 @@ function DealSetupFrozen({ section }: { section: ProposalConfigSection }) {
       {f.servicingConfig && (
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold text-foreground">Servicing</p>
+            <p className="text-body font-semibold text-foreground">Servicing</p>
           </div>
           <div className="grid grid-cols-3 gap-3">
             {f.servicingConfig.gracePeriodDays != null && (
               <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
-                <p className="text-3xs text-muted-foreground">Grace Period</p>
-                <p className="text-sm font-semibold text-foreground">{f.servicingConfig.gracePeriodDays} days</p>
+                <p className="text-caption-sm text-muted-foreground">Grace Period</p>
+                <p className="text-body font-semibold text-foreground">{f.servicingConfig.gracePeriodDays} days</p>
               </div>
             )}
             {f.servicingConfig.renewal && (
               <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5">
-                <p className="text-3xs text-muted-foreground">Renewal</p>
-                <p className="text-sm font-semibold text-foreground">{f.servicingConfig.renewal}</p>
+                <p className="text-caption-sm text-muted-foreground">Renewal</p>
+                <p className="text-body font-semibold text-foreground">{f.servicingConfig.renewal}</p>
               </div>
             )}
             <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-1.5">
-              <p className="text-3xs text-muted-foreground">Issuance</p>
+              <p className="text-caption-sm text-muted-foreground">Issuance</p>
               <div className="flex flex-wrap gap-1">
-                {f.servicingConfig.coiIssuance && <span className="text-2xs font-medium px-2 py-0.5 rounded-full bg-success-subtle border border-success-border text-success-emphasis">COI</span>}
-                {f.servicingConfig.mpsIssuance && <span className="text-2xs font-medium px-2 py-0.5 rounded-full bg-success-subtle border border-success-border text-success-emphasis">MPS</span>}
-                {f.servicingConfig.rhlIssuance && <span className="text-2xs font-medium px-2 py-0.5 rounded-full bg-success-subtle border border-success-border text-success-emphasis">RHL</span>}
+                {f.servicingConfig.coiIssuance && <span className="text-caption font-medium px-2 py-0.5 rounded-full bg-success-subtle border border-success-border text-success-emphasis">COI</span>}
+                {f.servicingConfig.mpsIssuance && <span className="text-caption font-medium px-2 py-0.5 rounded-full bg-success-subtle border border-success-border text-success-emphasis">MPS</span>}
+                {f.servicingConfig.rhlIssuance && <span className="text-caption font-medium px-2 py-0.5 rounded-full bg-success-subtle border border-success-border text-success-emphasis">RHL</span>}
                 {!f.servicingConfig.coiIssuance && !f.servicingConfig.mpsIssuance && !f.servicingConfig.rhlIssuance && (
-                  <span className="text-xs text-muted-foreground">None</span>
+                  <span className="text-body-sm text-muted-foreground">None</span>
                 )}
               </div>
             </div>
@@ -1381,9 +1381,9 @@ function DealSetupFrozen({ section }: { section: ProposalConfigSection }) {
       {section.signers.length > 0 && (
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold text-foreground">Signatories</p>
+            <p className="text-body font-semibold text-foreground">Signatories</p>
             {section.snapshotFrozenAt && (
-              <p className="text-xs text-muted-foreground">Frozen {fmtDate(section.snapshotFrozenAt)}</p>
+              <p className="text-body-sm text-muted-foreground">Frozen {fmtDate(section.snapshotFrozenAt)}</p>
             )}
           </div>
           <div className="grid grid-cols-4 gap-2">
@@ -1392,17 +1392,17 @@ function DealSetupFrozen({ section }: { section: ProposalConfigSection }) {
               return (
                 <div key={signer.id} className="flex flex-col items-center gap-3 rounded-xl border border-border/40 bg-background p-4 text-center">
                   <div className="size-12 rounded-full bg-muted flex items-center justify-center">
-                    <span className="text-sm font-semibold text-muted-foreground">{initials}</span>
+                    <span className="text-body font-semibold text-muted-foreground">{initials}</span>
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-foreground leading-tight">{signer.name}</p>
-                    <p className="text-2xs text-muted-foreground mt-0.5">{signer.role}</p>
+                    <p className="text-body font-semibold text-foreground leading-tight">{signer.name}</p>
+                    <p className="text-caption text-muted-foreground mt-0.5">{signer.role}</p>
                   </div>
-                  <span className="text-3xs font-medium px-2.5 py-0.5 rounded-full bg-muted/60 text-muted-foreground border border-border/40">
+                  <span className="text-caption-sm font-medium px-2.5 py-0.5 rounded-full bg-muted/60 text-muted-foreground border border-border/40">
                     {signer.scope}
                   </span>
                   <div className="w-full border-t border-border/40 pt-2">
-                    <span className="font-mono text-2xs font-semibold text-foreground/70">{signer.authorityLimit}</span>
+                    <span className="font-mono text-caption font-semibold text-foreground/70">{signer.authorityLimit}</span>
                   </div>
                 </div>
               );
@@ -1534,24 +1534,24 @@ function EsignPanel({ esign }: { esign: EsignRecord | null }) {
   return (
     <div className="rounded-lg border border-border/40 overflow-hidden">
       <div className="flex items-center justify-between px-3 py-2 border-b border-border/20 bg-muted/20">
-        <span className="flex items-center gap-2 text-xs font-medium text-foreground">
+        <span className="flex items-center gap-2 text-body-sm font-medium text-foreground">
           <FileText className="size-3.5 text-muted-foreground" />
           E-sign Envelope
         </span>
-        <span className={cn('px-2 py-0.5 rounded border text-3xs font-semibold uppercase tracking-wide', ESIGN_STATUS_CLS[esign.status])}>
+        <span className={cn('px-2 py-0.5 rounded border text-caption-sm font-semibold uppercase tracking-wide', ESIGN_STATUS_CLS[esign.status])}>
           {esign.status}
         </span>
       </div>
       <div className="px-3 py-3 space-y-0.5">
         <InlineRow label="Provider"    value={esign.provider} />
-        <InlineRow label="Envelope ID" value={<span className="font-mono text-2xs">{esign.envelopeId}</span>} />
+        <InlineRow label="Envelope ID" value={<span className="font-mono text-caption">{esign.envelopeId}</span>} />
         <InlineRow label="Signer"      value={esign.signer} />
         <InlineRow label="Sent"        value={fmtDate(esign.sentAt)} />
         {esign.signedAt    && <InlineRow label="Signed"      value={fmtDate(esign.signedAt)} />}
         {esign.certificateRef && (
           <InlineRow
             label="Certificate"
-            value={<span className="font-mono text-2xs text-blue-600">{esign.certificateRef}</span>}
+            value={<span className="font-mono text-caption text-blue-600">{esign.certificateRef}</span>}
           />
         )}
       </div>
@@ -1571,7 +1571,7 @@ function ConsentOpen({
   const ChannelIcon = channelCfg.Icon;
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-start gap-2.5 px-3 py-3 rounded-lg border border-border/30 bg-muted/20 text-xs text-muted-foreground">
+      <div className="flex items-start gap-2.5 px-3 py-3 rounded-lg border border-border/30 bg-muted/20 text-body-sm text-muted-foreground">
         <AlertCircle className="size-3.5 shrink-0 mt-0.5" />
         <span>
           These declarations will be dispatched to the MPH for e-signature via{' '}
@@ -1588,22 +1588,22 @@ function ConsentOpen({
                 <div className="size-8 rounded-lg flex items-center justify-center shrink-0 bg-muted">
                   <Circle className="size-4 text-muted-foreground/40" />
                 </div>
-                <span className="text-2xs font-medium px-2 py-0.5 rounded-full border shrink-0 bg-muted/50 text-muted-foreground border-border/60">
+                <span className="text-caption font-medium px-2 py-0.5 rounded-full border shrink-0 bg-muted/50 text-muted-foreground border-border/60">
                   Not yet sent
                 </span>
               </div>
               {/* Label + statutory tag */}
               <div className="flex-1">
-                <p className="text-xs font-semibold leading-snug text-foreground">{d.label}</p>
+                <p className="text-body-sm font-semibold leading-snug text-foreground">{d.label}</p>
                 {d.statSection && (
-                  <span className="inline-block mt-1 text-3xs font-medium text-muted-foreground bg-muted/50 border border-border/40 px-1.5 py-0.5 rounded">
+                  <span className="inline-block mt-1 text-caption-sm font-medium text-muted-foreground bg-muted/50 border border-border/40 px-1.5 py-0.5 rounded">
                     IRDAI
                   </span>
                 )}
               </div>
             </div>
             <div className="border-t border-border/40 px-3 py-2">
-              <p className="text-3xs text-muted-foreground">Pending dispatch</p>
+              <p className="text-caption-sm text-muted-foreground">Pending dispatch</p>
             </div>
           </div>
         ))}
@@ -1642,11 +1642,11 @@ function ConsentInProgress({
   return (
     <div className="flex flex-col gap-5">
       {/* Status banner */}
-      <div className="flex items-start gap-3 px-3 py-3 rounded-lg border border-info-border bg-info-subtle/50 text-sm">
+      <div className="flex items-start gap-3 px-3 py-3 rounded-lg border border-info-border bg-info-subtle/50 text-body">
         <Clock className="size-4 text-blue-500 shrink-0 mt-0.5" />
         <div>
           <p className="font-medium text-blue-800">Awaiting MPH acceptance</p>
-          <p className="text-xs text-blue-600 mt-0.5">
+          <p className="text-body-sm text-blue-600 mt-0.5">
             Declarations have been dispatched. Once the MPH responds (via CCM callback, portal, or wet-signed return), record the response below.
           </p>
         </div>
@@ -1670,7 +1670,7 @@ function ConsentInProgress({
                     }
                   </div>
                   <span className={cn(
-                    'text-2xs font-medium px-2 py-0.5 rounded-full border shrink-0',
+                    'text-caption font-medium px-2 py-0.5 rounded-full border shrink-0',
                     isSent
                       ? 'bg-info-subtle text-info-emphasis border-info-border'
                       : 'bg-muted/50 text-muted-foreground border-border/60',
@@ -1679,16 +1679,16 @@ function ConsentInProgress({
                   </span>
                 </div>
                 <div className="flex-1">
-                  <p className="text-xs font-semibold leading-snug text-foreground">{d.label}</p>
+                  <p className="text-body-sm font-semibold leading-snug text-foreground">{d.label}</p>
                   {d.statSection && (
-                    <span className="inline-block mt-1 text-3xs font-medium text-muted-foreground bg-muted/50 border border-border/40 px-1.5 py-0.5 rounded">
+                    <span className="inline-block mt-1 text-caption-sm font-medium text-muted-foreground bg-muted/50 border border-border/40 px-1.5 py-0.5 rounded">
                       IRDAI
                     </span>
                   )}
                 </div>
               </div>
               <div className="border-t border-border/40 px-3 py-2">
-                <p className="text-3xs text-muted-foreground tabular-nums">
+                <p className="text-caption-sm text-muted-foreground tabular-nums">
                   {isSent ? <>Sent · {elapsedSince(d.sentAt!)} elapsed</> : 'Awaiting dispatch'}
                 </p>
               </div>
@@ -1700,21 +1700,21 @@ function ConsentInProgress({
       {/* Record MPH Response — collapsed/expanded */}
       {!recording ? (
         <div className="flex items-center gap-3">
-          <Button size="sm" variant="outline" className="h-8 text-xs gap-1.5" onClick={onStartRecording}>
+          <Button size="sm" variant="outline" className="h-8 text-body-sm gap-1.5" onClick={onStartRecording}>
             <FileText className="size-3.5" /> Record MPH Response
           </Button>
-          <span className="text-2xs text-muted-foreground">Record the outcome once the MPH accepts, declines, or the envelope expires.</span>
+          <span className="text-caption text-muted-foreground">Record the outcome once the MPH accepts, declines, or the envelope expires.</span>
         </div>
       ) : (
         <form
           onSubmit={handleSubmit}
           className="flex flex-col gap-4 rounded-lg border border-border/40 bg-muted/10 px-4 py-4"
         >
-          <p className="text-sm font-semibold text-foreground">Record MPH Response</p>
+          <p className="text-body font-semibold text-foreground">Record MPH Response</p>
 
           {/* Outcome */}
           <div className="flex flex-col gap-1.5">
-            <Label className="text-xs">Envelope Outcome</Label>
+            <Label className="text-body-sm">Envelope Outcome</Label>
             <div className="flex gap-3">
               {(['SIGNED', 'DECLINED', 'EXPIRED'] as const).map((o) => (
                 <label key={o} className="flex items-center gap-1.5 cursor-pointer">
@@ -1726,7 +1726,7 @@ function ConsentInProgress({
                     onChange={() => setOutcome(o)}
                     className="accent-foreground"
                   />
-                  <span className="text-xs font-medium">{o.charAt(0) + o.slice(1).toLowerCase()}</span>
+                  <span className="text-body-sm font-medium">{o.charAt(0) + o.slice(1).toLowerCase()}</span>
                 </label>
               ))}
             </div>
@@ -1734,45 +1734,45 @@ function ConsentInProgress({
 
           {/* Signer name — always shown */}
           <div className="flex flex-col gap-1.5">
-            <Label className="text-xs" htmlFor="mph-signer">Signer Name</Label>
+            <Label className="text-body-sm" htmlFor="mph-signer">Signer Name</Label>
             <Input
               id="mph-signer"
               value={signerName}
               onChange={(e) => setSignerName(e.target.value)}
               placeholder="Full name of the signatory"
-              className="h-8 text-xs"
+              className="h-8 text-body-sm"
             />
           </div>
 
           {/* Signed-at date — only for SIGNED */}
           {outcome === 'SIGNED' && (
             <div className="flex flex-col gap-1.5">
-              <Label className="text-xs" htmlFor="mph-signed-at">Signed-at Date</Label>
+              <Label className="text-body-sm" htmlFor="mph-signed-at">Signed-at Date</Label>
               <Input
                 id="mph-signed-at"
                 type="date"
                 value={signedAt}
                 onChange={(e) => setSignedAt(e.target.value)}
-                className="h-8 text-xs"
+                className="h-8 text-body-sm"
               />
             </div>
           )}
 
           {/* Return channel */}
           <div className="flex flex-col gap-1.5">
-            <Label className="text-xs" htmlFor="mph-channel">Return Channel</Label>
+            <Label className="text-body-sm" htmlFor="mph-channel">Return Channel</Label>
             <select
               id="mph-channel"
               value={returnChannel}
               onChange={(e) => setReturnChannel(e.target.value as ConsentSection['channel'])}
-              className="h-8 rounded-md border border-input bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="h-8 rounded-md border border-input bg-background px-2 text-body-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <option value="CCM_EMAIL">CCM Email</option>
               <option value="PORTAL">Portal</option>
               <option value="WET">Wet (Physical)</option>
             </select>
             {returnChannel !== dispatchChannel && (
-              <p className="text-3xs text-amber-600">
+              <p className="text-caption-sm text-amber-600">
                 Note: dispatched via {CHANNEL_CFG[dispatchChannel].label} — returned via {CHANNEL_CFG[returnChannel].label}
               </p>
             )}
@@ -1780,13 +1780,13 @@ function ConsentInProgress({
 
           {/* Certificate / proof reference */}
           <div className="flex flex-col gap-1.5">
-            <Label className="text-xs" htmlFor="mph-cert">Certificate / Proof Reference</Label>
+            <Label className="text-body-sm" htmlFor="mph-cert">Certificate / Proof Reference</Label>
             <Input
               id="mph-cert"
               value={certRef}
               onChange={(e) => setCertRef(e.target.value)}
               placeholder="File reference ID or upload reference"
-              className="h-8 text-xs"
+              className="h-8 text-body-sm"
             />
           </div>
 
@@ -1794,12 +1794,12 @@ function ConsentInProgress({
             <Button
               type="submit"
               size="sm"
-              className="h-8 text-xs"
+              className="h-8 text-body-sm"
               disabled={!signerName.trim() || (outcome === 'SIGNED' && !signedAt)}
             >
               Confirm Response
             </Button>
-            <Button type="button" size="sm" variant="ghost" className="h-8 text-xs" onClick={onCancelRecording}>
+            <Button type="button" size="sm" variant="ghost" className="h-8 text-body-sm" onClick={onCancelRecording}>
               Cancel
             </Button>
           </div>
@@ -1828,7 +1828,7 @@ function ConsentFailed({
   return (
     <div className="flex flex-col gap-5">
       <div className={cn(
-        'flex items-start gap-3 px-3 py-3 rounded-lg border text-sm',
+        'flex items-start gap-3 px-3 py-3 rounded-lg border text-body',
         isDeclining
           ? 'border-destructive-border bg-destructive-subtle/50'
           : 'border-warning-border bg-warning-subtle/50',
@@ -1838,7 +1838,7 @@ function ConsentFailed({
           <p className={cn('font-medium', isDeclining ? 'text-red-800' : 'text-amber-800')}>
             {isDeclining ? 'MPH declined — re-dispatch required' : 'Envelope expired — re-dispatch required'}
           </p>
-          <p className={cn('text-xs mt-0.5', isDeclining ? 'text-red-600' : 'text-amber-600')}>
+          <p className={cn('text-body-sm mt-0.5', isDeclining ? 'text-red-600' : 'text-amber-600')}>
             {isDeclining
               ? 'The MPH declined the declarations. Review the reason with the MPH and re-dispatch once resolved.'
               : 'The e-sign envelope expired before the MPH completed signing. Re-dispatch to issue a new envelope.'}
@@ -1850,20 +1850,20 @@ function ConsentFailed({
           <div key={d.id} className="flex items-start gap-3 px-3 py-2.5 rounded-lg border border-border/30 bg-muted/10">
             <Circle className="size-4 text-muted-foreground/40 shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-foreground">
+              <p className="text-body font-medium text-foreground">
                 {d.label}
-                {d.statSection && <span className="ml-2 text-3xs text-muted-foreground font-normal">{d.statSection}</span>}
+                {d.statSection && <span className="ml-2 text-caption-sm text-muted-foreground font-normal">{d.statSection}</span>}
               </p>
-              <p className="text-2xs text-muted-foreground mt-0.5">Awaiting re-dispatch</p>
+              <p className="text-caption text-muted-foreground mt-0.5">Awaiting re-dispatch</p>
             </div>
           </div>
         ))}
       </div>
       <div className="flex items-center gap-3">
-        <Button size="sm" className="h-8 text-xs gap-1.5" onClick={onRedispatch}>
+        <Button size="sm" className="h-8 text-body-sm gap-1.5" onClick={onRedispatch}>
           <Send className="size-3.5" /> Re-dispatch for E-Sign
         </Button>
-        <span className="flex items-center gap-1 text-2xs text-muted-foreground">
+        <span className="flex items-center gap-1 text-caption text-muted-foreground">
           <ChannelIcon className="size-3" /> via {channelCfg.label}
         </span>
       </div>
@@ -1885,11 +1885,11 @@ function ConsentClosed({ section }: { section: ConsentSection }) {
                 : <Circle       className="size-4 text-muted-foreground shrink-0 mt-0.5" />
               }
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground">
+                <p className="text-body font-medium text-foreground">
                   {d.label}
-                  {d.statSection && <span className="ml-2 text-3xs text-muted-foreground font-normal">{d.statSection}</span>}
+                  {d.statSection && <span className="ml-2 text-caption-sm text-muted-foreground font-normal">{d.statSection}</span>}
                 </p>
-                <p className="text-3xs text-muted-foreground mt-0.5">
+                <p className="text-caption-sm text-muted-foreground mt-0.5">
                   {accepted
                     ? <>Accepted by <span className="font-medium text-foreground">{d.acceptedBy}</span> · {relTime(d.acceptedAt!)}</>
                     : 'Pending acceptance'}
@@ -1981,10 +1981,10 @@ export function ConsentSectionPanel({ section: initial, proposalId }: { section:
     <>
       {/* Header with contextual action */}
       <div className="shrink-0 flex items-center justify-between px-4 pt-4 pb-3 border-b border-border/40">
-        <p className="text-sm font-semibold text-foreground">Declarations</p>
+        <p className="text-body font-semibold text-foreground">Declarations</p>
         {phase === 'OPEN' && (
           <div className="flex items-center gap-2">
-            <Button size="sm" className="h-7 text-xs gap-1.5" onClick={handleDispatch}>
+            <Button size="sm" className="h-7 text-body-sm gap-1.5" onClick={handleDispatch}>
               <Send className="size-3.5" /> Dispatch for E-Sign
             </Button>
           </div>
@@ -2065,9 +2065,9 @@ export function ConfigTab({
     <div className="flex flex-col gap-4">
       {!hideHeader && (
       <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold text-foreground">Proposal Setup</p>
+        <p className="text-body font-semibold text-foreground">Proposal Setup</p>
         {configSection.snapshotFrozen && (frozenChecker || frozenDateStr) && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-body-sm text-muted-foreground">
             {frozenChecker && `By ${frozenChecker.name}`}{frozenChecker && frozenDateStr && ' on '}{frozenDateStr}
           </p>
         )}

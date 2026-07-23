@@ -129,7 +129,7 @@ function PanelCard({
   return (
     <div className="rounded-xl overflow-hidden border border-border/40">
       <div className="px-4 py-2.5 border-b border-border/20 bg-muted/20 flex items-center justify-between gap-3">
-        <h4 className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">
+        <h4 className="text-caption-sm font-semibold text-muted-foreground uppercase tracking-wider">
           {title}
         </h4>
         {badge}
@@ -145,11 +145,11 @@ function KVRow({ label, value, mono }: {
   mono?: boolean;
 }) {
   return (
-    <div className="flex items-center justify-between py-1.5 text-xs gap-3">
+    <div className="flex items-center justify-between py-1.5 text-body-sm gap-3">
       <span className="text-muted-foreground shrink-0">{label}</span>
       <span className={cn(
         'font-medium text-foreground text-right max-w-[65%]',
-        mono && 'font-mono text-2xs',
+        mono && 'font-mono text-caption',
       )}>
         {value ?? '—'}
       </span>
@@ -170,8 +170,8 @@ function NoCaseState({ route }: { route?: string }) {
   return (
     <div className="rounded-xl border border-border/40 px-4 py-14 flex flex-col items-center gap-2 text-muted-foreground">
       <ArrowRightLeft className="size-7 text-muted-foreground/25" />
-      <p className="text-sm font-medium mt-1">No cession case for this member</p>
-      <p className="text-xs text-center max-w-sm text-muted-foreground/80">{msg}</p>
+      <p className="text-body font-medium mt-1">No cession case for this member</p>
+      <p className="text-body-sm text-center max-w-sm text-muted-foreground/80">{msg}</p>
     </div>
   );
 }
@@ -187,7 +187,7 @@ function ContextPanel({ member }: { member: CessionMember }) {
         <KVRow
           label="Excess cover at risk"
           value={
-            <span className="text-base font-semibold">{fmtINR(member.excessCover)}</span>
+            <span className="text-body-lg font-semibold">{fmtINR(member.excessCover)}</span>
           }
         />
       )}
@@ -218,7 +218,7 @@ function CaseStatusPanel({ cc }: { cc: MemberCessionCase }) {
       title="Cession Case"
       badge={
         <span className={cn(
-          'text-3xs font-medium px-1.5 py-0.5 rounded border',
+          'text-caption-sm font-medium px-1.5 py-0.5 rounded border',
           isOpen
             ? 'bg-info-subtle text-blue-800 border-info-border'
             : 'bg-muted text-muted-foreground border-border',
@@ -275,11 +275,11 @@ function OutcomePanel({ outcome }: { outcome: CessionOutcome }) {
       cfg.borderCls,
     )}>
       <div className="px-4 py-2.5 border-b border-border/20 bg-muted/20 flex items-center justify-between gap-3">
-        <h4 className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">
+        <h4 className="text-caption-sm font-semibold text-muted-foreground uppercase tracking-wider">
           Outcome
         </h4>
         <span className={cn(
-          'text-3xs font-semibold px-1.5 py-0.5 rounded border',
+          'text-caption-sm font-semibold px-1.5 py-0.5 rounded border',
           cfg.badgeCls,
         )}>
           {cfg.label}
@@ -289,17 +289,17 @@ function OutcomePanel({ outcome }: { outcome: CessionOutcome }) {
       <div className="px-4 divide-y divide-border/20">
         {/* Mode context note */}
         <div className="py-2">
-          <p className="text-xs text-muted-foreground">{cfg.note}</p>
+          <p className="text-body-sm text-muted-foreground">{cfg.note}</p>
         </div>
 
         {/* FACULTATIVE: reinsurer identity */}
         {outcome.mode === 'FACULTATIVE' && outcome.reinsurerName && (
           <div className="flex items-center justify-between py-1.5 gap-3">
-            <span className="text-xs text-muted-foreground shrink-0 flex items-center gap-1.5">
+            <span className="text-body-sm text-muted-foreground shrink-0 flex items-center gap-1.5">
               <Building2 className="size-3 shrink-0" />
               Reinsurer
             </span>
-            <span className="text-xs font-semibold text-foreground text-right">
+            <span className="text-body-sm font-semibold text-foreground text-right">
               {outcome.reinsurerName}
             </span>
           </div>
@@ -308,7 +308,7 @@ function OutcomePanel({ outcome }: { outcome: CessionOutcome }) {
         {/* Structured terms — four fields */}
         {(outcome.termsRate || outcome.termsCapacity || outcome.termsSpecialConditions || outcome.termsEffective) && (
           <div className="py-2.5">
-            <p className="text-3xs text-muted-foreground mb-2 flex items-center gap-1 uppercase tracking-wide font-medium">
+            <p className="text-caption-sm text-muted-foreground mb-2 flex items-center gap-1 uppercase tracking-wide font-medium">
               <FileText className="size-3 shrink-0" />
               Agreement Terms
             </p>
@@ -320,8 +320,8 @@ function OutcomePanel({ outcome }: { outcome: CessionOutcome }) {
                 ['Effective Terms',    outcome.termsEffective],
               ] as [string, string | undefined][]).filter(([, v]) => v).map(([label, value]) => (
                 <div key={label} className="flex flex-col gap-0.5">
-                  <span className="text-4xs text-muted-foreground/80 uppercase tracking-wide">{label}</span>
-                  <span className="text-xs text-foreground">{value}</span>
+                  <span className="text-micro text-muted-foreground/80 uppercase tracking-wide">{label}</span>
+                  <span className="text-body-sm text-foreground">{value}</span>
                 </div>
               ))}
             </div>
@@ -331,18 +331,18 @@ function OutcomePanel({ outcome }: { outcome: CessionOutcome }) {
         {/* Legacy single termsNote fallback */}
         {!outcome.termsRate && !outcome.termsCapacity && !outcome.termsSpecialConditions && !outcome.termsEffective && outcome.mode === 'FACULTATIVE' && outcome.termsNote && (
           <div className="py-2.5">
-            <p className="text-3xs text-muted-foreground mb-1 flex items-center gap-1">
+            <p className="text-caption-sm text-muted-foreground mb-1 flex items-center gap-1">
               <FileText className="size-3 shrink-0" />
               Agreement Terms
             </p>
-            <p className="text-xs text-foreground">{outcome.termsNote}</p>
+            <p className="text-body-sm text-foreground">{outcome.termsNote}</p>
           </div>
         )}
 
         {/* RETAINED: retention note */}
         {outcome.mode === 'RETAINED' && outcome.retentionNote && (
           <div className="py-2.5">
-            <p className="text-xs text-foreground">{outcome.retentionNote}</p>
+            <p className="text-body-sm text-foreground">{outcome.retentionNote}</p>
           </div>
         )}
 
@@ -368,11 +368,11 @@ function PlacementFailedRecord({ outcome }: { outcome: CessionOutcome }) {
     <div className="rounded-xl overflow-hidden border border-destructive-border border-l-4 border-l-red-500">
       <div className="px-4 py-2.5 border-b border-destructive-border bg-destructive-subtle flex items-center gap-2">
         <AlertTriangle className="size-3.5 text-red-600 shrink-0" />
-        <h4 className="text-3xs font-semibold text-red-800 uppercase tracking-wider flex-1">
+        <h4 className="text-caption-sm font-semibold text-red-800 uppercase tracking-wider flex-1">
           Placement Failed
         </h4>
         <span className={cn(
-          'text-3xs font-semibold px-1.5 py-0.5 rounded border',
+          'text-caption-sm font-semibold px-1.5 py-0.5 rounded border',
           cfg.badgeCls,
         )}>
           {cfg.label}
@@ -382,37 +382,37 @@ function PlacementFailedRecord({ outcome }: { outcome: CessionOutcome }) {
       <div className="px-4 bg-destructive-subtle/40 divide-y divide-red-100">
         {outcome.reinsurerName && (
           <div className="flex items-center justify-between py-1.5 gap-3">
-            <span className="text-xs text-destructive-emphasis shrink-0 flex items-center gap-1.5">
+            <span className="text-body-sm text-destructive-emphasis shrink-0 flex items-center gap-1.5">
               <Building2 className="size-3 shrink-0" />
               Reinsurer approached
             </span>
-            <span className="text-xs font-semibold text-red-900">{outcome.reinsurerName}</span>
+            <span className="text-body-sm font-semibold text-red-900">{outcome.reinsurerName}</span>
           </div>
         )}
 
         {outcome.failureReason && (
           <div className="py-2.5">
-            <p className="text-3xs text-destructive-emphasis mb-1 uppercase tracking-wide font-medium">
+            <p className="text-caption-sm text-destructive-emphasis mb-1 uppercase tracking-wide font-medium">
               Failure reason
             </p>
-            <p className="text-xs text-red-900">{outcome.failureReason}</p>
+            <p className="text-body-sm text-red-900">{outcome.failureReason}</p>
           </div>
         )}
 
         <div className="flex items-center justify-between py-1.5 gap-3">
-          <span className="text-xs text-destructive-emphasis shrink-0">Recorded by</span>
-          <span className="text-xs font-medium text-red-900">
+          <span className="text-body-sm text-destructive-emphasis shrink-0">Recorded by</span>
+          <span className="text-body-sm font-medium text-red-900">
             {outcome.recorder} · {outcome.recorderRole}
           </span>
         </div>
         <div className="flex items-center justify-between py-1.5 gap-3">
-          <span className="text-xs text-destructive-emphasis shrink-0">Recorded at</span>
-          <span className="text-xs text-red-900">{fmtDateTime(outcome.recordedAt)}</span>
+          <span className="text-body-sm text-destructive-emphasis shrink-0">Recorded at</span>
+          <span className="text-body-sm text-red-900">{fmtDateTime(outcome.recordedAt)}</span>
         </div>
       </div>
 
       <div className="px-4 py-3 border-t border-destructive-border bg-destructive-subtle flex items-center justify-between gap-3">
-        <p className="text-2xs text-destructive-emphasis">
+        <p className="text-caption text-destructive-emphasis">
           This case has been returned to underwriting — a new assessment decision is required
           before cover can be placed.
         </p>
@@ -424,7 +424,7 @@ function PlacementFailedRecord({ outcome }: { outcome: CessionOutcome }) {
               { scroll: false },
             )
           }
-          className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-red-800 whitespace-nowrap underline underline-offset-2"
+          className="shrink-0 inline-flex items-center gap-1 text-body-sm font-semibold text-red-800 whitespace-nowrap underline underline-offset-2"
         >
           <ArrowLeft className="size-3" />
           View Assessment
@@ -440,8 +440,8 @@ function AwaitingActuaryBanner() {
   return (
     <div className="rounded-xl border border-border/40 px-4 py-6 flex flex-col items-center gap-1.5 text-muted-foreground">
       <Clock className="size-5 text-muted-foreground/30" />
-      <p className="text-xs font-medium">Awaiting actuary decision</p>
-      <p className="text-2xs text-muted-foreground/70 text-center max-w-xs">
+      <p className="text-body-sm font-medium">Awaiting actuary decision</p>
+      <p className="text-caption text-muted-foreground/70 text-center max-w-xs">
         The cession case is open. The actuary is reviewing placement options.
         The outcome will appear here once recorded.
       </p>
@@ -507,7 +507,7 @@ function RecordCessionForm({
   return (
     <form onSubmit={handleSubmit} className="rounded-xl border border-border/40 overflow-hidden">
       <div className="px-4 py-2.5 border-b border-border/20 bg-muted/20">
-        <h4 className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">
+        <h4 className="text-caption-sm font-semibold text-muted-foreground uppercase tracking-wider">
           Record Cession Outcome
         </h4>
       </div>
@@ -516,7 +516,7 @@ function RecordCessionForm({
 
         {/* Mode */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-medium text-foreground">Cession mode</label>
+          <label className="text-body-sm font-medium text-foreground">Cession mode</label>
           <div className="flex gap-2">
             {(['FACULTATIVE', 'TREATY', 'RETAINED'] as CessionMode[]).map((m) => (
               <button
@@ -524,7 +524,7 @@ function RecordCessionForm({
                 type="button"
                 onClick={() => setMode(m)}
                 className={cn(
-                  'flex-1 py-1.5 rounded-md text-xs font-medium border transition-colors',
+                  'flex-1 py-1.5 rounded-md text-body-sm font-medium border transition-colors',
                   mode === m
                     ? 'bg-foreground text-background border-foreground'
                     : 'border-border text-muted-foreground hover:border-foreground/50',
@@ -539,14 +539,14 @@ function RecordCessionForm({
         {/* Reinsurer (FACULTATIVE) */}
         {showReinsurer && (
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-foreground">
+            <label className="text-body-sm font-medium text-foreground">
               Reinsurer <span className="text-red-500">*</span>
             </label>
             <select
               value={reinsurerRef}
               onChange={(e) => setReinsurerRef(e.target.value)}
               required
-              className="w-full rounded-md border border-border bg-background px-3 py-1.5 text-xs text-foreground outline-none focus:ring-1 focus:ring-ring"
+              className="w-full rounded-md border border-border bg-background px-3 py-1.5 text-body-sm text-foreground outline-none focus:ring-1 focus:ring-ring"
             >
               <option value="">— Select reinsurer —</option>
               {MOCK_REINSURERS.map((r) => (
@@ -560,7 +560,7 @@ function RecordCessionForm({
         {isExternal && (
           <div className="rounded-lg border border-border/60 bg-muted/10 overflow-hidden">
             <div className="px-3 py-2 border-b border-border/30 bg-muted/30">
-              <p className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">
+              <p className="text-caption-sm font-semibold text-muted-foreground uppercase tracking-wider">
                 Agreement Terms
               </p>
             </div>
@@ -572,13 +572,13 @@ function RecordCessionForm({
                 { key: 'eff',   label: 'Effective Terms',    val: termsEffective,  set: setTermsEffective,  ph: 'e.g. Co-terminus with policy year' },
               ]).map(({ key, label, val, set, ph }) => (
                 <div key={key} className="flex flex-col gap-1">
-                  <label className="text-3xs text-muted-foreground">{label}</label>
+                  <label className="text-caption-sm text-muted-foreground">{label}</label>
                   <input
                     type="text"
                     value={val}
                     onChange={(e) => set(e.target.value)}
                     placeholder={ph}
-                    className="rounded-md border border-border bg-background px-2.5 py-1.5 text-xs text-foreground outline-none focus:ring-1 focus:ring-ring"
+                    className="rounded-md border border-border bg-background px-2.5 py-1.5 text-body-sm text-foreground outline-none focus:ring-1 focus:ring-ring"
                   />
                 </div>
               ))}
@@ -589,13 +589,13 @@ function RecordCessionForm({
         {/* Retention note (RETAINED) */}
         {mode === 'RETAINED' && (
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-foreground">Retention note</label>
+            <label className="text-body-sm font-medium text-foreground">Retention note</label>
             <textarea
               value={retentionNote}
               onChange={(e) => setRetentionNote(e.target.value)}
               placeholder="Reason for retaining the risk — e.g. within internal capacity, treaty exception applied..."
               rows={3}
-              className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs text-foreground resize-none outline-none focus:ring-1 focus:ring-ring"
+              className="w-full rounded-md border border-border bg-background px-3 py-2 text-body-sm text-foreground resize-none outline-none focus:ring-1 focus:ring-ring"
             />
           </div>
         )}
@@ -609,13 +609,13 @@ function RecordCessionForm({
               onChange={(e) => setPlacementFailed(e.target.checked)}
               className="rounded border-border"
             />
-            <span className="text-xs font-medium text-foreground">
+            <span className="text-body-sm font-medium text-foreground">
               Placement failed / declined
             </span>
           </label>
           {placementFailed && (
             <div className="ml-5 flex flex-col gap-1.5">
-              <label className="text-xs text-muted-foreground">
+              <label className="text-body-sm text-muted-foreground">
                 Failure reason <span className="text-red-500">*</span>
               </label>
               <textarea
@@ -624,7 +624,7 @@ function RecordCessionForm({
                 placeholder="State why placement was declined — e.g. Reinsurer declined at agreed capacity due to occupational risk profile"
                 rows={3}
                 required
-                className="w-full rounded-md border border-destructive-border bg-destructive-subtle/30 px-3 py-2 text-xs text-foreground resize-none outline-none focus:ring-1 focus:ring-red-300"
+                className="w-full rounded-md border border-destructive-border bg-destructive-subtle/30 px-3 py-2 text-body-sm text-foreground resize-none outline-none focus:ring-1 focus:ring-red-300"
               />
             </div>
           )}
@@ -633,7 +633,7 @@ function RecordCessionForm({
         {/* Recorder identity */}
         <div className="flex items-center gap-2 py-1.5 border-t border-border/20">
           <User className="size-3 text-muted-foreground shrink-0" />
-          <span className="text-2xs text-muted-foreground">
+          <span className="text-caption text-muted-foreground">
             Recording as{' '}
             <span className="font-medium text-foreground">{userName ?? 'Kiran Joshi'}</span>
             {' '}·{' '}{role ?? 'Actuary'}
@@ -645,7 +645,7 @@ function RecordCessionForm({
           <button
             type="submit"
             disabled={!canSubmit}
-            className="px-4 py-1.5 rounded-md bg-foreground text-background text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
+            className="px-4 py-1.5 rounded-md bg-foreground text-background text-body-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {placementFailed ? 'Record Placement Failure' : 'Record Cession Outcome'}
           </button>
@@ -730,7 +730,7 @@ export function MemberCessionTab({ member }: { member: CessionMember }) {
         <div className="rounded-xl overflow-hidden border border-accent-3-border">
           <div className="px-4 py-2.5 bg-accent-3-subtle border-b border-accent-3-border flex items-center gap-2">
             <AlertTriangle className="size-3.5 text-orange-600 shrink-0" />
-            <h4 className="text-3xs font-semibold text-orange-800 uppercase tracking-wider">
+            <h4 className="text-caption-sm font-semibold text-orange-800 uppercase tracking-wider">
               Prior Placement Attempts — {priorFailures.length} failed
             </h4>
           </div>
@@ -738,15 +738,15 @@ export function MemberCessionTab({ member }: { member: CessionMember }) {
             {priorFailures.map((r, i) => (
               <div key={i} className="px-4 py-3">
                 <div className="flex items-start justify-between gap-3 mb-1.5">
-                  <span className="text-3xs font-semibold text-accent-3-emphasis uppercase tracking-wide">
+                  <span className="text-caption-sm font-semibold text-accent-3-emphasis uppercase tracking-wide">
                     Round {i + 1} — {r.reinsurerName ?? MODE_CFG[r.mode]?.label ?? r.mode}
                   </span>
-                  <span className="text-3xs text-orange-600">{fmtDate(r.recordedAt)}</span>
+                  <span className="text-caption-sm text-orange-600">{fmtDate(r.recordedAt)}</span>
                 </div>
                 {r.failureReason && (
-                  <p className="text-xs text-orange-900">{r.failureReason}</p>
+                  <p className="text-body-sm text-orange-900">{r.failureReason}</p>
                 )}
-                <p className="text-3xs text-orange-600 mt-1">
+                <p className="text-caption-sm text-orange-600 mt-1">
                   Recorded by {r.recorder} · {r.recorderRole}
                 </p>
               </div>

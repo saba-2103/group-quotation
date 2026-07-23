@@ -42,9 +42,9 @@ export function NotesTab({ proposalId }: { proposalId: string }) {
         {/* Header */}
         <div className="flex items-center gap-2 mb-6">
           <NotebookPen className="size-4 text-muted-foreground/50" />
-          <h1 className="text-sm font-semibold text-foreground">Notes</h1>
+          <h1 className="text-body font-semibold text-foreground">Notes</h1>
           {updatedAt && (
-            <span className="ml-auto flex items-center gap-1 text-3xs text-muted-foreground/40">
+            <span className="ml-auto flex items-center gap-1 text-caption-sm text-muted-foreground/40">
               <Clock className="size-3" />
               Saved {fmtTs(updatedAt)}
             </span>
@@ -57,7 +57,7 @@ export function NotesTab({ proposalId }: { proposalId: string }) {
           value={text}
           onChange={handleChange}
           placeholder="Start writing…"
-          className="w-full resize-none outline-none bg-transparent text-sm text-foreground placeholder:text-muted-foreground/30 leading-relaxed min-h-[60vh]"
+          className="w-full resize-none outline-none bg-transparent text-body text-foreground placeholder:text-muted-foreground/30 leading-relaxed min-h-[60vh]"
           spellCheck
         />
       </div>

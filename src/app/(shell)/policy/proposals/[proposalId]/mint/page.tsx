@@ -71,7 +71,7 @@ function WhatHappensNext() {
   return (
     <div className="rounded-xl border border-info-border bg-info-subtle/50 p-5 flex gap-3">
       <Info className="size-4 text-blue-600 shrink-0 mt-0.5" />
-      <div className="space-y-2 text-sm">
+      <div className="space-y-2 text-body">
         <p className="font-semibold text-blue-900">What happens when you mint</p>
         <p className="text-blue-800 leading-relaxed">
           This creates the policy <span className="font-medium">immediately</span>, even if members are still
@@ -79,7 +79,7 @@ function WhatHappensNext() {
           state (RHL Active)</span> and members stream into it as they complete their checks —
           reaching the minimum group size and going fully live is Policy&apos;s job, not this proposal&apos;s.
         </p>
-        <ul className="list-disc list-inside space-y-1 text-info-emphasis text-xs">
+        <ul className="list-disc list-inside space-y-1 text-info-emphasis text-body-sm">
           <li>Proposal transitions to <span className="font-medium">Issued</span> — no further changes can be made to deal configuration</li>
           <li>Member drain tracking unlocks on Overview</li>
           <li>All mint-gate requirements are permanently frozen at their current state</li>
@@ -94,7 +94,7 @@ function WhatHappensNext() {
 
 function SoDNote({ makerName }: { makerName: string }) {
   return (
-    <div className="rounded-lg border border-warning-border bg-warning-subtle px-4 py-2.5 flex items-center gap-2 text-xs text-amber-800">
+    <div className="rounded-lg border border-warning-border bg-warning-subtle px-4 py-2.5 flex items-center gap-2 text-body-sm text-amber-800">
       <ShieldCheck className="size-3.5 shrink-0 text-amber-600" />
       <span>
         Submitted by <span className="font-medium">{makerName}</span>.
@@ -300,7 +300,7 @@ export default function MintPage() {
     return (
       <div className="flex flex-col h-full items-center justify-center gap-2 text-muted-foreground">
         <Loader2 className="size-5 animate-spin" />
-        <span className="text-xs">Loading readiness check…</span>
+        <span className="text-body-sm">Loading readiness check…</span>
       </div>
     );
   }
@@ -309,7 +309,7 @@ export default function MintPage() {
     return (
       <div className="flex flex-col h-full items-center justify-center gap-3">
         <AlertTriangle className="size-6 text-destructive" />
-        <p className="text-sm text-foreground">{fetchError ?? 'Proposal not found'}</p>
+        <p className="text-body text-foreground">{fetchError ?? 'Proposal not found'}</p>
         <Button variant="outline" size="sm" onClick={() => router.back()}>
           <ArrowLeft className="size-3.5 mr-1.5" /> Back
         </Button>
@@ -325,8 +325,8 @@ export default function MintPage() {
           <CheckCircle2 className="size-7 text-emerald-600" />
         </div>
         <div>
-          <p className="text-lg font-semibold text-foreground">Policy minted</p>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="text-heading-sm font-semibold text-foreground">Policy minted</p>
+          <p className="text-body text-muted-foreground mt-1">
             {proposal.employerName} is now <span className="font-medium text-accent-2-emphasis">Issued</span>.
             Redirecting to overview…
           </p>
@@ -355,7 +355,7 @@ export default function MintPage() {
         <div className="px-6 pt-3 pb-2">
           <button
             onClick={() => router.push(`/policy/proposals/${proposalId}?tab=overview`)}
-            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+            className="inline-flex items-center gap-1.5 text-body-sm text-muted-foreground hover:text-foreground transition-colors"
           >
             <ArrowLeft className="size-3" />
             {proposal.employerName}
@@ -367,8 +367,8 @@ export default function MintPage() {
             <Zap className="size-4.5 text-success-alt-emphasis" />
           </div>
           <div className="flex-1 min-w-0">
-            <h1 className="text-xl font-semibold text-foreground">Mint &amp; Handoff</h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
+            <h1 className="text-heading font-semibold text-foreground">Mint &amp; Handoff</h1>
+            <p className="text-body-sm text-muted-foreground mt-0.5">
               {proposal.proposalId}
               {proposal.finalPremiumInclGst != null && (
                 <> · <span className="font-medium text-foreground">{fmtINR(proposal.finalPremiumInclGst)}</span></>
@@ -376,7 +376,7 @@ export default function MintPage() {
             </p>
           </div>
           <span className={cn(
-            'inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-xs font-medium shrink-0',
+            'inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-body-sm font-medium shrink-0',
             proposal.status === 'READY_TO_ISSUE'
               ? 'bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border'
               : 'bg-muted text-muted-foreground border-border',
@@ -399,8 +399,8 @@ export default function MintPage() {
                 <CheckCircle2 className="size-7 text-teal-600" />
               </div>
               <div>
-                <p className="text-base font-semibold text-foreground">Policy already issued</p>
-                <p className="text-sm text-muted-foreground mt-1">
+                <p className="text-body-lg font-semibold text-foreground">Policy already issued</p>
+                <p className="text-body text-muted-foreground mt-1">
                   {proposal.employerName} has been minted — member drain is now tracking.
                 </p>
               </div>
@@ -422,13 +422,13 @@ export default function MintPage() {
                 <div className="rounded-xl border border-destructive-border bg-destructive-subtle px-4 py-3 flex items-start gap-3">
                   <XCircle className="size-4 text-red-600 shrink-0 mt-0.5" />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-red-800">Previous mint request was rejected</p>
-                    <p className="text-xs text-destructive-emphasis mt-0.5">
+                    <p className="text-body font-semibold text-red-800">Previous mint request was rejected</p>
+                    <p className="text-body-sm text-destructive-emphasis mt-0.5">
                       <span className="font-medium">{mintRequest.checkerName}</span>
                       {' · '}{mintRequest.decidedAt ? fmtDate(mintRequest.decidedAt) : ''}
                     </p>
                     {mintRequest.rejectionReason && (
-                      <p className="text-xs text-destructive-emphasis mt-1 italic">&ldquo;{mintRequest.rejectionReason}&rdquo;</p>
+                      <p className="text-body-sm text-destructive-emphasis mt-1 italic">&ldquo;{mintRequest.rejectionReason}&rdquo;</p>
                     )}
                   </div>
                 </div>
@@ -444,8 +444,8 @@ export default function MintPage() {
                 <div className="rounded-xl border border-warning-border bg-warning-subtle px-4 py-4 flex items-start gap-3">
                   <Lock className="size-4 text-amber-600 shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-sm font-semibold text-amber-800">Mint gate is not yet satisfied</p>
-                    <p className="text-xs text-warning-emphasis mt-1">
+                    <p className="text-body font-semibold text-amber-800">Mint gate is not yet satisfied</p>
+                    <p className="text-body-sm text-warning-emphasis mt-1">
                       All {requirements.length} requirements must be Closed or Waived before submission.
                       Currently {closedCount} of {requirements.length} are closed or waived.
                     </p>
@@ -460,14 +460,14 @@ export default function MintPage() {
               {mintReady && regressions.length === 0 && (
                 <div className="rounded-xl border border-border bg-card overflow-hidden">
                   <div className="px-5 py-3 border-b border-border/50">
-                    <h2 className="text-sm font-semibold text-foreground">Submit for approval</h2>
-                    <p className="text-xs text-muted-foreground mt-0.5">
+                    <h2 className="text-body font-semibold text-foreground">Submit for approval</h2>
+                    <p className="text-body-sm text-muted-foreground mt-0.5">
                       A Senior Ops manager will review and approve before the policy is created.
                     </p>
                   </div>
                   <div className="px-5 py-4 space-y-4">
                     <div>
-                      <label className="text-xs font-medium text-foreground block mb-1.5">
+                      <label className="text-body-sm font-medium text-foreground block mb-1.5">
                         Submission note <span className="text-muted-foreground font-normal">(optional)</span>
                       </label>
                       <Textarea
@@ -475,7 +475,7 @@ export default function MintPage() {
                         value={submissionNote}
                         onChange={(e) => setSubmissionNote(e.target.value)}
                         rows={3}
-                        className="text-sm resize-none"
+                        className="text-body resize-none"
                       />
                     </div>
                     <Button
@@ -498,14 +498,14 @@ export default function MintPage() {
                 <div className="px-5 py-4 flex items-start gap-3">
                   <Clock className="size-5 text-amber-600 shrink-0 mt-0.5" />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-amber-900">Awaiting Senior Ops approval</p>
-                    <p className="text-xs text-warning-emphasis mt-1">
+                    <p className="text-body font-semibold text-amber-900">Awaiting Senior Ops approval</p>
+                    <p className="text-body-sm text-warning-emphasis mt-1">
                       Submitted {fmtDate(mintRequest.submittedAt)} by{' '}
                       <span className="font-medium">{mintRequest.makerName}</span>.
                       A different Senior Ops user must approve.
                     </p>
                     {mintRequest.submissionNote && (
-                      <p className="text-xs text-warning-emphasis mt-2 italic border-t border-warning-border pt-2">
+                      <p className="text-body-sm text-warning-emphasis mt-2 italic border-t border-warning-border pt-2">
                         &ldquo;{mintRequest.submissionNote}&rdquo;
                       </p>
                     )}
@@ -524,7 +524,7 @@ export default function MintPage() {
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 px-1">
                     <AlertTriangle className="size-3.5 text-red-600" />
-                    <p className="text-xs font-semibold text-destructive-emphasis">
+                    <p className="text-body-sm font-semibold text-destructive-emphasis">
                       Live re-verification failed — approval is blocked
                     </p>
                   </div>
@@ -538,10 +538,10 @@ export default function MintPage() {
                 <div className="rounded-xl border border-destructive-border bg-destructive-subtle px-4 py-4 flex items-start gap-3">
                   <AlertTriangle className="size-4 text-red-600 shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-sm font-semibold text-red-800">
+                    <p className="text-body font-semibold text-red-800">
                       Mint gate no longer satisfied — approval blocked
                     </p>
-                    <p className="text-xs text-destructive-emphasis mt-1">
+                    <p className="text-body-sm text-destructive-emphasis mt-1">
                       Requirements have changed since this request was submitted.
                       The maker must withdraw and re-submit once requirements are resolved.
                     </p>
@@ -552,13 +552,13 @@ export default function MintPage() {
               {/* Submission summary */}
               <div className="rounded-xl border border-border bg-card overflow-hidden">
                 <div className="px-5 py-3 border-b border-border/50 bg-muted/10">
-                  <p className="text-xs text-muted-foreground">Mint request</p>
-                  <p className="text-sm font-semibold mt-0.5">
+                  <p className="text-body-sm text-muted-foreground">Mint request</p>
+                  <p className="text-body font-semibold mt-0.5">
                     {mintRequest.makerName}
                     <span className="font-normal text-muted-foreground"> · {mintRequest.makerRole}</span>
                   </p>
                 </div>
-                <div className="px-5 py-3 space-y-2 text-xs">
+                <div className="px-5 py-3 space-y-2 text-body-sm">
                   <div className="flex gap-6">
                     <div>
                       <p className="text-muted-foreground">Submitted</p>
@@ -587,8 +587,8 @@ export default function MintPage() {
               {/* Approve / Reject controls */}
               <div className="rounded-xl border border-border bg-card overflow-hidden">
                 <div className="px-5 py-3 border-b border-border/50">
-                  <h2 className="text-sm font-semibold">Your decision</h2>
-                  <p className="text-xs text-muted-foreground mt-0.5">
+                  <h2 className="text-body font-semibold">Your decision</h2>
+                  <p className="text-body-sm text-muted-foreground mt-0.5">
                     Live readiness re-verified above.{' '}
                     {regressions.length === 0 && mintReady
                       ? 'All requirements are closed — you may approve.'
@@ -617,13 +617,13 @@ export default function MintPage() {
                       <XCircle className="size-3.5" /> Reject
                     </Button>
                     {actionError && (
-                      <p className="text-xs text-red-600 ml-2">{actionError}</p>
+                      <p className="text-body-sm text-red-600 ml-2">{actionError}</p>
                     )}
                   </div>
                 ) : (
                   <div className="px-5 py-4 space-y-3">
                     <div>
-                      <label className="text-xs font-medium text-foreground block mb-1.5">
+                      <label className="text-body-sm font-medium text-foreground block mb-1.5">
                         Rejection reason <span className="text-red-600">*</span>
                       </label>
                       <Textarea
@@ -631,7 +631,7 @@ export default function MintPage() {
                         value={rejectionReason}
                         onChange={(e) => setRejectionReason(e.target.value)}
                         rows={3}
-                        className="text-sm resize-none"
+                        className="text-body resize-none"
                         autoFocus
                       />
                     </div>
@@ -664,11 +664,11 @@ export default function MintPage() {
         {/* ── Right: live readiness sidebar ───────────────────────────────── */}
         <div className="w-72 shrink-0 border-l border-border/40 flex flex-col overflow-hidden">
           <div className="flex items-center justify-between px-4 h-[46px] shrink-0 border-b border-border/40">
-            <span className="text-sm font-semibold text-foreground">
+            <span className="text-body font-semibold text-foreground">
               {phase === 'pending-approver' ? 'Live Re-verification' : 'Readiness Check'}
             </span>
             <span className={cn(
-              'text-xs px-2 py-0.5 rounded-full font-medium',
+              'text-body-sm px-2 py-0.5 rounded-full font-medium',
               mintReady
                 ? 'bg-green-100 text-success-emphasis'
                 : 'bg-muted text-muted-foreground',
@@ -678,7 +678,7 @@ export default function MintPage() {
           </div>
           {phase === 'pending-approver' && (
             <div className={cn(
-              'flex items-center gap-2 px-4 py-2 text-xs border-b border-border/20',
+              'flex items-center gap-2 px-4 py-2 text-body-sm border-b border-border/20',
               regressions.length > 0
                 ? 'bg-destructive-subtle text-destructive-emphasis'
                 : mintReady

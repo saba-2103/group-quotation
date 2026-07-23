@@ -138,7 +138,7 @@ function PanelCard({
   return (
     <div className="rounded-xl overflow-hidden border border-border/40">
       <div className="px-4 py-2.5 border-b border-border/20 bg-muted/20 flex items-center justify-between gap-3">
-        <h4 className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">
+        <h4 className="text-caption-sm font-semibold text-muted-foreground uppercase tracking-wider">
           {title}
         </h4>
         {badge}
@@ -154,11 +154,11 @@ function KVRow({ label, value, mono }: {
   mono?: boolean;
 }) {
   return (
-    <div className="flex items-center justify-between py-1.5 text-xs gap-3">
+    <div className="flex items-center justify-between py-1.5 text-body-sm gap-3">
       <span className="text-muted-foreground shrink-0">{label}</span>
       <span className={cn(
         'font-medium text-foreground text-right max-w-[65%]',
-        mono && 'font-mono text-2xs',
+        mono && 'font-mono text-caption',
       )}>
         {value ?? '—'}
       </span>
@@ -198,8 +198,8 @@ function NoCaseState({ route }: { route: string }) {
   return (
     <div className="rounded-xl border border-border/40 px-4 py-14 flex flex-col items-center gap-2 text-muted-foreground">
       <Gavel className="size-7 text-muted-foreground/25" />
-      <p className="text-sm font-medium mt-1">{title}</p>
-      <p className="text-xs text-center max-w-sm text-muted-foreground/80">{sub}</p>
+      <p className="text-body font-medium mt-1">{title}</p>
+      <p className="text-body-sm text-center max-w-sm text-muted-foreground/80">{sub}</p>
     </div>
   );
 }
@@ -213,7 +213,7 @@ function CaseStatusPanel({ ac }: { ac: MemberAssessmentCase }) {
       title="Assessment Case"
       badge={
         <span className={cn(
-          'text-3xs font-medium px-1.5 py-0.5 rounded border',
+          'text-caption-sm font-medium px-1.5 py-0.5 rounded border',
           isOpen
             ? 'bg-info-subtle text-blue-800 border-info-border'
             : 'bg-muted text-muted-foreground border-border',
@@ -247,7 +247,7 @@ function TriggersPanel({ triggers }: { triggers: AssessmentTrigger[] }) {
         {triggers.map(t => (
           <span
             key={t}
-            className="inline-flex items-center px-2 py-0.5 rounded-full text-2xs font-medium bg-warning-subtle text-amber-800 border border-warning-border"
+            className="inline-flex items-center px-2 py-0.5 rounded-full text-caption font-medium bg-warning-subtle text-amber-800 border border-warning-border"
           >
             {TRIGGER_LABELS[t]}
           </span>
@@ -290,12 +290,12 @@ function AuthorityPanel({ band }: { band: AuthorityBand }) {
     <PanelCard title="Authority Band">
       <div className="py-3 flex flex-col gap-2">
         <span className={cn(
-          'inline-flex self-start items-center px-2.5 py-1 rounded text-xs font-semibold border',
+          'inline-flex self-start items-center px-2.5 py-1 rounded text-body-sm font-semibold border',
           cfg.cls,
         )}>
           {cfg.label}
         </span>
-        <p className="text-xs text-muted-foreground">{cfg.note}</p>
+        <p className="text-body-sm text-muted-foreground">{cfg.note}</p>
       </div>
     </PanelCard>
   );
@@ -315,7 +315,7 @@ function DependencyPanel({ blockers }: { blockers: ReqBlockerRow[] }) {
     <div className="rounded-xl overflow-hidden border border-warning-border bg-warning-subtle">
       <div className="px-4 py-2.5 border-b border-warning-border flex items-center gap-2">
         <Clock className="size-3.5 text-amber-600 shrink-0" />
-        <h4 className="text-3xs font-semibold text-amber-800 uppercase tracking-wider">
+        <h4 className="text-caption-sm font-semibold text-amber-800 uppercase tracking-wider">
           Waiting on — Disposition cannot be recorded until these items close
         </h4>
       </div>
@@ -323,9 +323,9 @@ function DependencyPanel({ blockers }: { blockers: ReqBlockerRow[] }) {
         {blockers.map(b => (
           <li key={b.id} className="px-4 py-2.5 flex items-center gap-2.5">
             <AlertTriangle className="size-3 text-amber-500 shrink-0" />
-            <span className="text-xs text-amber-900">{blockerLabel(b)}</span>
+            <span className="text-body-sm text-amber-900">{blockerLabel(b)}</span>
             <span className={cn(
-              'ml-auto shrink-0 text-3xs font-medium px-1.5 py-0.5 rounded border',
+              'ml-auto shrink-0 text-caption-sm font-medium px-1.5 py-0.5 rounded border',
               b.status === 'BLOCKED'
                 ? 'bg-destructive-subtle text-destructive-emphasis border-destructive-border'
                 : 'bg-amber-100 text-warning-emphasis border-amber-300',
@@ -395,11 +395,11 @@ function DispositionPanel({ disposition }: { disposition: AssessmentDisposition 
       cfg.borderCls,
     )}>
       <div className="px-4 py-2.5 border-b border-border/20 bg-muted/20 flex items-center justify-between gap-3">
-        <h4 className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">
+        <h4 className="text-caption-sm font-semibold text-muted-foreground uppercase tracking-wider">
           Disposition
         </h4>
         <span className={cn(
-          'inline-flex items-center gap-1 text-3xs font-semibold px-1.5 py-0.5 rounded border',
+          'inline-flex items-center gap-1 text-caption-sm font-semibold px-1.5 py-0.5 rounded border',
           cfg.badgeCls,
         )}>
           <Icon className="size-2.5" />
@@ -414,12 +414,12 @@ function DispositionPanel({ disposition }: { disposition: AssessmentDisposition 
         {disposition.outcome === 'APPROVED_WITH_LOADING' && (
           <>
             {disposition.loadingPercent != null && (
-              <div className="flex items-start justify-between py-1.5 text-xs gap-3">
+              <div className="flex items-start justify-between py-1.5 text-body-sm gap-3">
                 <span className="text-muted-foreground shrink-0">Loading Applied</span>
                 <span className="text-right">
                   <span className="font-semibold text-warning-emphasis">+{disposition.loadingPercent}%</span>
                   {disposition.loadingBasis && (
-                    <span className="block text-3xs text-muted-foreground">{disposition.loadingBasis}</span>
+                    <span className="block text-caption-sm text-muted-foreground">{disposition.loadingBasis}</span>
                   )}
                 </span>
               </div>
@@ -430,12 +430,12 @@ function DispositionPanel({ disposition }: { disposition: AssessmentDisposition 
         {/* APPROVED_WITH_EXCLUSION */}
         {disposition.outcome === 'APPROVED_WITH_EXCLUSION' && disposition.excludedBenefits && (
           <div className="py-2">
-            <p className="text-3xs text-muted-foreground mb-1.5">Excluded Benefits</p>
+            <p className="text-caption-sm text-muted-foreground mb-1.5">Excluded Benefits</p>
             <div className="flex flex-wrap gap-1">
               {disposition.excludedBenefits.map(b => (
                 <span
                   key={b}
-                  className="text-2xs px-2 py-0.5 rounded bg-warning-subtle text-amber-800 border border-warning-border"
+                  className="text-caption px-2 py-0.5 rounded bg-warning-subtle text-amber-800 border border-warning-border"
                 >
                   {b}
                 </span>
@@ -447,24 +447,24 @@ function DispositionPanel({ disposition }: { disposition: AssessmentDisposition 
         {/* COUNTER_OFFER */}
         {disposition.outcome === 'COUNTER_OFFER' && disposition.counterOfferTerms && (
           <div className="py-2.5">
-            <p className="text-3xs text-muted-foreground mb-1">Counter-Offer Terms</p>
-            <p className="text-xs font-medium text-foreground">{disposition.counterOfferTerms}</p>
+            <p className="text-caption-sm text-muted-foreground mb-1">Counter-Offer Terms</p>
+            <p className="text-body-sm font-medium text-foreground">{disposition.counterOfferTerms}</p>
           </div>
         )}
 
         {/* DECLINED */}
         {disposition.outcome === 'DECLINED' && disposition.declineReason && (
           <div className="py-2.5">
-            <p className="text-3xs text-muted-foreground mb-1">Reason</p>
-            <p className="text-xs text-foreground">{disposition.declineReason}</p>
+            <p className="text-caption-sm text-muted-foreground mb-1">Reason</p>
+            <p className="text-body-sm text-foreground">{disposition.declineReason}</p>
           </div>
         )}
 
         {/* POSTPONED */}
         {disposition.outcome === 'POSTPONED' && disposition.postponeReason && (
           <div className="py-2.5">
-            <p className="text-3xs text-muted-foreground mb-1">Reason for Postponement</p>
-            <p className="text-xs text-foreground">{disposition.postponeReason}</p>
+            <p className="text-caption-sm text-muted-foreground mb-1">Reason for Postponement</p>
+            <p className="text-body-sm text-foreground">{disposition.postponeReason}</p>
           </div>
         )}
       </div>
@@ -482,10 +482,10 @@ function DeviationPointer() {
     <div className="rounded-xl border border-warning-border bg-warning-subtle px-4 py-3 flex items-center gap-3">
       <GitFork className="size-4 text-amber-600 shrink-0" />
       <div className="flex-1 min-w-0">
-        <p className="text-xs font-medium text-amber-900">
+        <p className="text-body-sm font-medium text-amber-900">
           This decision produced a coverage change.
         </p>
-        <p className="text-2xs text-warning-emphasis mt-0.5">
+        <p className="text-caption text-warning-emphasis mt-0.5">
           The excluded benefit(s) are recorded on the Deviation tab.
         </p>
       </div>
@@ -497,7 +497,7 @@ function DeviationPointer() {
             { scroll: false },
           )
         }
-        className="text-xs font-semibold text-amber-800 underline underline-offset-2 shrink-0"
+        className="text-body-sm font-semibold text-amber-800 underline underline-offset-2 shrink-0"
       >
         See Deviation →
       </button>
@@ -540,7 +540,7 @@ function DecisionRecordPanel({
       )}
 
       {requiresSecond && !record.secondOfficer && (
-        <div className="py-2 flex items-center gap-1.5 text-xs text-warning-emphasis">
+        <div className="py-2 flex items-center gap-1.5 text-body-sm text-warning-emphasis">
           <AlertTriangle className="size-3 shrink-0" />
           <span>
             {secondLabel} sign-off required for this authority band — not yet recorded.
@@ -683,29 +683,29 @@ function RecordUwDispositionForm({
       {/* Context summary */}
       <div className="rounded-xl border border-border/40 overflow-hidden">
         <div className="px-4 py-2.5 border-b border-border/20 bg-muted/20">
-          <h4 className="text-3xs font-semibold text-muted-foreground uppercase tracking-wider">Case Context</h4>
+          <h4 className="text-caption-sm font-semibold text-muted-foreground uppercase tracking-wider">Case Context</h4>
         </div>
         <div className="px-4 py-3 flex flex-col gap-2">
           <div className="flex items-start gap-2">
-            <span className="text-3xs text-muted-foreground w-28 shrink-0 pt-0.5">Triggers</span>
+            <span className="text-caption-sm text-muted-foreground w-28 shrink-0 pt-0.5">Triggers</span>
             <div className="flex flex-wrap gap-1">
               {ac.triggers.map(t => (
-                <span key={t} className="inline-flex items-center px-1.5 py-0.5 rounded border text-3xs font-medium bg-warning-subtle text-amber-800 border-warning-border">
+                <span key={t} className="inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-medium bg-warning-subtle text-amber-800 border-warning-border">
                   {TRIGGER_LABELS[t]}
                 </span>
               ))}
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-3xs text-muted-foreground w-28 shrink-0">Authority Band</span>
-            <span className={cn('inline-flex items-center px-2 py-0.5 rounded border text-3xs font-semibold', BAND_CFG[band].cls)}>
+            <span className="text-caption-sm text-muted-foreground w-28 shrink-0">Authority Band</span>
+            <span className={cn('inline-flex items-center px-2 py-0.5 rounded border text-caption-sm font-semibold', BAND_CFG[band].cls)}>
               {BAND_CFG[band].label}
             </span>
           </div>
           {coverUnderReview > 0 && (
             <div className="flex items-center gap-2">
-              <span className="text-3xs text-muted-foreground w-28 shrink-0">{coverLabel}</span>
-              <span className="text-sm font-semibold text-foreground tabular-nums">{fmtINR(coverUnderReview)}</span>
+              <span className="text-caption-sm text-muted-foreground w-28 shrink-0">{coverLabel}</span>
+              <span className="text-body font-semibold text-foreground tabular-nums">{fmtINR(coverUnderReview)}</span>
             </div>
           )}
         </div>
@@ -713,12 +713,12 @@ function RecordUwDispositionForm({
 
       {/* Disposition select */}
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="uw-outcome" className="text-xs font-medium text-foreground">Disposition</label>
+        <label htmlFor="uw-outcome" className="text-body-sm font-medium text-foreground">Disposition</label>
         <select
           id="uw-outcome"
           value={outcome}
           onChange={e => setOutcome(e.target.value as AssessmentOutcome)}
-          className="h-9 rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="h-9 rounded-md border border-input bg-background px-2 text-body focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <option value="APPROVED">Approved</option>
           <option value="APPROVED_WITH_LOADING">Approved — with Loading</option>
@@ -732,16 +732,16 @@ function RecordUwDispositionForm({
       {/* APPROVED_WITH_LOADING */}
       {outcome === 'APPROVED_WITH_LOADING' && (
         <div className="rounded-lg border border-border/40 p-4 flex flex-col gap-3">
-          <p className="text-3xs text-muted-foreground bg-muted/30 rounded px-3 py-2">
+          <p className="text-caption-sm text-muted-foreground bg-muted/30 rounded px-3 py-2">
             <span className="font-medium text-foreground">Note:</span> Loading applies to the excess only — the base cover is not affected (BR-PRP-31).
           </p>
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-foreground">Loading Kind</label>
+              <label className="text-body-sm font-medium text-foreground">Loading Kind</label>
               <select
                 value={loadingKind}
                 onChange={e => setLoadingKind(e.target.value as LoadingKind)}
-                className="h-8 rounded-md border border-input bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="h-8 rounded-md border border-input bg-background px-2 text-body-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
                 <option value="% of EMR">% of EMR</option>
                 <option value="flat per-mille">Flat per-mille</option>
@@ -749,13 +749,13 @@ function RecordUwDispositionForm({
               </select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-foreground">Value *</label>
+              <label className="text-body-sm font-medium text-foreground">Value *</label>
               <input
                 type="number" min="0" step="0.01"
                 value={loadingValue}
                 onChange={e => setLoadingValue(e.target.value)}
                 placeholder={loadingKind === '% of EMR' ? 'e.g. 50' : loadingKind === 'flat per-mille' ? 'e.g. 2.5' : 'e.g. 5000'}
-                className="h-8 rounded-md border border-input bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="h-8 rounded-md border border-input bg-background px-2 text-body-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               />
             </div>
           </div>
@@ -766,21 +766,21 @@ function RecordUwDispositionForm({
       {outcome === 'APPROVED_WITH_EXCLUSION' && (
         <div className="rounded-lg border border-border/40 p-4 flex flex-col gap-3">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-foreground">
+            <p className="text-body-sm font-medium text-foreground">
               Exclusions <span className="text-muted-foreground font-normal">(at least one required — BR-PRP-42)</span>
             </p>
             <button type="button" onClick={addExclusion}
-              className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+              className="inline-flex items-center gap-1 text-body-sm text-primary hover:underline">
               <Plus className="size-3" /> Add exclusion
             </button>
           </div>
           {exclusions.length === 0 && (
-            <p className="text-xs text-muted-foreground text-center py-2">No exclusions added yet.</p>
+            <p className="text-body-sm text-muted-foreground text-center py-2">No exclusions added yet.</p>
           )}
           {exclusions.map((ex, i) => (
             <div key={ex.id} className="flex flex-col gap-2 p-3 rounded-md border border-border/30 bg-muted/10">
               <div className="flex items-center justify-between">
-                <span className="text-3xs font-semibold text-muted-foreground uppercase tracking-wide">Exclusion {i + 1}</span>
+                <span className="text-caption-sm font-semibold text-muted-foreground uppercase tracking-wide">Exclusion {i + 1}</span>
                 <button type="button" onClick={() => removeExclusion(ex.id)}
                   className="text-muted-foreground hover:text-red-600 transition-colors">
                   <Trash2 className="size-3.5" />
@@ -788,26 +788,26 @@ function RecordUwDispositionForm({
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="flex flex-col gap-1">
-                  <label className="text-3xs text-muted-foreground">Benefit Code *</label>
+                  <label className="text-caption-sm text-muted-foreground">Benefit Code *</label>
                   <input type="text" value={ex.benefitCode}
                     onChange={e => updateExclusion(ex.id, 'benefitCode', e.target.value)}
                     placeholder="e.g. GTC-AD-001"
-                    className="h-7 rounded border border-input bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+                    className="h-7 rounded border border-input bg-background px-2 text-body-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-3xs text-muted-foreground">Suppressed Claim Causes</label>
+                  <label className="text-caption-sm text-muted-foreground">Suppressed Claim Causes</label>
                   <input type="text" value={ex.suppressedCauses}
                     onChange={e => updateExclusion(ex.id, 'suppressedCauses', e.target.value)}
                     placeholder="e.g. Pre-existing cardiac"
-                    className="h-7 rounded border border-input bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+                    className="h-7 rounded border border-input bg-background px-2 text-body-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
                 </div>
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-3xs text-muted-foreground">Reason (optional)</label>
+                <label className="text-caption-sm text-muted-foreground">Reason (optional)</label>
                 <input type="text" value={ex.reason}
                   onChange={e => updateExclusion(ex.id, 'reason', e.target.value)}
                   placeholder="e.g. Declared hypertension on proposal form"
-                  className="h-7 rounded border border-input bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+                  className="h-7 rounded border border-input bg-background px-2 text-body-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
               </div>
             </div>
           ))}
@@ -819,27 +819,27 @@ function RecordUwDispositionForm({
         <div className="rounded-lg border border-border/40 p-4 flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-foreground">Revised Cover (₹) *</label>
+              <label className="text-body-sm font-medium text-foreground">Revised Cover (₹) *</label>
               <input type="number" min="0" value={revisedCover}
                 onChange={e => setRevisedCover(e.target.value)}
                 placeholder="e.g. 2500000"
-                className="h-8 rounded-md border border-input bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+                className="h-8 rounded-md border border-input bg-background px-2 text-body-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-foreground">Revised Premium (₹)</label>
+              <label className="text-body-sm font-medium text-foreground">Revised Premium (₹)</label>
               <input type="number" min="0" value={revisedPremium}
                 onChange={e => setRevisedPremium(e.target.value)}
                 placeholder="e.g. 12000"
-                className="h-8 rounded-md border border-input bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+                className="h-8 rounded-md border border-input bg-background px-2 text-body-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
             </div>
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-foreground">Conditions</label>
+            <label className="text-body-sm font-medium text-foreground">Conditions</label>
             <textarea rows={3} value={coTerms} onChange={e => setCoTerms(e.target.value)}
               placeholder="List any conditions attached to this counter-offer…"
-              className="rounded-md border border-input bg-background px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none" />
+              className="rounded-md border border-input bg-background px-3 py-2 text-body-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none" />
           </div>
-          <p className="text-3xs text-warning-emphasis bg-warning-subtle rounded px-3 py-2 border border-warning-border">
+          <p className="text-caption-sm text-warning-emphasis bg-warning-subtle rounded px-3 py-2 border border-warning-border">
             A counter-offer does not close this case — it stays open pending the member&apos;s acceptance or rejection.
           </p>
         </div>
@@ -848,31 +848,31 @@ function RecordUwDispositionForm({
       {/* DECLINED */}
       {outcome === 'DECLINED' && (
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-medium text-foreground">Reason for Decline</label>
+          <label className="text-body-sm font-medium text-foreground">Reason for Decline</label>
           <textarea rows={3} value={reasonText} onChange={e => setReasonText(e.target.value)}
             placeholder="State the reason for declining this assessment case…"
-            className="rounded-md border border-input bg-background px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none" />
+            className="rounded-md border border-input bg-background px-3 py-2 text-body-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none" />
         </div>
       )}
 
       {/* POSTPONED */}
       {outcome === 'POSTPONED' && (
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-medium text-foreground">Reason for Postponement (optional)</label>
+          <label className="text-body-sm font-medium text-foreground">Reason for Postponement (optional)</label>
           <textarea rows={2} value={reasonText} onChange={e => setReasonText(e.target.value)}
             placeholder="Note the reason for postponing this decision…"
-            className="rounded-md border border-input bg-background px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none" />
-          <p className="text-3xs text-muted-foreground">Postponed cases remain open and workable — no terminal action is taken.</p>
+            className="rounded-md border border-input bg-background px-3 py-2 text-body-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none" />
+          <p className="text-caption-sm text-muted-foreground">Postponed cases remain open and workable — no terminal action is taken.</p>
         </div>
       )}
 
       {/* Second officer — MANAGER / RI Referral */}
       {needsSecond && (
         <div className="rounded-lg border border-accent-1-border bg-accent-1-subtle/60 p-4 flex flex-col gap-2">
-          <p className="text-xs font-semibold text-violet-900">
+          <p className="text-body-sm font-semibold text-violet-900">
             {band === 'REINSURANCE_REFERRAL' ? 'Reinsurance Contact (Second Officer)' : 'Second Officer'} — Required
           </p>
-          <p className="text-3xs text-accent-1-emphasis">
+          <p className="text-caption-sm text-accent-1-emphasis">
             {band === 'REINSURANCE_REFERRAL'
               ? 'RI decisions must be co-recorded by the reinsurance contact — cannot be the same person as the recorder (BR-PRP-40).'
               : 'Manager decisions require a second officer distinct from you (BR-PRP-40). Enter their full name or ID.'}
@@ -880,9 +880,9 @@ function RecordUwDispositionForm({
           <input type="text" value={secondOfficer}
             onChange={e => { setSecondOfficer(e.target.value); setSecondOfficerError(''); }}
             placeholder={band === 'REINSURANCE_REFERRAL' ? 'Reinsurance contact name / ID' : 'Second officer name / ID'}
-            className="h-8 rounded-md border border-input bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+            className="h-8 rounded-md border border-input bg-background px-2 text-body-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
           {secondOfficerError && (
-            <p className="text-xs text-red-600 flex items-center gap-1">
+            <p className="text-body-sm text-red-600 flex items-center gap-1">
               <AlertTriangle className="size-3 shrink-0" />
               {secondOfficerError}
             </p>
@@ -895,11 +895,11 @@ function RecordUwDispositionForm({
         <button
           type="submit"
           disabled={!isValid}
-          className="inline-flex items-center gap-1.5 h-8 px-4 rounded-md text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none transition-colors"
+          className="inline-flex items-center gap-1.5 h-8 px-4 rounded-md text-body-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none transition-colors"
         >
           Record Decision
         </button>
-        <span className="text-3xs text-muted-foreground">
+        <span className="text-caption-sm text-muted-foreground">
           {outcome === 'COUNTER_OFFER'
             ? 'Case stays open — awaiting member response.'
             : outcome === 'POSTPONED'
@@ -915,10 +915,10 @@ function RecordUwDispositionForm({
 
 function AwaitingDecisionBanner() {
   return (
-    <div className="rounded-xl border border-border/40 px-4 py-5 flex items-center gap-3 text-sm">
+    <div className="rounded-xl border border-border/40 px-4 py-5 flex items-center gap-3 text-body">
       <Clock className="size-4 shrink-0 text-blue-400" />
       <span className="text-foreground font-medium">Awaiting underwriter decision</span>
-      <span className="text-muted-foreground text-xs">— no action available for your role on this case.</span>
+      <span className="text-muted-foreground text-body-sm">— no action available for your role on this case.</span>
     </div>
   );
 }
@@ -928,8 +928,8 @@ function CounterOfferPendingBanner() {
     <div className="rounded-xl border border-info-border bg-info-subtle/50 px-4 py-4 flex items-center gap-3">
       <Gavel className="size-4 text-blue-500 shrink-0" />
       <div>
-        <p className="text-sm font-medium text-blue-800">Counter-offer issued — awaiting member response</p>
-        <p className="text-xs text-blue-600 mt-0.5">
+        <p className="text-body font-medium text-blue-800">Counter-offer issued — awaiting member response</p>
+        <p className="text-body-sm text-blue-600 mt-0.5">
           The case remains open. It will close once the member accepts or rejects the counter-offer terms.
         </p>
       </div>
@@ -947,12 +947,12 @@ function CessionFailureBanner() {
     <div className="rounded-xl border border-accent-3-border bg-accent-3-subtle overflow-hidden">
       <div className="px-4 py-2.5 border-b border-accent-3-border flex items-center gap-2">
         <AlertTriangle className="size-3.5 text-accent-3-emphasis shrink-0" />
-        <h4 className="text-3xs font-semibold text-orange-800 uppercase tracking-wider flex-1">
+        <h4 className="text-caption-sm font-semibold text-orange-800 uppercase tracking-wider flex-1">
           Case Reopened — Reinsurance Placement Failed
         </h4>
       </div>
       <div className="px-4 py-3 flex items-start justify-between gap-4">
-        <p className="text-xs text-orange-900">
+        <p className="text-body-sm text-orange-900">
           A reinsurance placement attempt failed on this member’s excess cover. This assessment
           case has been reopened — a fresh underwriting decision is required before cover can be placed.
         </p>
@@ -964,7 +964,7 @@ function CessionFailureBanner() {
               { scroll: false },
             )
           }
-          className="shrink-0 text-xs font-semibold text-orange-800 underline underline-offset-2 whitespace-nowrap"
+          className="shrink-0 text-body-sm font-semibold text-orange-800 underline underline-offset-2 whitespace-nowrap"
         >
           See Cession →
         </button>
@@ -979,7 +979,7 @@ function SupersededWrapper({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative">
       <div className="absolute top-2.5 right-2.5 z-10">
-        <span className="text-4xs font-bold uppercase tracking-widest text-accent-3-emphasis bg-accent-3-subtle border border-accent-3-border px-2 py-0.5 rounded">
+        <span className="text-micro font-bold uppercase tracking-widest text-accent-3-emphasis bg-accent-3-subtle border border-accent-3-border px-2 py-0.5 rounded">
           Superseded
         </span>
       </div>

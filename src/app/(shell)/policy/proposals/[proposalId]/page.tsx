@@ -115,7 +115,7 @@ const STATUS_CONFIG: Record<ProposalStatus, StatusConfig> = {
 function ProposalStatusChip({ status }: { status: ProposalStatus }) {
   const { label, Icon, cls } = STATUS_CONFIG[status];
   return (
-    <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-2xs font-medium', cls)}>
+    <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-caption font-medium', cls)}>
       <Icon className="size-3 shrink-0" />
       {label}
     </span>
@@ -230,8 +230,8 @@ const VALID_TABS = new Set<string>(TABS.map((t) => t.key));
 function EmptyTab({ label }: { label: string }) {
   return (
     <div className="flex flex-col items-center justify-center h-full min-h-[40vh] gap-2 text-center">
-      <p className="text-sm font-medium text-foreground">{label}</p>
-      <p className="text-xs text-muted-foreground">Content coming soon.</p>
+      <p className="text-body font-medium text-foreground">{label}</p>
+      <p className="text-body-sm text-muted-foreground">Content coming soon.</p>
     </div>
   );
 }
@@ -422,7 +422,7 @@ export default function ProposalDetailPage() {
     return (
       <div className="flex flex-col h-full items-center justify-center gap-2 text-muted-foreground">
         <Loader2 className="size-5 animate-spin" />
-        <span className="text-xs">Loading proposal…</span>
+        <span className="text-body-sm">Loading proposal…</span>
       </div>
     );
   }
@@ -431,7 +431,7 @@ export default function ProposalDetailPage() {
     return (
       <div className="flex flex-col h-full items-center justify-center gap-3 text-center">
         <AlertTriangle className="size-6 text-destructive" />
-        <p className="text-sm font-medium text-foreground">
+        <p className="text-body font-medium text-foreground">
           {error ?? 'Proposal not found'}
         </p>
         <Button variant="outline" size="sm" onClick={() => router.back()}>
@@ -465,10 +465,10 @@ export default function ProposalDetailPage() {
         {/* Title block */}
         <div className="flex items-start gap-2 px-4 py-3">
           <div className="flex-1 min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            <h1 className="text-heading-lg font-semibold tracking-tight text-foreground">
               {proposal.employerName}
             </h1>
-            <p className="text-sm text-muted-foreground mt-0.5">
+            <p className="text-body text-muted-foreground mt-0.5">
               {proposal.proposalId}
               {proposal.lob && <>{' · '}{proposal.lob}</>}
               {proposal.rfqId && <>{' · '}Linked to{' '}<span className="font-medium text-foreground">{proposal.rfqId.toUpperCase()}</span></>}
@@ -483,7 +483,7 @@ export default function ProposalDetailPage() {
                 <Button
                   size="sm"
                   variant="outline"
-                  className="h-8 text-xs gap-1.5"
+                  className="h-8 text-body-sm gap-1.5"
                   onClick={() => setTab('overview')}
                 >
                   {openReqCount} Requirement{openReqCount !== 1 ? 's' : ''} Open
@@ -493,7 +493,7 @@ export default function ProposalDetailPage() {
               {(proposal.status === 'READY_TO_ISSUE') && proposal.status !== 'ISSUED' && proposal.status !== 'COMPLETED' && (
                 <Button
                   size="sm"
-                  className="h-8 text-xs gap-1.5"
+                  className="h-8 text-body-sm gap-1.5"
                   onClick={() => router.push(`/policy/proposals/${proposalId}/mint`)}
                 >
                   <CheckCircle2 className="size-3.5" />
@@ -503,7 +503,7 @@ export default function ProposalDetailPage() {
               {(proposal.status === 'INITIATED' || proposal.status === 'UNDER_PROCESSING') && (
                 <Button
                   size="sm"
-                  className="h-8 text-xs gap-1.5"
+                  className="h-8 text-body-sm gap-1.5"
                   disabled
                 >
                   <CheckCircle2 className="size-3.5" />
@@ -512,7 +512,7 @@ export default function ProposalDetailPage() {
               )}
               {/* Quiet completion badge replaces the CTA area for settled proposals */}
               {proposal.status === 'COMPLETED' && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-stone-100 border border-stone-200 text-2xs font-medium text-stone-600">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-stone-100 border border-stone-200 text-caption font-medium text-stone-600">
                   <CheckCircle2 className="size-3" />
                   {proposal.completionSummary?.policyRef ?? 'Completed'}
                 </span>
@@ -521,7 +521,7 @@ export default function ProposalDetailPage() {
                 <Button
                   size="sm"
                   variant="secondary"
-                  className="h-8 text-xs gap-1.5"
+                  className="h-8 text-body-sm gap-1.5"
                   onClick={() => router.push('/policy/issuance')}
                 >
                   Go to Issuance
@@ -538,16 +538,16 @@ export default function ProposalDetailPage() {
                 <DropdownMenuContent align="end" className="w-48">
                   {isPreIssued && (
                     <>
-                      <DropdownMenuItem className="text-warning-emphasis focus:text-amber-800 focus:bg-warning-subtle text-xs">
+                      <DropdownMenuItem className="text-warning-emphasis focus:text-amber-800 focus:bg-warning-subtle text-body-sm">
                         Withdraw Proposal
                       </DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive-emphasis focus:text-red-800 focus:bg-destructive-subtle text-xs">
+                      <DropdownMenuItem className="text-destructive-emphasis focus:text-red-800 focus:bg-destructive-subtle text-body-sm">
                         Reject Proposal
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                     </>
                   )}
-                  <DropdownMenuItem className="text-xs">View audit log</DropdownMenuItem>
+                  <DropdownMenuItem className="text-body-sm">View audit log</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -559,14 +559,14 @@ export default function ProposalDetailPage() {
           {/* Left: owner + SLA */}
           <div className="flex items-center gap-2">
             {proposal.owner && (
-              <span className="inline-flex items-center gap-1 text-3xs px-2 py-0.5 rounded-full border border-border/40">
+              <span className="inline-flex items-center gap-1 text-caption-sm px-2 py-0.5 rounded-full border border-border/40">
                 <User className="size-2.5 text-muted-foreground" />
                 <span className="text-muted-foreground">Owner</span>
                 <span className="font-medium text-foreground">{proposal.owner}</span>
               </span>
             )}
             {sla && (
-              <span className={cn('inline-flex items-center gap-1 text-3xs px-2 py-0.5 rounded-full border', 
+              <span className={cn('inline-flex items-center gap-1 text-caption-sm px-2 py-0.5 rounded-full border', 
                 sla.cls === 'text-red-600' ? 'border-destructive-border bg-destructive-subtle' :
                 sla.cls === 'text-amber-600' ? 'border-warning-border bg-warning-subtle' :
                 'border-border/40'
@@ -591,7 +591,7 @@ export default function ProposalDetailPage() {
                 }, 80);
               }}
             >
-              <span className="text-3xs text-muted-foreground">Mint</span>
+              <span className="text-caption-sm text-muted-foreground">Mint</span>
               <div className="flex items-center gap-0.5">
                 {Array.from({ length: proposal.mintReadiness.total }).map((_, i) => (
                   <div
@@ -603,15 +603,15 @@ export default function ProposalDetailPage() {
                   />
                 ))}
               </div>
-              <span className="text-3xs font-medium text-foreground tabular-nums">
+              <span className="text-caption-sm font-medium text-foreground tabular-nums">
                 {proposal.mintReadiness.closed}/{proposal.mintReadiness.total}
               </span>
             </button>
 
             <div className="flex items-center gap-1">
               <Calendar className="size-3 text-muted-foreground shrink-0" />
-              <span className="text-3xs text-muted-foreground">Created</span>
-              <span className="text-3xs font-medium text-foreground">{fmtDate(proposal.createdAt)}</span>
+              <span className="text-caption-sm text-muted-foreground">Created</span>
+              <span className="text-caption-sm font-medium text-foreground">{fmtDate(proposal.createdAt)}</span>
             </div>
           </div>
         </div>
@@ -765,10 +765,10 @@ export default function ProposalDetailPage() {
               <div className="flex flex-col flex-1 min-h-0">
                 {/* Fixed header */}
                 <div className="shrink-0 bg-background px-4 pt-4 pb-3 border-b border-border/40 flex items-center justify-between">
-                  <p className="text-sm font-semibold text-foreground">Proposal Setup</p>
+                  <p className="text-body font-semibold text-foreground">Proposal Setup</p>
                   {/* State-aware right slot */}
                   {configStoreItem?.status === 'APPROVED' ? (
-                    <span className="inline-flex items-center gap-1.5 text-2xs font-medium px-2.5 py-1 rounded-lg border bg-success-subtle text-success-emphasis border-success-border">
+                    <span className="inline-flex items-center gap-1.5 text-caption font-medium px-2.5 py-1 rounded-lg border bg-success-subtle text-success-emphasis border-success-border">
                       <CheckCircle2 className="size-3" /> Approved
                     </span>
                   ) : configCheckerAction ? (
@@ -781,37 +781,37 @@ export default function ProposalDetailPage() {
                             value={rejectReason}
                             onChange={e => setRejectReason(e.target.value)}
                             placeholder="Rejection reason…"
-                            className="h-7 text-xs rounded-md border border-input bg-background px-2 focus:outline-none focus:ring-1 focus:ring-ring w-52"
+                            className="h-7 text-body-sm rounded-md border border-input bg-background px-2 focus:outline-none focus:ring-1 focus:ring-ring w-52"
                           />
-                          <Button size="sm" variant="outline" className="h-7 text-xs border-red-300 text-destructive-emphasis hover:bg-destructive-subtle" disabled={!rejectReason.trim()}
+                          <Button size="sm" variant="outline" className="h-7 text-body-sm border-red-300 text-destructive-emphasis hover:bg-destructive-subtle" disabled={!rejectReason.trim()}
                             onClick={() => { configCheckerAction.onReject(rejectReason); setShowRejectInput(false); setRejectReason(''); }}>
                             Confirm Reject
                           </Button>
-                          <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => { setShowRejectInput(false); setRejectReason(''); }}>
+                          <Button size="sm" variant="ghost" className="h-7 text-body-sm" onClick={() => { setShowRejectInput(false); setRejectReason(''); }}>
                             Cancel
                           </Button>
                         </>
                       ) : (
                         <>
-                          <Button size="sm" className="h-7 text-xs gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white" onClick={configCheckerAction.onApprove}>
+                          <Button size="sm" className="h-7 text-body-sm gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white" onClick={configCheckerAction.onApprove}>
                             <CheckCircle2 className="size-3.5" /> Approve
                           </Button>
-                          <Button size="sm" variant="outline" className="h-7 text-xs border-red-300 text-destructive-emphasis hover:bg-destructive-subtle" onClick={() => setShowRejectInput(true)}>
+                          <Button size="sm" variant="outline" className="h-7 text-body-sm border-red-300 text-destructive-emphasis hover:bg-destructive-subtle" onClick={() => setShowRejectInput(true)}>
                             Reject
                           </Button>
                         </>
                       )}
                     </div>
                   ) : configStoreItem?.status === 'AWAITING_CHECK' ? (
-                    <span className="inline-flex items-center gap-1.5 text-2xs font-medium px-2.5 py-1 rounded-lg border bg-warning-subtle text-warning-emphasis border-warning-border">
+                    <span className="inline-flex items-center gap-1.5 text-caption font-medium px-2.5 py-1 rounded-lg border bg-warning-subtle text-warning-emphasis border-warning-border">
                       <Clock className="size-3" /> Awaiting Sign-off
                     </span>
                   ) : configSubmitAction ? (
-                    <Button size="sm" disabled={!configSubmitAction.canSubmit} onClick={configSubmitAction.doSubmit} className="h-7 text-xs gap-1.5">
+                    <Button size="sm" disabled={!configSubmitAction.canSubmit} onClick={configSubmitAction.doSubmit} className="h-7 text-body-sm gap-1.5">
                       <Send className="size-3.5" /> Submit for Sign-off
                     </Button>
                   ) : proposal.configTab?.proposalConfig.snapshotFrozen ? (
-                    <span className="inline-flex items-center gap-1.5 text-2xs font-medium px-2.5 py-1 rounded-lg border bg-success-subtle text-success-emphasis border-success-border">
+                    <span className="inline-flex items-center gap-1.5 text-caption font-medium px-2.5 py-1 rounded-lg border bg-success-subtle text-success-emphasis border-success-border">
                       <Lock className="size-3" />
                       Snapshot frozen{proposal.configTab.proposalConfig.snapshotFrozenAt
                         ? ` · ${new Date(proposal.configTab.proposalConfig.snapshotFrozenAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`
@@ -837,8 +837,8 @@ export default function ProposalDetailPage() {
               <div className="mb-4 flex items-start gap-3 px-4 py-3 rounded-xl border border-destructive-border bg-destructive-subtle">
                 <XCircle className="size-4 text-red-600 shrink-0 mt-0.5" />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-red-800">Mint &amp; Handoff request rejected</p>
-                  <p className="text-xs text-destructive-emphasis mt-0.5">
+                  <p className="text-body font-semibold text-red-800">Mint &amp; Handoff request rejected</p>
+                  <p className="text-body-sm text-destructive-emphasis mt-0.5">
                     <span className="font-medium">{mintRequest.checkerName}</span>
                     {mintRequest.rejectionReason && (
                       <> — &ldquo;{mintRequest.rejectionReason}&rdquo;</>
@@ -847,7 +847,7 @@ export default function ProposalDetailPage() {
                 </div>
                 <button
                   onClick={() => router.push(`/policy/proposals/${proposalId}/mint`)}
-                  className="shrink-0 text-xs text-destructive-emphasis font-medium underline underline-offset-2 hover:text-red-900 whitespace-nowrap"
+                  className="shrink-0 text-body-sm text-destructive-emphasis font-medium underline underline-offset-2 hover:text-red-900 whitespace-nowrap"
                 >
                   Re-submit →
                 </button>
