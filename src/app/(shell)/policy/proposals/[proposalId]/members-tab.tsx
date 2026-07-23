@@ -29,17 +29,17 @@ function fmtINR(n: number): string {
 
 function routeLabel(m: CensusMember): { label: string; cls: string } {
   if (m.route === 'RESOLVED' && m.classification === 'STP')
-    return { label: 'Auto-issued',    cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+    return { label: 'Auto-issued',    cls: 'bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border' };
   if (m.route === 'RESOLVED' && m.classification === 'NSTP')
-    return { label: 'UW resolved',    cls: 'bg-teal-50 text-teal-700 border-teal-200' };
+    return { label: 'UW resolved',    cls: 'bg-accent-2-subtle text-accent-2-emphasis border-accent-2-border' };
   if (m.route === 'RESOLVED_AT_BASE')
-    return { label: 'At base',        cls: 'bg-teal-50 text-teal-700 border-teal-200' };
+    return { label: 'At base',        cls: 'bg-accent-2-subtle text-accent-2-emphasis border-accent-2-border' };
   if (m.route === 'IN_ASSESSMENT')
-    return { label: 'In Assessment',  cls: 'bg-blue-50 text-blue-700 border-blue-200' };
+    return { label: 'In Assessment',  cls: 'bg-info-subtle text-info-emphasis border-info-border' };
   if (m.route === 'REPAIR')
-    return { label: 'Repair',         cls: 'bg-amber-50 text-amber-700 border-amber-200' };
+    return { label: 'Repair',         cls: 'bg-warning-subtle text-warning-emphasis border-warning-border' };
   if (m.route === 'REJECTED')
-    return { label: 'Rejected',       cls: 'bg-red-50 text-red-700 border-red-200' };
+    return { label: 'Rejected',       cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border' };
   if (m.route === 'FAILED')
     return { label: 'Failed',         cls: 'bg-rose-100 text-rose-800 border-rose-200' };
   return { label: m.route,            cls: 'bg-muted text-muted-foreground border-border/40' };
@@ -48,11 +48,11 @@ function routeLabel(m: CensusMember): { label: string; cls: string } {
 function uwDecisionBadge(m: CensusMember): { label: string; cls: string } | null {
   if (!m.uwDisposition) return null;
   const map: Record<string, { label: string; cls: string }> = {
-    APPROVED:               { label: 'Accepted',        cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-    APPROVED_WITH_LOADING:  { label: 'Loaded',          cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-    APPROVED_WITH_EXCLUSION:{ label: 'With exclusion',  cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-    DECLINED:               { label: 'Declined',        cls: 'bg-red-50 text-red-700 border-red-200' },
-    COUNTER_OFFER:          { label: 'Counter offer',   cls: 'bg-violet-50 text-violet-700 border-violet-200' },
+    APPROVED:               { label: 'Accepted',        cls: 'bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border' },
+    APPROVED_WITH_LOADING:  { label: 'Loaded',          cls: 'bg-warning-subtle text-warning-emphasis border-warning-border' },
+    APPROVED_WITH_EXCLUSION:{ label: 'With exclusion',  cls: 'bg-warning-subtle text-warning-emphasis border-warning-border' },
+    DECLINED:               { label: 'Declined',        cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border' },
+    COUNTER_OFFER:          { label: 'Counter offer',   cls: 'bg-accent-1-subtle text-accent-1-emphasis border-accent-1-border' },
     POSTPONED:              { label: 'Postponed',       cls: 'bg-muted text-muted-foreground border-border/40' },
   };
   return map[m.uwDisposition] ?? { label: m.uwDisposition, cls: 'bg-muted text-muted-foreground border-border/40' };
@@ -61,11 +61,11 @@ function uwDecisionBadge(m: CensusMember): { label: string; cls: string } | null
 function policyStatus(m: CensusMember): { label: string; cls: string } | null {
   const isResolved = m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE';
   if (!isResolved) return null;
-  if (m.excessStatus === 'REVIEW_EXCESS')   return { label: 'Covered · Top-up pending', cls: 'text-amber-700' };
-  if (m.excessStatus === 'EXCESS_BOUND')    return { label: 'Covered · Excess bound',   cls: 'text-teal-700' };
-  if (m.excessStatus === 'REJECTED_EXCESS') return { label: 'Covered · Excess rejected', cls: 'text-red-700' };
-  if (m.route === 'RESOLVED_AT_BASE')       return { label: 'Covered · At base SA',     cls: 'text-teal-700' };
-  return { label: 'Covered', cls: 'text-emerald-700' };
+  if (m.excessStatus === 'REVIEW_EXCESS')   return { label: 'Covered · Top-up pending', cls: 'text-warning-emphasis' };
+  if (m.excessStatus === 'EXCESS_BOUND')    return { label: 'Covered · Excess bound',   cls: 'text-accent-2-emphasis' };
+  if (m.excessStatus === 'REJECTED_EXCESS') return { label: 'Covered · Excess rejected', cls: 'text-destructive-emphasis' };
+  if (m.route === 'RESOLVED_AT_BASE')       return { label: 'Covered · At base SA',     cls: 'text-accent-2-emphasis' };
+  return { label: 'Covered', cls: 'text-success-alt-emphasis' };
 }
 
 function coiStatus(m: CensusMember): string | null {
@@ -169,15 +169,15 @@ export function MembersTab({ censusTab, proposalId, onGoToCensus, censusReady = 
     return (
       <div className="flex flex-col h-full">
         <div className="shrink-0 bg-background px-4 pt-4 pb-3 border-b border-border/40 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-foreground">Members</h3>
+          <h3 className="text-body font-semibold text-foreground">Members</h3>
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center gap-4 text-center py-16 px-6">
           <div className="size-14 rounded-full bg-muted flex items-center justify-center">
             <Users className="size-6 text-muted-foreground" />
           </div>
           <div>
-            <p className="text-sm font-semibold text-foreground">No members yet</p>
-            <p className="text-xs text-muted-foreground mt-1 max-w-xs">
+            <p className="text-body font-semibold text-foreground">No members yet</p>
+            <p className="text-body-sm text-muted-foreground mt-1 max-w-xs">
               Upload and price a census first. Once members are priced, they'll appear here.
             </p>
           </div>
@@ -203,7 +203,7 @@ export function MembersTab({ censusTab, proposalId, onGoToCensus, censusReady = 
               type="button"
               onClick={() => setFilter(f.key)}
               className={cn(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all',
+                'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-body-sm font-medium whitespace-nowrap transition-all',
                 filter === f.key
                   ? 'bg-background shadow-sm text-foreground'
                   : 'text-muted-foreground hover:text-foreground',
@@ -215,10 +215,10 @@ export function MembersTab({ censusTab, proposalId, onGoToCensus, censusReady = 
           ))}
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <Button size="sm" variant="outline" className="h-7 text-xs gap-1.5 text-muted-foreground">
+          <Button size="sm" variant="outline" className="h-7 text-body-sm gap-1.5 text-muted-foreground">
             <Download className="size-3" /> COI Bundle
           </Button>
-          <Button size="sm" variant="outline" className="h-7 text-xs gap-1.5 text-muted-foreground">
+          <Button size="sm" variant="outline" className="h-7 text-body-sm gap-1.5 text-muted-foreground">
             <Download className="size-3" /> UW Referral CSV
           </Button>
         </div>
@@ -237,7 +237,7 @@ export function MembersTab({ censusTab, proposalId, onGoToCensus, censusReady = 
               placeholder="Search name or member ref…"
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="h-8 w-full rounded-md border border-input bg-background pl-8 pr-3 text-xs focus:outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground"
+              className="h-8 w-full rounded-md border border-input bg-background pl-8 pr-3 text-body-sm focus:outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground"
             />
             {search && (
               <button onClick={() => setSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
@@ -251,7 +251,7 @@ export function MembersTab({ censusTab, proposalId, onGoToCensus, censusReady = 
             <button
               type="button"
               onClick={() => { setShowRouteMenu(v => !v); setShowSortMenu(false); }}
-              className="flex items-center gap-1.5 h-8 px-3 rounded-md border border-input bg-background text-xs text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap"
+              className="flex items-center gap-1.5 h-8 px-3 rounded-md border border-input bg-background text-body-sm text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap"
             >
               {ROUTE_OPTIONS.find(o => o.value === routeFilter)?.label ?? 'All routes'}
               <ChevronDown className="size-3" />
@@ -260,7 +260,7 @@ export function MembersTab({ censusTab, proposalId, onGoToCensus, censusReady = 
               <div className="absolute top-full left-0 mt-1 z-50 w-44 bg-background border border-border/60 rounded-lg shadow-md overflow-hidden">
                 {ROUTE_OPTIONS.map(opt => (
                   <button key={opt.value} type="button" onClick={() => { setRouteFilter(opt.value); setShowRouteMenu(false); }}
-                    className={cn('w-full text-left px-3 py-1.5 text-xs hover:bg-muted/50 transition-colors',
+                    className={cn('w-full text-left px-3 py-1.5 text-body-sm hover:bg-muted/50 transition-colors',
                       routeFilter === opt.value ? 'text-foreground font-medium' : 'text-muted-foreground')}>
                     {opt.label}
                   </button>
@@ -272,7 +272,7 @@ export function MembersTab({ censusTab, proposalId, onGoToCensus, censusReady = 
           {/* Sort: now inline on column headers */}
           {sortBy && (
             <button type="button" onClick={() => setSortBy(null)}
-              className="ml-auto flex items-center gap-1 h-8 px-3 rounded-md border border-input bg-background text-xs text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap">
+              className="ml-auto flex items-center gap-1 h-8 px-3 rounded-md border border-input bg-background text-body-sm text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap">
               Clear sort <X className="size-3" />
             </button>
           )}
@@ -282,7 +282,7 @@ export function MembersTab({ censusTab, proposalId, onGoToCensus, censusReady = 
         <div className="flex-1 min-h-0 rounded-2xl border border-border/40 bg-background overflow-auto shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
           <div className="min-w-max">
             {/* Sticky header */}
-            <div className="sticky top-0 z-30 flex items-center gap-0 bg-muted border-b border-border/40 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="sticky top-0 z-30 flex items-center gap-0 bg-muted border-b border-border/40 text-caption-sm font-semibold uppercase tracking-wider text-muted-foreground">
               {/* Sort header helper */}
               {(() => {
                 const H = ({ col, label, cls }: { col?: string; label: string; cls: string }) =>
@@ -316,7 +316,7 @@ export function MembersTab({ censusTab, proposalId, onGoToCensus, censusReady = 
             {/* Data rows */}
             <div className="divide-y divide-border/30">
               {displayMembers.length === 0 ? (
-                <div className="px-4 py-8 text-center text-xs text-muted-foreground">No members match the filter</div>
+                <div className="px-4 py-8 text-center text-body-sm text-muted-foreground">No members match the filter</div>
               ) : displayMembers.map((m, i) => {
                 const rt  = routeLabel(m);
                 const uw  = uwDecisionBadge(m);
@@ -330,58 +330,58 @@ export function MembersTab({ censusTab, proposalId, onGoToCensus, censusReady = 
                     onClick={() => proposalId && router.push(`/policy/proposals/${proposalId}/members/${m.memberRef}?from=members`)}
                   >
                     <div className="px-3 py-3 w-24 shrink-0 sticky left-0 z-10 bg-background group-hover:bg-[#f9f9fa]">
-                      <span className="font-mono text-[11px] text-muted-foreground">{m.memberRef}</span>
+                      <span className="font-mono text-caption text-muted-foreground">{m.memberRef}</span>
                     </div>
                     <div className="px-3 py-3 w-44 shrink-0 sticky left-24 z-10 bg-background group-hover:bg-[#f9f9fa] border-r border-border/40">
-                      <p className="text-sm font-semibold text-foreground leading-snug">{m.name}</p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">{m.gender} · {m.age}y · Self · {empId}</p>
+                      <p className="text-body font-semibold text-foreground leading-snug">{m.name}</p>
+                      <p className="text-caption-sm text-muted-foreground mt-0.5">{m.gender} · {m.age}y · Self · {empId}</p>
                     </div>
                     <div className="px-3 py-3 w-24 shrink-0">
-                      <span className="text-xs font-medium text-foreground">{m.planCode}</span>
+                      <span className="text-body-sm font-medium text-foreground">{m.planCode}</span>
                     </div>
                     <div className="px-3 py-3 w-16 shrink-0 flex justify-center">
                       <span className={cn(
-                        'inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-bold tracking-wide',
-                        m.classification === 'STP' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-amber-50 text-amber-700 border-amber-200',
+                        'inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-bold tracking-wide',
+                        m.classification === 'STP' ? 'bg-success-subtle text-success-emphasis border-success-border' : 'bg-warning-subtle text-warning-emphasis border-warning-border',
                       )}>{m.classification}</span>
                     </div>
                     <div className="px-3 py-3 w-32 shrink-0">
-                      <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium whitespace-nowrap', rt.cls)}>{rt.label}</span>
+                      <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-medium whitespace-nowrap', rt.cls)}>{rt.label}</span>
                     </div>
                     <div className="px-3 py-3 w-32 shrink-0">
-                      {uw ? <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium whitespace-nowrap', uw.cls)}>{uw.label}</span>
+                      {uw ? <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-medium whitespace-nowrap', uw.cls)}>{uw.label}</span>
                            : <Minus className="size-3 text-muted-foreground/40" />}
                     </div>
                     <div className="px-3 py-3 w-28 shrink-0 text-right">
                       {m.coverUnderReview
-                        ? <p className="text-xs font-bold text-foreground tabular-nums">₹ {m.coverUnderReview.toLocaleString('en-IN')}</p>
+                        ? <p className="text-body-sm font-bold text-foreground tabular-nums">₹ {m.coverUnderReview.toLocaleString('en-IN')}</p>
                         : <Minus className="size-3 text-muted-foreground/40 ml-auto" />}
                     </div>
                     <div className="px-3 py-3 w-28 shrink-0 text-right">
                       {m.excessStatus && m.coverUnderReview
-                        ? <p className="text-xs text-foreground tabular-nums">₹ {m.coverUnderReview.toLocaleString('en-IN')}</p>
+                        ? <p className="text-body-sm text-foreground tabular-nums">₹ {m.coverUnderReview.toLocaleString('en-IN')}</p>
                         : <Minus className="size-3 text-muted-foreground/40 ml-auto" />}
                     </div>
                     <div className="px-3 py-3 w-24 shrink-0 text-right">
                       {m.premium
-                        ? <span className="text-xs font-medium text-foreground tabular-nums">₹ {m.premium.toLocaleString('en-IN')}</span>
+                        ? <span className="text-body-sm font-medium text-foreground tabular-nums">₹ {m.premium.toLocaleString('en-IN')}</span>
                         : <Minus className="size-3 text-muted-foreground/40 ml-auto" />}
                     </div>
                     <div className="px-3 py-3 w-44 shrink-0">
                       {pol
-                        ? <span className={cn('text-[10px] font-semibold uppercase tracking-wide leading-tight', pol.cls)}>{pol.label}</span>
+                        ? <span className={cn('text-caption-sm font-semibold uppercase tracking-wide leading-tight', pol.cls)}>{pol.label}</span>
                         : <Minus className="size-3 text-muted-foreground/40" />}
                     </div>
                     <div className="px-3 py-3 w-16 shrink-0 flex justify-center">
                       {coi
-                        ? <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium',
-                            coi === 'Sent' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-muted text-muted-foreground border-border/40',
+                        ? <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-medium',
+                            coi === 'Sent' ? 'bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border' : 'bg-muted text-muted-foreground border-border/40',
                           )}>{coi}</span>
                         : <Minus className="size-3 text-muted-foreground/40" />}
                     </div>
                     <div className="px-3 py-3 w-14 shrink-0 flex justify-center">
                       {m.openItemsCount > 0
-                        ? <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-semibold border border-red-200">{m.openItemsCount}</span>
+                        ? <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-red-100 text-destructive-emphasis text-caption-sm font-semibold border border-destructive-border">{m.openItemsCount}</span>
                         : <Minus className="size-3 text-muted-foreground/40" />}
                     </div>
                   </div>

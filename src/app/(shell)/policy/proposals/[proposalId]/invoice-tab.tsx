@@ -175,14 +175,14 @@ export function InvoicePreview({ proposalId, employerName, premium, billedAmount
   const cdReplenish   = 0; // no CD replenishment in this flow
   const totalInvoice  = gwpForLines;
 
-  const cc = 'px-3 py-2 border border-gray-200 text-sm';
+  const cc = 'px-3 py-2 border border-gray-200 text-body';
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
 
       {/* Subtitle row */}
       <div className="shrink-0 flex items-center justify-between px-4 pt-4 pb-3 border-b border-border/40">
-        <p className="text-sm font-semibold text-foreground">Invoice Preview</p>
+        <p className="text-body font-semibold text-foreground">Invoice Preview</p>
         <Button size="sm" variant="outline" className="gap-1.5">
           <Download className="size-3.5" />
           Download
@@ -199,42 +199,42 @@ export function InvoicePreview({ proposalId, employerName, premium, billedAmount
         {/* Header */}
         <div className="flex items-start justify-between mb-8 pb-6 border-b border-gray-200">
           <div>
-            <p className="text-lg font-black">ACME Insurance Co. Ltd.</p>
-            <p className="text-xs text-gray-500 mt-0.5">Unit 12B, 12th Floor, One BKC, Bandra Kurla Complex, Bandra East, Mumbai – 400 051</p>
-            <p className="text-xs text-gray-500">GSTIN: 27AAAAI1234F1Z5 · IRDAI Reg. No. 142</p>
+            <p className="text-heading-sm font-black">ACME Insurance Co. Ltd.</p>
+            <p className="text-body-sm text-gray-500 mt-0.5">Unit 12B, 12th Floor, One BKC, Bandra Kurla Complex, Bandra East, Mumbai – 400 051</p>
+            <p className="text-body-sm text-gray-500">GSTIN: 27AAAAI1234F1Z5 · IRDAI Reg. No. 142</p>
           </div>
           <div className="text-right">
-            <p className="text-xs text-gray-500">Invoice No.</p>
-            <p className="text-sm font-semibold">{invoiceNo}</p>
-            <p className="text-xs text-gray-500 mt-1">Date of Issue</p>
-            <p className="text-sm font-semibold">{invoiceDate}</p>
+            <p className="text-body-sm text-gray-500">Invoice No.</p>
+            <p className="text-body font-semibold">{invoiceNo}</p>
+            <p className="text-body-sm text-gray-500 mt-1">Date of Issue</p>
+            <p className="text-body font-semibold">{invoiceDate}</p>
           </div>
         </div>
 
         {/* Document title */}
-        <p className="font-bold text-sm mb-4">PROFORMA INVOICE</p>
+        <p className="font-bold text-body mb-4">PROFORMA INVOICE</p>
 
         {/* Bill To */}
         <div className="mb-5">
-          <p className="font-semibold text-sm">To,</p>
-          <p className="text-sm font-semibold">{mph?.companyName ?? employerName}</p>
+          <p className="font-semibold text-body">To,</p>
+          <p className="text-body font-semibold">{mph?.companyName ?? employerName}</p>
           {mph?.registeredAddress && (
-            <p className="text-xs text-gray-500 whitespace-pre-line">{mph.registeredAddress}</p>
+            <p className="text-body-sm text-gray-500 whitespace-pre-line">{mph.registeredAddress}</p>
           )}
-          {mph?.gstin && <p className="text-sm">GST IN: {mph.gstin}</p>}
+          {mph?.gstin && <p className="text-body">GST IN: {mph.gstin}</p>}
         </div>
 
         {/* Description of services */}
-        <p className="font-semibold text-sm mb-2">Description of Services</p>
-        <p className="text-sm text-gray-600 mb-6">Life insurance services (excluding reinsurance services)</p>
+        <p className="font-semibold text-body mb-2">Description of Services</p>
+        <p className="text-body text-gray-600 mb-6">Life insurance services (excluding reinsurance services)</p>
 
         {/* Premium Schedule */}
-        <p className="font-semibold text-sm mb-2">Premium Schedule</p>
+        <p className="font-semibold text-body mb-2">Premium Schedule</p>
         <table className="w-full border-collapse mb-2">
           <thead>
             <tr style={{ background: '#f4f4f5' }}>
-              <th className="text-left px-3 py-2 text-xs font-bold border border-gray-200" style={{ width: '70%' }}>Description</th>
-              <th className="text-right px-3 py-2 text-xs font-bold border border-gray-200">Amount (in Rs.)</th>
+              <th className="text-left px-3 py-2 text-body-sm font-bold border border-gray-200" style={{ width: '70%' }}>Description</th>
+              <th className="text-right px-3 py-2 text-body-sm font-bold border border-gray-200">Amount (in Rs.)</th>
             </tr>
           </thead>
           <tbody>
@@ -262,38 +262,38 @@ export function InvoicePreview({ proposalId, employerName, premium, billedAmount
             </tr>
           </tbody>
         </table>
-        <p className="text-xs text-gray-500 mb-6">
+        <p className="text-body-sm text-gray-500 mb-6">
           Place of Supply: Maharashtra · Policy Inception: {fmtDate(inceptionDate)} · HSN / SAC:{' '}
           <span className="font-semibold text-gray-800">997132</span>
         </p>
 
         {/* Payment / Bank Details */}
-        <p className="font-semibold text-sm mb-1">Payment Details</p>
+        <p className="font-semibold text-body mb-1">Payment Details</p>
         {van ? (
-          <div className="text-sm text-gray-600 mb-6 space-y-0.5">
+          <div className="text-body text-gray-600 mb-6 space-y-0.5">
             <p><span className="text-gray-900 font-medium">Account Holder:</span> {van.primary.accountName}</p>
             <p><span className="text-gray-900 font-medium">Bank Name:</span> {van.primary.bankName}</p>
             <p><span className="text-gray-900 font-medium">Account No.:</span> {van.primary.virtualAccountNo ?? '—'}</p>
             <p><span className="text-gray-900 font-medium">IFSC Code:</span> {van.primary.ifsc ?? '—'}</p>
           </div>
         ) : (
-          <p className="text-sm text-gray-400 italic mb-6">Bank details not available.</p>
+          <p className="text-body text-gray-400 italic mb-6">Bank details not available.</p>
         )}
 
         {/* Signatory */}
         <div className="pt-6 border-t border-gray-200">
-          <p className="text-sm font-medium">For ACME Insurance Co. Ltd.</p>
+          <p className="text-body font-medium">For ACME Insurance Co. Ltd.</p>
           <div className="mt-8 mb-2 border-b border-gray-400 w-48" />
-          <p className="text-sm font-semibold">Authorised Signatory</p>
-          <p className="text-sm text-gray-500">Group Business Division</p>
-          <p className="text-sm text-gray-500 mt-0.5">Date: {today}</p>
+          <p className="text-body font-semibold">Authorised Signatory</p>
+          <p className="text-body text-gray-500">Group Business Division</p>
+          <p className="text-body text-gray-500 mt-0.5">Date: {today}</p>
         </div>
 
       </div>
       </div>
 
       {/* Footer note */}
-      <p className="text-center text-[10px] text-gray-400 italic my-3">
+      <p className="text-center text-caption-sm text-gray-400 italic my-3">
         System-generated proforma invoice · For internal review only · All amounts in INR
       </p>
 
@@ -385,7 +385,7 @@ export function InvoiceEditingCol({
               <span className="flex items-center gap-1.5">
                 History
                 {history.length > 0 && (
-                  <span className="inline-flex items-center justify-center min-w-[16px] h-[16px] rounded-full text-[10px] font-semibold px-1 bg-muted text-muted-foreground">
+                  <span className="inline-flex items-center justify-center min-w-[16px] h-[16px] rounded-full text-caption-sm font-semibold px-1 bg-muted text-muted-foreground">
                     {history.length}
                   </span>
                 )}
@@ -403,11 +403,11 @@ export function InvoiceEditingCol({
 
         {/* ── Party not linked ──────────────────────────────────────────── */}
         {!partyLinked && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3.5 flex items-start gap-3">
+          <div className="rounded-xl border border-warning-border bg-warning-subtle/60 px-4 py-3.5 flex items-start gap-3">
             <AlertTriangle className="size-4 text-amber-600 shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-amber-900">Client not linked</p>
-              <p className="text-xs text-amber-800/80 mt-0.5">A Master Policyholder must be linked before an invoice can be raised.</p>
+              <p className="text-body font-semibold text-amber-900">Client not linked</p>
+              <p className="text-body-sm text-amber-800/80 mt-0.5">A Master Policyholder must be linked before an invoice can be raised.</p>
               {onGoToParties && (
                 <Button variant="outline" size="sm" className="mt-2.5 gap-1.5 text-amber-800 border-amber-300 hover:bg-amber-100" onClick={onGoToParties}>
                   <Building className="size-3.5" /> Link Client
@@ -429,26 +429,26 @@ export function InvoiceEditingCol({
                 className={cn(
                   'flex flex-col gap-1 p-3 rounded-lg border text-left transition-colors',
                   source === key
-                    ? 'border-blue-300 bg-blue-50/60'
+                    ? 'border-blue-300 bg-info-subtle/60'
                     : 'border-border/40 bg-muted/10 hover:bg-muted/30',
                 )}
               >
                 <div className="flex items-center gap-1.5">
                   <Icon className="size-3.5 text-muted-foreground" />
-                  <span className="text-xs font-semibold text-foreground">{label}</span>
+                  <span className="text-body-sm font-semibold text-foreground">{label}</span>
                   {source === key && <CheckCircle2 className="size-3 text-blue-500 ml-auto" />}
                 </div>
-                <p className="text-[10px] text-muted-foreground">{sub}</p>
+                <p className="text-caption-sm text-muted-foreground">{sub}</p>
               </button>
             ))}
           </div>
 
         {/* ── Source data summary ──────────────────────────────────────── */}        {source === 'census' && !censusDone && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3.5 flex items-start gap-3">
+          <div className="rounded-xl border border-warning-border bg-warning-subtle/60 px-4 py-3.5 flex items-start gap-3">
             <AlertTriangle className="size-4 text-amber-600 shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-amber-900">Census not yet priced</p>
-              <p className="text-xs text-amber-800/80 mt-0.5">Upload and price the member census before raising a census-based invoice.</p>
+              <p className="text-body font-semibold text-amber-900">Census not yet priced</p>
+              <p className="text-body-sm text-amber-800/80 mt-0.5">Upload and price the member census before raising a census-based invoice.</p>
               <Button variant="outline" size="sm" className="mt-2.5 gap-1.5 text-amber-800 border-amber-300 hover:bg-amber-100" onClick={onGoToCensus}>
                 <Users className="size-3.5" /> Go to Census
               </Button>
@@ -457,15 +457,15 @@ export function InvoiceEditingCol({
         )}        {source === 'quote' && quoteSnapshot && (
           <div className="rounded-xl border border-border/40 bg-background overflow-hidden">
             <div className="px-4 py-3 border-b border-border/20 bg-muted/20">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Quote Data</p>
-              <p className="text-[10px] font-mono text-muted-foreground/60 mt-0.5">{quoteSnapshot.quoteId} · {quoteSnapshot.quoteVersionId}</p>
+              <p className="text-body-sm font-semibold text-muted-foreground uppercase tracking-wide">Quote Data</p>
+              <p className="text-caption-sm font-mono text-muted-foreground/60 mt-0.5">{quoteSnapshot.quoteId} · {quoteSnapshot.quoteVersionId}</p>
             </div>
             <div className="divide-y divide-border/20">
-              <div className="flex items-center justify-between px-4 py-2.5 text-xs">
+              <div className="flex items-center justify-between px-4 py-2.5 text-body-sm">
                 <span className="text-muted-foreground">Estimated Lives</span>
                 <span className="font-semibold tabular-nums">{quoteSnapshot.quotedLives?.toLocaleString('en-IN') ?? '—'}</span>
               </div>
-              <div className="flex items-center justify-between px-4 py-2.5 text-xs">
+              <div className="flex items-center justify-between px-4 py-2.5 text-body-sm">
                 <span className="text-muted-foreground">Quoted Premium</span>
                 <span className="font-semibold tabular-nums">{quoteSnapshot.quotedPremium ? fmtCr(quoteSnapshot.quotedPremium) : '—'}</span>
               </div>
@@ -476,27 +476,27 @@ export function InvoiceEditingCol({
         {source === 'census' && census && (
           <div className="rounded-xl border border-border/40 bg-background overflow-hidden">
             <div className="px-4 py-3 border-b border-border/20 bg-muted/20">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Census Data</p>
+              <p className="text-body-sm font-semibold text-muted-foreground uppercase tracking-wide">Census Data</p>
             </div>
             <div className="divide-y divide-border/20">
-              <div className="flex items-center justify-between px-4 py-2.5 text-xs">
+              <div className="flex items-center justify-between px-4 py-2.5 text-body-sm">
                 <span className="text-muted-foreground">Lives (priced)</span>
                 <span className="font-semibold tabular-nums">{census.priced.toLocaleString('en-IN')} / {census.total.toLocaleString('en-IN')}</span>
               </div>
-              <div className="flex items-center justify-between px-4 py-2.5 text-xs">
+              <div className="flex items-center justify-between px-4 py-2.5 text-body-sm">
                 <span className="text-muted-foreground">Priced Premium</span>
                 <div className="text-right">
                   <span className="font-semibold tabular-nums">{billedAmount ? fmtCr(gwpInclGst) : '—'}</span>
-                  {billedAmount && <p className="text-[10px] text-muted-foreground">incl. GST</p>}
+                  {billedAmount && <p className="text-caption-sm text-muted-foreground">incl. GST</p>}
                 </div>
               </div>
-              <div className="flex items-center justify-between px-4 py-2.5 text-xs">
+              <div className="flex items-center justify-between px-4 py-2.5 text-body-sm">
                 <span className="text-muted-foreground">To be collected</span>
                 <div className="text-right">
                   <span className={cn('font-semibold tabular-nums', remaining === 0 ? 'text-emerald-600' : 'text-amber-600')}>
                     {remaining > 0 ? fmtCr(remaining) : '✓ Nil'}
                   </span>
-                  {remaining > 0 && <p className="text-[10px] text-muted-foreground">incl. GST</p>}
+                  {remaining > 0 && <p className="text-caption-sm text-muted-foreground">incl. GST</p>}
                 </div>
               </div>
             </div>
@@ -506,15 +506,15 @@ export function InvoiceEditingCol({
         {/* ── Amount to invoice ────────────────────────────────────────── */}
         <div className="rounded-xl border border-border/40 bg-background overflow-hidden">
           <div className="px-4 py-3 border-b border-border/20 bg-muted/20">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Invoice Amount</p>
+            <p className="text-body-sm font-semibold text-muted-foreground uppercase tracking-wide">Invoice Amount</p>
           </div>
           <div className="p-3 flex flex-col gap-1.5">
             {source === 'quote' ? (
               /* Quote source — single fixed option */
-              <label className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg border border-blue-300 bg-blue-50/60 cursor-pointer">
+              <label className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg border border-blue-300 bg-info-subtle/60 cursor-pointer">
                 <input type="radio" name="amountMode" checked readOnly className="accent-blue-600" />
-                <span className="flex-1 text-xs font-medium text-foreground">Quote Price</span>
-                <span className="text-xs tabular-nums text-muted-foreground">
+                <span className="flex-1 text-body-sm font-medium text-foreground">Quote Price</span>
+                <span className="text-body-sm tabular-nums text-muted-foreground">
                   {quoteSnapshot?.quotedPremium ? fmtCr(quoteSnapshot.quotedPremium) : '—'}
                 </span>
               </label>
@@ -529,21 +529,21 @@ export function InvoiceEditingCol({
                     ].map(({ key, label, amount }) => (
                       <label key={key} className={cn(
                         'flex items-center gap-2.5 px-3 py-2.5 rounded-lg border cursor-pointer transition-colors',
-                        amountMode === key ? 'border-blue-300 bg-blue-50/60' : 'border-border/40 hover:bg-muted/30',
+                        amountMode === key ? 'border-blue-300 bg-info-subtle/60' : 'border-border/40 hover:bg-muted/30',
                       )}>
                         <input type="radio" name="amountMode" checked={amountMode === key} onChange={() => setAmountMode(key)} className="accent-blue-600" />
-                        <span className="flex-1 text-xs font-medium text-foreground">{label}</span>
-                        {amount && <span className="text-xs tabular-nums text-muted-foreground">{amount}</span>}
+                        <span className="flex-1 text-body-sm font-medium text-foreground">{label}</span>
+                        {amount && <span className="text-body-sm tabular-nums text-muted-foreground">{amount}</span>}
                       </label>
                     ))}
                   </>
                 ) : null}
                 <label className={cn(
                   'flex items-center gap-2.5 px-3 py-2.5 rounded-lg border cursor-pointer transition-colors',
-                  amountMode === 'custom' ? 'border-blue-300 bg-blue-50/60' : 'border-border/40 hover:bg-muted/30',
+                  amountMode === 'custom' ? 'border-blue-300 bg-info-subtle/60' : 'border-border/40 hover:bg-muted/30',
                 )}>
                   <input type="radio" name="amountMode" checked={amountMode === 'custom'} onChange={() => setAmountMode('custom')} className="accent-blue-600" />
-                  <span className="flex-1 text-xs font-medium text-foreground">Custom Amount</span>
+                  <span className="flex-1 text-body-sm font-medium text-foreground">Custom Amount</span>
                 </label>
                 {amountMode === 'custom' && (
                   <div className="flex flex-col gap-2 mt-1">
@@ -562,17 +562,17 @@ export function InvoiceEditingCol({
                             setPreviewState(proposalId, { amount: total, source, billedAmount });
                           }
                         }}
-                        className="w-full pl-8 pr-3 py-2 text-sm rounded-lg border border-border/60 bg-background focus:outline-none focus:ring-2 focus:ring-ring/30"
+                        className="w-full pl-8 pr-3 py-2 text-body rounded-lg border border-border/60 bg-background focus:outline-none focus:ring-2 focus:ring-ring/30"
                       />
                     </div>
                     <Tabs value={gstMode} onValueChange={(v) => setGstMode(v as 'incl' | 'excl')} className="w-full">
                       <TabsList variant="default" className="w-full h-8">
-                        <TabsTrigger value="incl" variant="default" className="flex-1 text-[11px]">Incl. GST</TabsTrigger>
-                        <TabsTrigger value="excl" variant="default" className="flex-1 text-[11px]">Excl. GST</TabsTrigger>
+                        <TabsTrigger value="incl" variant="default" className="flex-1 text-caption">Incl. GST</TabsTrigger>
+                        <TabsTrigger value="excl" variant="default" className="flex-1 text-caption">Excl. GST</TabsTrigger>
                       </TabsList>
                     </Tabs>
                     {customAmt && (
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-caption-sm text-muted-foreground">
                         {gstMode === 'excl'
                           ? `Total incl. GST: ₹${Math.round((parseFloat(customAmt.replace(/,/g,''))||0)*1.18).toLocaleString('en-IN')}`
                           : `Base (excl. GST): ₹${Math.round((parseFloat(customAmt.replace(/,/g,''))||0)/1.18).toLocaleString('en-IN')}`
@@ -626,11 +626,11 @@ export function InvoiceEditingCol({
           {history.length === 0 ? (
             <div className="flex flex-col items-center gap-2 py-16 text-center px-4">
               <Clock className="size-5 text-muted-foreground/30" />
-              <p className="text-sm font-medium text-muted-foreground">No invoices raised yet</p>
-              <p className="text-xs text-muted-foreground/60">Invoices you raise will appear here.</p>
+              <p className="text-body font-medium text-muted-foreground">No invoices raised yet</p>
+              <p className="text-body-sm text-muted-foreground/60">Invoices you raise will appear here.</p>
               <button
                 onClick={() => setPanel('create')}
-                className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border text-xs font-medium text-foreground bg-background hover:bg-muted/40 transition-colors"
+                className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border text-body-sm font-medium text-foreground bg-background hover:bg-muted/40 transition-colors"
               >
                 Create invoice →
               </button>
@@ -653,20 +653,20 @@ export function InvoiceEditingCol({
                   >
                     <div className="min-w-0 flex flex-col gap-0.5">
                       <div className="flex items-center gap-2">
-                        <p className="text-xs font-mono font-semibold text-foreground">{inv.invoiceNo}</p>
+                        <p className="text-body-sm font-mono font-semibold text-foreground">{inv.invoiceNo}</p>
                         <span className={cn(
-                          'text-[10px] font-medium px-1.5 py-0.5 rounded-full border',
-                          inv.status === 'PAID'    ? 'bg-green-50 text-green-700 border-green-200' :
-                          inv.status === 'PARTIAL' ? 'bg-amber-50 text-amber-700 border-amber-200' :
+                          'text-caption-sm font-medium px-1.5 py-0.5 rounded-full border',
+                          inv.status === 'PAID'    ? 'bg-success-subtle text-success-emphasis border-success-border' :
+                          inv.status === 'PARTIAL' ? 'bg-warning-subtle text-warning-emphasis border-warning-border' :
                                                     'bg-muted/50 text-muted-foreground border-border/40',
                         )}>{inv.status}</span>
                       </div>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-caption-sm text-muted-foreground">
                         {new Date(inv.raisedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
                         {' · '}{inv.source === 'census' ? 'Census price' : 'Quote price'}
                       </p>
                     </div>
-                    <span className="text-sm font-semibold tabular-nums text-foreground shrink-0">{fmtCr(inv.amount)}</span>
+                    <span className="text-body font-semibold tabular-nums text-foreground shrink-0">{fmtCr(inv.amount)}</span>
                   </button>
                 );
               })}

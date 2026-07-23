@@ -58,15 +58,15 @@ type StatusConfig = {
 };
 
 const STATUS_CONFIG: Record<ProposalStatus, StatusConfig> = {
-  INITIATED:        { label: 'Initiated',       Icon: CircleDot,    cls: 'bg-blue-50 text-blue-700 border-blue-200'           },
-  UNDER_PROCESSING: { label: 'Processing',      Icon: Loader2,      cls: 'bg-amber-50 text-amber-700 border-amber-200'           },
-  READY_TO_ISSUE:   { label: 'Ready to Issue',  Icon: CheckCircle2, cls: 'bg-emerald-50 text-emerald-700 border-emerald-200'  },
+  INITIATED:        { label: 'Initiated',       Icon: CircleDot,    cls: 'bg-info-subtle text-info-emphasis border-info-border'           },
+  UNDER_PROCESSING: { label: 'Processing',      Icon: Loader2,      cls: 'bg-warning-subtle text-warning-emphasis border-warning-border'           },
+  READY_TO_ISSUE:   { label: 'Ready to Issue',  Icon: CheckCircle2, cls: 'bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border'  },
   ISSUED:           { label: 'Issued',          Icon: FileCheck2,   cls: 'bg-emerald-600 text-white border-emerald-700'           },
   COMPLETED:        { label: 'Completed',       Icon: Archive,      cls: 'bg-emerald-600 text-white border-emerald-700'           },
   WITHDRAWN:        { label: 'Withdrawn',       Icon: XCircle,      cls: 'bg-muted text-muted-foreground border-border'        },
   REJECTED:         { label: 'Rejected',        Icon: XCircle,      cls: 'bg-muted text-muted-foreground border-border'        },
-  EXPIRED:          { label: 'Expired',         Icon: AlertTriangle,cls: 'bg-red-50 text-red-700 border-red-200'               },
-  CANCELLED:        { label: 'Cancelled',       Icon: Ban,          cls: 'bg-red-50 text-red-700 border-red-200'               },
+  EXPIRED:          { label: 'Expired',         Icon: AlertTriangle,cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border'               },
+  CANCELLED:        { label: 'Cancelled',       Icon: Ban,          cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border'               },
 };
 
 const ALL_STATUSES: ProposalStatus[] = [
@@ -77,7 +77,7 @@ const ALL_STATUSES: ProposalStatus[] = [
 function ProposalStatusChip({ status }: { status: ProposalStatus }) {
   const { label, Icon, cls } = STATUS_CONFIG[status];
   return (
-    <span className={cn('inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] font-medium whitespace-nowrap', cls)}>
+    <span className={cn('inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-caption-sm font-medium whitespace-nowrap', cls)}>
       <Icon className="size-2.5 shrink-0" />
       {label}
     </span>
@@ -112,7 +112,7 @@ function fmtSla(iso: string): { text: string; cls: string } {
   const h = ms / 3_600_000;
   if (h < 48) return { text: `${Math.floor(h)}h`, cls: 'text-amber-600' };
   const d = Math.floor(h / 24);
-  return { text: `${d}d ${Math.floor(h % 24)}h`, cls: 'text-emerald-700' };
+  return { text: `${d}d ${Math.floor(h % 24)}h`, cls: 'text-success-alt-emphasis' };
 }
 
 // ─── Tab / filter types ───────────────────────────────────────────────────────
@@ -150,7 +150,7 @@ function ColHead({
   onSort: (c: SortCol) => void;
 }) {
   return (
-    <button onClick={() => onSort(col)} className="flex items-center gap-1.5 px-2 py-2 text-sm font-medium text-foreground whitespace-nowrap w-full transition-colors justify-start">
+    <button onClick={() => onSort(col)} className="flex items-center gap-1.5 px-2 py-2 text-body font-medium text-foreground whitespace-nowrap w-full transition-colors justify-start">
       <span>{label}</span>
       <ChevronsUpDown className="size-3.5 shrink-0 opacity-40" />
     </button>
@@ -158,7 +158,7 @@ function ColHead({
 }
 
 function PlainHead({ children }: { children: React.ReactNode }) {
-  return <div className="flex items-center px-2 py-2 text-sm font-medium text-foreground whitespace-nowrap">{children}</div>;
+  return <div className="flex items-center px-2 py-2 text-body font-medium text-foreground whitespace-nowrap">{children}</div>;
 }
 
 // ─── Kanban board ────────────────────────────────────────────────────────────
@@ -177,25 +177,25 @@ const KANBAN_COLS: KanbanColDef[] = [
   {
     id: 'new', label: 'New',
     statuses: new Set(['INITIATED']),
-    headerCls: 'text-blue-700', countCls: 'bg-blue-100 text-blue-700',
+    headerCls: 'text-info-emphasis', countCls: 'bg-blue-100 text-info-emphasis',
     bgCls: 'bg-muted/10',
   },
   {
     id: 'active', label: 'Active',
     statuses: new Set(['UNDER_PROCESSING']),
-    headerCls: 'text-amber-700', countCls: 'bg-amber-100 text-amber-700',
+    headerCls: 'text-warning-emphasis', countCls: 'bg-amber-100 text-warning-emphasis',
     bgCls: 'bg-muted/10',
   },
   {
     id: 'ready', label: 'Ready to Issue',
     statuses: new Set(['READY_TO_ISSUE']),
-    headerCls: 'text-emerald-700', countCls: 'bg-emerald-100 text-emerald-700',
+    headerCls: 'text-success-alt-emphasis', countCls: 'bg-emerald-100 text-success-alt-emphasis',
     bgCls: 'bg-muted/10',
   },
   {
     id: 'issued', label: 'Issued',
     statuses: new Set(['ISSUED', 'COMPLETED']),
-    headerCls: 'text-teal-700', countCls: 'bg-teal-100 text-teal-700',
+    headerCls: 'text-accent-2-emphasis', countCls: 'bg-teal-100 text-accent-2-emphasis',
     bgCls: 'bg-muted/10',
   },
   {
@@ -216,14 +216,14 @@ function ProposalKanbanBoard({ proposals, router }: { proposals: ProposalSummary
           return (
             <div key={col.id} className={cn('flex flex-col flex-1 min-w-[245px] rounded-2xl border border-border/40 overflow-hidden', col.bgCls, col.muted && 'opacity-70')}>
               <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-black/5">
-                <span className={cn('text-sm font-semibold', col.headerCls)}>{col.label}</span>
-                <span className={cn('text-[11px] font-bold px-2 py-0.5 rounded-full', col.countCls)}>{cards.length}</span>
+                <span className={cn('text-body font-semibold', col.headerCls)}>{col.label}</span>
+                <span className={cn('text-caption font-bold px-2 py-0.5 rounded-full', col.countCls)}>{cards.length}</span>
               </div>
               <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-2.5">
                 {cards.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-12 text-center">
                     <FolderOpen className="size-5 text-muted-foreground/30 mb-2" />
-                    <p className="text-xs text-muted-foreground/50">No proposals</p>
+                    <p className="text-body-sm text-muted-foreground/50">No proposals</p>
                   </div>
                 ) : (
                   cards.map((p) => {
@@ -238,8 +238,8 @@ function ProposalKanbanBoard({ proposals, router }: { proposals: ProposalSummary
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="text-sm font-medium leading-tight line-clamp-2">{p.employerName}</p>
-                            {p.brokerName && <p className="text-xs text-muted-foreground mt-0.5 truncate">{p.brokerName}</p>}
+                            <p className="text-body font-medium leading-tight line-clamp-2">{p.employerName}</p>
+                            {p.brokerName && <p className="text-body-sm text-muted-foreground mt-0.5 truncate">{p.brokerName}</p>}
                           </div>
                           <ProposalStatusChip status={p.status} />
                         </div>
@@ -251,10 +251,10 @@ function ProposalKanbanBoard({ proposals, router }: { proposals: ProposalSummary
                                 : 'bg-muted'
                               )} />
                             ))}
-                            <span className="text-[10px] font-medium text-muted-foreground ml-1 tabular-nums">{p.mintReadiness.total > 0 ? `${p.mintReadiness.closed}/${p.mintReadiness.total}` : '—'}</span>
+                            <span className="text-caption-sm font-medium text-muted-foreground ml-1 tabular-nums">{p.mintReadiness.total > 0 ? `${p.mintReadiness.closed}/${p.mintReadiness.total}` : '—'}</span>
                           </div>
                           {sla && (
-                            <span className={cn('inline-flex items-center gap-1 text-[10px]', sla.cls)}>
+                            <span className={cn('inline-flex items-center gap-1 text-caption-sm', sla.cls)}>
                               <Clock className="size-3 shrink-0" />{sla.text}
                             </span>
                           )}
@@ -398,13 +398,13 @@ export default function ProposalsPage() {
                   key={value}
                   onClick={() => setTab(value)}
                   className={cn(
-                    'flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] text-sm font-medium transition-all whitespace-nowrap',
+                    'flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] text-body font-medium transition-all whitespace-nowrap',
                     tab === value ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
                   <Icon className="size-4" />
                   {label}
-                  <span className="text-[10px] font-semibold bg-muted text-muted-foreground rounded-full px-1.5 leading-4">{count}</span>
+                  <span className="text-caption-sm font-semibold bg-muted text-muted-foreground rounded-full px-1.5 leading-4">{count}</span>
                 </button>
               );
             })}
@@ -420,33 +420,33 @@ export default function ProposalsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search proposal, company…"
-            className="pl-8 h-8 text-xs"
+            className="pl-8 h-8 text-body-sm"
           />
         </div>
 
         <div className="ml-auto flex items-center gap-2">
           <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as ProposalStatus | 'ALL')}>
-            <SelectTrigger className="w-40 h-8 text-xs">
+            <SelectTrigger className="w-40 h-8 text-body-sm">
               <SelectValue placeholder="All statuses" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="ALL" className="text-xs">All statuses</SelectItem>
+              <SelectItem value="ALL" className="text-body-sm">All statuses</SelectItem>
               {ALL_STATUSES.map((s) => (
-                <SelectItem key={s} value={s} className="text-xs">{STATUS_CONFIG[s].label}</SelectItem>
+                <SelectItem key={s} value={s} className="text-body-sm">{STATUS_CONFIG[s].label}</SelectItem>
               ))}
             </SelectContent>
           </Select>
 
           <Select value={lobFilter} onValueChange={(v) => setLobFilter(v as typeof lobFilter)}>
-            <SelectTrigger className="w-28 h-8 text-xs">
+            <SelectTrigger className="w-28 h-8 text-body-sm">
               <SelectValue placeholder="Type" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="ALL"      className="text-xs">All types</SelectItem>
-              <SelectItem value="GTL"      className="text-xs">GTL</SelectItem>
-              <SelectItem value="GCL"      className="text-xs">GCL</SelectItem>
-              <SelectItem value="GH"       className="text-xs">GH</SelectItem>
-              <SelectItem value="AFFINITY" className="text-xs">Affinity</SelectItem>
+              <SelectItem value="ALL"      className="text-body-sm">All types</SelectItem>
+              <SelectItem value="GTL"      className="text-body-sm">GTL</SelectItem>
+              <SelectItem value="GCL"      className="text-body-sm">GCL</SelectItem>
+              <SelectItem value="GH"       className="text-body-sm">GH</SelectItem>
+              <SelectItem value="AFFINITY" className="text-body-sm">Affinity</SelectItem>
             </SelectContent>
           </Select>
 
@@ -466,7 +466,7 @@ export default function ProposalsPage() {
 
       {/* ── Error banner ──────────────────────────────────────────────────── */}
       {error && (
-        <div className="shrink-0 mx-4 mt-2 flex items-center gap-2 px-3 py-2 rounded-lg border border-destructive/30 bg-destructive/5 text-xs text-destructive">
+        <div className="shrink-0 mx-4 mt-2 flex items-center gap-2 px-3 py-2 rounded-lg border border-destructive/30 bg-destructive/5 text-body-sm text-destructive">
           <AlertCircle className="size-3.5 shrink-0" />
           <span>{error}</span>
           <button onClick={load} className="ml-auto underline font-medium">Retry</button>
@@ -494,13 +494,13 @@ export default function ProposalsPage() {
             <div className="flex-1 flex flex-col items-center justify-center gap-2 text-center px-4">
               {proposals.length === 0 ? (
                 <>
-                  <p className="text-sm font-medium text-foreground">No proposals yet</p>
-                  <p className="text-xs text-muted-foreground max-w-sm">
+                  <p className="text-body font-medium text-foreground">No proposals yet</p>
+                  <p className="text-body-sm text-muted-foreground max-w-sm">
                     Proposals arrive automatically when a quote version is handed off from Quotation.
                   </p>
                 </>
               ) : (
-                <p className="text-sm text-muted-foreground">No proposals match the current filters.</p>
+                <p className="text-body text-muted-foreground">No proposals match the current filters.</p>
               )}
             </div>
           ) : (
@@ -548,22 +548,22 @@ export default function ProposalsPage() {
                           {/* Company */}
                           <div className="min-w-[180px] flex-[3] px-2 py-3">
                             <div className="flex items-start gap-1.5 flex-wrap">
-                              <div className="text-sm font-medium leading-tight line-clamp-2">{p.employerName}</div>
+                              <div className="text-body font-medium leading-tight line-clamp-2">{p.employerName}</div>
                               {p.status === 'INITIATED' && (
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide bg-[#0070f3] text-white shrink-0 mt-0.5">New</span>
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-micro font-bold uppercase tracking-wide bg-[#0070f3] text-white shrink-0 mt-0.5">New</span>
                               )}
                             </div>
-                            {p.brokerName && <div className="text-xs text-muted-foreground truncate mt-0.5">{p.brokerName}</div>}
+                            {p.brokerName && <div className="text-body-sm text-muted-foreground truncate mt-0.5">{p.brokerName}</div>}
                           </div>
 
                           {/* Proposal # */}
                           <div className="min-w-[148px] flex-[2] px-2">
-                            <div className="text-xs text-muted-foreground">{p.proposalId}</div>
+                            <div className="text-body-sm text-muted-foreground">{p.proposalId}</div>
                           </div>
 
                           {/* Type */}
                           <div className="min-w-[80px] flex-1 px-2">
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 tracking-wide">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-caption-sm font-bold bg-slate-100 text-slate-700 border border-slate-200 tracking-wide">
                               {p.lob}
                             </span>
                           </div>
@@ -587,7 +587,7 @@ export default function ProposalsPage() {
                                   />
                                 ))}
                               </div>
-                              <span className="text-[10px] font-medium text-foreground tabular-nums">
+                              <span className="text-caption-sm font-medium text-foreground tabular-nums">
                                 {p.mintReadiness.total > 0 ? `${p.mintReadiness.closed}/${p.mintReadiness.total}` : '—'}
                               </span>
                             </div>
@@ -596,12 +596,12 @@ export default function ProposalsPage() {
                           {/* SLA / TTL */}
                           <div className="min-w-[120px] flex-1 px-2">
                             {sla ? (
-                              <span className={cn('inline-flex items-center gap-1 text-xs', sla.cls)}>
+                              <span className={cn('inline-flex items-center gap-1 text-body-sm', sla.cls)}>
                                 <Clock className="size-3 shrink-0" />
                                 {sla.text}
                               </span>
                             ) : (
-                              <span className="text-muted-foreground text-xs">—</span>
+                              <span className="text-muted-foreground text-body-sm">—</span>
                             )}
                           </div>
 
@@ -617,7 +617,7 @@ export default function ProposalsPage() {
               {/* Pagination footer */}
               {sorted.length > 0 && (
                 <div className="shrink-0 flex items-center justify-between border-t border-border/20 px-4 py-3">
-                  <span className="text-sm text-muted-foreground">
+                  <span className="text-body text-muted-foreground">
                     Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, sorted.length)} of {sorted.length}
                   </span>
                   <div className="flex items-center gap-0.5">
@@ -630,13 +630,13 @@ export default function ProposalsPage() {
                     </button>
                     {pageBtns(page, totalPages).map((pg, i) =>
                       pg === '…' ? (
-                        <span key={`e${i}`} className="px-1 text-sm text-muted-foreground">…</span>
+                        <span key={`e${i}`} className="px-1 text-body text-muted-foreground">…</span>
                       ) : (
                         <button
                           key={pg}
                           onClick={() => setPage(pg as number)}
                           className={cn(
-                            'flex items-center justify-center size-9 rounded-lg text-sm font-medium transition-colors',
+                            'flex items-center justify-center size-9 rounded-lg text-body font-medium transition-colors',
                             pg === page
                               ? 'border border-border bg-background shadow-sm text-foreground'
                               : 'hover:bg-muted text-muted-foreground',

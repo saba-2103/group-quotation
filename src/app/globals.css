@@ -183,6 +183,73 @@ body {
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
+
+  /* ── Semantic type ramp (portable design-system scale) ──
+   * Single-property (font-size + line-height only). Standard tiers alias
+   * Tailwind's own --text-* defaults so generated utilities are byte-identical
+   * to the text-3xl…text-xs classes they replace. The micro tier
+   * (caption, caption-sm, micro) is font-size-only, matching the
+   * text-[11/10/9px] values it came from.
+   * Weight/color stay separate utilities. This is the closed set — codegen
+   * should pick sizes ONLY from here. Copy this block verbatim into keystone. */
+  --text-display: var(--text-3xl);
+  --text-display--line-height: var(--text-3xl--line-height);
+  --text-heading-lg: var(--text-2xl);
+  --text-heading-lg--line-height: var(--text-2xl--line-height);
+  --text-heading: var(--text-xl);
+  --text-heading--line-height: var(--text-xl--line-height);
+  --text-heading-sm: var(--text-lg);
+  --text-heading-sm--line-height: var(--text-lg--line-height);
+  --text-body-lg: var(--text-base);
+  --text-body-lg--line-height: var(--text-base--line-height);
+  --text-body: var(--text-sm);
+  --text-body--line-height: var(--text-sm--line-height);
+  --text-body-sm: var(--text-xs);
+  --text-body-sm--line-height: var(--text-xs--line-height);
+  --text-caption: 11px;      /* was --text-2xs, font-size only */
+  --text-caption-sm: 10px;   /* was --text-3xs */
+  --text-micro: 9px;         /* was --text-4xs */
+
+  /* ── Semantic soft-status palette (badges, pills, callouts) ──
+   * Each role is a subtle bg (-50) / border (-200) / emphasis text (-700)
+   * trio. Aliased to Tailwind's own palette vars so they are definitionally
+   * identical to the bg/border/text-{color}-{50,200,700} utilities they
+   * replace — zero visual regression. The -foreground suffix is intentionally
+   * NOT reused (it already denotes text on the SOLID fills above).
+   * Note: --success is green (dominant badge color); --success-alt is emerald.
+   * The pre-existing solid --success token is emerald-based — left as-is,
+   * flagged for the later green/emerald reconciliation (needs sign-off). */
+  --color-warning-subtle: var(--color-amber-50);
+  --color-warning-border: var(--color-amber-200);
+  --color-warning-emphasis: var(--color-amber-700);
+
+  --color-destructive-subtle: var(--color-red-50);
+  --color-destructive-border: var(--color-red-200);
+  --color-destructive-emphasis: var(--color-red-700);
+
+  --color-success-subtle: var(--color-green-50);
+  --color-success-border: var(--color-green-200);
+  --color-success-emphasis: var(--color-green-700);
+
+  --color-success-alt-subtle: var(--color-emerald-50);
+  --color-success-alt-border: var(--color-emerald-200);
+  --color-success-alt-emphasis: var(--color-emerald-700);
+
+  --color-info-subtle: var(--color-blue-50);
+  --color-info-border: var(--color-blue-200);
+  --color-info-emphasis: var(--color-blue-700);
+
+  --color-accent-1-subtle: var(--color-violet-50);
+  --color-accent-1-border: var(--color-violet-200);
+  --color-accent-1-emphasis: var(--color-violet-700);
+
+  --color-accent-2-subtle: var(--color-teal-50);
+  --color-accent-2-border: var(--color-teal-200);
+  --color-accent-2-emphasis: var(--color-teal-700);
+
+  --color-accent-3-subtle: var(--color-orange-50);
+  --color-accent-3-border: var(--color-orange-200);
+  --color-accent-3-emphasis: var(--color-orange-700);
 }
 
 @layer base {

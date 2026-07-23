@@ -1,6 +1,27 @@
 import { clsx, type ClassValue } from "clsx"
-import { twMerge } from "tailwind-merge"
+import { extendTailwindMerge } from "tailwind-merge"
 import type { RfqBundle, ValidationReceipt, ProductPin } from '@/lib/types';
+
+// Register the semantic type-ramp tokens (see globals.css) as font-size
+// utilities so tailwind-merge classifies them as sizes, not text colors.
+// Without this, cn('text-caption text-muted-foreground') would drop the size
+// class (both read as text-color) — the custom names don't match twMerge's
+// built-in t-shirt-size pattern the way text-2xs/3xs/4xs did.
+const twMerge = extendTailwindMerge({
+  extend: {
+    classGroups: {
+      'font-size': [{
+        text: [
+          'display',
+          'heading-lg', 'heading', 'heading-sm',
+          'body-lg', 'body', 'body-sm',
+          'caption', 'caption-sm',
+          'micro',
+        ],
+      }],
+    },
+  },
+});
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))

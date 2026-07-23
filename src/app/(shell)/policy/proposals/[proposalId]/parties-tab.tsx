@@ -105,18 +105,18 @@ function ClientSearchPanel({ proposalId, employerName, quoteSnapshot, onLinked, 
               <div className="px-5 pt-4 pb-4">
                 <div className="mb-3">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-lg font-bold text-foreground leading-tight tracking-tight">{pending.companyName}</h2>
-                    <span className="shrink-0 font-mono text-[10px] font-semibold text-foreground/70 bg-muted border border-border px-2 py-0.5 rounded-md">{pending.partyRef}</span>
+                    <h2 className="text-heading-sm font-bold text-foreground leading-tight tracking-tight">{pending.companyName}</h2>
+                    <span className="shrink-0 font-mono text-caption-sm font-semibold text-foreground/70 bg-muted border border-border px-2 py-0.5 rounded-md">{pending.partyRef}</span>
                   </div>
-                  <p className="flex items-center gap-1.5 mt-0.5 font-mono text-xs text-muted-foreground">
+                  <p className="flex items-center gap-1.5 mt-0.5 font-mono text-body-sm text-muted-foreground">
                     <Hash className="size-3 shrink-0" />{pending.cin}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 mt-4 flex-wrap">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border bg-amber-50 text-amber-700 border-amber-200">
+                  <span className="inline-flex items-center gap-1.5 text-caption font-medium px-2.5 py-1 rounded-lg border bg-warning-subtle text-warning-emphasis border-warning-border">
                     <AlertCircle className="size-3.5" />KYC · Pending
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border bg-green-50 text-green-700 border-green-200">
+                  <span className="inline-flex items-center gap-1.5 text-caption font-medium px-2.5 py-1 rounded-lg border bg-success-subtle text-success-emphasis border-success-border">
                     <ShieldCheck className="size-3.5" />Sanction · Clean
                   </span>
                 </div>
@@ -124,21 +124,21 @@ function ClientSearchPanel({ proposalId, employerName, quoteSnapshot, onLinked, 
                   <div className="flex items-start gap-2.5 px-4 py-3 bg-background">
                     <MapPin className="size-3 text-muted-foreground mt-0.5 shrink-0" />
                     <div className="min-w-0">
-                      <p className="text-[10px] uppercase tracking-wide font-medium text-muted-foreground mb-0.5">City</p>
-                      <p className="text-xs text-foreground">{pending.city}</p>
+                      <p className="text-caption-sm uppercase tracking-wide font-medium text-muted-foreground mb-0.5">City</p>
+                      <p className="text-body-sm text-foreground">{pending.city}</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-2.5 px-4 py-3 bg-background">
                     <Building className="size-3 text-muted-foreground mt-0.5 shrink-0" />
                     <div className="min-w-0">
-                      <p className="text-[10px] uppercase tracking-wide font-medium text-muted-foreground mb-0.5">Industry</p>
-                      <p className="text-xs text-foreground">{pending.industry}</p>
+                      <p className="text-caption-sm uppercase tracking-wide font-medium text-muted-foreground mb-0.5">Industry</p>
+                      <p className="text-body-sm text-foreground">{pending.industry}</p>
                     </div>
                   </div>
                 </div>
               </div>
               <div className="px-5 py-2.5 border-t border-border/40 bg-muted/10">
-                <p className="flex items-center gap-1.5 text-[10px] text-muted-foreground/50">
+                <p className="flex items-center gap-1.5 text-caption-sm text-muted-foreground/50">
                   <Info className="size-3 shrink-0" />Preview — will be confirmed as linked party
                 </p>
               </div>
@@ -147,16 +147,16 @@ function ClientSearchPanel({ proposalId, employerName, quoteSnapshot, onLinked, 
             {/* Client · From Quote card retained */}
             <div className="rounded-xl border border-border/40 overflow-hidden bg-background">
               <div className="px-4 py-3 border-b border-border/30 bg-muted/20 flex items-center justify-between">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Client · From Quote</p>
-                {quoteSnapshot && <span className="text-[10px] font-mono text-muted-foreground/60">{quoteSnapshot.quoteId}</span>}
+                <p className="text-body-sm font-semibold text-muted-foreground uppercase tracking-wide">Client · From Quote</p>
+                {quoteSnapshot && <span className="text-caption-sm font-mono text-muted-foreground/60">{quoteSnapshot.quoteId}</span>}
               </div>
               <div className="px-4 py-3 flex items-start gap-3">
                 <div className="size-8 rounded-full bg-muted/60 flex items-center justify-center shrink-0">
                   <Building className="size-3.5 text-muted-foreground" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-foreground">{employerName ?? '—'}</p>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                  <p className="text-body font-semibold text-foreground">{employerName ?? '—'}</p>
+                  <p className="text-caption text-muted-foreground mt-0.5">
                     Name as entered at quote stage
                     {quoteSnapshot && <> · Handoff {new Date(quoteSnapshot.handoffAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</>}
                   </p>
@@ -172,17 +172,17 @@ function ClientSearchPanel({ proposalId, employerName, quoteSnapshot, onLinked, 
                 <Building className="size-3.5 text-muted-foreground" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-foreground">No client linked</p>
-                <p className="text-xs text-muted-foreground mt-0.5">No Master Policyholder (MPH) assigned yet. Link an existing client or create a new one.</p>
+                <p className="text-body font-semibold text-foreground">No client linked</p>
+                <p className="text-body-sm text-muted-foreground mt-0.5">No Master Policyholder (MPH) assigned yet. Link an existing client or create a new one.</p>
               </div>
             </div>
 
             {/* Quote-derived client info */}
             <div className="rounded-xl border border-border/40 overflow-hidden bg-background">
               <div className="px-4 py-3 border-b border-border/30 bg-muted/20 flex items-center justify-between">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Client · From Quote</p>
+                <p className="text-body-sm font-semibold text-muted-foreground uppercase tracking-wide">Client · From Quote</p>
                 {quoteSnapshot && (
-                  <span className="text-[10px] font-mono text-muted-foreground/60">{quoteSnapshot.quoteId}</span>
+                  <span className="text-caption-sm font-mono text-muted-foreground/60">{quoteSnapshot.quoteId}</span>
                 )}
               </div>
               <div className="px-4 py-3 flex items-start gap-3">
@@ -190,12 +190,12 @@ function ClientSearchPanel({ proposalId, employerName, quoteSnapshot, onLinked, 
                   <Building className="size-3.5 text-muted-foreground" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-foreground">{employerName ?? '—'}</p>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                  <p className="text-body font-semibold text-foreground">{employerName ?? '—'}</p>
+                  <p className="text-caption text-muted-foreground mt-0.5">
                     Name as entered at quote stage
                     {quoteSnapshot && <> · Handoff {new Date(quoteSnapshot.handoffAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</>}
                   </p>
-                  <p className="text-[10px] text-amber-600 mt-1.5">Not yet confirmed — link to a party master record</p>
+                  <p className="text-caption-sm text-amber-600 mt-1.5">Not yet confirmed — link to a party master record</p>
                 </div>
               </div>
             </div>
@@ -207,8 +207,8 @@ function ClientSearchPanel({ proposalId, employerName, quoteSnapshot, onLinked, 
       <div className="flex-1 min-w-0 flex flex-col gap-3 px-4 py-4">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm font-semibold text-foreground">Link Existing Client</p>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
+            <p className="text-body font-semibold text-foreground">Link Existing Client</p>
+            <p className="text-caption text-muted-foreground mt-0.5">
               {query.trim()
                 ? <>Showing results for <span className="font-medium text-foreground">{query.trim()}</span></>
                 : employerName
@@ -227,14 +227,14 @@ function ClientSearchPanel({ proposalId, employerName, quoteSnapshot, onLinked, 
             placeholder="Refine search by name, city, industry or GSTIN…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-border/60 bg-background focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring/60 placeholder:text-muted-foreground/50"
+            className="w-full pl-9 pr-3 py-2 text-body rounded-lg border border-border/60 bg-background focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring/60 placeholder:text-muted-foreground/50"
           />
         </div>
 
         {/* Results */}
         <div className="rounded-xl border border-border/40 overflow-hidden">
           {filtered.length === 0 ? (
-            <div className="px-4 py-8 text-center text-sm text-muted-foreground">No clients match your search.</div>
+            <div className="px-4 py-8 text-center text-body text-muted-foreground">No clients match your search.</div>
           ) : (
             <div className="divide-y divide-border/20">
               {filtered.slice(0, 8).map((c, i) => {
@@ -247,12 +247,12 @@ function ClientSearchPanel({ proposalId, employerName, quoteSnapshot, onLinked, 
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <p className="text-sm font-medium text-foreground truncate">{c.companyName}</p>
+                        <p className="text-body font-medium text-foreground truncate">{c.companyName}</p>
                         {isBestMatch && (
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide bg-[#0070f3] text-white shrink-0">Best Match</span>
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-micro font-bold uppercase tracking-wide bg-[#0070f3] text-white shrink-0">Best Match</span>
                         )}
                       </div>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">{c.city} · {c.industry} · <span className="font-mono">{c.partyRef}</span></p>
+                      <p className="text-caption text-muted-foreground mt-0.5">{c.city} · {c.industry} · <span className="font-mono">{c.partyRef}</span></p>
                     </div>
                     <Button variant="secondary" size="sm" className="opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
                       onClick={() => setPending(c)}>
@@ -262,7 +262,7 @@ function ClientSearchPanel({ proposalId, employerName, quoteSnapshot, onLinked, 
                 );
               })}
               {filtered.length > 8 && (
-                <div className="px-4 py-2.5 text-center text-xs text-muted-foreground bg-muted/10">
+                <div className="px-4 py-2.5 text-center text-body-sm text-muted-foreground bg-muted/10">
                   +{filtered.length - 8} more — refine your search
                 </div>
               )}
@@ -323,15 +323,15 @@ const KYC_CFG: Record<KycStatus, {
   cls: string;
   icon: React.FC<{ className?: string }>;
 }> = {
-  VERIFIED: { label: 'Verified', cls: 'bg-green-50 text-green-700 border-green-200', icon: CheckCircle2 },
-  PENDING:  { label: 'Pending',  cls: 'bg-amber-50 text-amber-700 border-amber-200', icon: AlertCircle  },
-  LAPSED:   { label: 'Lapsed',   cls: 'bg-red-50   text-red-700   border-red-200',   icon: XCircle      },
+  VERIFIED: { label: 'Verified', cls: 'bg-success-subtle text-success-emphasis border-success-border', icon: CheckCircle2 },
+  PENDING:  { label: 'Pending',  cls: 'bg-warning-subtle text-warning-emphasis border-warning-border', icon: AlertCircle  },
+  LAPSED:   { label: 'Lapsed',   cls: 'bg-destructive-subtle   text-destructive-emphasis   border-destructive-border',   icon: XCircle      },
 };
 
 const SANCTION_CFG: Record<SanctionStatus, { label: string; cls: string }> = {
-  CLEAN:     { label: 'Clean',     cls: 'bg-green-50 text-green-700 border-green-200' },
-  POTENTIAL: { label: 'Potential', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-  CONFIRMED: { label: 'Confirmed', cls: 'bg-red-50   text-red-700   border-red-200'   },
+  CLEAN:     { label: 'Clean',     cls: 'bg-success-subtle text-success-emphasis border-success-border' },
+  POTENTIAL: { label: 'Potential', cls: 'bg-warning-subtle text-warning-emphasis border-warning-border' },
+  CONFIRMED: { label: 'Confirmed', cls: 'bg-destructive-subtle   text-destructive-emphasis   border-destructive-border'   },
 };
 
 // ─── MPH Identity panel ───────────────────────────────────────────────────────
@@ -389,17 +389,17 @@ function MphIdentityPanel({ mph, configData, proposalId, kycRequirementId, propo
         <div className="mb-3 flex items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-lg font-bold text-foreground leading-tight tracking-tight">
+              <h2 className="text-heading-sm font-bold text-foreground leading-tight tracking-tight">
                 {mph.companyName}
               </h2>
               {mph.partyRef && (
-                <span className="shrink-0 font-mono text-[10px] font-semibold text-foreground/70 bg-muted border border-border px-2 py-0.5 rounded-md">
+                <span className="shrink-0 font-mono text-caption-sm font-semibold text-foreground/70 bg-muted border border-border px-2 py-0.5 rounded-md">
                   {mph.partyRef}
                 </span>
               )}
             </div>
             {mph.cin && (
-              <p className="flex items-center gap-1.5 mt-0.5 font-mono text-xs text-muted-foreground">
+              <p className="flex items-center gap-1.5 mt-0.5 font-mono text-body-sm text-muted-foreground">
                 <Hash className="size-3 shrink-0" />
                 {mph.cin}
               </p>
@@ -409,12 +409,12 @@ function MphIdentityPanel({ mph, configData, proposalId, kycRequirementId, propo
           <div className="flex items-center gap-2 shrink-0">
             {proposalStatus === 'INITIATED' && proposalId !== 'PRO-2026-0147'
               ? <>
-                  <span className="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border bg-muted text-muted-foreground border-border/60"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>Profile · Not completed</span>
-                  <button type="button" className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border border-foreground/20 bg-background text-foreground hover:bg-muted/40 transition-colors">Complete <ArrowRight className="size-3" /></button>
+                  <span className="shrink-0 inline-flex items-center gap-1.5 text-caption font-medium px-2.5 py-1 rounded-lg border bg-muted text-muted-foreground border-border/60"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>Profile · Not completed</span>
+                  <button type="button" className="inline-flex items-center gap-1.5 text-caption font-medium px-2.5 py-1 rounded-lg border border-foreground/20 bg-background text-foreground hover:bg-muted/40 transition-colors">Complete <ArrowRight className="size-3" /></button>
                 </>
               : <>
-                  <span className="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border bg-green-50 text-green-700 border-green-200"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>Profile · Completed</span>
-                  <button type="button" className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border border-border/60 bg-background text-foreground hover:bg-muted/40 transition-colors"><Pencil className="size-3" /> Edit Profile</button>
+                  <span className="shrink-0 inline-flex items-center gap-1.5 text-caption font-medium px-2.5 py-1 rounded-lg border bg-success-subtle text-success-emphasis border-success-border"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>Profile · Completed</span>
+                  <button type="button" className="inline-flex items-center gap-1.5 text-caption font-medium px-2.5 py-1 rounded-lg border border-border/60 bg-background text-foreground hover:bg-muted/40 transition-colors"><Pencil className="size-3" /> Edit Profile</button>
                 </>
             }
           </div>
@@ -427,7 +427,7 @@ function MphIdentityPanel({ mph, configData, proposalId, kycRequirementId, propo
             onClick={toggleKyc}
             title="Click to toggle KYC status (demo)"
             className={cn(
-              'inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border cursor-pointer transition-opacity hover:opacity-70',
+              'inline-flex items-center gap-1.5 text-caption font-medium px-2.5 py-1 rounded-lg border cursor-pointer transition-opacity hover:opacity-70',
               kyc.cls,
             )}
           >
@@ -439,7 +439,7 @@ function MphIdentityPanel({ mph, configData, proposalId, kycRequirementId, propo
             onClick={toggleSanction}
             title="Click to toggle Sanction status (demo)"
             className={cn(
-              'inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-lg border cursor-pointer transition-opacity hover:opacity-70',
+              'inline-flex items-center gap-1.5 text-caption font-medium px-2.5 py-1 rounded-lg border cursor-pointer transition-opacity hover:opacity-70',
               san.cls,
             )}
           >
@@ -450,18 +450,18 @@ function MphIdentityPanel({ mph, configData, proposalId, kycRequirementId, propo
 
         {/* ── Sanction potential matches ── */}
         {mph.potentialMatches && mph.potentialMatches.length > 0 && (
-          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800 mb-2">
+          <div className="mt-4 rounded-xl border border-warning-border bg-warning-subtle px-4 py-3 space-y-1.5">
+            <p className="text-caption font-semibold uppercase tracking-wide text-amber-800 mb-2">
               Potential Sanction Matches
             </p>
             {mph.potentialMatches.map((m, i) => (
-              <div key={i} className="flex items-center justify-between text-xs">
+              <div key={i} className="flex items-center justify-between text-body-sm">
                 <span className="text-amber-900">
                   <span className="font-medium">{m.listName}</span>
                   <span className="mx-1.5 text-amber-400">·</span>
                   {m.matchedName}
                 </span>
-                <span className="font-mono font-semibold text-amber-700">{m.score}%</span>
+                <span className="font-mono font-semibold text-warning-emphasis">{m.score}%</span>
               </div>
             ))}
           </div>
@@ -474,8 +474,8 @@ function MphIdentityPanel({ mph, configData, proposalId, kycRequirementId, propo
               <div className="flex items-start gap-2.5 px-4 py-3 bg-background">
                 <Phone className="size-3 text-muted-foreground mt-0.5 shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-[10px] uppercase tracking-wide font-medium text-muted-foreground mb-0.5">Contact Person</p>
-                  <p className="text-xs text-foreground">{mph.contactName}</p>
+                  <p className="text-caption-sm uppercase tracking-wide font-medium text-muted-foreground mb-0.5">Contact Person</p>
+                  <p className="text-body-sm text-foreground">{mph.contactName}</p>
                 </div>
               </div>
             )}
@@ -483,8 +483,8 @@ function MphIdentityPanel({ mph, configData, proposalId, kycRequirementId, propo
               <div className="flex items-start gap-2.5 px-4 py-3 bg-background">
                 <Mail className="size-3 text-muted-foreground mt-0.5 shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-[10px] uppercase tracking-wide font-medium text-muted-foreground mb-0.5">Email</p>
-                  <p className="text-xs text-foreground break-all">{mph.contactEmail}</p>
+                  <p className="text-caption-sm uppercase tracking-wide font-medium text-muted-foreground mb-0.5">Email</p>
+                  <p className="text-body-sm text-foreground break-all">{mph.contactEmail}</p>
                 </div>
               </div>
             )}
@@ -492,8 +492,8 @@ function MphIdentityPanel({ mph, configData, proposalId, kycRequirementId, propo
               <div className="flex items-start gap-2.5 px-4 py-3 bg-background">
                 <MapPin className="size-3 text-muted-foreground mt-0.5 shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-[10px] uppercase tracking-wide font-medium text-muted-foreground mb-0.5">Registered Address</p>
-                  <p className="text-xs text-foreground">{mph.registeredAddress}</p>
+                  <p className="text-caption-sm uppercase tracking-wide font-medium text-muted-foreground mb-0.5">Registered Address</p>
+                  <p className="text-body-sm text-foreground">{mph.registeredAddress}</p>
                 </div>
               </div>
             )}
@@ -505,7 +505,7 @@ function MphIdentityPanel({ mph, configData, proposalId, kycRequirementId, propo
 
       {/* ── Footer ── */}
       <div className="px-5 py-2.5 border-t border-border/40 bg-muted/10">
-        <p className="flex items-center gap-1.5 text-[10px] text-muted-foreground/50">
+        <p className="flex items-center gap-1.5 text-caption-sm text-muted-foreground/50">
           <Info className="size-3 shrink-0" />
           Party master record — sourced from the Party module. Read-only.
         </p>
@@ -525,8 +525,8 @@ function ContactMini({ mph }: { mph: MphIdentity }) {
           <div className="flex items-start gap-3 px-4 py-2.5">
             <Mail className="size-3 text-muted-foreground mt-0.5 shrink-0" />
             <div className="min-w-0">
-              <p className="text-[10px] uppercase tracking-wide font-medium text-muted-foreground mb-0.5">Email</p>
-              <p className="text-xs text-foreground break-all">{mph.contactEmail}</p>
+              <p className="text-caption-sm uppercase tracking-wide font-medium text-muted-foreground mb-0.5">Email</p>
+              <p className="text-body-sm text-foreground break-all">{mph.contactEmail}</p>
             </div>
           </div>
         )}
@@ -534,8 +534,8 @@ function ContactMini({ mph }: { mph: MphIdentity }) {
           <div className="flex items-start gap-3 px-4 py-2.5">
             <MapPin className="size-3 text-muted-foreground mt-0.5 shrink-0" />
             <div className="min-w-0">
-              <p className="text-[10px] uppercase tracking-wide font-medium text-muted-foreground mb-0.5">Registered Address</p>
-              <p className="text-xs text-foreground">{mph.registeredAddress}</p>
+              <p className="text-caption-sm uppercase tracking-wide font-medium text-muted-foreground mb-0.5">Registered Address</p>
+              <p className="text-body-sm text-foreground">{mph.registeredAddress}</p>
             </div>
           </div>
         )}
@@ -572,18 +572,18 @@ function BankCard({ bank, index }: { bank: VanBankAccount; index: number }) {
         <div className="relative flex items-start justify-between mb-5">
           <div className="flex items-center gap-2">
             <Landmark className="size-5 text-zinc-400" />
-            <span className="text-sm font-semibold text-zinc-800 tracking-wide">{bank.bankName}</span>
+            <span className="text-body font-semibold text-zinc-800 tracking-wide">{bank.bankName}</span>
           </div>
-          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-zinc-200/60 text-zinc-600 border border-zinc-300/60 tracking-wide">
+          <span className="text-caption-sm font-medium px-2 py-0.5 rounded-full bg-zinc-200/60 text-zinc-600 border border-zinc-300/60 tracking-wide">
             {bank.accountType}
           </span>
         </div>
         {/* Virtual account number */}
-        <p className="relative font-mono text-lg font-bold tracking-[0.18em] text-zinc-800 mb-4">
+        <p className="relative font-mono text-heading-sm font-bold tracking-[0.18em] text-zinc-800 mb-4">
           {formatted}
         </p>
         {/* Account name */}
-        <p className="relative text-[10px] uppercase tracking-widest text-zinc-400 truncate mb-4">
+        <p className="relative text-caption-sm uppercase tracking-widest text-zinc-400 truncate mb-4">
           {bank.accountName}
         </p>
 
@@ -592,20 +592,20 @@ function BankCard({ bank, index }: { bank: VanBankAccount; index: number }) {
           <div className="relative grid grid-cols-3 gap-2 pt-3 border-t border-zinc-300/60">
             {bank.ifsc && (
               <div className="flex flex-col gap-0.5">
-                <span className="text-[9px] uppercase tracking-wide font-semibold text-zinc-400">IFSC</span>
-                <span className="font-mono text-[11px] text-zinc-700">{bank.ifsc}</span>
+                <span className="text-micro uppercase tracking-wide font-semibold text-zinc-400">IFSC</span>
+                <span className="font-mono text-caption text-zinc-700">{bank.ifsc}</span>
               </div>
             )}
             {bank.micr && (
               <div className="flex flex-col gap-0.5">
-                <span className="text-[9px] uppercase tracking-wide font-semibold text-zinc-400">MICR</span>
-                <span className="font-mono text-[11px] text-zinc-700">{bank.micr}</span>
+                <span className="text-micro uppercase tracking-wide font-semibold text-zinc-400">MICR</span>
+                <span className="font-mono text-caption text-zinc-700">{bank.micr}</span>
               </div>
             )}
             {bank.swift && (
               <div className="flex flex-col gap-0.5">
-                <span className="text-[9px] uppercase tracking-wide font-semibold text-zinc-400">SWIFT</span>
-                <span className="font-mono text-[11px] text-zinc-700">{bank.swift}</span>
+                <span className="text-micro uppercase tracking-wide font-semibold text-zinc-400">SWIFT</span>
+                <span className="font-mono text-caption text-zinc-700">{bank.swift}</span>
               </div>
             )}
           </div>
@@ -614,7 +614,7 @@ function BankCard({ bank, index }: { bank: VanBankAccount; index: number }) {
 
       {/* ── Bank address — inside the gray container ── */}
       {bank.bankAddress && (
-        <div className="flex items-start gap-2 text-xs text-muted-foreground px-1 pb-2">
+        <div className="flex items-start gap-2 text-body-sm text-muted-foreground px-1 pb-2">
           <MapPin className="size-3 shrink-0 mt-0.5" />
           <span>{bank.bankAddress}</span>
         </div>
@@ -628,19 +628,19 @@ function VanDetailsPanel({ van, onShowVanEmail }: { van: VanDetails; onShowVanEm
     <div className="flex flex-col gap-4">
       {/* VAN Details header row */}
       <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold text-foreground">VAN Details</p>
+        <p className="text-body font-semibold text-foreground">VAN Details</p>
         <Button variant="ghost" size="sm" className="gap-1 text-muted-foreground hover:text-foreground" onClick={onShowVanEmail}>
           VAN Email Template <ArrowRight className="size-3" />
         </Button>
       </div>
       <div className={cn('grid gap-5', van.secondary ? 'grid-cols-2' : 'grid-cols-1')} style={van.secondary ? undefined : { maxWidth: '50%' }}>
         <div className="flex flex-col gap-3">
-          <p className="text-xs font-medium text-muted-foreground">Primary VAN</p>
+          <p className="text-body-sm font-medium text-muted-foreground">Primary VAN</p>
           <BankCard bank={van.primary} index={0} />
         </div>
         {van.secondary && (
           <div className="flex flex-col gap-3">
-            <p className="text-xs font-medium text-muted-foreground">Secondary VAN</p>
+            <p className="text-body-sm font-medium text-muted-foreground">Secondary VAN</p>
             <BankCard bank={van.secondary} index={1} />
           </div>
         )}
@@ -662,11 +662,11 @@ function SnapshotFrozenBanner({ frozenAt, frozenBy }: {
   frozenBy?: string;
 }) {
   return (
-    <div className="flex items-start gap-3 px-4 py-3.5 rounded-xl border border-green-200 bg-green-50">
+    <div className="flex items-start gap-3 px-4 py-3.5 rounded-xl border border-success-border bg-success-subtle">
       <Lock className="size-4 text-green-600 shrink-0 mt-0.5" />
       <div>
-        <p className="text-sm font-semibold text-green-800">Snapshot frozen</p>
-        <p className="text-xs text-green-700 mt-0.5">
+        <p className="text-body font-semibold text-green-800">Snapshot frozen</p>
+        <p className="text-body-sm text-success-emphasis mt-0.5">
           Frozen on{' '}<span className="font-medium">{fmtDate(frozenAt)}</span>
           {frozenBy && <> · <span className="font-medium">{frozenBy}</span></>}.
           {' '}The signer list below is locked.
@@ -678,11 +678,11 @@ function SnapshotFrozenBanner({ frozenAt, frozenBy }: {
 
 function SnapshotNotFrozenBanner() {
   return (
-    <div className="flex items-start gap-3 px-4 py-3.5 rounded-xl border border-amber-200 bg-amber-50">
+    <div className="flex items-start gap-3 px-4 py-3.5 rounded-xl border border-warning-border bg-warning-subtle">
       <Info className="size-4 text-amber-600 shrink-0 mt-0.5" />
       <div>
-        <p className="text-sm font-semibold text-amber-800">Snapshot not yet frozen</p>
-        <p className="text-xs text-amber-700 mt-0.5">
+        <p className="text-body font-semibold text-amber-800">Snapshot not yet frozen</p>
+        <p className="text-body-sm text-warning-emphasis mt-0.5">
           Signers are designated but the signatory snapshot has not been frozen.
           Signer designation and snapshot freezing are managed in the{' '}
           <span className="font-medium">Proposal Config</span> tab.
@@ -700,7 +700,7 @@ function DesignatedSignersSection({ configData, proposalId, onGoToConfig }: { co
   if (!configData) {
     return (
       <div className="rounded-xl border border-border px-5 py-8 text-center">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-body text-muted-foreground">
           Proposal Config not yet loaded.
         </p>
       </div>
@@ -721,9 +721,9 @@ function DesignatedSignersSection({ configData, proposalId, onGoToConfig }: { co
     return (
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <p className="text-sm font-semibold text-foreground">Designated Signers</p>
+          <p className="text-body font-semibold text-foreground">Designated Signers</p>
           {onGoToConfig && (
-            <Button size="sm" variant="ghost" className="h-7 text-xs gap-1.5 text-muted-foreground hover:text-foreground" onClick={onGoToConfig}>
+            <Button size="sm" variant="ghost" className="h-7 text-body-sm gap-1.5 text-muted-foreground hover:text-foreground" onClick={onGoToConfig}>
               <Plus className="size-3" /> Add
             </Button>
           )}
@@ -731,11 +731,11 @@ function DesignatedSignersSection({ configData, proposalId, onGoToConfig }: { co
         <div className="rounded-xl border border-dashed border-border/50 bg-muted/10 px-5 py-8 flex flex-col items-center gap-3 text-center">
           <Users className="size-5 text-muted-foreground/30" />
           <div>
-            <p className="text-sm font-medium text-foreground">No signers added yet</p>
-            <p className="text-xs text-muted-foreground mt-0.5">Add designated signers in Proposal Setup</p>
+            <p className="text-body font-medium text-foreground">No signers added yet</p>
+            <p className="text-body-sm text-muted-foreground mt-0.5">Add designated signers in Proposal Setup</p>
           </div>
           {onGoToConfig && (
-            <Button size="sm" variant="outline" className="h-7 text-xs gap-1.5 mt-1" onClick={onGoToConfig}>
+            <Button size="sm" variant="outline" className="h-7 text-body-sm gap-1.5 mt-1" onClick={onGoToConfig}>
               <Settings2 className="size-3" /> Go to Proposal Setup
             </Button>
           )}
@@ -751,9 +751,9 @@ function DesignatedSignersSection({ configData, proposalId, onGoToConfig }: { co
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold text-foreground">{isFrozen ? 'Frozen Signers' : 'Designated Signers'}</p>
+        <p className="text-body font-semibold text-foreground">{isFrozen ? 'Frozen Signers' : 'Designated Signers'}</p>
         {isFrozen && (frozenBy || frozenDateStr) && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-body-sm text-muted-foreground">
             {frozenBy && `By ${frozenBy}`}{frozenBy && frozenDateStr && ' on '}{frozenDateStr}
           </p>
         )}
@@ -768,20 +768,20 @@ function DesignatedSignersSection({ configData, proposalId, onGoToConfig }: { co
           >
             {/* Avatar */}
             <div className="size-14 rounded-full bg-muted flex items-center justify-center">
-              <span className="text-base font-semibold text-muted-foreground">{initials}</span>
+              <span className="text-body-lg font-semibold text-muted-foreground">{initials}</span>
             </div>
             {/* Name + role */}
             <div>
-              <p className="text-sm font-semibold text-foreground leading-tight">{signer.name}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">{signer.role}</p>
+              <p className="text-body font-semibold text-foreground leading-tight">{signer.name}</p>
+              <p className="text-body-sm text-muted-foreground mt-0.5">{signer.role}</p>
             </div>
             {/* Scope badge */}
-            <span className="text-[11px] font-medium px-3 py-1 rounded-full bg-muted/60 text-muted-foreground border border-border/40">
+            <span className="text-caption font-medium px-3 py-1 rounded-full bg-muted/60 text-muted-foreground border border-border/40">
               {signer.scope}
             </span>
             {/* Authority limit */}
             <div className="flex items-center justify-center gap-1.5 w-full border-t border-border/40 pt-3">
-              <span className="font-mono text-xs font-semibold text-foreground/70">{signer.authorityLimit}</span>
+              <span className="font-mono text-body-sm font-semibold text-foreground/70">{signer.authorityLimit}</span>
             </div>
           </div>
         );
@@ -797,9 +797,9 @@ function BankTableRow({ label, b1, b2 }: { label: string; b1?: string; b2?: stri
   if (!b1 && !b2) return null;
   return (
     <tr className="border-t border-gray-200">
-      <td className="py-2 pr-3 text-xs text-gray-500 font-medium align-top whitespace-nowrap">{label}</td>
-      <td className="py-2 pr-3 text-xs text-gray-800 align-top">{b1 ?? '—'}</td>
-      <td className="py-2 text-xs text-gray-800 align-top">{b2 ?? '—'}</td>
+      <td className="py-2 pr-3 text-body-sm text-gray-500 font-medium align-top whitespace-nowrap">{label}</td>
+      <td className="py-2 pr-3 text-body-sm text-gray-800 align-top">{b1 ?? '—'}</td>
+      <td className="py-2 text-body-sm text-gray-800 align-top">{b2 ?? '—'}</td>
     </tr>
   );
 }
@@ -838,9 +838,9 @@ export function PartyEmailPreview({ mph, van, onClose }: { mph: MphIdentity; van
     <div className="flex flex-col h-full">
       {/* Header bar */}
       <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-border/40">
-        <p className="text-sm font-semibold text-foreground">VAN Email Template</p>
+        <p className="text-body font-semibold text-foreground">VAN Email Template</p>
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="sm" className="gap-1 text-xs text-muted-foreground h-6 px-2" onClick={handleCopy}>
+          <Button variant="ghost" size="sm" className="gap-1 text-body-sm text-muted-foreground h-6 px-2" onClick={handleCopy}>
             <Copy className="size-3" />
             {copied ? 'Copied!' : 'Copy'}
           </Button>
@@ -863,7 +863,7 @@ export function PartyEmailPreview({ mph, van, onClose }: { mph: MphIdentity; van
         }}>
           {/* GST/PAN */}
           {(mph.gstin || mph.pan) && (
-            <p className="text-[11px] text-gray-600 mb-3">
+            <p className="text-caption text-gray-600 mb-3">
               <span className="font-medium">GST/PAN</span> : {[mph.gstin, mph.pan].filter(Boolean).join(' / ')}
             </p>
           )}
@@ -880,9 +880,9 @@ export function PartyEmailPreview({ mph, van, onClose }: { mph: MphIdentity; van
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr style={{ background: 'rgb(249,250,251)' }}>
-                  <th className="py-2 px-3 text-[11px] font-semibold text-gray-600 border-b border-gray-200">Particulars</th>
-                  <th className="py-2 pr-3 text-[11px] font-semibold text-gray-600 border-b border-gray-200">Bank 1</th>
-                  {van.secondary && <th className="py-2 pr-3 text-[11px] font-semibold text-gray-600 border-b border-gray-200">Bank 2</th>}
+                  <th className="py-2 px-3 text-caption font-semibold text-gray-600 border-b border-gray-200">Particulars</th>
+                  <th className="py-2 pr-3 text-caption font-semibold text-gray-600 border-b border-gray-200">Bank 1</th>
+                  {van.secondary && <th className="py-2 pr-3 text-caption font-semibold text-gray-600 border-b border-gray-200">Bank 2</th>}
                 </tr>
               </thead>
               <tbody>
@@ -897,9 +897,9 @@ export function PartyEmailPreview({ mph, van, onClose }: { mph: MphIdentity; van
                   { label: 'Bank Address',       b1: van.primary.bankAddress,      b2: van.secondary?.bankAddress },
                 ].map(r => (
                   <tr key={r.label} className="border-t border-gray-100 even:bg-gray-50/50">
-                    <td className="py-2 px-3 text-[11px] text-gray-500 font-medium align-top whitespace-nowrap">{r.label}</td>
-                    <td className="py-2 pr-3 text-[11px] text-gray-800 align-top">{r.b1 ?? '—'}</td>
-                    {van.secondary && <td className="py-2 pr-3 text-[11px] text-gray-800 align-top">{r.b2 ?? '—'}</td>}
+                    <td className="py-2 px-3 text-caption text-gray-500 font-medium align-top whitespace-nowrap">{r.label}</td>
+                    <td className="py-2 pr-3 text-caption text-gray-800 align-top">{r.b1 ?? '—'}</td>
+                    {van.secondary && <td className="py-2 pr-3 text-caption text-gray-800 align-top">{r.b2 ?? '—'}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -1002,13 +1002,13 @@ export function PartiesTab({
     <div className="flex flex-col h-full">
       {/* Fixed header */}
       <div className="shrink-0 bg-background px-4 pt-4 pb-3 border-b border-border/40 flex items-center justify-between">
-        <p className="text-sm font-semibold text-foreground">Party Details</p>
+        <p className="text-body font-semibold text-foreground">Party Details</p>
         {proposalStatus === 'INITIATED' && proposalId !== 'PRO-2026-0147' ? (
-          <Button variant="outline" size="sm" className="gap-1 text-xs h-7">
+          <Button variant="outline" size="sm" className="gap-1 text-body-sm h-7">
             Complete Profile <ArrowRight className="size-3" />
           </Button>
         ) : (
-          <Button variant="ghost" size="sm" className="gap-1 text-xs text-muted-foreground h-6 px-2">
+          <Button variant="ghost" size="sm" className="gap-1 text-body-sm text-muted-foreground h-6 px-2">
             Party Profile <ArrowRight className="size-3" />
           </Button>
         )}
@@ -1025,7 +1025,7 @@ export function PartiesTab({
           {/* Intermediary Details — directly below party card */}
           {quoteSnapshot && (quoteSnapshot.broker || (quoteSnapshot.intermediaries && quoteSnapshot.intermediaries.length > 0)) && (
             <div className="flex flex-col gap-3">
-              <p className="text-sm font-semibold text-foreground">Intermediary Details</p>
+              <p className="text-body font-semibold text-foreground">Intermediary Details</p>
 
               {/* All intermediaries as individual cards */}
               <div className={cn('grid gap-3', (quoteSnapshot.intermediaries?.length ?? 0) > 1 ? 'grid-cols-2' : 'grid-cols-1')} style={(quoteSnapshot.intermediaries?.length ?? 0) <= 1 ? { maxWidth: 320 } : undefined}>
@@ -1033,8 +1033,8 @@ export function PartiesTab({
                   quoteSnapshot.intermediaries.map((int, i) => (
                     <div key={i} className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex items-center gap-2">
                       <div className="flex flex-col gap-0.5 flex-1 min-w-0">
-                        <p className="text-[10px] text-muted-foreground">{int.role}</p>
-                        <p className="text-xs font-semibold text-foreground leading-snug">{int.name}</p>
+                        <p className="text-caption-sm text-muted-foreground">{int.role}</p>
+                        <p className="text-body-sm font-semibold text-foreground leading-snug">{int.name}</p>
                       </div>
                       <Button variant="ghost" size="sm" className="shrink-0 size-7 p-0 text-muted-foreground hover:text-foreground">
                         <Pencil className="size-3.5" />
@@ -1044,8 +1044,8 @@ export function PartiesTab({
                 ) : quoteSnapshot.broker ? (
                   <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex items-center gap-2">
                     <div className="flex flex-col gap-0.5 flex-1 min-w-0">
-                      <p className="text-[10px] text-muted-foreground">Broker</p>
-                      <p className="text-xs font-semibold text-foreground leading-snug">{quoteSnapshot.broker}</p>
+                      <p className="text-caption-sm text-muted-foreground">Broker</p>
+                      <p className="text-body-sm font-semibold text-foreground leading-snug">{quoteSnapshot.broker}</p>
                     </div>
                     <Button variant="ghost" size="sm" className="shrink-0 size-7 p-0 text-muted-foreground hover:text-foreground">
                       <Pencil className="size-3.5" />

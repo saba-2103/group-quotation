@@ -87,7 +87,7 @@ function Section({ title, children, action }: { title: string; children: React.R
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold text-foreground">{title}</p>
+        <p className="text-body font-semibold text-foreground">{title}</p>
         {action}
       </div>
       {children}
@@ -102,8 +102,8 @@ function FieldGrid({ children }: { children: React.ReactNode }) {
 function Field({ label, value, wide }: { label: string; value: React.ReactNode; wide?: boolean }) {
   return (
     <div className={cn('rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex flex-col gap-0.5', wide && 'col-span-2')}>
-      <p className="text-[10px] text-muted-foreground">{label}</p>
-      <div className="text-sm font-semibold text-foreground">{value}</div>
+      <p className="text-caption-sm text-muted-foreground">{label}</p>
+      <div className="text-body font-semibold text-foreground">{value}</div>
     </div>
   );
 }
@@ -178,14 +178,14 @@ function MembersInPolicySection({
   const isReady    = allReqsOk && censusReady && addedToPolicy > 0;
   const statusLabel = isReady ? 'READY' : 'PENDING';
   const statusCls   = isReady
-    ? 'bg-blue-50 text-blue-700 border border-blue-200'
-    : 'bg-amber-50 text-amber-700 border border-amber-300';
+    ? 'bg-info-subtle text-info-emphasis border border-info-border'
+    : 'bg-warning-subtle text-warning-emphasis border border-amber-300';
 
   const metrics = [
     { label: 'Total Lives',      value: censusReady ? totalLives.toString()    : '—', cls: 'text-foreground' },
-    { label: 'Added to Policy',  value: censusReady ? addedToPolicy.toString() : '—', cls: censusReady && addedToPolicy > 0 ? 'text-green-700' : 'text-foreground' },
-    { label: 'Ready to Add',     value: censusReady ? readyToAdd.toString()    : '—', cls: censusReady && readyToAdd > 0 ? 'text-blue-700' : 'text-muted-foreground' },
-    { label: 'Pending UW',       value: censusReady ? pendingWithUW.toString() : '—', cls: censusReady && pendingWithUW > 0 ? 'text-amber-700' : 'text-muted-foreground' },
+    { label: 'Added to Policy',  value: censusReady ? addedToPolicy.toString() : '—', cls: censusReady && addedToPolicy > 0 ? 'text-success-emphasis' : 'text-foreground' },
+    { label: 'Ready to Add',     value: censusReady ? readyToAdd.toString()    : '—', cls: censusReady && readyToAdd > 0 ? 'text-info-emphasis' : 'text-muted-foreground' },
+    { label: 'Pending UW',       value: censusReady ? pendingWithUW.toString() : '—', cls: censusReady && pendingWithUW > 0 ? 'text-warning-emphasis' : 'text-muted-foreground' },
   ];
 
   const closedReqs = reqItems.filter(r => r.ok).length;
@@ -198,10 +198,10 @@ function MembersInPolicySection({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Users className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <span className="text-sm font-semibold text-foreground">Members in Policy</span>
+            <span className="text-body font-semibold text-foreground">Members in Policy</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className={cn('inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold tracking-wide', statusCls)}>
+            <span className={cn('inline-flex items-center px-2.5 py-0.5 rounded-md text-caption font-bold tracking-wide', statusCls)}>
               {statusLabel}
             </span>
           </div>
@@ -210,8 +210,8 @@ function MembersInPolicySection({
         <div className="grid grid-cols-4 gap-2">
           {metrics.map(({ label, value, cls }) => (
             <div key={label} className="rounded-lg border border-border/30 bg-background/70 px-3 py-2.5 flex flex-col gap-0.5">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground truncate">{label}</p>
-              <p className={cn('text-sm font-semibold leading-snug', cls)}>{value}</p>
+              <p className="text-caption-sm font-semibold uppercase tracking-wider text-muted-foreground truncate">{label}</p>
+              <p className={cn('text-body font-semibold leading-snug', cls)}>{value}</p>
             </div>
           ))}
         </div>
@@ -224,15 +224,15 @@ function MembersInPolicySection({
           onClick={() => setReqOpen(o => !o)}
           className="w-full flex items-center justify-between px-4 py-2.5 text-left"
         >
-          <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70">
+          <span className="text-caption-sm font-semibold uppercase tracking-[0.15em] text-muted-foreground/70">
             Member requirements
           </span>
           <div className="flex items-center gap-2">
             <span className={cn(
-              'inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border',
+              'inline-flex items-center gap-1 text-caption-sm font-semibold px-2 py-0.5 rounded-full border',
               allReqsOk
-                ? 'bg-green-50 text-green-700 border-green-200'
-                : 'bg-amber-50 text-amber-700 border-amber-200',
+                ? 'bg-success-subtle text-success-emphasis border-success-border'
+                : 'bg-warning-subtle text-warning-emphasis border-warning-border',
             )}>
               {allReqsOk
                 ? <CheckCircle2 className="size-2.5" aria-hidden="true" />
@@ -248,15 +248,15 @@ function MembersInPolicySection({
             <div className="grid grid-cols-4 gap-2">
               {reqItems.map(item => {
                 const circleCls = item.ok ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600';
-                const badgeCls  = item.ok ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200';
+                const badgeCls  = item.ok ? 'bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border' : 'bg-warning-subtle text-warning-emphasis border-warning-border';
                 return (
                   <div key={item.key} className="flex flex-col gap-2 rounded-lg border p-3 bg-background border-border/40">
                     <div className={cn('size-7 rounded-full flex items-center justify-center', circleCls)}>
                       {item.ok ? <CheckCircle2 className="size-3.5" /> : <AlertTriangle className="size-3.5" />}
                     </div>
-                    <p className="text-[11px] font-medium leading-tight text-foreground">{item.label}</p>
+                    <p className="text-caption font-medium leading-tight text-foreground">{item.label}</p>
                     <div className="flex items-center justify-between gap-1">
-                      <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium', badgeCls)}>
+                      <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-medium', badgeCls)}>
                         {item.ok ? 'Done' : item.value}
                       </span>
                       <ChevronRight className="size-3 text-muted-foreground/40 shrink-0" aria-hidden="true" />
@@ -324,24 +324,24 @@ function UWReviewSection({ censusTab, censusReady, status, onGoToCensus, onGoToM
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold text-foreground">UW Review</p>
+        <p className="text-body font-semibold text-foreground">UW Review</p>
         {(() => {
           const isIssued = status === 'ISSUED' || status === 'COMPLETED';
           if (isIssued) return (
             <button type="button" onClick={onGoToMembers}
-              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+              className="flex items-center gap-1 text-body-sm text-muted-foreground hover:text-foreground transition-colors">
               View members <ChevronRight className="size-3.5" />
             </button>
           );
           if (censusReady) return (
             <button type="button" onClick={onGoToCensus}
-              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+              className="flex items-center gap-1 text-body-sm text-muted-foreground hover:text-foreground transition-colors">
               View census <ChevronRight className="size-3.5" />
             </button>
           );
           return (
             <button type="button" onClick={onGoToCensus}
-              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+              className="flex items-center gap-1 text-body-sm text-muted-foreground hover:text-foreground transition-colors">
               Upload census <ChevronRight className="size-3.5" />
             </button>
           );
@@ -352,13 +352,13 @@ function UWReviewSection({ censusTab, censusReady, status, onGoToCensus, onGoToM
       <div className="grid grid-cols-4 gap-2">
         {[
           { label: 'Referred Lives',  value: censusReady ? nstp.length.toString() : '—',                              cls: 'text-foreground' },
-          { label: 'Completed by UW', value: censusReady ? `${uwDoneCount} / ${nstp.length}` : '—',                  cls: censusReady && uwDoneCount > 0 ? 'text-green-700' : 'text-foreground' },
-          { label: 'Pending with UW', value: censusReady ? pendingCount.toString() : '—',                             cls: censusReady && pendingCount > 0 ? 'text-amber-700' : 'text-muted-foreground' },
-          { label: 'Medicals Pending', value: censusReady ? medPendingCount.toString() : '—',                         cls: censusReady && medPendingCount > 0 ? 'text-orange-700' : 'text-muted-foreground' },
+          { label: 'Completed by UW', value: censusReady ? `${uwDoneCount} / ${nstp.length}` : '—',                  cls: censusReady && uwDoneCount > 0 ? 'text-success-emphasis' : 'text-foreground' },
+          { label: 'Pending with UW', value: censusReady ? pendingCount.toString() : '—',                             cls: censusReady && pendingCount > 0 ? 'text-warning-emphasis' : 'text-muted-foreground' },
+          { label: 'Medicals Pending', value: censusReady ? medPendingCount.toString() : '—',                         cls: censusReady && medPendingCount > 0 ? 'text-accent-3-emphasis' : 'text-muted-foreground' },
         ].map(({ label, value, cls }) => (
           <div key={label} className="rounded-lg border border-border/40 bg-background px-3 py-2.5">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground leading-tight mb-0.5">{label}</p>
-            <p className={cn('text-lg font-bold tabular-nums leading-tight', cls)}>{value}</p>
+            <p className="text-caption-sm font-semibold uppercase tracking-wider text-muted-foreground leading-tight mb-0.5">{label}</p>
+            <p className={cn('text-heading-sm font-bold tabular-nums leading-tight', cls)}>{value}</p>
           </div>
         ))}
       </div>
@@ -373,7 +373,7 @@ function UWReviewSection({ censusTab, censusReady, status, onGoToCensus, onGoToM
               type="button"
               onClick={() => setActiveFilter(tab.key)}
               className={cn(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all',
+                'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-body-sm font-medium whitespace-nowrap transition-all',
                 activeFilter === tab.key
                   ? 'bg-background shadow-sm text-foreground'
                   : 'text-muted-foreground hover:text-foreground',
@@ -392,36 +392,36 @@ function UWReviewSection({ censusTab, censusReady, status, onGoToCensus, onGoToM
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search employee name or ID…"
-            className="h-8 w-full rounded-md border border-input bg-background pl-8 pr-3 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
+            className="h-8 w-full rounded-md border border-input bg-background pl-8 pr-3 text-body-sm focus:outline-none focus:ring-1 focus:ring-ring"
           />
         </div>
 
         {/* Header */}
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground px-1">
+        <p className="text-caption-sm font-semibold uppercase tracking-wider text-muted-foreground px-1">
           Employee-level UW Status
         </p>
 
         {/* Rows */}
         <div className="flex flex-col gap-2">
           {filtered.length === 0 ? (
-            <p className="text-xs text-muted-foreground text-center py-4">No members match</p>
+            <p className="text-body-sm text-muted-foreground text-center py-4">No members match</p>
           ) : filtered.map(m => {
             const tags: { label: string; cls: string }[] = [];
             if (m.excessStatus === 'REVIEW_EXCESS' || m.excessStatus === 'EXCESS_BOUND')
-              tags.push({ label: 'Above FCL',    cls: 'bg-amber-50 text-amber-700 border-amber-200' });
+              tags.push({ label: 'Above FCL',    cls: 'bg-warning-subtle text-warning-emphasis border-warning-border' });
             if (m.blockingDependency === 'MEDICAL_EVIDENCE')
-              tags.push({ label: 'Medical',      cls: 'bg-blue-50 text-blue-700 border-blue-200' });
+              tags.push({ label: 'Medical',      cls: 'bg-info-subtle text-info-emphasis border-info-border' });
             if (m.blockingDependency === 'ADDITIONAL_INFO')
-              tags.push({ label: 'Add-info',     cls: 'bg-violet-50 text-violet-700 border-violet-200' });
+              tags.push({ label: 'Add-info',     cls: 'bg-accent-1-subtle text-accent-1-emphasis border-accent-1-border' });
             if (m.authorityBand === 'MANAGER' || m.authorityBand === 'REINSURANCE_REFERRAL')
               tags.push({ label: 'Ex-review lane', cls: 'bg-muted text-muted-foreground border-border/60' });
 
             const statusCls = m.uwDisposition != null
-              ? 'bg-green-50 text-green-700 border-green-200'
+              ? 'bg-success-subtle text-success-emphasis border-success-border'
               : m.blockingDependency === 'MEDICAL_EVIDENCE'
-              ? 'bg-orange-50 text-orange-700 border-orange-200'
+              ? 'bg-accent-3-subtle text-accent-3-emphasis border-accent-3-border'
               : m.route === 'REJECTED'
-              ? 'bg-red-50 text-red-700 border-red-200'
+              ? 'bg-destructive-subtle text-destructive-emphasis border-destructive-border'
               : 'bg-muted text-muted-foreground border-border/40';
             const statusLabel = m.uwDisposition != null
               ? `✓ UW ${m.uwDisposition === 'APPROVED' ? 'Complete' : m.uwDisposition.replace(/_/g, ' ')}`
@@ -433,15 +433,15 @@ function UWReviewSection({ censusTab, censusReady, status, onGoToCensus, onGoToM
               <div key={m.memberRef} className="rounded-xl border border-border/40 bg-background px-4 py-3 flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-semibold text-foreground">{m.name}</span>
-                    <span className="font-mono text-[10px] text-muted-foreground">{m.memberRef}</span>
-                    <span className="text-[10px] text-muted-foreground">{m.gender} · {m.age}y · {m.planLabel}</span>
+                    <span className="text-body-sm font-semibold text-foreground">{m.name}</span>
+                    <span className="font-mono text-caption-sm text-muted-foreground">{m.memberRef}</span>
+                    <span className="text-caption-sm text-muted-foreground">{m.gender} · {m.age}y · {m.planLabel}</span>
                   </div>
                   {tags.length > 0 && (
                     <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
                       {tags.map(t => (
                         <span key={t.label} className={cn(
-                          'inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium uppercase tracking-wide',
+                          'inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-medium uppercase tracking-wide',
                           t.cls,
                         )}>{t.label}</span>
                       ))}
@@ -451,12 +451,12 @@ function UWReviewSection({ censusTab, censusReady, status, onGoToCensus, onGoToM
                 <div className="flex items-center gap-4 shrink-0 mt-0.5">
                   {m.coverUnderReview != null && (
                     <div className="text-right">
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Sum Insured</p>
-                      <p className="text-xs font-semibold text-foreground tabular-nums">{fmtINR(m.coverUnderReview)}</p>
+                      <p className="text-caption-sm text-muted-foreground uppercase tracking-wider">Sum Insured</p>
+                      <p className="text-body-sm font-semibold text-foreground tabular-nums">{fmtINR(m.coverUnderReview)}</p>
                     </div>
                   )}
                   <span className={cn(
-                    'inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-semibold whitespace-nowrap',
+                    'inline-flex items-center px-2 py-0.5 rounded-full border text-caption-sm font-semibold whitespace-nowrap',
                     statusCls,
                   )}>{statusLabel}</span>
                 </div>
@@ -536,14 +536,14 @@ function RequirementsCard({
         onKeyDown={e => e.key === 'Enter' && setOpen(o => !o)}
         className="flex items-center justify-between px-2.5 py-1.5 cursor-pointer"
       >
-        <span className="text-sm font-semibold text-foreground">Requirements</span>
+        <span className="text-body font-semibold text-foreground">Requirements</span>
         <div className="flex items-center gap-2">
           {items.map(item => (
             <span key={item.key} className={cn(
-              'inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border whitespace-nowrap',
+              'inline-flex items-center gap-1 text-caption-sm font-medium px-2 py-0.5 rounded-full border whitespace-nowrap',
               item.ok
-                ? 'bg-green-50 text-green-700 border-green-200'
-                : 'bg-amber-50 text-amber-700 border-amber-200',
+                ? 'bg-success-subtle text-success-emphasis border-success-border'
+                : 'bg-warning-subtle text-warning-emphasis border-warning-border',
             )}>
               {item.ok
                 ? <CheckCircle2 className="size-2.5" />
@@ -567,8 +567,8 @@ function RequirementsCard({
               const circleCls = item.ok ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600';
               const borderCls = 'border-border/40';
               const badgeCls  = item.ok
-                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                : 'bg-amber-50 text-amber-700 border-amber-200';
+                ? 'bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border'
+                : 'bg-warning-subtle text-warning-emphasis border-warning-border';
               return (
                 <div key={item.key} className={cn(
                   'flex flex-col gap-2 rounded-lg border p-3 bg-background hover:bg-muted/40 transition-colors',
@@ -580,10 +580,10 @@ function RequirementsCard({
                       : <AlertTriangle className="size-3.5" />
                     }
                   </div>
-                  <p className="text-[11px] font-medium leading-tight text-foreground">{item.label}</p>
+                  <p className="text-caption font-medium leading-tight text-foreground">{item.label}</p>
                   <div className="flex items-center gap-1 flex-wrap">
                     <span className={cn(
-                      'inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium',
+                      'inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-medium',
                       badgeCls,
                     )}>
                       {item.value}
@@ -631,13 +631,13 @@ function PolicyPremiumPanel({
     <div className="flex flex-col gap-3">
       {/* ── Card 1: Premium Bifurcation ── */}
       <div className="rounded-xl border border-border/40 px-4 py-3 flex flex-col gap-3 bg-card">
-        <h3 className="text-sm font-semibold text-foreground">Premium Bifurcation</h3>
+        <h3 className="text-body font-semibold text-foreground">Premium Bifurcation</h3>
 
         <div className="flex flex-col gap-1 mb-1">
-          <span className="text-3xl font-bold tabular-nums text-foreground leading-none">
+          <span className="text-display font-bold tabular-nums text-foreground leading-none">
             {fmtINR(totalGWP)}
           </span>
-          <p className="text-[10px] text-muted-foreground leading-snug mt-0.5">
+          <p className="text-caption-sm text-muted-foreground leading-snug mt-0.5">
             {totalLives > 0 ? `${totalLives.toLocaleString('en-IN')} lives` : '—'}
             {' · GST @ 18% incl.'}
           </p>
@@ -647,29 +647,29 @@ function PolicyPremiumPanel({
           <div className="border-t border-border/30 pt-2.5 flex flex-col gap-1.5">
             {stpLane && (
               <div className="flex items-start justify-between gap-2">
-                <span className="text-[11px] text-muted-foreground flex items-start gap-1.5">
+                <span className="text-caption text-muted-foreground flex items-start gap-1.5">
                   <CheckCircle2 className="size-3 text-green-600 shrink-0 mt-0.5" />
                   <span>STP<br />{stpLane.lives.toLocaleString('en-IN')} lives</span>
                 </span>
-                <span className="text-[11px] tabular-nums font-medium text-foreground">{fmtINR(stpLane.premium)}</span>
+                <span className="text-caption tabular-nums font-medium text-foreground">{fmtINR(stpLane.premium)}</span>
               </div>
             )}
             {nstpLane && nstpBelowFclLives > 0 && (
               <div className="flex items-start justify-between gap-2">
-                <span className="text-[11px] text-muted-foreground flex items-start gap-1.5">
+                <span className="text-caption text-muted-foreground flex items-start gap-1.5">
                   <Clock className="size-3 text-amber-500 shrink-0 mt-0.5" />
                   <span>NSTP · Up to FCL<br />{nstpBelowFclLives.toLocaleString('en-IN')} lives</span>
                 </span>
-                <span className="text-[11px] tabular-nums font-medium text-foreground">{fmtINR(nstpBelowFclPremium)}</span>
+                <span className="text-caption tabular-nums font-medium text-foreground">{fmtINR(nstpBelowFclPremium)}</span>
               </div>
             )}
             {nstpLane && nstpAboveFclLives > 0 && (
               <div className="flex items-start justify-between gap-2">
-                <span className="text-[11px] text-muted-foreground flex items-start gap-1.5">
+                <span className="text-caption text-muted-foreground flex items-start gap-1.5">
                   <AlertTriangle className="size-3 text-orange-500 shrink-0 mt-0.5" />
                   <span>NSTP · Above FCL<br />{nstpAboveFclLives.toLocaleString('en-IN')} lives</span>
                 </span>
-                <span className="text-[11px] tabular-nums font-medium text-foreground">{fmtINR(nstpAboveFclPremium)}</span>
+                <span className="text-caption tabular-nums font-medium text-foreground">{fmtINR(nstpAboveFclPremium)}</span>
               </div>
             )}
           </div>
@@ -677,25 +677,25 @@ function PolicyPremiumPanel({
 
         <div className="border-t border-dashed border-border/40 mt-1 pt-2.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold text-foreground">Base premium</span>
-            <span className="text-[11px] tabular-nums font-semibold text-foreground">{fmtINR(basePremium)}</span>
+            <span className="text-caption font-semibold text-foreground">Base premium</span>
+            <span className="text-caption tabular-nums font-semibold text-foreground">{fmtINR(basePremium)}</span>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] text-muted-foreground">GST @ 18%</span>
-            <span className="text-[11px] tabular-nums text-muted-foreground">{fmtINR(gst)}</span>
+            <span className="text-caption text-muted-foreground">GST @ 18%</span>
+            <span className="text-caption tabular-nums text-muted-foreground">{fmtINR(gst)}</span>
           </div>
         </div>
 
         <div className="border-t border-border/30 mt-1 pt-2.5 flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-foreground">Final GWP</span>
-          <span className="text-sm font-bold tabular-nums text-foreground">{fmtINR(totalGWP)}</span>
+          <span className="text-body-sm font-semibold text-foreground">Final GWP</span>
+          <span className="text-body font-bold tabular-nums text-foreground">{fmtINR(totalGWP)}</span>
         </div>
 
         <div className="border-t border-border/30 mt-1 pt-3 flex flex-col gap-2">
-          <Button variant="outline" className="w-full h-9 text-xs gap-1.5 text-muted-foreground">
+          <Button variant="outline" className="w-full h-9 text-body-sm gap-1.5 text-muted-foreground">
             <Download className="size-3.5" /> GWP Breakdown (.xlsx)
           </Button>
-          <Button className="w-full h-9 text-xs gap-1.5">
+          <Button className="w-full h-9 text-body-sm gap-1.5">
             <FileText className="size-3.5" /> Raise Premium Invoice
           </Button>
         </div>
@@ -740,10 +740,10 @@ function MasterPolicyStatusCard({
 
   const statusLabel = isIssued ? 'ACTIVE' : isReady ? 'READY FOR ISSUANCE' : 'PENDING';
   const statusBadgeCls = isIssued
-    ? 'bg-green-50 text-green-700 border border-green-200'
+    ? 'bg-success-subtle text-success-emphasis border border-success-border'
     : isReady
-    ? 'bg-blue-50 text-blue-700 border border-blue-200'
-    : 'bg-amber-50 text-amber-700 border border-amber-300';
+    ? 'bg-info-subtle text-info-emphasis border border-info-border'
+    : 'bg-warning-subtle text-warning-emphasis border border-amber-300';
   // Card always neutral — only the badge carries colour
   const cardCls = 'border-border/40 bg-background';
   const iconCls  = 'text-muted-foreground';
@@ -773,9 +773,9 @@ function MasterPolicyStatusCard({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Clock className={cn('size-4 shrink-0', iconCls)} />
-          <span className={cn('text-sm font-semibold', titleCls)}>Master policy</span>
+          <span className={cn('text-body font-semibold', titleCls)}>Master policy</span>
           <span className={cn(
-            'inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide',
+            'inline-flex items-center px-2 py-0.5 rounded-md text-caption-sm font-bold tracking-wide',
             statusBadgeCls,
           )}>
             {statusLabel}
@@ -784,12 +784,12 @@ function MasterPolicyStatusCard({
 
         {/* Card-level CTAs */}
         {showForm && !isPending && (
-          <Button size="sm" className="h-7 text-xs gap-1.5" onClick={onSubmit}>
+          <Button size="sm" className="h-7 text-body-sm gap-1.5" onClick={onSubmit}>
             <Send className="size-3" /> Send for Approval
           </Button>
         )}
         {isPending && !isSeniorOps && (
-          <Button size="sm" className="h-7 text-xs gap-1.5" disabled>
+          <Button size="sm" className="h-7 text-body-sm gap-1.5" disabled>
             <Clock className="size-3" /> Pending Approval
           </Button>
         )}
@@ -802,21 +802,21 @@ function MasterPolicyStatusCard({
                   value={mintRejectReason}
                   onChange={e => setMintRejectReason(e.target.value)}
                   placeholder="Rejection reason…"
-                  className="h-7 text-xs rounded-md border border-input bg-background px-2 focus:outline-none focus:ring-1 focus:ring-ring w-36"
+                  className="h-7 text-body-sm rounded-md border border-input bg-background px-2 focus:outline-none focus:ring-1 focus:ring-ring w-36"
                 />
-                <Button size="sm" variant="outline" className="h-7 text-xs border-red-300 text-red-700 hover:bg-red-50"
+                <Button size="sm" variant="outline" className="h-7 text-body-sm border-red-300 text-destructive-emphasis hover:bg-destructive-subtle"
                   disabled={!mintRejectReason.trim()}
                   onClick={() => { onReject?.(mintRejectReason.trim()); setMintRejectOpen(false); setMintRejectReason(''); }}>
                   Confirm
                 </Button>
-                <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setMintRejectOpen(false)}>Cancel</Button>
+                <Button size="sm" variant="ghost" className="h-7 text-body-sm" onClick={() => setMintRejectOpen(false)}>Cancel</Button>
               </>
             ) : (
               <>
-                <Button size="sm" className="h-7 text-xs gap-1" onClick={onApprove}>
+                <Button size="sm" className="h-7 text-body-sm gap-1" onClick={onApprove}>
                   <CheckCircle2 className="size-3" /> Approve
                 </Button>
-                <Button size="sm" variant="outline" className="h-7 text-xs gap-1 border-red-300 text-red-700 hover:bg-red-50"
+                <Button size="sm" variant="outline" className="h-7 text-body-sm gap-1 border-red-300 text-destructive-emphasis hover:bg-destructive-subtle"
                   onClick={() => setMintRejectOpen(true)}>
                   <XCircle className="size-3" /> Reject
                 </Button>
@@ -825,7 +825,7 @@ function MasterPolicyStatusCard({
           </div>
         )}
         {!showForm && !isPending && (status === 'INITIATED' || status === 'UNDER_PROCESSING') && (
-          <Button size="sm" className="h-7 text-xs gap-1.5" disabled>
+          <Button size="sm" className="h-7 text-body-sm gap-1.5" disabled>
             <CheckCircle2 className="size-3" /> Issue Policy
           </Button>
         )}
@@ -834,14 +834,14 @@ function MasterPolicyStatusCard({
       {/* Info grid */}
       <div className="grid grid-cols-2 gap-2">
         {([
-          { label: 'Policy Number',  value: policyRef ?? <span className="text-muted-foreground font-normal text-xs">Pending issuance</span> },
+          { label: 'Policy Number',  value: policyRef ?? <span className="text-muted-foreground font-normal text-body-sm">Pending issuance</span> },
           { label: 'Effective Date', value: effectiveDate },
           { label: 'Insurer',        value: insurer },
           { label: 'Lives on Cover', value: `${pricedLives} / ${totalLives}` },
         ] as { label: string; value: React.ReactNode }[]).map(({ label, value }) => (
           <div key={label} className="rounded-lg border border-border/30 bg-background/70 px-3 py-2.5 flex flex-col gap-0.5">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground truncate">{label}</p>
-            <p className="text-sm font-semibold text-foreground leading-snug">{value}</p>
+            <p className="text-caption-sm font-semibold uppercase tracking-wider text-muted-foreground truncate">{label}</p>
+            <p className="text-body font-semibold text-foreground leading-snug">{value}</p>
           </div>
         ))}
       </div>
@@ -850,19 +850,19 @@ function MasterPolicyStatusCard({
       {showForm && (
         <div className="flex flex-col gap-2.5 pt-1">
           {mintRequest?.status === 'REJECTED' && mintRequest.rejectionReason && (
-            <div className="flex items-start gap-2 px-3 py-2 rounded-lg border border-red-200 bg-red-50 text-xs text-red-700">
+            <div className="flex items-start gap-2 px-3 py-2 rounded-lg border border-destructive-border bg-destructive-subtle text-body-sm text-destructive-emphasis">
               <XCircle className="size-3.5 shrink-0 mt-0.5 text-red-500" />
               <span><span className="font-medium">Previously rejected</span> by {mintRequest.checkerName}: “{mintRequest.rejectionReason}”</span>
             </div>
           )}
           <div>
-            <label className="text-xs font-medium text-foreground block mb-1.5">Submission note <span className="text-muted-foreground font-normal">(optional)</span></label>
+            <label className="text-body-sm font-medium text-foreground block mb-1.5">Submission note <span className="text-muted-foreground font-normal">(optional)</span></label>
             <textarea
               value={submissionNote}
               onChange={e => onSubmissionNoteChange?.(e.target.value)}
               placeholder="Any context for the approver — timing constraints, special instructions, etc."
               rows={3}
-              className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-sm resize-none"
+              className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-body resize-none"
             />
           </div>
         </div>
@@ -870,11 +870,11 @@ function MasterPolicyStatusCard({
 
       {/* Pending banner */}
       {isPending && mintRequest && (
-        <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-lg border border-blue-200 bg-blue-50/60 text-xs">
+        <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-lg border border-info-border bg-info-subtle/60 text-body-sm">
           <Clock className="size-3.5 text-blue-600 shrink-0 mt-0.5" />
           <div>
             <p className="font-semibold text-blue-900">Pending issuance approval</p>
-            <p className="text-blue-700 mt-0.5">Submitted by <span className="font-semibold">{mintRequest.makerName}</span> · awaiting Senior Ops sign-off</p>
+            <p className="text-info-emphasis mt-0.5">Submitted by <span className="font-semibold">{mintRequest.makerName}</span> · awaiting Senior Ops sign-off</p>
           </div>
         </div>
       )}
@@ -889,7 +889,7 @@ function MasterPolicyStatusCard({
           onClick={() => setGatesOpen(o => !o)}
           className="w-full flex items-center justify-between px-4 py-2.5 text-left"
         >
-          <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70">
+          <span className="text-caption-sm font-semibold uppercase tracking-[0.15em] text-muted-foreground/70">
             Required to issue policy
           </span>
           <div className="flex items-center gap-2">
@@ -899,8 +899,8 @@ function MasterPolicyStatusCard({
               const allDone = closed === total;
               return (
                 <span className={cn(
-                  'inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border',
-                  allDone ? 'bg-green-50 text-green-700 border-green-200' : 'bg-amber-50 text-amber-700 border-amber-200',
+                  'inline-flex items-center gap-1 text-caption-sm font-semibold px-2 py-0.5 rounded-full border',
+                  allDone ? 'bg-success-subtle text-success-emphasis border-success-border' : 'bg-warning-subtle text-warning-emphasis border-warning-border',
                 )}>
                   {allDone ? <CheckCircle2 className="size-2.5" /> : <AlertTriangle className="size-2.5" />}
                   {closed}/{total}
@@ -926,11 +926,11 @@ function MasterPolicyStatusCard({
                     <div className={cn('size-7 rounded-full flex items-center justify-center', isDone ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600')}>
                       {isDone ? <CheckCircle2 className="size-3.5" /> : <Clock className="size-3.5" />}
                     </div>
-                    <p className="text-[11px] font-medium leading-tight text-foreground">{r.label}</p>
+                    <p className="text-caption font-medium leading-tight text-foreground">{r.label}</p>
                     <div className="flex items-center justify-between gap-1">
                       {isDone
-                        ? <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium bg-emerald-50 text-emerald-700 border-emerald-200">Done</span>
-                        : <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium bg-amber-50 text-amber-700 border-amber-200">Open</span>
+                        ? <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-medium bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border">Done</span>
+                        : <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-medium bg-warning-subtle text-warning-emphasis border-warning-border">Open</span>
                       }
                       {href && <ChevronRight className="size-3 text-muted-foreground/40 shrink-0" />}
                     </div>
@@ -954,35 +954,35 @@ function ReadinessGate({ reqs, mintReadiness }: { reqs: RequirementRow[]; mintRe
   const gatingReqs = reqs.filter(r => r.isMintGating);
 
   const STATUS_CFG: Record<string, { label: string; cls: string; dot: string }> = {
-    CLOSED:   { label: 'Closed',     cls: 'text-green-700',  dot: 'bg-green-500'  },
-    WAIVED:   { label: 'Waived',     cls: 'text-violet-700', dot: 'bg-violet-400' },
-    IN_PROGRESS: { label: 'In Progress', cls: 'text-amber-700', dot: 'bg-amber-400' },
+    CLOSED:   { label: 'Closed',     cls: 'text-success-emphasis',  dot: 'bg-green-500'  },
+    WAIVED:   { label: 'Waived',     cls: 'text-accent-1-emphasis', dot: 'bg-violet-400' },
+    IN_PROGRESS: { label: 'In Progress', cls: 'text-warning-emphasis', dot: 'bg-amber-400' },
     OPEN:     { label: 'Open',       cls: 'text-muted-foreground', dot: 'bg-muted-foreground/40' },
-    BLOCKED:  { label: 'Blocked',    cls: 'text-red-700',    dot: 'bg-red-500'    },
+    BLOCKED:  { label: 'Blocked',    cls: 'text-destructive-emphasis',    dot: 'bg-red-500'    },
     CANCELLED:{ label: 'Cancelled',  cls: 'text-muted-foreground/50', dot: 'bg-muted/50' },
-    EVIDENCE_SUBMITTED: { label: 'Submitted', cls: 'text-blue-700', dot: 'bg-blue-400' },
-    APPROVED: { label: 'Approved',   cls: 'text-green-700',  dot: 'bg-green-500'  },
+    EVIDENCE_SUBMITTED: { label: 'Submitted', cls: 'text-info-emphasis', dot: 'bg-blue-400' },
+    APPROVED: { label: 'Approved',   cls: 'text-success-emphasis',  dot: 'bg-green-500'  },
   };
 
   return (
     <div className={cn(
       'rounded-xl border overflow-hidden',
-      allClosed ? 'border-green-200' : 'border-amber-200',
+      allClosed ? 'border-success-border' : 'border-warning-border',
     )}>
       <div className={cn(
         'px-4 py-3 border-b flex items-center justify-between',
-        allClosed ? 'bg-green-50 border-green-200' : 'bg-amber-50 border-amber-200',
+        allClosed ? 'bg-success-subtle border-success-border' : 'bg-warning-subtle border-warning-border',
       )}>
         <div className="flex items-center gap-2">
           {allClosed
             ? <CircleCheck className="size-4 text-green-600 shrink-0" />
             : <Clock className="size-4 text-amber-600 shrink-0" />
           }
-          <p className={cn('text-sm font-semibold', allClosed ? 'text-green-800' : 'text-amber-800')}>
+          <p className={cn('text-body font-semibold', allClosed ? 'text-green-800' : 'text-amber-800')}>
             {allClosed ? 'All mint-gate requirements closed — ready to issue' : 'Mint gate requirements pending'}
           </p>
         </div>
-        <span className={cn('font-mono text-xs font-semibold tabular-nums', allClosed ? 'text-green-700' : 'text-amber-700')}>
+        <span className={cn('font-mono text-body-sm font-semibold tabular-nums', allClosed ? 'text-success-emphasis' : 'text-warning-emphasis')}>
           {mintReadiness.closed}/{mintReadiness.total}
         </span>
       </div>
@@ -993,8 +993,8 @@ function ReadinessGate({ reqs, mintReadiness }: { reqs: RequirementRow[]; mintRe
           return (
             <div key={r.id} className="flex items-center gap-3 px-4 py-2.5">
               <div className={cn('size-2 rounded-full shrink-0', cfg.dot)} />
-              <p className={cn('text-xs flex-1', isDone ? 'text-foreground/60 line-through' : 'text-foreground')}>{r.label}</p>
-              <span className={cn('text-[10px] font-medium', cfg.cls)}>{cfg.label}</span>
+              <p className={cn('text-body-sm flex-1', isDone ? 'text-foreground/60 line-through' : 'text-foreground')}>{r.label}</p>
+              <span className={cn('text-caption-sm font-medium', cfg.cls)}>{cfg.label}</span>
             </div>
           );
         })}
@@ -1041,12 +1041,12 @@ export function MasterPolicyTab({
     <div className="flex flex-col h-full">
       {/* Fixed header */}
       <div className="shrink-0 bg-background px-4 pt-4 pb-3 border-b border-border/40 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-foreground">Master Policy Issuance</h3>
+        <h3 className="text-body font-semibold text-foreground">Master Policy Issuance</h3>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5 text-muted-foreground" disabled={status !== 'ISSUED' && status !== 'COMPLETED'}>
+          <Button variant="outline" size="sm" className="h-7 text-body-sm gap-1.5 text-muted-foreground" disabled={status !== 'ISSUED' && status !== 'COMPLETED'}>
             <Download className="size-3" /> Master Policy
           </Button>
-          <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5 text-muted-foreground" disabled={status !== 'ISSUED' && status !== 'COMPLETED'}>
+          <Button variant="outline" size="sm" className="h-7 text-body-sm gap-1.5 text-muted-foreground" disabled={status !== 'ISSUED' && status !== 'COMPLETED'}>
             <Download className="size-3" /> COI Bundle
           </Button>
         </div>
@@ -1129,11 +1129,11 @@ export function MasterPolicyTab({
                   >
                     <div className="absolute inset-0" style={{ backgroundImage: 'radial-gradient(circle, rgba(0,0,0,0.04) 1px, transparent 1px)', backgroundSize: '18px 18px' }} />
                     <div className="relative">
-                      <p className="text-[9px] font-semibold uppercase tracking-widest text-zinc-500 mb-1">Float Account</p>
+                      <p className="text-micro font-semibold uppercase tracking-widest text-zinc-500 mb-1">Float Account</p>
                       {partiesTab?.mph?.companyName && (
-                        <p className="text-xs font-semibold text-zinc-800 leading-snug">{partiesTab.mph.companyName}</p>
+                        <p className="text-body-sm font-semibold text-zinc-800 leading-snug">{partiesTab.mph.companyName}</p>
                       )}
-                      <p className="text-xl font-bold tracking-tight text-zinc-800 tabular-nums mt-2">₹{float.toLocaleString('en-IN')}</p>
+                      <p className="text-heading font-bold tracking-tight text-zinc-800 tabular-nums mt-2">₹{float.toLocaleString('en-IN')}</p>
                     </div>
                   </div>
                   {/* ── Premium Bifurcation style body ── */}
@@ -1149,9 +1149,9 @@ export function MasterPolicyTab({
                             onClick={() => setFloatBreakOpen(o => !o)}
                             className="px-4 py-2.5 flex items-center justify-between gap-2 border-t border-border/30 hover:bg-muted/20 transition-colors text-left w-full"
                           >
-                            <span className="text-xs font-semibold text-foreground">Final GWP</span>
+                            <span className="text-body-sm font-semibold text-foreground">Final GWP</span>
                             <div className="flex items-center gap-1.5">
-                              <span className="text-sm font-bold tabular-nums text-foreground">{billed > 0 ? fmtINR(totalGWP) : '—'}</span>
+                              <span className="text-body font-bold tabular-nums text-foreground">{billed > 0 ? fmtINR(totalGWP) : '—'}</span>
                               <ChevronDown className={cn('size-3 text-muted-foreground/50 transition-transform shrink-0', floatBreakOpen && 'rotate-180')} />
                             </div>
                           </button>
@@ -1174,19 +1174,19 @@ export function MasterPolicyTab({
                                     nstpLane && nstpAboveLives > 0 && { key: 'nstp-above', icon: <AlertTriangle className="size-3 text-orange-500 shrink-0 mt-0.5" />, label: 'NSTP > FCL', lives: nstpAboveLives, premium: nstpAbovePremium },
                                   ].filter(Boolean) as { key: string; icon: React.ReactNode; label: string; lives: number; premium: number }[];
                                   if (rows.length === 0) return (
-                                    <span className="text-[11px] text-muted-foreground/40">No breakdown available</span>
+                                    <span className="text-caption text-muted-foreground/40">No breakdown available</span>
                                   );
                                   return rows.map(row => {
                                     const pct = billed > 0 ? Math.round((row.premium / billed) * 100) : 0;
                                     return (
                                       <div key={row.key} className="flex items-start justify-between gap-2">
-                                        <span className="text-[11px] text-muted-foreground flex items-start gap-1.5">
+                                        <span className="text-caption text-muted-foreground flex items-start gap-1.5">
                                           {row.icon}
                                           <span>{row.label}<br />{row.lives} lives</span>
                                         </span>
                                         <div className="flex items-center gap-1.5 shrink-0">
-                                          <span className="text-[10px] text-muted-foreground tabular-nums">{pct}%</span>
-                                          <span className="text-[11px] tabular-nums font-medium text-foreground">{fmtINR(row.premium)}</span>
+                                          <span className="text-caption-sm text-muted-foreground tabular-nums">{pct}%</span>
+                                          <span className="text-caption tabular-nums font-medium text-foreground">{fmtINR(row.premium)}</span>
                                         </div>
                                       </div>
                                     );
@@ -1196,12 +1196,12 @@ export function MasterPolicyTab({
                               {/* Base + GST */}
                               <div className="border-t border-dashed border-border/40 pt-2.5 pb-0.5 flex flex-col gap-1.5">
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="text-[11px] font-semibold text-foreground">Base premium</span>
-                                  <span className="text-[11px] tabular-nums font-semibold text-foreground">{billed > 0 ? fmtINR(billed) : '—'}</span>
+                                  <span className="text-caption font-semibold text-foreground">Base premium</span>
+                                  <span className="text-caption tabular-nums font-semibold text-foreground">{billed > 0 ? fmtINR(billed) : '—'}</span>
                                 </div>
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="text-[11px] text-muted-foreground">GST @ 18%</span>
-                                  <span className="text-[11px] tabular-nums text-muted-foreground">{billed > 0 ? fmtINR(gst) : '—'}</span>
+                                  <span className="text-caption text-muted-foreground">GST @ 18%</span>
+                                  <span className="text-caption tabular-nums text-muted-foreground">{billed > 0 ? fmtINR(gst) : '—'}</span>
                                 </div>
                               </div>
                             </div>
@@ -1213,9 +1213,9 @@ export function MasterPolicyTab({
                             onClick={() => setRealizedOpen(o => !o)}
                             className="px-4 py-2.5 flex items-center justify-between gap-2 border-t border-border/30 hover:bg-muted/20 transition-colors text-left w-full"
                           >
-                            <span className="text-xs font-semibold text-foreground">Realized</span>
+                            <span className="text-body-sm font-semibold text-foreground">Realized</span>
                             <div className="flex items-center gap-1.5">
-                              <span className="text-sm font-bold tabular-nums text-foreground">{received > 0 ? fmtINR(received) : '₹0'}</span>
+                              <span className="text-body font-bold tabular-nums text-foreground">{received > 0 ? fmtINR(received) : '₹0'}</span>
                               {fundsTab.reconciliation && fundsTab.reconciliation.length > 0 && (
                                 <ChevronDown className={cn('size-3 text-muted-foreground/50 transition-transform shrink-0', realizedOpen && 'rotate-180')} />
                               )}
@@ -1226,11 +1226,11 @@ export function MasterPolicyTab({
                               {fundsTab.reconciliation.map(e => (
                                 <div key={e.id} className="flex items-start justify-between gap-2 pt-2 first:pt-2">
                                   <div className="min-w-0">
-                                    <p className="font-mono text-[10px] font-medium text-foreground leading-tight">{e.utr}</p>
-                                    {e.remarks && <p className="text-[9px] text-muted-foreground mt-0.5 truncate">{e.remarks}</p>}
-                                    <p className="text-[9px] text-muted-foreground mt-0.5">{new Date(e.receivedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' })}</p>
+                                    <p className="font-mono text-caption-sm font-medium text-foreground leading-tight">{e.utr}</p>
+                                    {e.remarks && <p className="text-micro text-muted-foreground mt-0.5 truncate">{e.remarks}</p>}
+                                    <p className="text-micro text-muted-foreground mt-0.5">{new Date(e.receivedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' })}</p>
                                   </div>
-                                  <span className={cn('text-[11px] tabular-nums font-semibold shrink-0', e.isRealized ? 'text-green-700' : 'text-amber-700')}>
+                                  <span className={cn('text-caption tabular-nums font-semibold shrink-0', e.isRealized ? 'text-success-emphasis' : 'text-warning-emphasis')}>
                                     {fmtINR(e.amount)}
                                   </span>
                                 </div>
@@ -1243,8 +1243,8 @@ export function MasterPolicyTab({
                             const shortfall = Math.max(0, billed - received);
                             return (
                               <div className="px-4 py-2.5 flex items-center justify-between gap-2 border-t border-border/30">
-                                <span className="text-xs font-semibold text-foreground">Shortfall</span>
-                                <span className={cn('text-sm font-bold tabular-nums', shortfall > 0 ? 'text-red-600' : 'text-muted-foreground')}>
+                                <span className="text-body-sm font-semibold text-foreground">Shortfall</span>
+                                <span className={cn('text-body font-bold tabular-nums', shortfall > 0 ? 'text-red-600' : 'text-muted-foreground')}>
                                   {shortfall > 0 ? fmtINR(shortfall) : '—'}
                                 </span>
                               </div>
@@ -1253,8 +1253,8 @@ export function MasterPolicyTab({
 
                           {/* Float available — separate row */}
                           <div className="px-4 py-2.5 flex items-center justify-between gap-2 border-t border-border/30">
-                            <span className="text-xs font-semibold text-foreground">Float available</span>
-                            <span className="text-sm font-bold tabular-nums text-blue-600">{fmtINR(float)}</span>
+                            <span className="text-body-sm font-semibold text-foreground">Float available</span>
+                            <span className="text-body font-bold tabular-nums text-blue-600">{fmtINR(float)}</span>
                           </div>
                         </>
                       );
@@ -1268,19 +1268,19 @@ export function MasterPolicyTab({
                       <>
                         <div className={cn(
                           'mx-3 mt-2 rounded-lg border px-3 py-2.5 flex items-center justify-between gap-2',
-                          toCollect > 0 ? 'bg-amber-50 border-amber-200' : 'bg-green-50 border-green-200',
+                          toCollect > 0 ? 'bg-warning-subtle border-warning-border' : 'bg-success-subtle border-success-border',
                         )}>
-                          <p className={cn('text-[9px] font-semibold uppercase tracking-wider', toCollect > 0 ? 'text-amber-700' : 'text-green-700')}>
+                          <p className={cn('text-micro font-semibold uppercase tracking-wider', toCollect > 0 ? 'text-warning-emphasis' : 'text-success-emphasis')}>
                             To be collected
                           </p>
-                          <p className={cn('text-sm font-bold tabular-nums', toCollect > 0 ? 'text-amber-700' : 'text-green-700')}>
+                          <p className={cn('text-body font-bold tabular-nums', toCollect > 0 ? 'text-warning-emphasis' : 'text-success-emphasis')}>
                             {toCollect > 0 ? fmtINR(toCollect) : '✓ Nil'}
                           </p>
                         </div>
                         {toCollect > 0 && proposalId && (
                           <a
                             href={`/policy/proposals/${proposalId}?tab=invoice&amount=${toCollect}`}
-                            className="mx-3 mb-3 mt-4 flex items-center justify-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-3 py-2 text-xs font-semibold hover:bg-primary/90 transition-colors"
+                            className="mx-3 mb-3 mt-4 flex items-center justify-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-3 py-2 text-body-sm font-semibold hover:bg-primary/90 transition-colors"
                           >
                             <FileText className="size-3.5 shrink-0" />
                             Raise Invoice for {fmtINR(toCollect)}
