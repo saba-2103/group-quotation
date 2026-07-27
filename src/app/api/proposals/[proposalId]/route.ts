@@ -851,6 +851,9 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     salesRM: { empId: 'RM-EMP-0042', name: 'Arjun Mehta' },
     servicingRM: { empId: 'SVC-EMP-0017', name: 'Priya Venkataraman' },
     broker: 'Marsh India Insurance Brokers Pvt. Ltd.',
+    intermediaries: [
+      { role: 'Principal Broker', name: 'Marsh India Insurance Brokers Pvt. Ltd.', code: 'IMD-2016-BRK-008', preferred: true },
+    ],
     productName: 'Bharti AXA Life Group Term Life Employer-Employee', insurer: 'HDFC Life Insurance Co. Ltd.',
     tpa: 'N/A', productCode: 'GTL-EE-2026',
     policyPeriod: { from: '2026-08-01', to: '2027-07-31' },
@@ -980,6 +983,9 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     salesRM: { empId: 'RM-EMP-0038', name: 'Vikram Rajan' },
     servicingRM: { empId: 'SVC-EMP-0014', name: 'Deepa Iyer' },
     broker: 'JLT India Insurance Brokers Ltd.',
+    intermediaries: [
+      { role: 'Principal Broker', name: 'JLT India Insurance Brokers Ltd.', code: 'IMD-2018-BRK-027', preferred: true },
+    ],
     productName: 'Bharti AXA Life Group Term Life Employer-Employee', insurer: 'ICICI Prudential Life Insurance Co. Ltd.',
     tpa: 'N/A', productCode: 'GTL-EE-2026',
     policyPeriod: { from: '2026-08-01', to: '2027-07-31' },
@@ -1016,6 +1022,9 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     salesRM: { empId: 'RM-EMP-0027', name: 'Neha Kulkarni' },
     servicingRM: { empId: 'SVC-EMP-0031', name: 'Anand Krishnan' },
     broker: 'Aon India Insurance Brokers Pvt. Ltd.',
+    intermediaries: [
+      { role: 'Principal Broker', name: 'Aon India Insurance Brokers Pvt. Ltd.', code: 'IMD-2015-BRK-003', preferred: true },
+    ],
     productName: 'Bharti AXA Life Group Term Insurance Plan', insurer: 'SBI Life Insurance Co. Ltd.',
     tpa: 'N/A', productCode: 'GTL-STD-2026',
     policyPeriod: { from: '2026-08-01', to: '2027-07-31' },
@@ -1106,6 +1115,9 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     salesRM: { empId: 'RM-EMP-0044', name: 'Rajesh Nambiar' },
     servicingRM: { empId: 'SVC-EMP-0019', name: 'Sunita Rao' },
     broker: 'Aon India Insurance Brokers Pvt. Ltd.',
+    intermediaries: [
+      { role: 'Principal Broker', name: 'Aon India Insurance Brokers Pvt. Ltd.', code: 'IMD-2015-BRK-003', preferred: true },
+    ],
     productName: 'Bharti AXA Life Group Term Insurance Plan', insurer: 'Tata AIA Life Insurance Co. Ltd.',
     tpa: 'N/A', productCode: 'GTL-STD-2026',
     policyPeriod: { from: '2026-07-15', to: '2027-07-14' },
@@ -1141,6 +1153,9 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     salesRM: { empId: 'RM-EMP-0011', name: 'Pooja Agarwal' },
     servicingRM: { empId: 'SVC-EMP-0026', name: 'Karthik Subramaniam' },
     broker: 'Gallagher India Insurance Brokers Pvt. Ltd.',
+    intermediaries: [
+      { role: 'Principal Broker', name: 'Gallagher India Insurance Brokers Pvt. Ltd.', code: 'IMD-2021-BRK-089', preferred: true },
+    ],
     productName: 'Bharti AXA Life Group Term Insurance Plan', insurer: 'ICICI Prudential Life Insurance Co. Ltd.',
     tpa: 'N/A', productCode: 'GTL-STD-2026',
     policyPeriod: { from: '2026-07-01', to: '2027-06-30' },
@@ -1176,6 +1191,9 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     salesRM: { empId: 'RM-EMP-0007', name: 'Divya Krishnaswamy' },
     servicingRM: { empId: 'SVC-EMP-0041', name: 'Amit Srivastava' },
     broker: 'Marsh India Insurance Brokers Pvt. Ltd.',
+    intermediaries: [
+      { role: 'Principal Broker', name: 'Marsh India Insurance Brokers Pvt. Ltd.', code: 'IMD-2016-BRK-008', preferred: true },
+    ],
     productName: 'Bharti AXA Life Group Term Micro Insurance Plan', insurer: 'Bajaj Allianz Life Insurance Co. Ltd.',
     tpa: 'N/A', productCode: 'GTL-MICRO-2026',
     policyPeriod: { from: '2026-07-01', to: '2027-06-30' },
@@ -1211,6 +1229,9 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     salesRM: { empId: 'RM-EMP-0003', name: 'Arun Chandrasekaran' },
     servicingRM: { empId: 'SVC-EMP-0035', name: 'Lakshmi Balaji' },
     broker: 'Howden India Insurance Brokers Pvt. Ltd.',
+    intermediaries: [
+      { role: 'Principal Broker', name: 'Howden India Insurance Brokers Pvt. Ltd.', code: 'IMD-2020-BRK-067', preferred: true },
+    ],
     productName: 'Bharti AXA Life Group Term Micro Insurance Plan', insurer: 'LIC of India',
     tpa: 'N/A', productCode: 'GTL-MICRO-2026',
     policyPeriod: { from: '2026-06-01', to: '2027-05-31' },
@@ -1246,6 +1267,9 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     salesRM: { empId: 'RM-EMP-0061', name: 'Harish Menon' },
     servicingRM: { empId: 'SVC-EMP-0012', name: 'Revathi Nair' },
     broker: 'Gallagher India Insurance Brokers Pvt. Ltd.',
+    intermediaries: [
+      { role: 'Principal Broker', name: 'Gallagher India Insurance Brokers Pvt. Ltd.', code: 'IMD-2021-BRK-089', preferred: true },
+    ],
     productName: 'Bharti AXA Life Group Term Insurance Plan', insurer: 'Kotak Mahindra Life Insurance Co. Ltd.',
     tpa: 'N/A', productCode: 'GTL-STD-2026',
     policyPeriod: { from: '2026-05-15', to: '2027-05-14' },

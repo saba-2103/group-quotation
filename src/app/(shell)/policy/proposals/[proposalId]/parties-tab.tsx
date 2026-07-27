@@ -1177,46 +1177,25 @@ export function PartiesTab({
 
           {/* Intermediary Details — directly below party card */}
           {quoteSnapshot && (quoteSnapshot.broker || (quoteSnapshot.intermediaries && quoteSnapshot.intermediaries.length > 0)) && (() => {
+            // Collect intermediary list
             const ints = quoteSnapshot.intermediaries ?? (quoteSnapshot.broker ? [{ role: 'Broker', name: quoteSnapshot.broker }] : []);
-            // Seed-preferred index (first one with preferred:true, fallback to 0)
-            const seedPreferredIdx = Math.max(0, ints.findIndex(i => i.preferred));
-            const [preferredOverride, setPreferredOverride] = usePreferredIntermediary(proposalId);
-            const preferredIdx = preferredOverride ?? seedPreferredIdx;
+            if (ints.length === 0) return null;
 
             return (
               <div className="flex flex-col gap-3">
                 <p className="text-body font-semibold text-foreground">Intermediary Details</p>
                 <div className={cn('grid gap-3', ints.length > 1 ? 'grid-cols-2' : 'grid-cols-1')} style={ints.length <= 1 ? { maxWidth: 320 } : undefined}>
                   {ints.map((int, i) => {
-                    const isPreferred = i === preferredIdx;
                     return (
-                      <div key={i} className={cn('rounded-lg border px-3 py-2.5 flex items-start gap-2 transition-colors', isPreferred ? 'border-foreground/20 bg-muted/10' : 'border-border/30 bg-muted/5')}>
+                      <div key={i} className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex items-start gap-2 transition-colors">
                         <div className="flex flex-col gap-0.5 flex-1 min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <p className="text-caption-sm text-muted-foreground">{int.role}</p>
-                            {isPreferred && (
-                              <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-amber-600 bg-amber-50 border border-amber-200 px-1.5 py-0 rounded-full leading-5">
-                                <Star className="size-2.5 fill-amber-400 text-amber-400" />
-                                Preferred
-                              </span>
-                            )}
-                          </div>
+                          <p className="text-caption-sm text-muted-foreground">{int.role}</p>
                           <p className="text-body-sm font-semibold text-foreground leading-snug">{int.name}</p>
                           {int.code && (
                             <p className="font-mono text-caption-sm text-muted-foreground/70 mt-0.5">{int.code}</p>
                           )}
                         </div>
                         <div className="flex items-center gap-1 shrink-0 mt-0.5">
-                          {!isPreferred && (
-                            <Button
-                              variant="ghost" size="sm"
-                              className="size-7 p-0 text-muted-foreground/40 hover:text-amber-500"
-                              title="Set as preferred"
-                              onClick={() => setPreferredOverride(i)}
-                            >
-                              <Star className="size-3.5" />
-                            </Button>
-                          )}
                           <Button variant="ghost" size="sm" className="size-7 p-0 text-muted-foreground hover:text-foreground">
                             <Pencil className="size-3.5" />
                           </Button>
