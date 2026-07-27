@@ -34,7 +34,10 @@ export interface QuoteSnapshotTabData {
   decisionBundleHash: string;
   handoffAt: string;
   schemeFamily: 'GTL' | 'GCL' | 'GMC' | 'GPA';
+  salesRM?: { empId: string; name: string };
+  servicingRM?: { empId: string; name: string };
   broker?: string;
+  imCode?: string;
   productName?: string;
   insurer?: string;
   tpa?: string;
@@ -254,6 +257,9 @@ export function QuoteSnapshotTab({ snapshotData, proposalId, clientName, onSwitc
             <MR label="Insurer"       value={snapshotData.insurer} />
             <MR label="TPA"           value={snapshotData.tpa} />
             <MR label="Broker"        value={snapshotData.broker} />
+            {snapshotData.imCode && <MR label="IM Code" value={<span className="font-mono text-caption">{snapshotData.imCode}</span>} />}
+            <MR label="Sales RM"      value={snapshotData.salesRM && `${snapshotData.salesRM.name} · ${snapshotData.salesRM.empId}`} />
+            <MR label="Servicing RM"  value={snapshotData.servicingRM && `${snapshotData.servicingRM.name} · ${snapshotData.servicingRM.empId}`} />
             <MR label="Policy Period" value={snapshotData.policyPeriod && `${fmtDate(snapshotData.policyPeriod.from)} → ${fmtDate(snapshotData.policyPeriod.to)}`} />
             <MR label="Free-Look"     value={snapshotData.freeLookDays != null && `${snapshotData.freeLookDays} days`} />
             <MR label="Grace Period"  value={snapshotData.gracePeriodDays != null && `${snapshotData.gracePeriodDays} days`} />

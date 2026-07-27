@@ -4,9 +4,13 @@ import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowRight,
+  ArrowLeft,
+  ArrowDown,
+  ArrowUp,
   EllipsisVertical,
   Plus,
   ArrowUpDown,
+  SquareSplitHorizontal,
   Pencil,
   ChevronRight,
   ChevronDown,
@@ -38,6 +42,8 @@ import {
   Clock4,
   Clock,
   Trash2,
+  Copy,
+  Gift,
   Loader2,
   ToggleLeft,
   Wrench,
@@ -50,6 +56,9 @@ import {
   LayoutDashboard,
   History,
   NotebookPen,
+  Settings2,
+  Link2,
+  AlertCircle,
 } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -69,12 +78,14 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { HistoryTab } from '../../proposals/[proposalId]/history-tab';
 import type { HistoryTabData } from '../../proposals/[proposalId]/history-tab';
 import { NotesTab } from '../../proposals/[proposalId]/notes-tab';
+import { NegotiationTabContent } from './negotiation-tab';
 import { uploadStore } from '@/lib/upload-store';
 import { RfqBundleProvider, useRfqBundle } from '@/context/RfqBundleContext';
 import { useBreadcrumbStore } from '@/stores/breadcrumbStore';
@@ -104,7 +115,7 @@ import {
 } from '@/lib/types';
 import type { QuoteVersion, RfqBundle, Document, Subsidiary, MphProfile, MphAppetite, PriorPolicy, GradeRow } from '@/lib/types';
 import { DocumentType, DocumentStatus } from '@/lib/types';
-import { createSubsidiary, updateSubsidiary, deleteSubsidiary, updateRfq, updateHeadcount, updateCensusSummary, bulkImportMembers, createQuoteVersion } from '@/lib/api/quotation-client';
+import { createSubsidiary, updateSubsidiary, deleteSubsidiary, updateRfq, updateHeadcount, updateCensusSummary, bulkImportMembers, createQuoteVersion, createPlan } from '@/lib/api/quotation-client';
 import type { Milestone } from '@/lib/computations';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -630,6 +641,165 @@ function fmtINR(n: number) {
   }).format(n);
 }
 
+// ─── VersionOverviewCard ─────────────────────────────────────────────────────
+
+function VersionOverviewCard({
+  version,
+  rfqId,
+  isActive,
+  versionPlans,
+  priceRun,
+  fclLabel,
+  bufferPct,
+  isCreating,
+  onOpen,
+  onDuplicate,
+}: {
+  version: QuoteVersion;
+  rfqId: string;
+  isActive: boolean;
+  versionPlans: import('@/lib/types').Plan[];
+  priceRun?: { finalPremiumInclGst: number; perLifePremium: number; breakEvenFloor: number; lives: number };
+  fclLabel: string;
+  bufferPct: number;
+  isCreating: boolean;
+  onOpen: () => void;
+  onDuplicate: () => void;
+}) {
+  const meta = STATUS_META[version.status];
+  const isFrozen = version.status === VersionStatus.FROZEN;
+  const productCount = new Set(versionPlans.map((p) => p.productCode).filter(Boolean)).size;
+  const benefitCount = new Set(versionPlans.flatMap((p) => p.benefits ?? [])).size;
+
+  function fmtSA(plan: import('@/lib/types').Plan): string {
+    if (plan.sumAssuredBasis === SumAssuredBasis.FLAT && plan.flatSi) {
+      const v = plan.flatSi;
+      return v >= 10_000_000 ? `Flat ₹${(v / 10_000_000).toFixed(0)} Cr` : `Flat ₹${(v / 100_000).toFixed(0)} L`;
+    }
+    if (plan.sumAssuredBasis === SumAssuredBasis.SALARY_MULTIPLE && plan.salaryMultiple) {
+      return `${plan.salaryMultiple}× Salary`;
+    }
+    if (plan.sumAssuredBasis === SumAssuredBasis.GRADE_SLAB) return 'Grade Slab';
+    return '—';
+  }
+
+  return (
+    <div className={cn(
+      'rounded-2xl border flex flex-col overflow-hidden bg-card shadow-sm',
+      isActive ? 'border-primary/40 ring-1 ring-primary/10' : 'border-border/60',
+    )}>
+      {/* Header */}
+      <div className="px-4 pt-4 pb-3 border-b border-border/40">
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10px] font-mono text-muted-foreground">v{version.versionNo}</span>
+            <span className="text-[10px] font-semibold bg-muted text-muted-foreground rounded-full px-1.5 py-0.5">
+              {isActive ? 'Editing' : isFrozen ? 'Frozen' : 'Draft'}
+            </span>
+          </div>
+          <span className={cn('text-[10px] font-semibold border rounded-full px-2 py-0.5', meta.className)}>
+            {meta.label}
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <p className="text-base font-bold text-foreground leading-snug">{version.name}</p>
+          <Pencil className="size-3 text-muted-foreground/40" />
+        </div>
+        {version.note && <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2">{version.note}</p>}
+      </div>
+
+      {/* Metrics: PLANS | PRODUCTS | BENEFITS */}
+      <div className="grid grid-cols-3 divide-x divide-border/40 border-b border-border/40">
+        <div className="px-3 py-2.5 text-center">
+          <p className="text-lg font-black tabular-nums text-foreground">{versionPlans.length}</p>
+          <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">Plans</p>
+        </div>
+        <div className="px-3 py-2.5 text-center">
+          <div className="flex items-center justify-center gap-0.5">
+            <Package className="size-3 text-muted-foreground" />
+            <p className="text-lg font-black tabular-nums text-foreground">{productCount}</p>
+          </div>
+          <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">Products</p>
+        </div>
+        <div className="px-3 py-2.5 text-center">
+          <div className="flex items-center justify-center gap-0.5">
+            <Gift className="size-3 text-muted-foreground" />
+            <p className="text-lg font-black tabular-nums text-foreground">{benefitCount}</p>
+          </div>
+          <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">Benefits</p>
+        </div>
+      </div>
+
+      {/* FCL */}
+      <div className="px-4 py-2.5 border-b border-border/40 flex items-center justify-between gap-2">
+        <span className="text-[11px] text-muted-foreground shrink-0">Reinsurer FCL</span>
+        <span className="text-[11px] text-foreground/80 truncate text-right">{fclLabel}</span>
+      </div>
+
+      {/* Pricing */}
+      <div className="px-4 py-3 border-b border-border/40">
+        {priceRun ? (
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] text-muted-foreground">Premium (incl GST)</span>
+              <span className="text-[12px] font-semibold text-foreground tabular-nums">₹{(priceRun.finalPremiumInclGst / 100000).toFixed(1)} L</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] text-muted-foreground">Per life</span>
+              <span className="text-[12px] font-semibold text-foreground tabular-nums">₹{Math.round(priceRun.perLifePremium).toLocaleString('en-IN')}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] text-muted-foreground">Floor · {bufferPct}% buffer</span>
+              <span className="text-[12px] font-semibold text-foreground tabular-nums">₹{(priceRun.breakEvenFloor / 100000).toFixed(1)} L</span>
+            </div>
+          </div>
+        ) : (
+          <p className="text-[11px] text-muted-foreground italic">Not actuary-priced yet — use &ldquo;Price all versions&rdquo;.</p>
+        )}
+      </div>
+
+      {/* Plans list */}
+      <div className="flex-1">
+        {versionPlans.length === 0 ? (
+          <p className="px-4 py-3 text-[11px] text-muted-foreground italic">No plans yet — open this version to author cover.</p>
+        ) : (
+          <div className="divide-y divide-border/40">
+            {versionPlans.slice(0, 5).map((p) => (
+              <div key={p.planId} className="flex items-center justify-between gap-2 px-4 py-2">
+                <span className="text-[12px] font-medium text-foreground truncate flex-1">{p.name}</span>
+                <span className="text-[9px] font-mono bg-muted border border-border/40 rounded px-1.5 py-0.5 shrink-0 uppercase">{p.planId.slice(-6)}</span>
+                <span className="text-[11px] text-muted-foreground shrink-0">{fmtSA(p)}</span>
+              </div>
+            ))}
+            {versionPlans.length > 5 && (
+              <p className="px-4 py-1.5 text-[10px] text-muted-foreground">+{versionPlans.length - 5} more plans</p>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Primary actions */}
+      <div className="px-4 pt-3 pb-2 flex items-center gap-2 border-t border-border/40">
+        <Button size="sm" className="flex-1 gap-1.5 rounded-xl h-9" onClick={onOpen}>
+          Open <ArrowRight className="size-3.5" />
+        </Button>
+        <Button size="icon" variant="outline" className="size-9 rounded-xl shrink-0" title="Duplicate" disabled={isCreating} onClick={onDuplicate}>
+          <Copy className="size-3.5" />
+        </Button>
+        <Button size="icon" variant="outline" className="size-9 rounded-xl shrink-0 text-destructive/70 hover:text-destructive hover:border-destructive/40" title="Delete">
+          <Trash2 className="size-3.5" />
+        </Button>
+      </div>
+      {/* Freeze */}
+      <div className="px-4 pb-4">
+        <Button variant="outline" size="sm" className="w-full h-9 rounded-xl gap-1.5 text-primary border-primary/30 hover:bg-primary/5" disabled={isFrozen}>
+          <Lock className="size-3.5" /> Freeze version — broker aligned
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function CompactVersionCard({
   version,
   isActive,
@@ -655,7 +825,7 @@ function CompactVersionCard({
   return (
     <div
       className={cn(
-        'rounded-xl border overflow-hidden flex flex-col cursor-pointer transition-shadow hover:shadow-sm',
+        'rounded-xl border overflow-hidden flex flex-col shrink-0 cursor-pointer transition-shadow hover:shadow-sm',
         isActive ? 'bg-accent border-border' : 'bg-card border-border',
       )}
       onClick={onSwitch}
@@ -1240,6 +1410,939 @@ function MphSection({ title, badge, children }: { title: string; badge?: string;
   );
 }
 
+// ─── QuoteSetupMphSection ─────────────────────────────────────────────────────
+
+const QUOTE_PARTY_REGISTRY = [
+  { partyRef: 'PTY-1001', companyName: 'Novus Retail Pvt. Ltd.',          gstin: '27AABCN5678G1ZR', industry: 'Retail',         city: 'Mumbai'    },
+  { partyRef: 'PTY-1002', companyName: 'Atlas Infrastructure Ltd.',        gstin: '07AABCA1234F1ZP', industry: 'Infrastructure', city: 'Delhi'     },
+  { partyRef: 'PTY-1003', companyName: 'Meridian Textiles Ltd',            gstin: '24AABCM4567H1ZQ', industry: 'Textiles',       city: 'Surat'     },
+  { partyRef: 'PTY-1004', companyName: 'Meridian Financial Services',      gstin: '27AABCM9012J1ZS', industry: 'Finance',        city: 'Mumbai'    },
+  { partyRef: 'PTY-1005', companyName: 'Pinnacle Pharma Research Ltd.',    gstin: '27AABCP1111F1ZA', industry: 'Pharma',         city: 'Pune'      },
+  { partyRef: 'PTY-1006', companyName: 'Vertex Steelworks Pvt Ltd',        gstin: '24AABCV8901K1ZT', industry: 'Steel',          city: 'Surat'     },
+  { partyRef: 'PTY-1007', companyName: 'Orion Technocraft Ltd',            gstin: '29AABCO3456L1ZU', industry: 'Technology',     city: 'Bengaluru' },
+  { partyRef: 'PTY-1008', companyName: 'Brightstar Logistics Pvt Ltd',     gstin: '27AABCB2345M1ZV', industry: 'Logistics',      city: 'Mumbai'    },
+  { partyRef: 'PTY-1009', companyName: 'TechNova Systems India Ltd',       gstin: '36AABCT6789N1ZW', industry: 'Technology',     city: 'Hyderabad' },
+  { partyRef: 'PTY-1010', companyName: 'Envirocare Solutions Pvt Ltd',     gstin: '33AABCE1234P1ZX', industry: 'Environment',    city: 'Chennai'   },
+];
+type QuotePartyEntry = typeof QUOTE_PARTY_REGISTRY[0];
+
+// Module-level MPH state (survives tab switches)
+type MphMode = 'idle' | 'new-pending' | 'new-created' | 'linked';
+interface MphState { mode: MphMode; party?: QuotePartyEntry; newName?: string; newGstin?: string; createdRef?: string }
+const _mphStateStore = new Map<string, MphState>();
+const _mphStateListeners = new Set<() => void>();
+function setMphState(rfqId: string, s: MphState) { _mphStateStore.set(rfqId, s); _mphStateListeners.forEach(fn => fn()); }
+function useMphState(rfqId: string): [MphState, (s: MphState) => void] {
+  const [state, setState] = React.useState<MphState>(() => _mphStateStore.get(rfqId) ?? { mode: 'idle' });
+  React.useEffect(() => {
+    const handler = () => setState(_mphStateStore.get(rfqId) ?? { mode: 'idle' });
+    _mphStateListeners.add(handler);
+    return () => { _mphStateListeners.delete(handler); };
+  }, [rfqId]);
+  const set = (s: MphState) => setMphState(rfqId, s);
+  return [state, set];
+}
+
+function QuoteSetupMphSection({ rfqId: _rfqId }: { rfqId: string }) {
+  const [mode, setMode] = React.useState<'idle' | 'new-pending' | 'new-created' | 'linked'>('idle');
+  const [linkedParty, setLinkedParty] = React.useState<QuotePartyEntry | null>(null);
+  const [query, setQuery] = React.useState('');
+  const [dropdownOpen, setDropdownOpen] = React.useState(false);
+  const [newName, setNewName] = React.useState('');
+  const [newGstin, setNewGstin] = React.useState('');
+  const [creating, setCreating] = React.useState(false);
+  const [createdRef, setCreatedRef] = React.useState('');
+  const inputRef = React.useRef<HTMLInputElement>(null);
+
+  const matches = query.length >= 2
+    ? QUOTE_PARTY_REGISTRY.filter(p => p.companyName.toLowerCase().includes(query.toLowerCase())).slice(0, 7)
+    : [];
+
+  const handleSelect = (p: QuotePartyEntry) => {
+    setLinkedParty(p);
+    setMode('linked');
+    setDropdownOpen(false);
+  };
+
+  const handleUseNew = () => {
+    setNewName(query);
+    setMode('new-pending');
+    setDropdownOpen(false);
+  };
+
+  const handleCreate = async () => {
+    setCreating(true);
+    await new Promise(r => setTimeout(r, 700));
+    const ref = `PTY-${Math.floor(2000 + Math.random() * 7000)}`;
+    setCreatedRef(ref);
+    setMode('new-created');
+    setCreating(false);
+  };
+
+  const handleReset = () => {
+    setMode('idle');
+    setQuery('');
+    setLinkedParty(null);
+    setNewName('');
+    setNewGstin('');
+    setCreatedRef('');
+    setTimeout(() => inputRef.current?.focus(), 50);
+  };
+
+  // ── Linked / New party / Created — all share the same card layout ──
+  if (mode === 'linked' || mode === 'new-pending' || mode === 'new-created') {
+    const isLinked = mode === 'linked';
+    const isNewPending = mode === 'new-pending';
+    const isCreated = mode === 'new-created';
+
+    const displayName = isLinked ? (linkedParty?.companyName ?? '') : newName;
+    const displayGstin = isLinked ? (linkedParty?.gstin ?? '') : newGstin;
+    const ref = isLinked ? linkedParty?.partyRef : createdRef;
+
+    const canCreate = newName.trim().length > 0 && newGstin.length === 15;
+
+    return (
+      <div className="flex flex-col gap-4">
+        <div className="rounded-xl border border-border bg-card px-4 py-3.5 flex flex-col gap-3">
+          {/* Header row */}
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-foreground">Client / Master Policy Holder (MPH)</h3>
+            {isNewPending ? (
+              <Button
+                variant="outline" size="sm"
+                className="h-7 text-xs gap-1.5"
+                disabled={!canCreate || creating}
+                onClick={handleCreate}
+              >
+                {creating && <Loader2 className="size-3 animate-spin" />}
+                Create
+              </Button>
+            ) : (
+              <div className="flex items-center gap-1">
+                <Button variant="secondary" size="sm" className="h-7 text-xs gap-1.5"
+                  onClick={() => setMode(isCreated ? 'new-pending' : 'new-pending')}>
+                  <Pencil className="size-3" /> Edit
+                </Button>
+                <Button variant="ghost" size="sm" className="h-7 text-xs gap-1 text-muted-foreground hover:text-foreground" onClick={handleReset}>
+                  Change <ArrowRight className="size-3" />
+                </Button>
+              </div>
+            )}
+          </div>
+
+          {/* Status indicator */}
+          {(isLinked || isCreated) && (
+            <div className="flex items-center gap-2 px-3 py-2 rounded-md border border-emerald-200 bg-emerald-50/60">
+              <Link2 className="size-3.5 text-emerald-600 shrink-0" />
+              <span className="text-sm font-medium text-emerald-800 flex-1">
+                {isLinked ? 'Linked to Party' : 'Created'}
+              </span>
+              <span className="font-mono text-xs text-emerald-700 bg-white border border-emerald-200 px-1.5 py-0.5 rounded">{ref}</span>
+            </div>
+          )}
+          {isNewPending && (
+            <div className="flex items-center gap-2 px-3 py-2 rounded-md border border-amber-200 bg-amber-50/60">
+              <AlertCircle className="size-3.5 text-amber-600 shrink-0" />
+              <span className="text-sm font-medium text-amber-800 flex-1">New Party</span>
+              <span className="text-xs text-amber-600">No Party record yet — fill GSTIN to create</span>
+            </div>
+          )}
+
+          {/* Client Name + GSTIN fields */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-medium text-muted-foreground">
+                Client Name {isNewPending && <span className="text-destructive">*</span>}
+              </label>
+              {isNewPending ? (
+                <input
+                  type="text" value={newName} onChange={e => setNewName(e.target.value)}
+                  className="h-9 rounded-md border border-input bg-transparent px-3 text-sm focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 transition-[color,box-shadow]"
+                />
+              ) : (
+                <div className="h-9 rounded-md border border-input bg-muted/30 px-3 flex items-center text-sm text-foreground select-all">
+                  {displayName}
+                </div>
+              )}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-medium text-muted-foreground">
+                GSTIN {isNewPending && <span className="text-destructive">*</span>}
+              </label>
+              {isNewPending ? (
+                <>
+                  <input
+                    type="text" value={newGstin} onChange={e => setNewGstin(e.target.value.toUpperCase())}
+                    placeholder="15-character GSTIN" maxLength={15}
+                    className="h-9 rounded-md border border-input bg-transparent px-3 text-sm font-mono tracking-wider focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 transition-[color,box-shadow]"
+                  />
+                  {newGstin.length > 0 && newGstin.length < 15 && (
+                    <p className="text-[10px] text-muted-foreground">{15 - newGstin.length} more characters</p>
+                  )}
+                </>
+              ) : (
+                <div className="h-9 rounded-md border border-input bg-muted/30 px-3 flex items-center text-sm font-mono text-foreground select-all tracking-wide">
+                  {displayGstin || <span className="text-muted-foreground italic font-sans font-normal tracking-normal">—</span>}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── New client create form ──
+  const createForm = null;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {/* Search box — shown in idle mode */}
+      {mode === 'idle' && (
+        <div className="rounded-xl border border-border bg-card px-4 py-3.5 flex flex-col gap-3">
+          {/* Title row inside the box */}
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-foreground">Client / Master Policy Holder (MPH)</h3>
+            <Button variant="ghost" size="sm" className="h-7 text-xs gap-1 text-muted-foreground hover:text-foreground">
+              View all clients <ArrowRight className="size-3" />
+            </Button>
+          </div>
+          <div className="relative">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+            <input
+              ref={inputRef}
+              type="text"
+              value={query}
+              onChange={e => { setQuery(e.target.value); setDropdownOpen(true); }}
+              onFocus={() => setDropdownOpen(true)}
+              onBlur={() => setTimeout(() => setDropdownOpen(false), 150)}
+              placeholder="e.g. TechNova, Meridian, Envirocare..."
+              className="w-full h-9 rounded-md border border-input bg-transparent pl-8 pr-3 py-1 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 transition-[color,box-shadow]"
+            />
+            {dropdownOpen && query.length >= 2 && (
+              <div className="absolute top-full left-0 right-0 mt-1 rounded-md border border-border bg-popover shadow-md z-20 overflow-hidden">
+                {matches.length > 0 ? (
+                  matches.map(p => (
+                    <button
+                      key={p.partyRef} type="button" onMouseDown={() => handleSelect(p)}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground transition-colors border-b border-border/30 last:border-0"
+                    >
+                      <Link2 className="size-3.5 text-muted-foreground shrink-0" />
+                      <span className="font-medium text-foreground flex-1">{p.companyName}</span>
+                      <span className="text-xs text-muted-foreground font-mono">{p.partyRef}</span>
+                    </button>
+                  ))
+                ) : (
+                  <button
+                    type="button" onMouseDown={handleUseNew}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground transition-colors"
+                  >
+                    <Plus className="size-3.5 text-muted-foreground shrink-0" />
+                    <span className="text-foreground">Use <strong>"{query}"</strong> as a new client</span>
+                    <span className="text-xs text-muted-foreground ml-auto">no Party match</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+      {createForm}
+    </div>
+  );
+}
+
+// ─── QuoteCensusRevamp ────────────────────────────────────────────────────────
+
+const SAMPLE_COLUMNS = ['EmpCode', 'FullName', 'DateOfBirth', 'Sex', 'Band', 'CTC', 'City'];
+const COL_MAP_DEFAULT: Record<string, string> = {
+  'Employee ID': 'EmpCode', 'Name': 'FullName', 'DOB': 'DateOfBirth',
+  'Gender': 'Sex', 'Grade': 'Band', 'Salary': 'CTC',
+  'Sum Assured': '— unmapped —', 'Location': 'City',
+};
+const MOCK_CENSUS_MEMBERS = Array.from({ length: 420 }, (_, i) => {
+  const id = i + 1;
+  const grades = ['VP', 'MGR', 'EXEC', 'CXO'];
+  const salaries = [3203676, 1375416, 470520, 4809216, 2437836, 1214556, 651240, 6135828];
+  const cities = ['Chennai', 'Hyderabad', 'Pune', 'Bengaluru'];
+  const ages = [46, 44, 32, 42, 55, 26, 29, 41, 32, 56];
+  const hasIssue = id === 11 || id === 10 || id === 13;
+  return {
+    empId: `TNV${String(id).padStart(4, '0')}`, name: `Employee ${id}`,
+    age: id === 11 ? 0 : ages[id % ages.length], gender: id % 2 === 0 ? 'M' : 'F',
+    grade: grades[id % grades.length], salary: salaries[id % salaries.length],
+    city: cities[id % cities.length], sa: '—', status: hasIssue ? '1 ISSUE' : 'CLEAN',
+  };
+});
+const CENSUS_ISSUES = [
+  { type: 'Invalid DOB',          empId: 'TNV0011', name: 'Employee 11', dob: '',           age: '—' },
+  { type: 'Duplicate Employee ID', empId: 'TNV0010', name: 'Employee 12', dob: '13/12/1999', age: '26' },
+  { type: 'Age out of 18–65',     empId: 'TNV0013', name: 'Employee 13', dob: '01/06/1953', age: '73' },
+];
+
+function QuoteCensusRevamp() {
+  const [censusMode, setCensusMode] = React.useState<'headcount' | 'upload' | null>(null);
+  const [uploadStep, setUploadStep] = React.useState<1|2|3|4>(1);
+  const [totalLives, setTotalLives] = React.useState(0);
+  const [totalSA, setTotalSA] = React.useState(0);
+  const [declared, setDeclared] = React.useState(false);
+  const [uploadedFile, setUploadedFile] = React.useState<string | null>(null);
+  const [colMap, setColMap] = React.useState<Record<string, string>>(COL_MAP_DEFAULT);
+  const [excluded, setExcluded] = React.useState(new Set<string>());
+  const [search, setSearch] = React.useState('');
+
+  const avgSA = totalLives > 0 ? Math.round(totalSA / totalLives) : 0;
+  const clsLabel = totalLives >= 500 ? 'Large Clients · >500 Lives' : totalLives >= 100 ? 'Mid Corporate · 100–500 Lives' : 'SME · <100 Lives';
+  const clsCls = totalLives >= 500 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : totalLives >= 100 ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-blue-50 text-blue-700 border-blue-200';
+  const filtered = MOCK_CENSUS_MEMBERS.filter(m => !search || [m.empId, m.name, m.grade, m.city].some(v => v.toLowerCase().includes(search.toLowerCase())));
+
+  const thCls = 'text-left px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground whitespace-nowrap';
+  const tdCls = 'px-3 py-2.5 text-xs';
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div>
+        <h2 className="text-lg font-bold text-foreground">Census</h2>
+        <p className="text-sm text-muted-foreground mt-0.5">Pick how you'll share member data — switch anytime.</p>
+      </div>
+
+      {/* Mode cards */}
+      <div className="grid grid-cols-2 gap-3">
+        {([
+          { key: 'headcount' as const, icon: Users, title: 'Headcount declaration', sub: 'Fast · indicative pricing',
+            bullets: ['Total lives + total Sum Assured only', 'Grade / age-band splits captured at version creation', 'Member data verified at issuance'] },
+          { key: 'upload' as const, icon: Upload, title: 'Full census upload', sub: 'Recommended · exact pricing',
+            bullets: ['Per-member premium', 'Unlocks age-band & salary-multiple SA', 'Best for issuance-ready quotes'] },
+        ]).map(({ key, icon: Icon, title, sub, bullets }) => (
+          <button key={key} type="button"
+            onClick={() => { setCensusMode(key); if (key === 'upload') setUploadStep(1); }}
+            className={cn('relative rounded-xl border px-4 py-4 text-left flex flex-col gap-3 transition-colors',
+              censusMode === key ? 'border-foreground/30 bg-muted/20' : 'border-border bg-card hover:bg-muted/10')}>
+            {censusMode === key && (
+              <span className="absolute top-3 right-3 text-[10px] font-semibold text-primary flex items-center gap-1">
+                <Check className="size-3" /> Selected
+              </span>
+            )}
+            <div className={cn('size-9 rounded-full flex items-center justify-center shrink-0',
+              censusMode === key ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>
+              <Icon className="size-4" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-foreground">{title}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{sub}</p>
+            </div>
+            <ul className="flex flex-col gap-1">
+              {bullets.map(b => (
+                <li key={b} className="text-xs text-muted-foreground flex items-start gap-1.5">
+                  <span className="mt-1.5 size-1 rounded-full bg-muted-foreground/40 shrink-0" />{b}
+                </li>
+              ))}
+            </ul>
+          </button>
+        ))}
+      </div>
+
+      {/* Headcount mode */}
+      {censusMode === 'headcount' && (
+        <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-4">
+          <div>
+            <p className="text-sm font-semibold text-foreground">Total lives &amp; total sum assured</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Only the aggregate is captured here. Grade-level and age-band splits are collected at the <strong>version creation</strong> step, so each pricing strategy can slice the population differently.
+            </p>
+          </div>
+          <div className="rounded-lg border border-border bg-muted/5 p-3 grid grid-cols-3 gap-3">
+            {[
+              { label: 'Total Lives', value: totalLives || '', onChange: (v: string) => setTotalLives(Number(v)), readOnly: false },
+              { label: 'Total Sum Assured (₹)', value: totalSA || '', onChange: (v: string) => setTotalSA(Number(v)), readOnly: false },
+            ].map(({ label, value, onChange, readOnly }) => (
+              <div key={label} className="flex flex-col gap-1.5">
+                <label className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</label>
+                <input type="number" min={0} value={value} onChange={e => onChange(e.target.value)} readOnly={readOnly}
+                  className="h-10 rounded-md border border-input bg-background px-3 text-right text-sm font-semibold tabular-nums focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50" />
+              </div>
+            ))}
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Avg SA / Life (Derived)</label>
+              <div className="h-10 rounded-md border border-input bg-muted/30 px-3 flex items-center justify-end text-sm font-semibold tabular-nums">
+                {avgSA > 0 ? `₹${avgSA.toLocaleString('en-IN')}` : '—'}
+              </div>
+            </div>
+          </div>
+          {totalLives > 0 && (
+            <div className="rounded-lg border border-border bg-muted/5 px-4 py-3 flex items-center justify-between gap-4">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground shrink-0">Enterprise Classification</span>
+              <div className="flex flex-col items-end gap-1">
+                <span className={cn('text-xs font-semibold px-3 py-1 rounded-full border', clsCls)}>{clsLabel}</span>
+                <p className="text-[10px] text-muted-foreground">Bands: &lt;100 = SME · 100–500 = Mid Corporate · &gt;500 = Large Clients</p>
+              </div>
+            </div>
+          )}
+          <label className="flex items-center gap-2.5 cursor-pointer select-none">
+            <input type="checkbox" checked={declared} onChange={e => setDeclared(e.target.checked)} className="size-4 rounded border-input accent-primary" />
+            <span className="text-sm text-foreground">Client declares that headcount above is accurate.</span>
+          </label>
+        </div>
+      )}
+
+      {/* Upload wizard */}
+      {censusMode === 'upload' && (
+        <div className="flex flex-col gap-4">
+          {/* Step bar */}
+          {uploadedFile && (
+            <div className="rounded-xl border border-border bg-card px-4 py-3 flex items-center gap-2">
+              {([{ n: 1, label: 'Upload' }, { n: 2, label: 'Map' }, { n: 3, label: 'Repair' }, { n: 4, label: 'Publish' }] as const).map(({ n, label }, i, arr) => (
+                <React.Fragment key={n}>
+                  <button type="button" onClick={() => setUploadStep(n)}
+                    className={cn('flex items-center gap-1.5 shrink-0', uploadStep === n ? 'text-foreground font-semibold' : n < uploadStep ? 'text-primary' : 'text-muted-foreground/40')}>
+                    <span className={cn('size-5 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0',
+                      uploadStep === n ? 'bg-primary text-primary-foreground' : n < uploadStep ? 'bg-primary/20 text-primary' : 'bg-muted text-muted-foreground/40')}>
+                      {n}
+                    </span>
+                    <span className="text-xs">{label}</span>
+                  </button>
+                  {i < arr.length - 1 && <div className={cn('flex-1 h-px', n < uploadStep ? 'bg-primary/30' : 'bg-border/40')} />}
+                </React.Fragment>
+              ))}
+            </div>
+          )}
+
+          {/* Step 1 */}
+          {uploadStep === 1 && (
+            <div className="rounded-xl border border-border bg-card p-8 flex flex-col items-center gap-4 text-center">
+              <div className="size-10 rounded-full border border-border flex items-center justify-center">
+                <Upload className="size-5 text-muted-foreground" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-foreground">Upload census (CSV / XLSX)</p>
+                <p className="text-xs text-muted-foreground mt-0.5">We'll parse headers, then help you map columns and repair issues.</p>
+              </div>
+              <Button onClick={() => { setUploadedFile('census.csv'); setUploadStep(2); }} className="gap-1.5 rounded-full px-6">
+                <Upload className="size-3.5" /> Choose CSV / XLSX
+              </Button>
+              <p className="text-xs text-muted-foreground">— or use a sample —</p>
+              {[{ label: 'Sample: TechNova (420, no SA col)', file: 'technova_420.csv' }, { label: 'Sample: Meridian (1,800 + SA col)', file: 'meridian_1800.csv' }].map(s => (
+                <Button key={s.file} variant="outline" className="w-full max-w-xs rounded-full"
+                  onClick={() => { setUploadedFile(s.file); setUploadStep(2); }}>
+                  {s.label}
+                </Button>
+              ))}
+            </div>
+          )}
+
+          {/* Step 2 */}
+          {uploadStep === 2 && (
+            <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-4">
+              <p className="text-sm font-semibold text-foreground">Map columns</p>
+              <div className="grid grid-cols-2 gap-x-8 gap-y-3">
+                {Object.entries(colMap).map(([field, mapped]) => {
+                  const required = ['Employee ID', 'Name', 'DOB', 'Gender'].includes(field);
+                  return (
+                    <div key={field} className="flex items-center gap-2">
+                      <span className="text-xs text-muted-foreground w-28 shrink-0">
+                        {field}{required && <span className="text-destructive ml-0.5">*</span>}
+                      </span>
+                      <select value={mapped} onChange={e => setColMap(m => ({ ...m, [field]: e.target.value }))}
+                        className="flex-1 h-8 rounded-md border border-input bg-background px-2 text-sm focus:outline-none focus:border-ring transition-colors">
+                        {[...SAMPLE_COLUMNS, '— unmapped —'].map(c => <option key={c}>{c}</option>)}
+                      </select>
+                    </div>
+                  );
+                })}
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-foreground mb-2">Preview (first 5 rows)</p>
+                <div className="rounded-xl border border-border overflow-hidden">
+                  <table className="w-full">
+                    <thead><tr className="border-b border-border bg-muted/30">
+                      {['Emp ID', 'Name', 'DOB', 'Gender', 'Grade', 'Salary', 'Sum Assured', 'Location'].map(h => (
+                        <th key={h} className={thCls}>{h}</th>
+                      ))}
+                    </tr></thead>
+                    <tbody>
+                      {MOCK_CENSUS_MEMBERS.slice(0, 5).map(m => (
+                        <tr key={m.empId} className="border-b border-border/30 last:border-0 hover:bg-muted/10">
+                          <td className={cn(tdCls, 'font-mono')}>{m.empId}</td>
+                          <td className={tdCls}>{m.name}</td>
+                          <td className={cn(tdCls, 'tabular-nums')}>{`19${80 + (m.age % 10)}-0${(m.age % 9) + 1}-${String(m.age % 28 + 1).padStart(2, '0')}`}</td>
+                          <td className={tdCls}>{m.gender}</td>
+                          <td className={tdCls}>{m.grade}</td>
+                          <td className={cn(tdCls, 'tabular-nums')}>{m.salary.toLocaleString('en-IN')}</td>
+                          <td className={cn(tdCls, 'text-muted-foreground')}>—</td>
+                          <td className={tdCls}>{m.city}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Button onClick={() => setUploadStep(3)}>Continue to Repair</Button>
+                <Button variant="ghost" onClick={() => setUploadStep(1)}>Back</Button>
+              </div>
+            </div>
+          )}
+
+          {/* Step 3 */}
+          {uploadStep === 3 && (
+            <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-4">
+              <p className="text-sm font-semibold text-foreground">
+                Issues to repair ({CENSUS_ISSUES.filter(i => !excluded.has(i.empId + i.type)).length} rows)
+              </p>
+              {CENSUS_ISSUES.map(issue => {
+                const key = issue.empId + issue.type;
+                const isExcluded = excluded.has(key);
+                return (
+                  <div key={key} className="flex flex-col gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <AlertTriangle className="size-3.5 text-amber-500 shrink-0" />
+                      <span className="text-xs font-semibold text-amber-700">{issue.type} · 1</span>
+                    </div>
+                    <div className={cn('rounded-lg border border-border overflow-hidden', isExcluded && 'opacity-50')}>
+                      <table className="w-full">
+                        <thead><tr className="border-b border-border bg-muted/20">
+                          {['EMP ID', 'NAME', 'DOB', 'AGE', ''].map(h => <th key={h} className={thCls}>{h}</th>)}
+                        </tr></thead>
+                        <tbody>
+                          <tr>
+                            <td className={cn(tdCls, 'font-mono font-semibold')}>{issue.empId}</td>
+                            <td className={tdCls}>{issue.name}</td>
+                            <td className={tdCls}>
+                              <input type="date" placeholder="dd/mm/yyyy"
+                                className="h-7 rounded border border-input bg-background px-2 text-xs focus-visible:outline-none focus-visible:border-ring transition-colors w-32" />
+                            </td>
+                            <td className={cn(tdCls, 'tabular-nums')}>{issue.age}</td>
+                            <td className={tdCls}>
+                              <button type="button" onClick={() => setExcluded(s => { const n = new Set(s); n.has(key) ? n.delete(key) : n.add(key); return n; })}
+                                className="text-xs text-muted-foreground hover:text-destructive transition-colors">
+                                {isExcluded ? 'Restore' : 'Exclude'}
+                              </button>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                );
+              })}
+              <div className="flex gap-2">
+                <Button onClick={() => setUploadStep(4)}>Publish</Button>
+                <Button variant="ghost" onClick={() => setUploadStep(2)}>Back</Button>
+              </div>
+            </div>
+          )}
+
+          {/* Step 4: Workbench */}
+          {uploadStep === 4 && (
+            <div className="rounded-xl border border-border bg-card overflow-hidden">
+              <div className="px-4 py-3 border-b border-border/40 flex items-center justify-between">
+                <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+                  <Users className="size-4 text-muted-foreground shrink-0" />
+                  Member workbench
+                  <span className="text-xs font-normal text-muted-foreground">— every life, searchable &amp; editable</span>
+                </p>
+                <Button variant="outline" size="sm" className="gap-1.5">
+                  <Download className="size-3.5" /> Download Excel
+                </Button>
+              </div>
+              <div className="px-4 py-3 border-b border-border/40 flex items-center gap-3">
+                <div className="relative flex-1 max-w-xs">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+                  <input type="text" value={search} onChange={e => setSearch(e.target.value)}
+                    placeholder="Search emp ID, name, grade or location..."
+                    className="w-full h-8 rounded-md border border-input bg-transparent pl-8 pr-3 text-sm focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 transition-[color,box-shadow]" />
+                </div>
+                <span className="text-xs text-muted-foreground">{filtered.length} of {MOCK_CENSUS_MEMBERS.length} members</span>
+              </div>
+              <div className="overflow-y-auto" style={{ maxHeight: 360 }}>
+                <table className="w-full">
+                  <thead className="sticky top-0 bg-muted/30 border-b border-border">
+                    <tr>{['Emp ID', 'Name', 'Age', 'Gender', 'Grade', 'Salary', 'Location', 'SA', 'Status', ''].map(h => <th key={h} className={thCls}>{h}</th>)}</tr>
+                  </thead>
+                  <tbody>
+                    {filtered.map((m, i) => (
+                      <tr key={`${m.empId}-${i}`} className="border-b border-border/30 last:border-0 hover:bg-muted/10">
+                        <td className={cn(tdCls, 'font-mono')}>{m.empId}</td>
+                        <td className={tdCls}>{m.name}</td>
+                        <td className={cn(tdCls, 'tabular-nums')}>{m.age}</td>
+                        <td className={tdCls}>{m.gender}</td>
+                        <td className={tdCls}>{m.grade}</td>
+                        <td className={cn(tdCls, 'tabular-nums')}>₹{m.salary.toLocaleString('en-IN')}</td>
+                        <td className={tdCls}>{m.city}</td>
+                        <td className={cn(tdCls, 'text-muted-foreground')}>—</td>
+                        <td className={tdCls}>
+                          <span className={cn('text-[10px] font-semibold px-2 py-0.5 rounded-full border',
+                            m.status === 'CLEAN' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200')}>
+                            {m.status}
+                          </span>
+                        </td>
+                        <td className={tdCls}><button type="button" className="text-xs text-primary hover:underline">Edit</button></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── QuoteSetupPolicySection ──────────────────────────────────────────────────
+
+function QuoteSetupPolicySection() {
+  const { bundle } = useRfqBundle();
+  const [productType, setProductType] = React.useState('Group Term Life (GTL)');
+  const [productName, setProductName] = React.useState('');
+  const [rtc, setRtc] = React.useState('GTL');
+  const [schemeType, setSchemeType] = React.useState(bundle?.schemeType ?? '');
+  const [participationType, setParticipationType] = React.useState(bundle?.participationType ?? '');
+  const [businessType, setBusinessType] = React.useState(bundle?.businessType ?? '');
+  const [psd, setPsd] = React.useState(bundle?.effectiveDate ?? '');
+  const [policyTerm, setPolicyTerm] = React.useState('1 year');
+
+  // Auto-compute policy end date: PSD + 12 months - 1 day
+  const ped = React.useMemo(() => {
+    if (!psd) return '';
+    const d = new Date(psd);
+    d.setFullYear(d.getFullYear() + 1);
+    d.setDate(d.getDate() - 1);
+    return d.toISOString().slice(0, 10);
+  }, [psd]);
+
+  const labelCls = 'text-[11px] font-semibold uppercase tracking-wide text-muted-foreground';
+  const selectCls = 'w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:border-ring focus:ring-[3px] focus:ring-ring/50 transition-[color,box-shadow]';
+  const inputCls = 'w-full h-9 rounded-md border border-input bg-transparent px-3 text-sm focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 transition-[color,box-shadow] placeholder:text-muted-foreground/50';
+
+  return (
+    <div className="flex flex-col gap-5">
+
+      {/* Product card */}
+      <div className="rounded-xl border border-border bg-card px-4 py-3.5 flex flex-col gap-4">
+        <div className="flex items-center gap-2">
+          <Package className="size-4 text-muted-foreground shrink-0" />
+          <p className="text-sm font-semibold text-foreground">Product</p>
+        </div>
+        <p className="text-xs text-muted-foreground -mt-2">
+          Pick a filed product — scheme usage and participation are restricted to what the product is filed for.
+        </p>
+        <div className="grid grid-cols-3 gap-3">
+          <div className="flex flex-col gap-1.5">
+            <label className={labelCls}>Product Type <span className="text-destructive">*</span></label>
+            <select value={productType} onChange={e => setProductType(e.target.value)} className={selectCls}>
+              <option value="GTL">Group Term Life (GTL)</option>
+              <option value="GCL">Group Credit Life (GCL)</option>
+            </select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className={labelCls}>Product Name <span className="text-destructive">*</span></label>
+            <select value={productName} onChange={e => setProductName(e.target.value)} className={selectCls}>
+              <option value="">— select —</option>
+              <option value="GTL_MICRO">Bharti AXA Life Group Term Micro Insurance Plan</option>
+              <option value="GTL_PMJJBY">Bharti AXA Life Pradhan Mantri Jeevan Jyoti Bima Yojana</option>
+              <option value="GTL_STANDARD">Bharti AXA Life Group Term Insurance Plan</option>
+              <option value="GTL_EE">Bharti AXA Life Group Term Life Employer-Employee</option>
+            </select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className={labelCls}>Risk Term Classification</label>
+            <select value={rtc} onChange={e => setRtc(e.target.value)} className={selectCls}>
+              <option value="GTL">GTL</option>
+              <option value="GPA">GPA</option>
+              <option value="GMC">GMC</option>
+              <option value="PARENTAL">Parental</option>
+            </select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className={labelCls}>Scheme Type <span className="text-destructive">*</span></label>
+            <select value={schemeType} onChange={e => setSchemeType(e.target.value)} className={selectCls}>
+              <option value="">— select —</option>
+              <option value="EMPLOYER_OBLIGATORY">Employer Obligatory</option>
+              <option value="EMPLOYER_VOLUNTARY">Employer Voluntary</option>
+              <option value="AFFINITY">Affinity</option>
+              <option value="MICRO">Micro</option>
+            </select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className={labelCls}>Participation Type <span className="text-destructive">*</span></label>
+            <select value={participationType} onChange={e => setParticipationType(e.target.value)} className={selectCls}>
+              <option value="">— select —</option>
+              <option value="COMPULSORY">Compulsory</option>
+              <option value="VOLUNTARY">Voluntary</option>
+            </select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className={labelCls}>Business Type <span className="text-destructive">*</span></label>
+            <select value={businessType} onChange={e => setBusinessType(e.target.value)} className={selectCls}>
+              <option value="">— select —</option>
+              <option value="NEW">New</option>
+              <option value="TAKEOVER">Takeover</option>
+              <option value="RENEWAL">Renewal</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* Policy dates card */}
+      <div className="rounded-xl border border-border bg-card px-4 py-3.5 flex flex-col gap-4">
+        <div className="flex items-center gap-2">
+          <CalendarDays className="size-4 text-muted-foreground shrink-0" />
+          <p className="text-sm font-semibold text-foreground">Policy dates</p>
+        </div>
+        <div className="grid grid-cols-3 gap-3">
+          <div className="flex flex-col gap-1.5">
+            <label className={labelCls}>Policy Start Date (PSD) <span className="text-destructive">*</span></label>
+            <input type="date" value={psd} onChange={e => setPsd(e.target.value)} className={inputCls} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className={labelCls}>Policy End Date (Auto)</label>
+            <input type="text" value={ped} readOnly placeholder="Auto-calculated"
+              className="w-full h-9 rounded-md border border-input bg-muted/20 px-3 text-sm text-foreground placeholder:text-muted-foreground/50 cursor-default" />
+            {ped && <p className="text-[10px] text-muted-foreground">PSD + 12 months − 1 day</p>}
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className={labelCls}>Original Commencement Date (OCD)</label>
+            <div className="h-9 rounded-md border border-input bg-muted/20 px-3 flex items-center text-sm text-muted-foreground italic">
+              {businessType === 'NEW' || !businessType ? 'Not applicable for New business' : ''}
+            </div>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className={labelCls}>Policy Term</label>
+            <input type="text" value={policyTerm} onChange={e => setPolicyTerm(e.target.value)}
+              className={inputCls} />
+          </div>
+        </div>
+      </div>
+
+    </div>
+  );
+}
+
+// ─── QuoteSetupIntermediarySection ───────────────────────────────────────────
+
+function QuoteSetupIntermediarySection() {
+  const [chain, setChain] = React.useState<'direct' | 'intermediated' | null>(null);
+  const [intType, setIntType] = React.useState('Broker');
+  const [intSearch, setIntSearch] = React.useState('');
+  const [intCode, setIntCode] = React.useState('');
+  const [salesPerson, setSalesPerson] = React.useState('');
+  const [servicingRm, setServicingRm] = React.useState('');
+
+  const labelCls = 'text-[11px] font-semibold uppercase tracking-wide text-muted-foreground';
+  const inputCls = 'w-full h-9 rounded-md border border-input bg-transparent px-3 text-sm focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 transition-[color,box-shadow] placeholder:text-muted-foreground/50';
+
+  return (
+    <div className="flex flex-col gap-5">
+
+      {/* Section 1: Distribution chain */}
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded">Section 1</span>
+          <p className="text-sm font-semibold text-foreground">Distribution chain</p>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          {[
+            { key: 'direct' as const,        title: 'Direct',        desc: 'No intermediary in the chain. No commission split.' },
+            { key: 'intermediated' as const, title: 'Intermediated', desc: 'Broker / Agent / Corporate agent / Bank.' },
+          ].map(({ key, title, desc }) => (
+            <button
+              key={key} type="button"
+              onClick={() => setChain(key)}
+              className={cn(
+                'rounded-xl border px-4 py-3.5 text-left flex flex-col gap-1 transition-colors',
+                chain === key
+                  ? 'border-foreground/30 bg-muted/30'
+                  : 'border-border bg-card hover:bg-muted/10',
+              )}
+            >
+              <p className="text-sm font-semibold text-foreground">{title}</p>
+              <p className="text-xs text-muted-foreground leading-snug">{desc}</p>
+            </button>
+          ))}
+        </div>
+
+        {/* Intermediary details — shown when Intermediated is selected */}
+        {chain === 'intermediated' && (
+          <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-4">
+            <p className="text-sm font-semibold text-foreground">Intermediary details</p>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1.5">
+                <label className={labelCls}>Intermediary Type <span className="text-destructive">*</span></label>
+                <select value={intType} onChange={e => setIntType(e.target.value)}
+                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:border-ring focus:ring-[3px] focus:ring-ring/50 transition-[color,box-shadow]">
+                  {['Broker', 'Agent', 'Corporate Agent', 'Bank'].map(o => <option key={o}>{o}</option>)}
+                </select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className={labelCls}>Search by Name or IMD Code <span className="text-destructive">*</span></label>
+                <div className="relative">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+                  <input type="text" value={intSearch} onChange={e => setIntSearch(e.target.value)}
+                    placeholder="e.g. Marsh India / IMD10021"
+                    className={cn(inputCls, 'pl-8')} />
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className={labelCls}>
+                Intermediary Code
+                <span className="ml-1 font-normal normal-case text-muted-foreground/70">(optional — not in Party)</span>
+              </label>
+              <input type="text" value={intCode} onChange={e => setIntCode(e.target.value)}
+                placeholder="Add later — name is enough"
+                className={cn(inputCls, 'max-w-xs')} />
+            </div>
+            <p className="text-[11px] text-muted-foreground flex items-start gap-1.5">
+              <Info className="size-3 shrink-0 mt-0.5" />
+              If the intermediary is already in Party, pick it (IMD auto-fills). Otherwise just capture the name — IMD can be added later.
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* THEN divider */}
+      <div className="flex items-center gap-3">
+        <div className="flex-1 h-px bg-border/40" />
+        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/50 px-2">Then</span>
+        <div className="flex-1 h-px bg-border/40" />
+      </div>
+
+      {/* Section 2: Insurer team */}
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">Section 2</span>
+          <p className="text-sm font-semibold text-foreground">Insurer team</p>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-4">
+          <div>
+            <p className="text-sm font-semibold text-foreground">Insurer team</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Owners for this quote — mandatory for audit and hand-offs. Search the employee directory; unlisted employees cannot be added here.
+            </p>
+          </div>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1.5">
+              <label className={labelCls}>Sales Person <span className="text-destructive">*</span></label>
+              <div className="relative">
+                <User className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+                <input type="text" value={salesPerson} onChange={e => setSalesPerson(e.target.value)}
+                  placeholder="Search by employee ID or name (e.g. EMP-10231 or Priya)"
+                  className={cn(inputCls, 'pl-8')} />
+              </div>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className={labelCls}>Servicing RM <span className="text-destructive">*</span></label>
+              <div className="relative">
+                <User className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+                <input type="text" value={servicingRm} onChange={e => setServicingRm(e.target.value)}
+                  placeholder="Search by employee ID or name (e.g. EMP-10231 or Priya)"
+                  className={cn(inputCls, 'pl-8')} />
+              </div>
+            </div>
+          </div>
+          <p className="text-[11px] text-muted-foreground flex items-start gap-1.5">
+            <Info className="size-3 shrink-0 mt-0.5" />
+            Sales person owns the deal end-to-end. Servicing RM handles ongoing policy servicing after issuance.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── QuoteSetupSubsidiariesSection ───────────────────────────────────────────
+
+type SubRow = { id: string; name: string; code: string; location: string; billing: string };
+const BILLING_OPTIONS = ['Headcount', 'Sum Assured', 'Flat', 'Equal Split'];
+
+function QuoteSetupSubsidiariesSection() {
+  const [rows, setRows] = React.useState<SubRow[]>([
+    { id: Math.random().toString(36).slice(2), name: '', code: '', location: '', billing: 'Headcount' },
+  ]);
+
+  const addRow = () =>
+    setRows(prev => [...prev, { id: Math.random().toString(36).slice(2), name: '', code: '', location: '', billing: 'Headcount' }]);
+
+  const removeRow = (id: string) => {
+    if (rows.length <= 1) {
+      // Last row — clear data instead of removing
+      setRows([{ id: rows[0].id, name: '', code: '', location: '', billing: 'Headcount' }]);
+    } else {
+      setRows(prev => prev.filter(r => r.id !== id));
+    }
+  };
+
+  const update = (id: string, field: keyof SubRow, value: string) =>
+    setRows(prev => prev.map(r => r.id === id ? { ...r, [field]: value } : r));
+
+  const cellInput = (value: string, onChange: (v: string) => void, props?: React.InputHTMLAttributes<HTMLInputElement>) => (
+    <input
+      value={value}
+      onChange={e => onChange(e.target.value)}
+      className="w-full h-8 rounded-md border border-input bg-transparent px-2 text-sm focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 transition-[color,box-shadow] placeholder:text-muted-foreground/40"
+      {...props}
+    />
+  );
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div>
+        <div className="flex items-center gap-2">
+          <h3 className="text-sm font-semibold text-foreground">Subsidiaries &amp; Locations</h3>
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground bg-muted px-2 py-0.5 rounded-full">Optional</span>
+        </div>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          Add subsidiary entities if the client wants separate billing / location-wise management. You can skip and add these later before freeze.
+        </p>
+      </div>
+
+      {/* Column header row */}
+      <div className="grid gap-2 px-1" style={{ gridTemplateColumns: '2fr 1fr 1fr 1fr auto' }}>
+        <span className="text-[11px] font-semibold text-foreground uppercase tracking-wide">Name <span className="text-destructive">*</span></span>
+        <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Code <span className="font-normal normal-case text-muted-foreground/70">(optional)</span></span>
+        <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Location <span className="font-normal normal-case text-muted-foreground/70">(optional)</span></span>
+        <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Billing Split <span className="font-normal normal-case text-muted-foreground/70">(optional)</span></span>
+        <span className="w-7" />
+      </div>
+
+      {/* Data rows */}
+      <div className="flex flex-col gap-1.5">
+        {rows.map(row => (
+          <div key={row.id} className="grid gap-2 items-center" style={{ gridTemplateColumns: '2fr 1fr 1fr 1fr auto' }}>
+            {cellInput(row.name, v => update(row.id, 'name', v), { placeholder: 'Subsidiary legal name' })}
+            {cellInput(row.code, v => update(row.id, 'code', v.toUpperCase()), {
+              placeholder: '—', className: 'w-full h-8 rounded-md border border-input bg-transparent px-2 text-sm font-mono focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 transition-[color,box-shadow] placeholder:text-muted-foreground/40',
+            })}
+            {cellInput(row.location, v => update(row.id, 'location', v), { placeholder: '—' })}
+            <select
+              value={row.billing}
+              onChange={e => update(row.id, 'billing', e.target.value)}
+              className="w-full h-8 rounded-md border border-input bg-background px-2 text-sm focus:outline-none focus:border-ring focus:ring-[3px] focus:ring-ring/50 transition-[color,box-shadow]"
+            >
+              {BILLING_OPTIONS.map(o => <option key={o}>{o}</option>)}
+            </select>
+            <button type="button" onClick={() => removeRow(row.id)}
+              className="flex items-center justify-center size-7 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground shrink-0">
+              <XCircle className="size-3.5" />
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <button type="button" onClick={addRow}
+        className="flex items-center gap-1.5 text-sm font-semibold text-foreground hover:text-primary transition-colors w-fit">
+        <Plus className="size-3.5" /> Add subsidiary
+      </button>
+
+      <p className="text-[11px] text-muted-foreground">
+        Only the subsidiary name is required. Code, location and billing split can be added later before freeze.
+      </p>
+    </div>
+  );
+}
+
 // ─── KeyDataTab ───────────────────────────────────────────────────────────────
 
 // Statuses at which Key Data is locked (quote has been shared or deal is past negotiation)
@@ -1295,10 +2398,10 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
   const [brkName, setBrkName] = useState(bundle.brokerName ?? '');
   const [intCode, setIntCode] = useState(bundle.intermediaryCode ?? '');
   const [rtc, setRtc] = useState<RiskTermClassification | ''>(bundle.riskTermClassification ?? '');
-  const [sasBasis, setSasBasis] = useState<SumAssuredBasis>(bundle.sumAssuredBasis);
-  const [cvPattern, setCvPattern] = useState<CoverPattern>(bundle.coverPattern);
-  const [trmBasis, setTrmBasis] = useState<TermBasis>(bundle.termBasis);
-  const [livCov, setLivCov] = useState<LivesCovered>(bundle.livesCovered);
+  const [sasBasis, setSasBasis] = useState<SumAssuredBasis | ''>(bundle.sumAssuredBasis ?? '');
+  const [cvPattern, setCvPattern] = useState<CoverPattern | ''>(bundle.coverPattern ?? '');
+  const [trmBasis, setTrmBasis] = useState<TermBasis | ''>(bundle.termBasis ?? '');
+  const [livCov, setLivCov] = useState<LivesCovered | ''>(bundle.livesCovered ?? '');
   const [priorInsurer, setPriorInsurer] = useState(bundle.priorPolicy?.insurer ?? '');
   const [priorMPN, setPriorMPN] = useState(bundle.priorPolicy?.masterPolicyNumber ?? '');
   const [priorPremium, setPriorPremium] = useState<number | ''>(bundle.priorPolicy?.premium ?? '');
@@ -1483,7 +2586,7 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
               {bundle.intermediaryType && (
                 <div className="mt-1.5">
                   <span className="inline-flex items-center rounded-full bg-blue-50 border border-blue-200 text-blue-700 px-2.5 py-0.5 text-[10px] font-semibold">
-                    {bundle.intermediaryType.replace(/_/g, ' ')}
+                    {bundle.intermediaryType?.replace(/_/g, ' ') ?? '—'}
                   </span>
                 </div>
               )}
@@ -1504,7 +2607,7 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
                 <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground/70">Risk Classification</p>
                 {bundle.riskTermClassification ? (
                   <span className="inline-flex items-center w-fit rounded border bg-muted/30 border-border/40 px-2 py-0.5 text-[11px] font-semibold text-foreground">
-                    {bundle.riskTermClassification.replace(/_/g, ' ')}
+                    {bundle.riskTermClassification?.replace(/_/g, ' ') ?? '—'}
                   </span>
                 ) : (
                   <p className="text-xs text-muted-foreground italic">—</p>
@@ -1524,10 +2627,10 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
             {/* Coverage fields */}
             <div className="px-4 py-3 flex flex-col gap-2.5">
               {[
-                { label: 'Sum Assured Basis', value: bundle.sumAssuredBasis.replace(/_/g, ' ') },
-                { label: 'Cover Pattern',     value: bundle.coverPattern },
-                { label: 'Term Basis',        value: bundle.termBasis.replace(/_/g, ' ') },
-                { label: 'Lives Covered',     value: bundle.livesCovered.replace(/_/g, ' ') },
+                { label: 'Sum Assured Basis', value: bundle.sumAssuredBasis?.replace(/_/g, ' ') ?? '—' },
+                { label: 'Cover Pattern',     value: bundle.coverPattern ?? '—' },
+                { label: 'Term Basis',        value: bundle.termBasis?.replace(/_/g, ' ') ?? '—' },
+                { label: 'Lives Covered',     value: bundle.livesCovered?.replace(/_/g, ' ') ?? '—' },
               ].map(({ label, value }) => (
                 <div key={label} className="flex items-center justify-between gap-2">
                   <span className="text-[11px] text-muted-foreground shrink-0">{label}</span>
@@ -1817,10 +2920,10 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
           <div className="rounded-lg border border-border/40 bg-background px-3 py-3 flex flex-col gap-2">
             <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Coverage Basis</p>
             {[
-              { label: 'Sum Assured', value: sasBasis.replace(/_/g, ' ') },
-              { label: 'Cover Pattern', value: cvPattern },
-              { label: 'Term Basis', value: trmBasis.replace(/_/g, ' ') },
-              { label: 'Lives', value: livCov.replace(/_/g, ' ') },
+              { label: 'Sum Assured', value: sasBasis?.replace(/_/g, ' ') || '—' },
+              { label: 'Cover Pattern', value: cvPattern || '—' },
+              { label: 'Term Basis', value: trmBasis?.replace(/_/g, ' ') || '—' },
+              { label: 'Lives', value: livCov?.replace(/_/g, ' ') || '—' },
             ].map(({ label, value }) => (
               <div key={label} className="flex items-center justify-between">
                 <span className="text-[11px] text-muted-foreground">{label}</span>
@@ -4993,17 +6096,30 @@ function Rfq2DetailInner() {
   const [terminalOpen, setTerminalOpen] = useState(false);
   const [showAllVersions, setShowAllVersions] = useState(false);
   const [creatingVersion, setCreatingVersion] = useState(false);
+  const [selectedVersionId, setSelectedVersionId] = useState<string | undefined>(undefined);
+  const [editVersionName, setEditVersionName] = useState<string | null>(null);
+  const [editVersionNote, setEditVersionNote] = useState<string | null>(null);
+  const [quickAddingPlan, setQuickAddingPlan] = useState<string | null>(null); // group key being quick-added
+  const [showCompare, setShowCompare] = useState(false);
+  const [qsSection, setQsSection] = useState<'client' | 'intermediary' | 'policy'>('client');
   const [pendingEditTab, setPendingEditTab] = useState<string | null>(null);
+  const setInsertAfter = useBreadcrumbStore((s) => s.setInsertAfter);
+  const clearInsertAfter = useBreadcrumbStore((s) => s.clearInsertAfter);
   const setLabel = useBreadcrumbStore((s) => s.setLabel);
 
-  type MiddleTab = 'deal-summary' | 'versions' | 'quote-info' | 'mph' | 'subsidiaries' | 'claims-experience' | 'headcount' | 'census' | 'documents' | 'audit' | 'history' | 'notes';
-  const VALID_TABS = new Set<string>(['deal-summary', 'versions', 'quote-info', 'mph', 'subsidiaries', 'claims-experience', 'headcount', 'census', 'documents', 'history', 'notes']);
+  type MiddleTab = 'deal-summary' | 'versions' | 'negotiation' | 'census' | 'documents' | 'audit' | 'history' | 'notes' | 'quote-setup' | 'frozen-versions';
+  const VALID_TABS = new Set<string>(['deal-summary', 'versions', 'negotiation', 'census', 'documents', 'history', 'notes', 'quote-setup', 'frozen-versions']);
   const tabParam = searchParams.get('tab') ?? '';
   const middleTab: MiddleTab = VALID_TABS.has(tabParam) ? (tabParam as MiddleTab) : 'deal-summary';
   const setMiddleTab = (tab: MiddleTab) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set('tab', tab);
     router.replace(`?${params.toString()}`, { scroll: false });
+    // Reset version selection so Versions tab always opens the grid
+    if (tab === 'versions') {
+      setSelectedVersionId(undefined);
+      setShowCompare(false);
+    }
   };
 
   if (!bundle) return null;
@@ -5051,6 +6167,7 @@ function Rfq2DetailInner() {
     VersionStatus.FROZEN,
   ];
   const featuredVersion = activeVersion ?? undefined;
+  const selectedVersion = selectedVersionId ? (quoteVersions.find((v) => v.id === selectedVersionId) ?? null) : null;
   const otherActiveVersions = quoteVersions.filter(
     (v) => v.id !== activeVersionId && ACTIVE_VER_STATUSES.includes(v.status),
   );
@@ -5072,37 +6189,77 @@ function Rfq2DetailInner() {
     }
   };
 
+  const saveVersionMeta = (vId: string, name: string, note: string) => {
+    const trimmedName = name.trim();
+    const trimmedNote = note.trim();
+    updateBundle({
+      quoteVersions: quoteVersions.map((v) =>
+        v.id === vId
+          ? { ...v, name: trimmedName || v.name, note: trimmedNote || undefined }
+          : v,
+      ),
+    });
+  };
+
+  const quickAddPlan = async (groupKey: string, groupName: string, versionId: string, templateId: string) => {
+    const TEMPLATE_MAP: Record<string, { name: string; sumAssuredBasis: SumAssuredBasis; extra?: Partial<import('@/lib/types').Plan> }> = {
+      GTL_FLAT:       { name: 'Flat Cover',       sumAssuredBasis: SumAssuredBasis.FLAT,            extra: { flatSi: 500000 } },
+      GTL_SALARY_MULT:{ name: 'Salary Multiple',  sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, extra: { salaryMultiple: 3 } },
+      GTL_GRADE_SLAB: { name: 'Grade Slab Cover', sumAssuredBasis: SumAssuredBasis.GRADE_SLAB,       extra: {} },
+    };
+    const tmpl = TEMPLATE_MAP[templateId];
+    if (!tmpl) return;
+    setQuickAddingPlan(groupKey);
+    try {
+      const newPlan = await createPlan(rfqId, {
+        name: `${groupName} — ${tmpl.name}`,
+        quoteVersionId: versionId,
+        sumAssuredBasis: tmpl.sumAssuredBasis,
+        coverPattern: CoverPattern.LEVEL,
+        benefits: [],
+        excludedClauses: [],
+        handoffStatus: PlanHandoffStatus.DRAFT,
+        completeness: 0,
+        ...tmpl.extra,
+      });
+      updateBundle({ plans: [...plans, newPlan] });
+    } finally {
+      setQuickAddingPlan(null);
+    }
+  };
+
   // Enrich BreadcrumbBar with employer name for the rfqId segment
   useEffect(() => {
     setLabel(rfqId, `${rfqId.toUpperCase()} · ${employerName}`);
   }, [rfqId, employerName, setLabel]);
 
+  // Inject selected version name into breadcrumb
+  useEffect(() => {
+    if (middleTab === 'versions' && selectedVersion) {
+      setInsertAfter(rfqId, { label: selectedVersion.name, href: `/policy/quotes/${rfqId}?tab=versions` });
+    } else {
+      clearInsertAfter(rfqId);
+    }
+  }, [selectedVersion, middleTab, rfqId, setInsertAfter, clearInsertAfter]);
+
   // Middle tab button group config
   const MIDDLE_TABS: { key: typeof middleTab; label: string; icon?: React.FC<{ className?: string }>; description?: string }[] = [
     { key: 'deal-summary',      label: 'Overview',          icon: LayoutDashboard },
-    { key: 'quote-info',        label: 'Quote Info',        icon: Info,            description: 'Effective date & terms'  },
-    { key: 'mph',               label: 'MPH Appetite',      icon: ShieldUser,      description: 'Risk appetite bands'     },
-    { key: 'subsidiaries',      label: 'Subsidiaries',      icon: Building2,       description: 'Group structure'         },
-    { key: 'headcount',         label: 'Headcount',         icon: Users,           description: 'Lives covered'           },
+    { key: 'quote-setup',        label: 'Quote Setup',       icon: Settings2,       description: 'Deal configuration'     },
     { key: 'census',            label: 'Census',            icon: FileSpreadsheet, description: 'Member data'             },
-    { key: 'claims-experience', label: 'Claims Experience', icon: BarChart2,       description: 'Loss history'            },
     { key: 'versions',          label: 'Versions',          icon: GitPullRequest,  description: 'Rates & revisions'       },
+    { key: 'negotiation',       label: 'Negotiation',       icon: ArrowLeftRight,  description: 'Broker counters'         },
     { key: 'documents',         label: 'Documents',         icon: Clipboard,       description: 'Supporting docs'         },
     { key: 'history',           label: 'History',           icon: History                                                         },
     { key: 'notes',             label: 'Notes',             icon: NotebookPen                                                     },
+    { key: 'frozen-versions',   label: 'Frozen Versions',   icon: Lock                                                            },
     // { key: 'audit', label: 'Audit Log' }, // hidden — unhide when ready
   ];
 
   // Tab completion status — 'ok' = filled, 'warn' = expected but missing, undefined = optional/info
   const tabStatus: Partial<Record<typeof middleTab, 'ok' | 'warn'>> = {
-    'quote-info':        (!!effectiveDate && !!bundle.intermediaryType) ? 'ok' : 'warn',
-    mph:                 !!mphAppetite ? 'ok' : 'warn',
-    headcount:           ((bundle as any).headcountData?.totalLives ?? 0) > 0 ? 'ok' : 'warn',
-    census:              !!censusSummary ? 'ok' : undefined,
     versions:            quoteVersions.some(v => v.status !== VersionStatus.DRAFT) ? 'ok' : 'warn',
-    'claims-experience': claimsExperience ? 'ok' : undefined,
     documents:           (documents?.length ?? 0) > 0 ? 'ok' : undefined,
-    subsidiaries:        undefined,
     'deal-summary':      undefined,
   };
 
@@ -5200,7 +6357,8 @@ function Rfq2DetailInner() {
         <div className="shrink-0 w-[220px] border-r border-border/40 flex flex-col gap-2 overflow-y-auto scrollbar-none px-3 py-4">
           {([
             { label: 'Overview',   keys: ['deal-summary'] as const,                                                                                           isWorkflow: false },
-            { label: 'Workflow',   keys: ['quote-info', 'mph', 'subsidiaries', 'headcount', 'census', 'claims-experience', 'versions', 'documents'] as const, isWorkflow: true  },
+            { label: 'Workflow',   keys: ['quote-setup', 'documents', 'census', 'versions', 'negotiation'] as const, isWorkflow: true  },
+            { label: 'Issuance',   keys: ['frozen-versions'] as const,                                                                                        isWorkflow: false },
             { label: 'Others',     keys: ['history', 'notes'] as const,                                                                                        isWorkflow: false },
           ] as { label: string; keys: (typeof middleTab)[]; isWorkflow: boolean }[]).map(({ label: groupLabel, keys, isWorkflow }) => (
             <div key={groupLabel} className="flex flex-col mb-1">
@@ -5264,181 +6422,682 @@ function Rfq2DetailInner() {
 
         {/* Content area */}
         <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-          {/* Tab content */}
-          <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4">
-            {middleTab === 'versions' && (
-              <div className="flex flex-col gap-4">
-
-                {/* ── Missing data ribbon ── */}
-                {!featuredVersion && (
-                  <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 flex items-start gap-3">
-                    <AlertTriangle className="size-4 text-amber-500 shrink-0 mt-0.5" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[11px] font-bold text-amber-800 mb-2 uppercase tracking-wide">
-                        1 field missing — complete to enable quoting
-                      </p>
-                      <div className="flex flex-wrap gap-1.5">
-                        <span title="No version has been submitted or activated"
-                          className="inline-flex items-center gap-1.5 rounded-full bg-white border border-amber-200 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 cursor-default">
-                          <span className="size-1.5 rounded-full bg-amber-400 shrink-0" />
-                          Active Version
-                        </span>
+          {middleTab === 'quote-setup' ? (() => {
+            const QS_SECTIONS = [
+              { key: 'client',       label: 'Client / MPH Details' },
+              { key: 'intermediary', label: 'Intermediary Details' },
+              { key: 'policy',       label: 'Policy & Product Details' },
+            ] as const;
+            return (
+            <div className="flex flex-col flex-1 min-h-0">
+              <div className="shrink-0 bg-background px-4 pt-4 pb-3 border-b border-border/40 flex items-center justify-between">
+                <p className="text-body font-semibold text-foreground">Quote Setup</p>
+                <Button variant="default" size="sm" className="h-7 text-xs gap-1.5" disabled>
+                  Save
+                </Button>
+              </div>
+              <div className="flex flex-1 min-h-0 overflow-hidden">
+                {/* Left section nav */}
+                <div className="shrink-0 w-52 border-r border-border/40 flex flex-col py-3 px-3 gap-0.5">
+                  {QS_SECTIONS.map(({ key, label }) => (
+                    <button
+                      key={key} type="button"
+                      onClick={() => setQsSection(key)}
+                      className={cn(
+                        'relative flex items-center px-3 py-2 rounded-sm text-xs transition-colors text-left w-full',
+                        qsSection === key
+                          ? 'text-foreground font-medium bg-border'
+                          : 'text-foreground/60 hover:bg-sidebar-accent hover:text-foreground',
+                      )}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {/* Section content */}
+                <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4">
+                  {qsSection === 'client' && (
+                    <div className="flex flex-col gap-5">
+                      <QuoteSetupMphSection rfqId={rfqId} />
+                      <div className="rounded-xl border border-border bg-card px-4 py-3.5 flex flex-col gap-3">
+                        <QuoteSetupSubsidiariesSection />
+                      </div>
+                      <div className="rounded-xl border border-border bg-card px-4 py-3.5 flex flex-col gap-3">
+                        <div className="flex items-center justify-between">
+                          <h3 className="text-sm font-semibold text-foreground">Industry &amp; Workforce</h3>
+                        </div>
+                        <MphCategorizationTab />
                       </div>
                     </div>
-                    {draftVersions.length > 0 ? (
-                      <Button variant="outline" size="sm"
-                        className="h-7 gap-1.5 text-xs border-amber-300 text-amber-700 hover:bg-amber-100 hover:border-amber-400 shrink-0"
-                        onClick={() => router.push(`/policy/quotes/${rfqId}/${draftVersions[0].id}`)}>
-                        Open Draft <ChevronRight className="size-3" />
-                      </Button>
-                    ) : (
-                      <Button variant="outline" size="sm"
-                        className="h-7 gap-1.5 text-xs border-amber-300 text-amber-700 hover:bg-amber-100 hover:border-amber-400 shrink-0"
-                        onClick={handleCreateVersion} disabled={creatingVersion}>
-                        {creatingVersion ? <Loader2 className="size-3 animate-spin" /> : <Plus className="size-3" />} New Version
-                      </Button>
-                    )}
-                  </div>
-                )}
-
-                {/* ── Section title ── */}
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-foreground">
-                    {showAllVersions ? 'All Versions' : 'Active Version'}
-                  </h3>
-                  <div className="flex items-center gap-1.5">
-                    <Button variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={handleCreateVersion} disabled={creatingVersion}>
-                      {creatingVersion ? <Loader2 className="size-3 animate-spin" /> : <Plus className="size-3" />} New Version
-                    </Button>
-                    <Button
-                      variant={showAllVersions ? 'secondary' : 'outline'}
-                      size="icon"
-                      className="size-7 shrink-0"
-                      onClick={() => setShowAllVersions((p) => !p)}
-                    >
-                      <ArrowDown10 className="size-3.5" />
-                    </Button>
-                  </div>
+                  )}
+                  {qsSection === 'intermediary' && (
+                    <div className="flex flex-col gap-4">
+                      <QuoteSetupIntermediarySection />
+                    </div>
+                  )}
+                  {qsSection === 'policy' && (
+                    <QuoteSetupPolicySection />
+                  )}
                 </div>
-
-                {showAllVersions ? (
-                  /* ── Flat all-versions view ── */
-                  <div className="flex flex-col gap-2">
-                    {[...quoteVersions].sort((a, b) => b.versionNo - a.versionNo).map((v) => {
-                      const priceEntry = profitability.pricedVersions.find((p) => p.versionId === v.id);
-                      const vPlanNames = plans.filter((p) => p.quoteVersionId === v.id).map((p) => p.name);
-                      const nav = () => router.push(`/policy/quotes/${rfqId}/${v.id}`);
-                      return v.id === featuredVersion?.id ? (
-                        <RfqActiveVersionCard
-                          key={v.id}
-                          version={v}
-                          priceEntry={priceEntry}
-                          planNames={vPlanNames}
-                          uwPath={mphAppetite?.uwAuthorityBand}
-                          pricingPath={fmtFclPattern(fclPolicy.byVersion[v.id] ?? fclPolicy.quoteDefault)}
-                          onOpen={nav}
-                        />
-                      ) : (
-                        <RfqSecondaryVersionCard
-                          key={v.id}
-                          version={v}
-                          priceEntry={priceEntry}
-                          planNames={vPlanNames}
-                          onOpen={nav}
-                        />
-                      );
-                    })}
+              </div>
+            </div>
+            );
+          })() : middleTab === 'versions' ? (
+          <div className="flex flex-1 min-h-0 overflow-hidden">
+            {/* ── Left: compact version list — only visible when a version is selected ── */}
+            {selectedVersion && (
+            <div className="w-56 shrink-0 border-r border-border/40 flex flex-col overflow-hidden">
+              <div className="flex items-center justify-between px-4 h-[46px] shrink-0 border-b border-border/40">
+                <h3 className="text-sm font-semibold text-foreground">Versions</h3>
+                <Button variant="ghost" size="icon" className="size-6 shrink-0" title="New version" disabled={creatingVersion} onClick={handleCreateVersion}>
+                  {creatingVersion ? <Loader2 className="size-3 animate-spin" /> : <Plus className="size-3" />}
+                </Button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
+                {[...quoteVersions].sort((a, b) => b.versionNo - a.versionNo).map((v) => {
+                  const priceEntry = profitability.pricedVersions.find((p) => p.versionId === v.id);
+                  return (
+                    <CompactVersionCard
+                      key={v.id}
+                      version={v}
+                      isActive={v.id === selectedVersionId}
+                      priceEntry={priceEntry}
+                      planNames={plans.filter((p) => p.quoteVersionId === v.id).map((p) => p.name)}
+                      isMostCompetitive={false}
+                      isMostProfitable={false}
+                      onSwitch={() => setSelectedVersionId(v.id)}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+            )}
+            {/* ── Right: versions detail ── */}
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+              {selectedVersion ? (
+                <>
+                  {/* Fixed header with back button */}
+                  <div className="shrink-0 border-b border-border/40 px-4 py-3 bg-background">
+                    <button
+                      type="button"
+                      className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground mb-2 transition-colors"
+                      onClick={() => setSelectedVersionId(undefined)}
+                    >
+                      <ArrowLeft className="size-3" /> All versions
+                    </button>
+                    {(() => {
+                      const pricedEntries = profitability.pricedVersions;
+                    const priceRun = pricedEntries.find((e) => e.versionId === selectedVersion.id) ?? null;
+                    const minPremiumVal = pricedEntries.length >= 2 ? Math.min(...pricedEntries.map((e) => e.finalPremiumInclGst)) : null;
+                    const maxPremiumVal = pricedEntries.length >= 2 ? Math.max(...pricedEntries.map((e) => e.finalPremiumInclGst)) : null;
+                    const minLRVal      = pricedEntries.length >= 2 ? Math.min(...pricedEntries.map((e) => e.modelFactor)) : null;
+                    const maxLRVal      = pricedEntries.length >= 2 ? Math.max(...pricedEntries.map((e) => e.modelFactor)) : null;
+                    const isLowestPremium  = minPremiumVal !== null && priceRun !== null && priceRun.finalPremiumInclGst === minPremiumVal;
+                    const isHighestPremium = maxPremiumVal !== null && priceRun !== null && priceRun.finalPremiumInclGst === maxPremiumVal && minPremiumVal !== maxPremiumVal;
+                    const isHighestLR      = maxLRVal !== null && priceRun !== null && priceRun.modelFactor === maxLRVal;
+                    const isLowestLR       = minLRVal !== null && priceRun !== null && priceRun.modelFactor === minLRVal && minLRVal !== maxLRVal;
+                    const isEditing = editVersionName !== null || editVersionNote !== null;
+                    const doSave = () => {
+                      saveVersionMeta(selectedVersion.id, editVersionName ?? selectedVersion.name, editVersionNote ?? selectedVersion.note ?? '');
+                      setEditVersionName(null);
+                      setEditVersionNote(null);
+                    };
+                    const doCancel = () => { setEditVersionName(null); setEditVersionNote(null); };
+                    return (
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            {editVersionName !== null ? (
+                              <input
+                                autoFocus
+                                value={editVersionName}
+                                onChange={(e) => setEditVersionName(e.target.value)}
+                                onBlur={() => { saveVersionMeta(selectedVersion.id, editVersionName, editVersionNote ?? selectedVersion.note ?? ''); setEditVersionName(null); }}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') { saveVersionMeta(selectedVersion.id, editVersionName, editVersionNote ?? selectedVersion.note ?? ''); setEditVersionName(null); }
+                                  if (e.key === 'Escape') doCancel();
+                                }}
+                                className="text-lg font-bold text-foreground bg-background border border-border rounded-md outline-none leading-snug w-full px-2 py-0.5 focus:border-border/80"
+                              />
+                            ) : (
+                              <h2
+                                className="text-lg font-bold text-foreground leading-snug cursor-text hover:text-primary transition-colors"
+                                onClick={() => setEditVersionName(selectedVersion.name)}
+                                title="Click to edit"
+                              >
+                                {selectedVersion.name}
+                              </h2>
+                            )}
+                            {!isEditing && isLowestPremium  && <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 uppercase tracking-wide"><ArrowDown className="size-2.5" />Lowest Premium</span>}
+                            {!isEditing && isHighestPremium && <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-2 py-0.5 rounded-full bg-red-50 border border-red-200 text-red-600 uppercase tracking-wide"><ArrowUp className="size-2.5" />Highest Premium</span>}
+                            {!isEditing && isHighestLR      && <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 uppercase tracking-wide"><ArrowUp className="size-2.5" />Max Profit</span>}
+                            {!isEditing && isLowestLR       && <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-2 py-0.5 rounded-full bg-red-50 border border-red-200 text-red-600 uppercase tracking-wide"><ArrowDown className="size-2.5" />Min Profit</span>}
+                          </div>
+                          {editVersionNote !== null ? (
+                            <textarea
+                              autoFocus
+                              value={editVersionNote}
+                              rows={1}
+                              onChange={(e) => setEditVersionNote(e.target.value)}
+                              onInput={(e) => { const el = e.currentTarget; el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px`; }}
+                              onBlur={() => { saveVersionMeta(selectedVersion.id, editVersionName ?? selectedVersion.name, editVersionNote); setEditVersionNote(null); }}
+                              onKeyDown={(e) => { if (e.key === 'Escape') doCancel(); }}
+                              className="text-sm text-muted-foreground bg-background border border-border rounded-md outline-none w-full resize-none overflow-hidden mt-0.5 leading-snug px-2 py-1 focus:border-border/80"
+                              placeholder="Add a note…"
+                            />
+                          ) : (
+                            <p
+                              className="text-sm mt-0.5 leading-snug cursor-text hover:text-foreground transition-colors"
+                              style={{ color: 'var(--muted-foreground)', opacity: selectedVersion.note ? 1 : 0.4 }}
+                              onClick={() => setEditVersionNote(selectedVersion.note ?? '')}
+                              title="Click to edit note"
+                            >
+                              {selectedVersion.note || 'Add a note…'}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {isEditing ? (
+                            <>
+                              <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={doCancel}>Cancel</Button>
+                              <Button size="sm" className="h-8 text-xs" onClick={doSave}>Save</Button>
+                            </>
+                          ) : (
+                            <>
+                              <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5">
+                                <SquareSplitHorizontal className="size-3" />
+                                Compare
+                              </Button>
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="outline" size="sm" className="h-8 w-8 p-0">
+                                    <EllipsisVertical className="size-3.5" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-48">
+                                  <DropdownMenuLabel className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Version actions</DropdownMenuLabel>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem className="gap-2 text-sm" onClick={() => router.push(`/policy/quotes/${rfqId}/${selectedVersion.id}`)}>
+                                    Open version
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })()}
                   </div>
-                ) : (
-                  /* ── Grouped view ── */
-                  <>
-                    {/* Active */}
+                  {/* Scrollable body */}
+                  <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4">
+                    {(() => {
+                      const vPlans = plans.filter((p) => p.quoteVersionId === selectedVersion.id);
+                      const priceRun = bundle.actuaryPricing?.byVersion?.[selectedVersion.id] ?? null;
+                      const versionGradeAlloc: Record<string, string> = bundle.gradeAllocations?.[selectedVersion.id] ?? {};
+                      const rateCards = bundle.actuaryPricing?.rateCards?.[selectedVersion.id] ?? {};
+
+                      // Derive employee groups from headcount/census data
+                      const grades = bundle.headcountData?.grades ?? [];
+                      const hasCensus = !!bundle.censusSummary;
+                      const source = hasCensus ? 'from census' : bundle.headcountData ? 'from headcount' : 'from manual';
+
+                      type GroupRow = {
+                        key: string;
+                        name: string;
+                        lives: number;
+                        avgSA: number;
+                        plan: typeof vPlans[number] | null;
+                      };
+
+                      let groups: GroupRow[];
+                      if (grades.length > 1) {
+                        groups = grades.map((g) => {
+                          const planId = versionGradeAlloc[g.grade];
+                          const plan = planId ? (vPlans.find((p) => p.planId === planId) ?? null) : null;
+                          return { key: g.grade, name: g.grade, lives: g.lives, avgSA: g.avgSumAssured, plan };
+                        });
+                      } else {
+                        // Single group — "All employees"
+                        const totalLives = bundle.headcountData?.totalLives ?? bundle.censusSummary?.totalLives ?? 0;
+                        const plan = vPlans[0] ?? null;
+                        groups = [{ key: 'all', name: 'All employees', lives: totalLives, avgSA: 0, plan }];
+                      }
+
+                      const groupsWithPlan = groups.filter((g) => g.plan !== null).length;
+                      const handoffCls: Partial<Record<PlanHandoffStatus, string>> = {
+                        [PlanHandoffStatus.DRAFT]:             'bg-muted text-muted-foreground border-border',
+                        [PlanHandoffStatus.PRICING_REQUESTED]: 'bg-amber-50 text-amber-700 border-amber-200',
+                        [PlanHandoffStatus.UW_REFERRED]:       'bg-orange-50 text-orange-700 border-orange-200',
+                        [PlanHandoffStatus.PRICED]:            'bg-emerald-50 text-emerald-700 border-emerald-200',
+                        [PlanHandoffStatus.RETURNED]:          'bg-red-50 text-red-700 border-red-200',
+                      };
+                      const handoffLabel: Partial<Record<PlanHandoffStatus, string>> = {
+                        [PlanHandoffStatus.DRAFT]:             'Draft',
+                        [PlanHandoffStatus.PRICING_REQUESTED]: 'Pricing Req.',
+                        [PlanHandoffStatus.UW_REFERRED]:       'UW Referred',
+                        [PlanHandoffStatus.PRICED]:            'Priced',
+                        [PlanHandoffStatus.RETURNED]:          'Returned',
+                      };
+
+                      function fmtSA(lives: number, avgSA: number) {
+                        const total = lives * avgSA;
+                        if (total <= 0) return '—';
+                        if (total >= 10_000_000) return `₹${(total / 10_000_000).toFixed(1)} Cr`;
+                        if (total >= 100_000) return `₹${(total / 100_000).toFixed(1)} L`;
+                        return `₹${total.toLocaleString('en-IN')}`;
+                      }
+
+                      function fmtPrem(n?: number) {
+                        if (n == null) return '—';
+                        if (n >= 100_000) return `₹${(n / 100_000).toFixed(2)} L`;
+                        return `₹${n.toLocaleString('en-IN')}`;
+                      }
+
+                      return (
+                        <div className="flex flex-col gap-4">
+                          {/* Warning ribbon — incomplete groups */}
+                          {groups.length > 0 && groupsWithPlan < groups.length && (
+                            <div className="rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-2.5 flex items-center gap-2">
+                              <AlertTriangle className="size-3.5 text-amber-500 shrink-0" />
+                              <p className="text-[12px] text-amber-800">
+                                <span className="font-semibold">{groupsWithPlan}/{groups.length} groups complete.</span>
+                                {' '}Finish every plan before Compare / Send.
+                              </p>
+                            </div>
+                          )}
+
+                          {/* Employee groups table */}
+                          <div className="rounded-xl border border-border overflow-hidden">
+                            {/* Section header */}
+                            <div className="flex items-center justify-between px-4 py-2.5 bg-muted/20 border-b border-border/40">
+                              <div className="flex items-center gap-2">
+                                <Users className="size-3.5 text-muted-foreground shrink-0" />
+                                <span className="text-[12px] font-semibold text-foreground">Employee groups in this version</span>
+                              </div>
+                              <span className="text-[11px] text-muted-foreground">{groups.length} group{groups.length !== 1 ? 's' : ''} · one plan per group</span>
+                            </div>
+
+                            {/* Table header row */}
+                            <div className="grid items-center px-4 py-2 border-b border-border/40 bg-muted/10"
+                              style={{ gridTemplateColumns: '1.6fr 1.2fr 0.7fr 0.9fr 1.1fr 0.8fr 0.9fr auto' }}>
+                              {['GROUP','PLAN','LIVES','TOTAL SA','PLAN STATUS','BASE RATE','PREMIUM','ACTION'].map((h) => (
+                                <span key={h} className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70 whitespace-nowrap">{h}</span>
+                              ))}
+                            </div>
+
+                            {/* Rows */}
+                            <div className="divide-y divide-border/40">
+                              {groups.map((g) => {
+                                const plan = g.plan;
+                                const planPrice = plan ? (priceRun?.byPlan?.[plan.planId] ?? null) : null;
+                                const rateCard = plan ? (rateCards?.[plan.planId] ?? null) : null;
+                                const baseRatePermille = rateCard?.card?.mphBlendedPermille;
+                                const devCount = (plan as any)?.deviationCount ?? 0;
+                                const statusLabel = plan
+                                  ? ((handoffLabel[plan.handoffStatus] ?? 'Draft') + (devCount > 0 ? ` — ${devCount} DEV` : ''))
+                                  : null;
+                                const statusCls = plan
+                                  ? (handoffCls[plan.handoffStatus] ?? 'bg-muted text-muted-foreground border-border')
+                                  : '';
+                                return (
+                                  <div key={g.key}
+                                    className="grid items-center px-4 py-3 hover:bg-muted/5 transition-colors"
+                                    style={{ gridTemplateColumns: '1.6fr 1.2fr 0.7fr 0.9fr 1.1fr 0.8fr 0.9fr auto' }}>
+                                    {/* GROUP */}
+                                    <div className="min-w-0 pr-2">
+                                      <p className="text-[12px] font-semibold text-foreground leading-tight">{g.name}</p>
+                                      <p className="text-[10px] text-muted-foreground/70 mt-0.5">{source}</p>
+                                    </div>
+                                    {/* PLAN */}
+                                    <div className="min-w-0 pr-2">
+                                      {plan ? (
+                                        <>
+                                          <p className="text-[12px] font-medium text-foreground truncate leading-tight">{plan.name}</p>
+                                          <p className="text-[10px] text-muted-foreground/60 truncate">{plan.planId}</p>
+                                        </>
+                                      ) : (
+                                        <span className="text-[12px] text-muted-foreground">—</span>
+                                      )}
+                                    </div>
+                                    {/* LIVES */}
+                                    <span className="text-[12px] tabular-nums text-foreground">
+                                      {g.lives > 0 ? g.lives.toLocaleString('en-IN') : '0'}
+                                    </span>
+                                    {/* TOTAL SA */}
+                                    <span className="text-[12px] tabular-nums text-foreground">
+                                      {fmtSA(g.lives, g.avgSA)}
+                                    </span>
+                                    {/* PLAN STATUS */}
+                                    <div>
+                                      {plan ? (
+                                        <span className={cn('inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold border whitespace-nowrap', statusCls)}>
+                                          {statusLabel}
+                                        </span>
+                                      ) : (
+                                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold border bg-indigo-50 text-indigo-600 border-indigo-200 uppercase tracking-wide whitespace-nowrap">
+                                          No plan yet
+                                        </span>
+                                      )}
+                                    </div>
+                                    {/* BASE RATE */}
+                                    <span className="text-[12px] tabular-nums text-foreground">
+                                      {baseRatePermille != null ? `${baseRatePermille.toFixed(2)} ‰` : '—'}
+                                    </span>
+                                    {/* PREMIUM */}
+                                    <span className="text-[12px] tabular-nums text-foreground">
+                                      {fmtPrem(planPrice?.premium)}
+                                    </span>
+                                    {/* ACTION */}
+                                    <div className="pl-2 flex items-center gap-1.5">
+                                      {plan ? (<>
+                                        <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2.5 whitespace-nowrap"
+                                          onClick={() => router.push(`/policy/quotes/${rfqId}/plans/new?versionId=${selectedVersion.id}&planId=${plan.planId}`)}>
+                                          <Pencil className="size-2.5" /> Edit plan
+                                        </Button>
+                                        <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2.5 whitespace-nowrap"
+                                          onClick={() => router.push(`/policy/quotes/${rfqId}/plans/new?versionId=${selectedVersion.id}&cloneFrom=${plan.planId}`)}>
+                                          Duplicate
+                                        </Button>
+                                      </>) : (
+                                        <DropdownMenu>
+                                          <DropdownMenuTrigger asChild>
+                                            <Button size="sm" className="h-7 text-[11px] gap-1 px-2.5 whitespace-nowrap"
+                                              disabled={quickAddingPlan === g.key}>
+                                              {quickAddingPlan === g.key
+                                                ? <Loader2 className="size-2.5 animate-spin" />
+                                                : <Plus className="size-2.5" />}
+                                              Add plan
+                                            </Button>
+                                          </DropdownMenuTrigger>
+                                          <DropdownMenuContent align="end" className="w-52">
+                                            <DropdownMenuLabel className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Choose template</DropdownMenuLabel>
+                                            <DropdownMenuSeparator />
+                                            {[
+                                              { id: 'GTL_FLAT',        name: 'Flat Cover',       desc: 'Fixed SA for all members' },
+                                              { id: 'GTL_SALARY_MULT', name: 'Salary Multiple',  desc: 'SA = N × annual salary' },
+                                              { id: 'GTL_GRADE_SLAB',  name: 'Grade Slab Cover', desc: '3-grade census structure' },
+                                            ].map((t) => (
+                                              <DropdownMenuItem key={t.id} className="flex flex-col items-start gap-0 py-2 cursor-pointer"
+                                                onClick={() => quickAddPlan(g.key, g.name, selectedVersion.id, t.id)}>
+                                                <span className="text-[12px] font-medium">{t.name}</span>
+                                                <span className="text-[10px] text-muted-foreground">{t.desc}</span>
+                                              </DropdownMenuItem>
+                                            ))}
+                                            <DropdownMenuSeparator />
+                                            <DropdownMenuItem className="text-[11px] text-muted-foreground gap-1.5 cursor-pointer"
+                                              onClick={() => router.push(`/policy/quotes/${rfqId}/plans/new?versionId=${selectedVersion.id}`)}>
+                                              <Pencil className="size-3" /> Build manually in wizard
+                                            </DropdownMenuItem>
+                                          </DropdownMenuContent>
+                                        </DropdownMenu>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            {/* Footer — split total */}
+                            <div className="flex items-center justify-between px-4 py-2.5 border-t border-border/40 bg-muted/5">
+                              <Button size="sm" variant="ghost" className="h-7 text-[11px] gap-1 text-muted-foreground hover:text-foreground px-2">
+                                <Plus className="size-3" /> Add group
+                              </Button>
+                              {(() => {
+                                const splitTotal = groups.reduce((s, g) => s + g.lives, 0);
+                                const totalLives = bundle.headcountData?.totalLives ?? bundle.censusSummary?.totalLives ?? 0;
+                                return splitTotal > 0 || totalLives > 0 ? (
+                                  <span className={cn(
+                                    'text-[11px] font-medium px-2.5 py-1 rounded-full border',
+                                    splitTotal === totalLives && totalLives > 0
+                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                      : 'bg-amber-50 text-amber-700 border-amber-200',
+                                  )}>
+                                    Split total <strong>{splitTotal.toLocaleString('en-IN')}</strong> / {totalLives.toLocaleString('en-IN')} lives
+                                  </span>
+                                ) : null;
+                              })()}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                </>
+              ) : (
+                /* ── All-versions grid / Compare ── */
+                <div className="flex-1 min-h-0 overflow-y-auto">
+                  {/* Header bar */}
+                  <div className="sticky top-0 z-10 bg-background border-b border-border/40 px-4 py-3 flex items-center justify-between">
                     <div>
-                      {featuredVersion ? (
-                        <RfqActiveVersionCard
-                          version={featuredVersion}
-                          priceEntry={profitability.pricedVersions.find((p) => p.versionId === featuredVersion.id)}
-                          planNames={plans.filter((p) => p.quoteVersionId === featuredVersion.id).map((p) => p.name)}
-                          uwPath={mphAppetite?.uwAuthorityBand}
-                          pricingPath={fmtFclPattern(fclPolicy.byVersion[featuredVersion.id] ?? fclPolicy.quoteDefault)}
-                          onOpen={() => router.push(`/policy/quotes/${rfqId}/${featuredVersion.id}`)}
-                        />
+                      <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Step — of</p>
+                      <h2 className="text-lg font-bold text-foreground leading-tight">
+                        {showCompare ? 'Compare versions' : 'Versions'}
+                      </h2>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {showCompare ? (
+                        <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setShowCompare(false)}>
+                          <ArrowLeft className="size-3.5" /> Versions
+                        </Button>
                       ) : (
-                        <div className="rounded-xl border border-dashed border-border/40 bg-muted/20 p-8 flex flex-col items-center gap-2 text-center">
-                          <GitPullRequest className="size-6 text-muted-foreground/30" />
-                          <p className="text-xs text-muted-foreground">No active version — create one to get started</p>
+                        <>
+                          <Button variant="outline" size="sm" className="gap-1.5" disabled={quoteVersions.length < 2} onClick={() => setShowCompare(true)}>
+                            <SquareSplitHorizontal className="size-3.5" /> Compare
+                          </Button>
+                          <Button size="sm" className="gap-1.5" onClick={handleCreateVersion} disabled={creatingVersion}>
+                            {creatingVersion ? <Loader2 className="size-3 animate-spin" /> : <Plus className="size-3" />} New version
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {showCompare ? (
+                    /* ── Compare view ── */
+                    <div className="p-4">
+                      {quoteVersions.length === 0 ? (
+                        <p className="text-sm text-muted-foreground text-center py-12">No versions to compare.</p>
+                      ) : (() => {
+                        const sorted = [...quoteVersions].sort((a, b) => a.versionNo - b.versionNo);
+                        const ROW_LABELS = ['Strategy','Plans','Applied rate (‰)','Coverages','Total SA','FCL (in force)','Deviations','Annual premium','Actions'] as const;
+                        const ROW_HEIGHTS: Record<string, string> = {
+                          'Plans': 'h-16',
+                          'Coverages': 'h-24',
+                          'Actions': 'h-20',
+                          'Annual premium': 'h-14',
+                        };
+
+                        function getStrategy(vPlans: typeof plans) {
+                          if (!vPlans.length) return '—';
+                          const basis = vPlans[0].sumAssuredBasis;
+                          if (basis === SumAssuredBasis.FLAT) return 'Flat cover';
+                          if (basis === SumAssuredBasis.SALARY_MULTIPLE) return 'Salary multiple';
+                          if (basis === SumAssuredBasis.GRADE_SLAB) return 'Grade slab';
+                          return basis ?? '—';
+                        }
+
+                        return (
+                          <div className="flex gap-0 overflow-x-auto">
+                            {/* Left labels column */}
+                            <div className="w-44 shrink-0 border-r border-border/40 pt-[104px] hidden sm:flex flex-col">
+                              {ROW_LABELS.map((label) => (
+                                <div key={label} className={cn('flex items-center px-3 text-[10px] font-bold text-muted-foreground uppercase tracking-wider border-b border-border/40', ROW_HEIGHTS[label] ?? 'h-12')}>
+                                  {label}
+                                </div>
+                              ))}
+                            </div>
+
+                            {/* Version columns */}
+                            <div className="flex flex-1 gap-3 pl-0 sm:pl-3 pb-2 overflow-x-auto">
+                              {sorted.map((v, idx) => {
+                                const vPlans = plans.filter((p) => p.quoteVersionId === v.id);
+                                const priceRun = bundle.actuaryPricing?.byVersion?.[v.id] ?? null;
+                                const rateCards = bundle.actuaryPricing?.rateCards?.[v.id] ?? {};
+                                const allBenefits = [...new Set(vPlans.flatMap((p) => p.benefits ?? []))];
+                                const deviationCount = vPlans.filter((p) => (p as any).hasDeviation).length;
+                                const fclOverride = v.fclPatternOverride;
+                                const fclLabel = fclOverride ?? fclPolicy.quoteDefault;
+                                const ratePermilleVals = Object.values(rateCards).map((rc) => rc.card?.mphBlendedPermille).filter(Boolean) as number[];
+                                const rateLabel = ratePermilleVals.length
+                                  ? ratePermilleVals.length === 1
+                                    ? `${ratePermilleVals[0].toFixed(2)}`
+                                    : `${Math.min(...ratePermilleVals).toFixed(2)}–${Math.max(...ratePermilleVals).toFixed(2)}`
+                                  : '—';
+                                const isLowest = priceRun && sorted.every((ov) => {
+                                  const op = bundle.actuaryPricing?.byVersion?.[ov.id];
+                                  return !op || priceRun.finalPremiumInclGst <= op.finalPremiumInclGst;
+                                });
+                                const meta = STATUS_META[v.status];
+                                const isBaseline = idx === 0;
+
+                                const cells: Record<string, React.ReactNode> = {
+                                  'Strategy': <span className="capitalize">{getStrategy(vPlans)}</span>,
+                                  'Plans': <span className="text-[11px] leading-snug">{vPlans.length ? vPlans.map((p) => p.name).join(', ') : <span className="italic text-muted-foreground">No plans yet</span>}</span>,
+                                  'Applied rate (‰)': (
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="tabular-nums font-mono text-[12px]">{rateLabel}</span>
+                                    </div>
+                                  ),
+                                  'Coverages': (
+                                    <div className="flex flex-wrap gap-1 py-2">
+                                      {allBenefits.length ? allBenefits.map((b) => (
+                                        <span key={b} className="px-1.5 py-0.5 rounded border text-[10px] font-medium bg-emerald-50 text-emerald-700 border-emerald-200">{b}</span>
+                                      )) : <span className="text-[11px] italic text-muted-foreground">None</span>}
+                                    </div>
+                                  ),
+                                  'Total SA': <span className="tabular-nums font-medium text-[12px]">—</span>,
+                                  'FCL (in force)': <span className="tabular-nums font-mono text-[12px]">{fclLabel}</span>,
+                                  'Deviations': (
+                                    <span className="text-[12px]">
+                                      {deviationCount} open
+                                    </span>
+                                  ),
+                                  'Annual premium': (
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="text-[15px] font-bold tabular-nums">
+                                        {priceRun ? `₹${(priceRun.finalPremiumInclGst / 100000).toFixed(2)} L` : '—'}
+                                      </span>
+                                      {isLowest && priceRun && (
+                                        <span className="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded border tracking-wider bg-emerald-50 text-emerald-700 border-emerald-200">lowest</span>
+                                      )}
+                                    </div>
+                                  ),
+                                  'Actions': (
+                                    <div className="flex flex-col gap-1.5 w-full">
+                                      <Button size="sm" className="w-full gap-1.5 h-8 text-[12px]" onClick={() => setSelectedVersionId(v.id)}>
+                                        Open version <ArrowRight className="size-3" />
+                                      </Button>
+                                      <div className="flex items-center justify-center gap-1 text-[10px] text-muted-foreground">
+                                        <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold border', meta.className)}>{meta.label}</span>
+                                      </div>
+                                    </div>
+                                  ),
+                                };
+
+                                return (
+                                  <div key={v.id} className="min-w-[220px] flex-1 rounded-xl bg-card border border-border shadow-sm flex flex-col overflow-hidden">
+                                    {/* Version header */}
+                                    <div className="p-4 border-b border-border/40 flex flex-col justify-between" style={{ minHeight: '104px' }}>
+                                      <div className="flex items-start justify-between gap-2">
+                                        <div>
+                                          <div className="flex items-center gap-1.5 mb-0.5">
+                                            <span className="text-[15px] font-bold text-foreground">V{v.versionNo}</span>
+                                            {isBaseline && <span className="text-[9px] uppercase font-bold tracking-wider text-muted-foreground px-1.5 py-0.5 rounded bg-muted">Baseline</span>}
+                                          </div>
+                                          <div className="text-[11px] text-muted-foreground italic truncate max-w-[160px]">{v.name}</div>
+                                        </div>
+                                        <span className={cn('text-[9px] uppercase font-bold px-1.5 py-0.5 rounded tracking-wider border', meta.className)}>{meta.label}</span>
+                                      </div>
+                                      <button type="button" className="inline-flex items-center gap-1 text-[10px] font-bold text-muted-foreground hover:text-foreground uppercase tracking-wider transition-colors mt-2">
+                                        ☆ Set as primary
+                                      </button>
+                                    </div>
+                                    {/* Data rows */}
+                                    <div className="divide-y divide-border/40 flex flex-col">
+                                      {ROW_LABELS.map((label) => (
+                                        <div key={label} className={cn(
+                                          'flex items-center px-4 text-[12px] text-muted-foreground',
+                                          ROW_HEIGHTS[label] ?? 'h-12',
+                                          label === 'Annual premium' ? 'bg-muted/30 font-semibold' : '',
+                                        )}>
+                                          {/* Show label on mobile */}
+                                          <div className="flex-1 min-w-0">
+                                            <span className="sm:hidden text-[9px] font-bold uppercase tracking-wider text-muted-foreground/60 block mb-0.5">{label}</span>
+                                            {cells[label]}
+                                          </div>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })()}
+
+                      {/* Footer legend */}
+                      <div className="flex items-center justify-between text-[11px] text-muted-foreground px-1 pt-3 border-t border-border/40 mt-2">
+                        <div>Showing {quoteVersions.length} version{quoteVersions.length !== 1 ? 's' : ''}.</div>
+                        <div className="flex gap-4">
+                          <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-emerald-500 inline-block" /> Best value</span>
+                          <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-primary inline-block" /> Baseline (V1)</span>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    /* ── Cards grid ── */
+                    <div className="p-4">
+                      {quoteVersions.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center py-16 gap-3 text-center">
+                          <GitPullRequest className="size-8 text-muted-foreground/30" />
+                          <p className="text-sm text-muted-foreground">No versions yet</p>
+                          <Button size="sm" onClick={handleCreateVersion} disabled={creatingVersion} className="gap-1">
+                            <Plus className="size-3" /> Create first version
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex gap-4 overflow-x-auto pb-2">
+                          {[...quoteVersions].sort((a, b) => b.versionNo - a.versionNo).map((v) => {
+                            const vVersionPlans = plans.filter((p) => p.quoteVersionId === v.id);
+                            const vPriceRun = bundle.actuaryPricing?.byVersion?.[v.id] ?? null;
+                            const fclOverride = v.fclPatternOverride;
+                            const fclDefault = fclPolicy.quoteDefault;
+                            const fclLabel = fclOverride
+                              ? fclOverride
+                              : `Inherit (${fclDefault === 'NONE' ? 'None — all to reinsurer' : fclDefault})`;
+                            return (
+                              <div key={v.id} className="w-72 shrink-0">
+                                <VersionOverviewCard
+                                  version={v}
+                                  rfqId={rfqId}
+                                  isActive={v.id === featuredVersion?.id}
+                                  versionPlans={vVersionPlans}
+                                  priceRun={vPriceRun ? {
+                                    finalPremiumInclGst: vPriceRun.finalPremiumInclGst,
+                                    perLifePremium: vPriceRun.perLifePremium,
+                                    breakEvenFloor: vPriceRun.breakEvenFloor,
+                                    lives: vPriceRun.lives,
+                                  } : undefined}
+                                  fclLabel={fclLabel}
+                                  bufferPct={mphAppetite?.maxDiscountPct ?? 0}
+                                  isCreating={creatingVersion}
+                                  onOpen={() => setSelectedVersionId(v.id)}
+                                  onDuplicate={handleCreateVersion}
+                                />
+                              </div>
+                            );
+                          })}
                         </div>
                       )}
                     </div>
-
-                    {/* Other Active Versions */}
-                    {otherActiveVersions.length > 0 && (
-                      <div>
-                        <div className="flex items-center justify-between mb-3">
-                          <h3 className="text-sm font-semibold text-foreground">Other Active Versions</h3>
-                        </div>
-                        <div className="flex flex-col gap-2">
-                          {otherActiveVersions.map((v) => (
-                            <RfqSecondaryVersionCard
-                              key={v.id}
-                              version={v}
-                              priceEntry={profitability.pricedVersions.find((p) => p.versionId === v.id)}
-                              planNames={plans.filter((p) => p.quoteVersionId === v.id).map((p) => p.name)}
-                              onOpen={() => router.push(`/policy/quotes/${rfqId}/${v.id}`)}
-                            />
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Drafts */}
-                    {draftVersions.length > 0 && (
-                      <div>
-                        <div className="flex items-center justify-between mb-3">
-                          <h3 className="text-sm font-semibold text-foreground">Drafts</h3>
-                        </div>
-                        <div className="flex flex-col gap-2">
-                          {draftVersions.map((v) => (
-                            <RfqSecondaryVersionCard
-                              key={v.id}
-                              version={v}
-                              priceEntry={profitability.pricedVersions.find((p) => p.versionId === v.id)}
-                              planNames={plans.filter((p) => p.quoteVersionId === v.id).map((p) => p.name)}
-                              onOpen={() => router.push(`/policy/quotes/${rfqId}/${v.id}`)}
-                            />
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Closed Versions accordion */}
-                    {terminalVersions.length > 0 && (
-                      <div className="rounded-xl border border-border/40 overflow-hidden">
-                        <button
-                          className="w-full flex items-center justify-between px-4 py-3 bg-muted/20 hover:bg-muted/40 transition-colors"
-                          onClick={() => setTerminalOpen((prev) => !prev)}
-                        >
-                          <h3 className="text-sm font-semibold text-foreground">Closed Versions</h3>
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs text-muted-foreground">{terminalVersions.length} version{terminalVersions.length !== 1 ? 's' : ''}</span>
-                            {terminalOpen ? <ChevronUp className="size-4 text-muted-foreground" /> : <ChevronDown className="size-4 text-muted-foreground" />}
-                          </div>
-                        </button>
-                        {terminalOpen && (
-                          <div className="divide-y divide-border/40">
-                            {[...terminalVersions].sort((a, b) => b.versionNo - a.versionNo).map((v) => (
-                              <RfqTerminalVersionRow key={v.id} version={v} onOpen={() => router.push(`/policy/quotes/${rfqId}/${v.id}`)} />
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </>
-                )}
-
-              </div>
-            )}
-
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+          ) : (
+          <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4">
             {middleTab === 'quote-info' && (
               <KeyDataTab autoEdit={pendingEditTab === 'quote-info'} onAutoEditTriggered={() => setPendingEditTab(null)} />
             )}
@@ -5451,17 +7110,14 @@ function Rfq2DetailInner() {
               <SubsidiariesTab />
             )}
 
-            {middleTab === 'claims-experience' && (
-              <ClaimsExperienceTab />
-            )}
-
             {middleTab === 'headcount' && (
               <HeadcountTab autoEdit={pendingEditTab === 'headcount'} onAutoEditTriggered={() => setPendingEditTab(null)} />
             )}
 
-            {middleTab === 'census' && (
-              <CensusTab />
-            )}
+            {/* Census — always mounted, hidden when not active to preserve state across tab switches */}
+            <div className={middleTab === 'census' ? 'contents' : 'hidden'}>
+              <QuoteCensusRevamp />
+            </div>
 
             {middleTab === 'deal-summary' && <DealCockpitTab onSwitchTab={(tab, edit) => { setMiddleTab(tab); if (edit) setPendingEditTab(tab); }} />}
 
@@ -5471,8 +7127,95 @@ function Rfq2DetailInner() {
 
             {middleTab === 'notes' && <NotesTab proposalId={rfqId} />}
 
+            {middleTab === 'negotiation' && (
+              <NegotiationTabContent rfqId={rfqId} versionId={selectedVersionId ?? featuredVersion?.id ?? ''} />
+            )}
+
+            {middleTab === 'frozen-versions' && (
+              <div className="flex flex-col gap-4 px-4 py-4">
+                <div className="flex items-center gap-2">
+                  <Lock className="size-4 text-muted-foreground shrink-0" />
+                  <h2 className="text-sm font-semibold text-foreground">Frozen Versions</h2>
+                </div>
+                {(() => {
+                  const frozen = quoteVersions.filter((v) => v.status === VersionStatus.FROZEN);
+                  if (frozen.length === 0) {
+                    return (
+                      <div className="rounded-xl border border-dashed border-border/40 bg-muted/10 px-4 py-12 flex flex-col items-center gap-2 text-center">
+                        <Lock className="size-6 text-muted-foreground/30" />
+                        <p className="text-sm text-muted-foreground">No frozen versions yet.</p>
+                        <p className="text-xs text-muted-foreground/60">Freeze a version once the broker has aligned on terms.</p>
+                      </div>
+                    );
+                  }
+                  return (
+                    <div className="flex flex-col gap-3">
+                      {frozen.sort((a, b) => b.versionNo - a.versionNo).map((v) => {
+                        const priceRun = bundle.actuaryPricing?.byVersion?.[v.id] ?? null;
+                        const vPlans = plans.filter((p) => p.quoteVersionId === v.id);
+                        return (
+                          <div key={v.id} className="rounded-xl border border-border bg-card px-4 py-3.5 flex flex-col gap-2">
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-bold text-foreground">V{v.versionNo}</span>
+                                <span className="text-[9px] font-semibold bg-violet-50 text-violet-700 border border-violet-200 rounded-full px-1.5 py-0.5 flex items-center gap-0.5">
+                                  <Lock className="size-2" /> Frozen
+                                </span>
+                              </div>
+                              <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => router.push(`/policy/quotes/${rfqId}/${v.id}`)}>
+                                Open <ArrowRight className="size-3" />
+                              </Button>
+                            </div>
+                            <p className="text-sm font-semibold text-foreground">{v.name}</p>
+                            {v.note && <p className="text-xs text-muted-foreground">{v.note}</p>}
+                            <div className="grid grid-cols-3 gap-3 pt-1">
+                              <div><p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-0.5">Plans</p><p className="text-sm font-semibold">{vPlans.length}</p></div>
+                              <div><p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-0.5">Premium</p><p className="text-sm font-semibold">{priceRun ? `₹${(priceRun.finalPremiumInclGst / 100000).toFixed(1)}L` : '—'}</p></div>
+                              <div><p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-0.5">Loss Ratio</p><p className="text-sm font-semibold">{priceRun ? `${(priceRun.modelFactor * 100).toFixed(1)}%` : '—'}</p></div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
+
             {/* middleTab === 'audit' && <AuditLogTab /> */}
           </div>
+          )}
+
+          {/* ── Workflow footer nav ─────────────────────────────────────────── */}
+          {(() => {
+            const WORKFLOW_TABS: (typeof middleTab)[] = ['quote-setup', 'documents', 'census', 'versions', 'negotiation'];
+            const wIdx = WORKFLOW_TABS.indexOf(middleTab);
+            if (wIdx === -1) return null;
+            const prevKey = wIdx > 0 ? WORKFLOW_TABS[wIdx - 1] : null;
+            const nextKey = wIdx < WORKFLOW_TABS.length - 1 ? WORKFLOW_TABS[wIdx + 1] : null;
+            const prevLabel = MIDDLE_TABS.find(t => t.key === prevKey)?.label;
+            const nextLabel = MIDDLE_TABS.find(t => t.key === nextKey)?.label;
+            return (
+              <div className="shrink-0 bg-background border-t border-border/40 px-4 py-2.5 flex items-center justify-between">
+                <div>
+                  {prevKey && (
+                    <Button variant="secondary" size="sm" onClick={() => setMiddleTab(prevKey)} className="gap-1.5">
+                      <ArrowLeft className="size-3.5" />
+                      {prevLabel}
+                    </Button>
+                  )}
+                </div>
+                <div>
+                  {nextKey && (
+                    <Button variant="secondary" size="sm" onClick={() => setMiddleTab(nextKey)} className="gap-1.5">
+                      {nextLabel}
+                      <ArrowRight className="size-3.5" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
         </div>
 
         {/* Right — Readiness */}

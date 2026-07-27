@@ -1,12 +1,54 @@
 'use client';
 
-import { Lock, Info, CheckCircle2, AlertCircle, XCircle, CreditCard, Landmark, MapPin, Mail, Phone, Hash, ShieldCheck, ShieldAlert, ShieldX, ArrowRight, Copy, X, Search, UserPlus, Building, Users, Settings2, Plus, Pencil } from 'lucide-react';
+import { Lock, Info, CheckCircle2, AlertCircle, XCircle, CreditCard, Landmark, MapPin, Mail, Phone, Hash, ShieldCheck, ShieldAlert, ShieldX, ArrowRight, Copy, X, Search, UserPlus, Building, Users, Settings2, Plus, Pencil, Inbox, Clock, Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import type { ConfigTabData } from './config-tab';
 import { useProposalConfigStore } from '@/stores/proposalConfigStore';
 import { usePartyVerifStore } from '@/stores/partyVerifStore';
 import { useState, useEffect } from 'react';
+
+// ─── VAN request store (module-level, survives tab switches) ──────────────────
+type VanRequestState = 'NONE' | 'PENDING' | 'ADDED';
+const _vanRequestStore = new Map<string, VanRequestState>();
+const _vanListeners = new Set<() => void>();
+function setVanState(proposalId: string, state: VanRequestState) {
+  _vanRequestStore.set(proposalId, state);
+  _vanListeners.forEach(fn => fn());
+}
+function useVanRequestState(proposalId?: string): [VanRequestState, (s: VanRequestState) => void] {
+  const [state, setState] = useState<VanRequestState>(
+    () => (proposalId ? _vanRequestStore.get(proposalId) : undefined) ?? 'NONE'
+  );
+  useEffect(() => {
+    const handler = () => setState((proposalId ? _vanRequestStore.get(proposalId) : undefined) ?? 'NONE');
+    _vanListeners.add(handler);
+    return () => { _vanListeners.delete(handler); };
+  }, [proposalId]);
+  const set = (s: VanRequestState) => { if (proposalId) setVanState(proposalId, s); };
+  return [state, set];
+}
+
+// ─── Preferred intermediary store (module-level) ──────────────────────────────
+// Maps proposalId → index of preferred intermediary
+const _preferredStore = new Map<string, number>();
+const _preferredListeners = new Set<() => void>();
+function setPreferred(proposalId: string, idx: number) {
+  _preferredStore.set(proposalId, idx);
+  _preferredListeners.forEach(fn => fn());
+}
+function usePreferredIntermediary(proposalId?: string): [number | undefined, (idx: number) => void] {
+  const [idx, setIdx] = useState<number | undefined>(
+    () => proposalId ? _preferredStore.get(proposalId) : undefined
+  );
+  useEffect(() => {
+    const handler = () => setIdx(proposalId ? _preferredStore.get(proposalId) : undefined);
+    _preferredListeners.add(handler);
+    return () => { _preferredListeners.delete(handler); };
+  }, [proposalId]);
+  const set = (i: number) => { if (proposalId) setPreferred(proposalId, i); };
+  return [idx, set];
+}
 
 // ─── Party link cache (survives tab switches, cleared on page reload) ─────────
 type PartyEntry = typeof PARTY_REGISTRY[number];
@@ -109,7 +151,7 @@ function ClientSearchPanel({ proposalId, employerName, quoteSnapshot, onLinked, 
                     <span className="shrink-0 font-mono text-caption-sm font-semibold text-foreground/70 bg-muted border border-border px-2 py-0.5 rounded-md">{pending.partyRef}</span>
                   </div>
                   <p className="flex items-center gap-1.5 mt-0.5 font-mono text-body-sm text-muted-foreground">
-                    <Hash className="size-3 shrink-0" />{pending.cin}
+                    CIN: {pending.cin}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 mt-4 flex-wrap">
@@ -398,12 +440,6 @@ function MphIdentityPanel({ mph, configData, proposalId, kycRequirementId, propo
                 </span>
               )}
             </div>
-            {mph.cin && (
-              <p className="flex items-center gap-1.5 mt-0.5 font-mono text-body-sm text-muted-foreground">
-                <Hash className="size-3 shrink-0" />
-                {mph.cin}
-              </p>
-            )}
           </div>
           {/* Profile badge + action — top right */}
           <div className="flex items-center gap-2 shrink-0">
@@ -647,6 +683,123 @@ function VanDetailsPanel({ van, onShowVanEmail }: { van: VanDetails; onShowVanEm
       </div>
     </div>
   );
+}
+
+// ─── VAN Section (handles all 3 states) ──────────────────────────────────────
+
+// Pre-seeded VAN for when the demo "approves" the request for PRO-2026-0131
+const PRO_0131_VAN: VanDetails = {
+  primary: {
+    bankName:         'Kotak Mahindra Bank',
+    accountType:      'Current',
+    accountName:      'Novus Retail Pvt. Ltd.',
+    virtualAccountNo: '9060010015000131',
+    ifsc:             'KKBK0000137',
+    micr:             '400485001',
+    swift:            'KKBKINBBXXX',
+    bankAddress:      'Kotak Mahindra Bank, Goregaon Branch, Mumbai – 400 063',
+  },
+};
+
+function VanSection({
+  van: seedVan,
+  proposalId,
+  onShowVanEmail,
+}: {
+  van?: VanDetails;
+  proposalId?: string;
+  onShowVanEmail?: () => void;
+}) {
+  const [vanState, setVanState] = useVanRequestState(proposalId);
+
+  // If seed data already has a VAN (other proposals), always show it
+  if (seedVan) {
+    return <VanDetailsPanel van={seedVan} onShowVanEmail={onShowVanEmail} />;
+  }
+
+  // ── Empty state ──
+  if (vanState === 'NONE') {
+    return (
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between">
+          <p className="text-body font-semibold text-foreground">VAN Details</p>
+        </div>
+        <div className="rounded-xl border border-dashed border-border/50 bg-muted/10 px-5 py-10 flex flex-col items-center gap-3 text-center" style={{ maxWidth: '50%' }}>
+          <div className="size-10 rounded-full bg-muted/50 flex items-center justify-center">
+            <Inbox className="size-5 text-muted-foreground/40" />
+          </div>
+          <div>
+            <p className="text-body font-medium text-foreground">No VAN assigned yet</p>
+            <p className="text-body-sm text-muted-foreground mt-0.5">Request a Virtual Account Number from treasury</p>
+          </div>
+          <Button size="sm" variant="outline" className="mt-1 gap-1.5" onClick={() => setVanState('PENDING')}>
+            <CreditCard className="size-3.5" /> Request VAN
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Pending state ──
+  if (vanState === 'PENDING') {
+    return (
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between">
+          <p className="text-body font-semibold text-foreground">VAN Details</p>
+        </div>
+        <div style={{ maxWidth: '50%' }}>
+          <div className="rounded-2xl bg-muted/50 p-2 flex flex-col gap-2">
+            {/* Mirrors BankCard layout exactly, but with placeholder rectangles */}
+            <div
+              className="relative rounded-xl p-4 overflow-hidden select-none border border-border/30"
+              style={{ background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 40%, #f1f3f5 70%, #dee2e6 100%)' }}
+            >
+              <div className="absolute inset-0" style={{ backgroundImage: 'radial-gradient(circle, rgba(0,0,0,0.04) 1px, transparent 1px)', backgroundSize: '18px 18px' }} />
+              {/* Top row: icon + placeholder name + Pending badge */}
+              <div className="relative flex items-start justify-between mb-5">
+                <div className="flex items-center gap-2">
+                  <Landmark className="size-5 text-zinc-300" />
+                  <div className="h-4 w-28 rounded bg-zinc-200/80" />
+                </div>
+                <button
+                  type="button"
+                  title="Click to simulate treasury approval"
+                  onClick={() => setVanState('ADDED')}
+                  className="inline-flex items-center gap-1.5 text-caption font-semibold px-2.5 py-0.5 rounded-full border bg-amber-100 text-amber-700 border-amber-300 hover:bg-amber-200 transition-colors cursor-pointer shrink-0"
+                >
+                  <span className="size-1.5 rounded-full bg-amber-400 animate-pulse shrink-0" />
+                  Pending Approval
+                </button>
+              </div>
+              {/* Virtual account number placeholder */}
+              <div className="h-6 w-48 rounded bg-zinc-200/80 mb-4" />
+              {/* Account name placeholder */}
+              <div className="h-3 w-36 rounded bg-zinc-200/60 mb-4" />
+              {/* Codes grid */}
+              <div className="relative grid grid-cols-3 gap-2 pt-3 border-t border-zinc-300/60">
+                {['IFSC', 'MICR', 'SWIFT'].map(lbl => (
+                  <div key={lbl} className="flex flex-col gap-0.5">
+                    <span className="text-micro uppercase tracking-wide font-semibold text-zinc-300">{lbl}</span>
+                    <div className="h-3 rounded bg-zinc-200/80 w-4/5" />
+                  </div>
+                ))}
+              </div>
+            </div>
+            {/* Address row placeholder */}
+            <div className="flex items-start gap-2 px-1 pb-2">
+              <MapPin className="size-3 shrink-0 mt-0.5 text-zinc-300" />
+              <div className="h-3 w-40 rounded bg-zinc-200/60" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Added state — show the VAN card ──
+  const resolvedVan = proposalId === 'PRO-2026-0131' ? PRO_0131_VAN : undefined;
+  if (!resolvedVan) return null;
+  return <VanDetailsPanel van={resolvedVan} onShowVanEmail={onShowVanEmail} />;
 }
 
 // ─── Snapshot status banner ───────────────────────────────────────────────────
@@ -940,7 +1093,7 @@ export function PartiesTab({
   configData?: ConfigTabData;
   proposalId?: string;
   employerName?: string;
-  quoteSnapshot?: { quoteId: string; quoteVersionId: string; handoffAt: string; broker?: string; intermediaries?: { role: string; name: string }[]; insurer?: string; tpa?: string; productName?: string };
+  quoteSnapshot?: { quoteId: string; quoteVersionId: string; handoffAt: string; broker?: string; intermediaries?: { role: string; name: string; code?: string; preferred?: boolean }[]; insurer?: string; tpa?: string; productName?: string };
   onShowVanEmail?: () => void;
   onGoToConfig?: () => void;
   kycRequirementId?: string;
@@ -1023,41 +1176,61 @@ export function PartiesTab({
           </div>
 
           {/* Intermediary Details — directly below party card */}
-          {quoteSnapshot && (quoteSnapshot.broker || (quoteSnapshot.intermediaries && quoteSnapshot.intermediaries.length > 0)) && (
-            <div className="flex flex-col gap-3">
-              <p className="text-body font-semibold text-foreground">Intermediary Details</p>
+          {quoteSnapshot && (quoteSnapshot.broker || (quoteSnapshot.intermediaries && quoteSnapshot.intermediaries.length > 0)) && (() => {
+            const ints = quoteSnapshot.intermediaries ?? (quoteSnapshot.broker ? [{ role: 'Broker', name: quoteSnapshot.broker }] : []);
+            // Seed-preferred index (first one with preferred:true, fallback to 0)
+            const seedPreferredIdx = Math.max(0, ints.findIndex(i => i.preferred));
+            const [preferredOverride, setPreferredOverride] = usePreferredIntermediary(proposalId);
+            const preferredIdx = preferredOverride ?? seedPreferredIdx;
 
-              {/* All intermediaries as individual cards */}
-              <div className={cn('grid gap-3', (quoteSnapshot.intermediaries?.length ?? 0) > 1 ? 'grid-cols-2' : 'grid-cols-1')} style={(quoteSnapshot.intermediaries?.length ?? 0) <= 1 ? { maxWidth: 320 } : undefined}>
-                {quoteSnapshot.intermediaries && quoteSnapshot.intermediaries.length > 0 ? (
-                  quoteSnapshot.intermediaries.map((int, i) => (
-                    <div key={i} className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex items-center gap-2">
-                      <div className="flex flex-col gap-0.5 flex-1 min-w-0">
-                        <p className="text-caption-sm text-muted-foreground">{int.role}</p>
-                        <p className="text-body-sm font-semibold text-foreground leading-snug">{int.name}</p>
+            return (
+              <div className="flex flex-col gap-3">
+                <p className="text-body font-semibold text-foreground">Intermediary Details</p>
+                <div className={cn('grid gap-3', ints.length > 1 ? 'grid-cols-2' : 'grid-cols-1')} style={ints.length <= 1 ? { maxWidth: 320 } : undefined}>
+                  {ints.map((int, i) => {
+                    const isPreferred = i === preferredIdx;
+                    return (
+                      <div key={i} className={cn('rounded-lg border px-3 py-2.5 flex items-start gap-2 transition-colors', isPreferred ? 'border-foreground/20 bg-muted/10' : 'border-border/30 bg-muted/5')}>
+                        <div className="flex flex-col gap-0.5 flex-1 min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <p className="text-caption-sm text-muted-foreground">{int.role}</p>
+                            {isPreferred && (
+                              <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-amber-600 bg-amber-50 border border-amber-200 px-1.5 py-0 rounded-full leading-5">
+                                <Star className="size-2.5 fill-amber-400 text-amber-400" />
+                                Preferred
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-body-sm font-semibold text-foreground leading-snug">{int.name}</p>
+                          {int.code && (
+                            <p className="font-mono text-caption-sm text-muted-foreground/70 mt-0.5">{int.code}</p>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0 mt-0.5">
+                          {!isPreferred && (
+                            <Button
+                              variant="ghost" size="sm"
+                              className="size-7 p-0 text-muted-foreground/40 hover:text-amber-500"
+                              title="Set as preferred"
+                              onClick={() => setPreferredOverride(i)}
+                            >
+                              <Star className="size-3.5" />
+                            </Button>
+                          )}
+                          <Button variant="ghost" size="sm" className="size-7 p-0 text-muted-foreground hover:text-foreground">
+                            <Pencil className="size-3.5" />
+                          </Button>
+                        </div>
                       </div>
-                      <Button variant="ghost" size="sm" className="shrink-0 size-7 p-0 text-muted-foreground hover:text-foreground">
-                        <Pencil className="size-3.5" />
-                      </Button>
-                    </div>
-                  ))
-                ) : quoteSnapshot.broker ? (
-                  <div className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex items-center gap-2">
-                    <div className="flex flex-col gap-0.5 flex-1 min-w-0">
-                      <p className="text-caption-sm text-muted-foreground">Broker</p>
-                      <p className="text-body-sm font-semibold text-foreground leading-snug">{quoteSnapshot.broker}</p>
-                    </div>
-                    <Button variant="ghost" size="sm" className="shrink-0 size-7 p-0 text-muted-foreground hover:text-foreground">
-                      <Pencil className="size-3.5" />
-                    </Button>
-                  </div>
-                ) : null}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* VAN details — full width below */}
-          {effectiveParties.van && <VanDetailsPanel van={effectiveParties.van} onShowVanEmail={onShowVanEmail} />}
+          <VanSection van={effectiveParties.van} proposalId={proposalId} onShowVanEmail={onShowVanEmail} />
         </div>
       </div>
     </div>

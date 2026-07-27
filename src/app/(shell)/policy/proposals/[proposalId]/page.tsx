@@ -476,11 +476,21 @@ export default function ProposalDetailPage() {
     return 'OPEN';
   }
   const _billed = proposal.domain?.funds?.billed ?? 0;
+  // Derive KYC gate status from domain sub-statuses (mirrors overview-tab PolicyGates)
+  const _kycFromReq = _gateStatus('KYC_VERIFICATION');
+  const _kycGate = (() => {
+    if (_kycFromReq === 'CLOSED' || _kycFromReq === 'WAIVED' || _kycFromReq === 'BLOCKED') return _kycFromReq;
+    const p = proposal.domain?.parties;
+    const allDone = p?.kycStatus === 'VERIFIED' && p?.sanctionStatus === 'CLEAN' && p?.vanStatus === 'ADDED';
+    const anyDone = p?.kycStatus === 'VERIFIED' || p?.sanctionStatus === 'CLEAN' || p?.vanStatus === 'ADDED';
+    if (allDone) return 'CLOSED' as const;
+    if (anyDone) return 'IN_PROGRESS' as const;
+    return _kycFromReq;
+  })();
   const _gateStatuses = [
-    _gateStatus('KYC_VERIFICATION'),
+    _kycGate,
     _gateStatus('PROPOSAL_CONFIG'),
     _gateStatus('CENSUS_PRICING'),
-    _reqByType.has('INVOICE') ? _gateStatus('INVOICE') : (_billed > 0 ? 'CLOSED' as const : 'OPEN' as const),
     _gateStatus('FUNDS_RECEIPT'),
     _gateStatus('DOCUMENT_COLLECTION'),
   ];
@@ -695,6 +705,19 @@ export default function ProposalDetailPage() {
                   ?.filter((l: { status: string }) => l.status === 'REALIZED' || l.status === 'PARTIAL')
                   ?.reduce((s: number, l: { collectedAmount?: number }) => s + (l.collectedAmount ?? 0), 0)}
                 floatBalance={proposal.fundsTab?.floatBalance}
+                mph={proposal.partiesTab?.mph ? {
+                  companyName:       proposal.partiesTab.mph.companyName,
+                  gstin:             proposal.partiesTab.mph.gstin,
+                  registeredAddress: proposal.partiesTab.mph.registeredAddress,
+                } : undefined}
+                van={proposal.partiesTab?.van ? {
+                  primary: {
+                    bankName:         proposal.partiesTab.van.primary.bankName,
+                    accountName:      proposal.partiesTab.van.primary.accountName,
+                    virtualAccountNo: proposal.partiesTab.van.primary.virtualAccountNo,
+                    ifsc:             proposal.partiesTab.van.primary.ifsc,
+                  },
+                } : undefined}
                 onGoToParties={() => setTab('parties')}
                 onGoToCensus={() => setTab('census')}
               />

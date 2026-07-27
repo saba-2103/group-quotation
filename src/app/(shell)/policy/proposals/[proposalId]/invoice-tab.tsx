@@ -312,6 +312,8 @@ export interface InvoiceEditingColProps {
   billedAmount?: number;
   receivedAmount?: number;
   floatBalance?: number;
+  mph?: { companyName?: string; registeredAddress?: string; gstin?: string };
+  van?: { primary: { bankName: string; accountName: string; virtualAccountNo?: string; ifsc?: string } };
   onGoToParties?: () => void;
   onGoToCensus?: () => void;
 }
@@ -324,13 +326,27 @@ export function InvoiceEditingCol({
   billedAmount,
   receivedAmount,
   floatBalance,
+  mph,
+  van,
   onGoToParties,
   onGoToCensus,
 }: InvoiceEditingColProps) {
-  const [amountMode, setAmountMode] = useState<'full' | 'remaining' | 'custom'>('full');
+  // ── Form fields state ──
+  const [useBhartiAxa, setUseBhartiAxa] = useState(true);
+  const [companyName, setCompanyName] = useState('Bharti AXA Life Insurance Co. Ltd.');
+  const [companyAddress, setCompanyAddress] = useState('Unit 12B, 12th Floor, One BKC, Bandra Kurla Complex, Bandra East, Mumbai – 400 051');
+  const [companyBranchAddress, setCompanyBranchAddress] = useState('');
+  const [companyGstin, setCompanyGstin] = useState('27AAAAI1234F1Z5');
+  const [mphName, setMphName] = useState(mph?.companyName ?? '');
+  const [mphAddress, setMphAddress] = useState(mph?.registeredAddress ?? '');
+  const [mphGstin, setMphGstin] = useState(mph?.gstin ?? '');
+  const [placeOfSupply, setPlaceOfSupply] = useState('');
+  const [hsnCode, setHsnCode] = useState('997132');
+  const [selectedVan, setSelectedVan] = useState<'van1' | 'van2' | 'generic'>('van1');
+
+  // ── Amount + panel state ──
+  const [amountMode, setAmountMode] = useState<'quoted' | 'calculated' | 'remaining' | 'custom'>('quoted');
   const [customAmt, setCustomAmt] = useState('');
-  const [gstMode, setGstMode] = useState<'incl' | 'excl'>('incl');
-  const [source, setSource] = useState<'quote' | 'census'>(census && census.priced > 0 ? 'census' : 'quote');
   const [panel, setPanel] = useState<'create' | 'history'>('create');
   const history = useInvoiceHistory(proposalId);
   const [selectedInvoiceNo, setSelectedInvoiceNoLocal] = useState<string | null>(
@@ -342,37 +358,36 @@ export function InvoiceEditingCol({
     if (proposalId) setSelectedInvoice(proposalId, no);
   };
 
-  // Keep first selected when history loads/changes
   useEffect(() => {
     if (history.length > 0 && !selectedInvoiceNo) setSelectedInvoiceNo(history[0].invoiceNo);
   }, [history, selectedInvoiceNo]);
 
-  const censusDone   = census && census.priced > 0;
-  const fullAmt      = billedAmount ?? quoteSnapshot?.quotedPremium ?? 0;
-  const gwpInclGst   = billedAmount ? billedAmount + Math.round(billedAmount * 0.18) : (quoteSnapshot?.quotedPremium ?? 0);
-  const paidAmt      = receivedAmount ?? 0;
-  const remaining    = Math.max(0, fullAmt - paidAmt - (floatBalance ?? 0));
+  // Sync MPH fields when prop changes
+  useEffect(() => { if (mph?.companyName) setMphName(mph.companyName); }, [mph?.companyName]);
+  useEffect(() => { if (mph?.registeredAddress) setMphAddress(mph.registeredAddress); }, [mph?.registeredAddress]);
+  useEffect(() => { if (mph?.gstin) setMphGstin(mph.gstin); }, [mph?.gstin]);
 
-  // Sync preview state whenever selection changes
+  const gwpInclGst    = billedAmount ? billedAmount + Math.round(billedAmount * 0.18) : 0;
+  const paidAmt       = receivedAmount ?? 0;
+  const remaining     = Math.max(0, (billedAmount ?? 0) - paidAmt - (floatBalance ?? 0));
   const quotedPremium = quoteSnapshot?.quotedPremium ?? 0;
-  const computeCustomTotal = (raw: string) => {
-    const n = parseFloat(raw.replace(/,/g, '')) || 0;
-    return gstMode === 'excl' ? Math.round(n * 1.18) : n;
+
+  const invoiceAmtForMode = () => {
+    if (amountMode === 'quoted')     return quotedPremium;
+    if (amountMode === 'calculated') return gwpInclGst;
+    if (amountMode === 'remaining')  return remaining;
+    return parseFloat(customAmt.replace(/,/g, '')) || 0;
   };
+
   useEffect(() => {
     if (!proposalId) return;
-    const invoiceAmt = source === 'quote'
-      ? quotedPremium
-      : amountMode === 'remaining' ? remaining
-      : amountMode === 'custom' ? computeCustomTotal(customAmt)
-      : gwpInclGst;
-    // Push 0 when custom+empty so preview blanks out
-    setPreviewState(proposalId, { amount: invoiceAmt, source, billedAmount: source === 'quote' ? undefined : billedAmount });
-  }, [proposalId, amountMode, source, customAmt, gstMode, remaining, gwpInclGst, billedAmount, quotedPremium]);
+    setPreviewState(proposalId, { amount: invoiceAmtForMode(), source: 'quote', billedAmount });
+  }, [proposalId, amountMode, customAmt, quotedPremium, gwpInclGst, remaining, billedAmount]);
 
-  function fmtCr(n: number) {
-    return `₹${n.toLocaleString('en-IN')}`;
-  }
+  function fmtCr(n: number) { return `₹${n.toLocaleString('en-IN')}`; }
+
+  const fieldCls = 'w-full rounded-md border border-input bg-background px-3 py-1.5 text-body-sm focus:outline-none focus:ring-2 focus:ring-ring/30';
+  const labelCls = 'text-[10px] font-semibold uppercase tracking-widest text-muted-foreground';
 
   return (
     <div className="shrink-0 min-h-0 border-r border-border/40 bg-muted/5 flex flex-col" style={{ width: '40%' }}>
@@ -397,196 +412,167 @@ export function InvoiceEditingCol({
 
       {/* ── Create Invoice panel ─────────────────────────────────────────── */}
       {panel === 'create' && (<>
-      {/* Scrollable cards */}
       <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-4 pb-2">
         <div className="flex flex-col gap-4">
 
-        {/* ── Party not linked ──────────────────────────────────────────── */}
-        {!partyLinked && (
-          <div className="rounded-xl border border-warning-border bg-warning-subtle/60 px-4 py-3.5 flex items-start gap-3">
-            <AlertTriangle className="size-4 text-amber-600 shrink-0 mt-0.5" />
-            <div className="flex-1 min-w-0">
-              <p className="text-body font-semibold text-amber-900">Client not linked</p>
-              <p className="text-body-sm text-amber-800/80 mt-0.5">A Master Policyholder must be linked before an invoice can be raised.</p>
-              {onGoToParties && (
-                <Button variant="outline" size="sm" className="mt-2.5 gap-1.5 text-amber-800 border-amber-300 hover:bg-amber-100" onClick={onGoToParties}>
-                  <Building className="size-3.5" /> Link Client
-                </Button>
+          {/* Party not linked warning */}
+          {!partyLinked && (
+            <div className="rounded-xl border border-warning-border bg-warning-subtle/60 px-4 py-3.5 flex items-start gap-3">
+              <AlertTriangle className="size-4 text-amber-600 shrink-0 mt-0.5" />
+              <div className="flex-1 min-w-0">
+                <p className="text-body font-semibold text-amber-900">Client not linked</p>
+                <p className="text-body-sm text-amber-800/80 mt-0.5">A Master Policyholder must be linked before an invoice can be raised.</p>
+                {onGoToParties && (
+                  <Button variant="outline" size="sm" className="mt-2.5 gap-1.5 text-amber-800 border-amber-300 hover:bg-amber-100" onClick={onGoToParties}>
+                    <Building className="size-3.5" /> Link Client
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ── Company (Insurer) fields ── */}
+          <div className="rounded-xl border border-border/40 bg-background overflow-hidden">
+            <div className="px-4 py-2.5 border-b border-border/20 bg-muted/20">
+              <p className="text-body-sm font-semibold text-muted-foreground uppercase tracking-wide">Company (Insurer)</p>
+            </div>
+            <div className="px-4 py-3 flex flex-col gap-3">
+              <label className="flex items-center gap-2.5 cursor-pointer">
+                <input type="checkbox" checked={useBhartiAxa}
+                  onChange={(e) => {
+                    setUseBhartiAxa(e.target.checked);
+                    if (e.target.checked) setCompanyName('Bharti AXA Life Insurance Co. Ltd.');
+                  }}
+                  className="accent-blue-600 size-3.5" />
+                <span className="text-body-sm text-foreground">Use company name as <strong>Bharti AXA</strong></span>
+              </label>
+              <div className="flex flex-col gap-1">
+                <label className={labelCls}>Company Name <span className="text-destructive">*</span></label>
+                <input className={fieldCls} value={companyName}
+                  onChange={e => { setCompanyName(e.target.value); setUseBhartiAxa(false); }}
+                  placeholder="Insurer company name" />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className={labelCls}>Company Address</label>
+                <textarea className={`${fieldCls} resize-none`} rows={2} value={companyAddress}
+                  onChange={e => setCompanyAddress(e.target.value)} placeholder="Registered address" />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className={labelCls}>Company Branch Address</label>
+                <input className={fieldCls} value={companyBranchAddress}
+                  onChange={e => setCompanyBranchAddress(e.target.value)} placeholder="Branch / issuing office address" />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className={labelCls}>Company GSTIN</label>
+                <input className={`${fieldCls} font-mono`} value={companyGstin}
+                  onChange={e => setCompanyGstin(e.target.value.toUpperCase())} placeholder="15-digit GSTIN" />
+              </div>
+            </div>
+          </div>
+
+          {/* ── MPH fields ── */}
+          <div className="rounded-xl border border-border/40 bg-background overflow-hidden">
+            <div className="px-4 py-2.5 border-b border-border/20 bg-muted/20">
+              <p className="text-body-sm font-semibold text-muted-foreground uppercase tracking-wide">Master Policyholder (MPH)</p>
+            </div>
+            <div className="px-4 py-3 flex flex-col gap-3">
+              <div className="flex flex-col gap-1">
+                <label className={labelCls}>MPH Name <span className="text-destructive">*</span></label>
+                <input className={fieldCls} value={mphName}
+                  onChange={e => setMphName(e.target.value)} placeholder="Company / policyholder name" />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className={labelCls}>MPH Address</label>
+                <textarea className={`${fieldCls} resize-none`} rows={2} value={mphAddress}
+                  onChange={e => setMphAddress(e.target.value)} placeholder="Registered address" />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className={labelCls}>MPH GSTIN</label>
+                <input className={`${fieldCls} font-mono`} value={mphGstin}
+                  onChange={e => setMphGstin(e.target.value.toUpperCase())} placeholder="15-digit GSTIN" />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className={labelCls}>Place of Supply</label>
+                <input className={fieldCls} value={placeOfSupply}
+                  onChange={e => setPlaceOfSupply(e.target.value)}
+                  placeholder="Auto from address (e.g. Maharashtra)" />
+                <p className="text-[10px] text-muted-foreground">Defaults to state from MPH address if blank.</p>
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className={labelCls}>HSN Code / Service Account</label>
+                <input className={`${fieldCls} font-mono`} value={hsnCode}
+                  onChange={e => setHsnCode(e.target.value)} placeholder="e.g. 997132" />
+              </div>
+            </div>
+          </div>
+
+          {/* ── VAN selection ── */}
+          <div className="rounded-xl border border-border/40 bg-background overflow-hidden">
+            <div className="px-4 py-2.5 border-b border-border/20 bg-muted/20">
+              <p className="text-body-sm font-semibold text-muted-foreground uppercase tracking-wide">Payment Account (VAN)</p>
+            </div>
+            <div className="p-3 flex flex-col gap-1.5">
+              {([
+                { key: 'van1' as const,    label: 'VAN 1',           sub: van?.primary?.bankName ?? 'Primary VAN',    acNo: van?.primary?.virtualAccountNo, ifsc: van?.primary?.ifsc },
+                { key: 'van2' as const,    label: 'VAN 2',           sub: 'Secondary VAN',                            acNo: null, ifsc: null },
+                { key: 'generic' as const, label: 'Generic Account', sub: 'Bharti AXA Pooled',                        acNo: null, ifsc: null },
+              ]).map(({ key, label, sub, acNo, ifsc }) => (
+                <label key={key} className={cn(
+                  'flex items-start gap-2.5 px-3 py-2.5 rounded-lg border cursor-pointer transition-colors',
+                  selectedVan === key ? 'border-blue-300 bg-info-subtle/60' : 'border-border/40 hover:bg-muted/30',
+                )}>
+                  <input type="radio" name="vanMode" checked={selectedVan === key}
+                    onChange={() => setSelectedVan(key)} className="accent-blue-600 mt-0.5" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-body-sm font-medium text-foreground">{label}</p>
+                    <p className="text-caption-sm text-muted-foreground">{sub}</p>
+                    {acNo && <p className="text-caption-sm font-mono text-muted-foreground mt-0.5">{acNo}{ifsc ? ` · ${ifsc}` : ''}</p>}
+                  </div>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {/* ── Invoice Amount ── */}
+          <div className="rounded-xl border border-border/40 bg-background overflow-hidden">
+            <div className="px-4 py-2.5 border-b border-border/20 bg-muted/20">
+              <p className="text-body-sm font-semibold text-muted-foreground uppercase tracking-wide">Invoice Amount</p>
+            </div>
+            <div className="p-3 flex flex-col gap-1.5">
+              {([
+                { key: 'quoted' as const,     label: 'Quoted Premium',          amount: quotedPremium > 0 ? fmtCr(quotedPremium) : undefined },
+                { key: 'calculated' as const, label: 'Total Calculated Premium', amount: gwpInclGst > 0 ? `${fmtCr(gwpInclGst)} incl. GST` : undefined },
+                { key: 'remaining' as const,  label: 'To be Collected',          amount: remaining > 0 ? `${fmtCr(remaining)} incl. GST` : (remaining === 0 && gwpInclGst > 0 ? '✓ Nil' : undefined) },
+                { key: 'custom' as const,     label: 'Custom',                   amount: undefined },
+              ] as const).map(({ key, label, amount }) => (
+                <label key={key} className={cn(
+                  'flex items-center gap-2.5 px-3 py-2.5 rounded-lg border cursor-pointer transition-colors',
+                  amountMode === key ? 'border-blue-300 bg-info-subtle/60' : 'border-border/40 hover:bg-muted/30',
+                )}>
+                  <input type="radio" name="amountMode" checked={amountMode === key}
+                    onChange={() => setAmountMode(key)} className="accent-blue-600" />
+                  <span className="flex-1 text-body-sm font-medium text-foreground">{label}</span>
+                  {amount && <span className="text-body-sm tabular-nums text-muted-foreground">{amount}</span>}
+                </label>
+              ))}
+              {amountMode === 'custom' && (
+                <div className="relative mt-1">
+                  <IndianRupee className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+                  <input type="text" placeholder="Enter amount"
+                    value={customAmt}
+                    onChange={e => {
+                      setCustomAmt(e.target.value);
+                      if (proposalId) {
+                        const n = parseFloat(e.target.value.replace(/,/g, '')) || 0;
+                        setPreviewState(proposalId, { amount: n, source: 'quote', billedAmount });
+                      }
+                    }}
+                    className="w-full pl-8 pr-3 py-2 text-body rounded-lg border border-border/60 bg-background focus:outline-none focus:ring-2 focus:ring-ring/30" />
+                </div>
               )}
             </div>
           </div>
-        )}
 
-        {/* ── Invoice source ───────────────────────────────────────────── */}
-        <div className="grid grid-cols-2 gap-2">
-            {[
-              { key: 'quote' as const,  label: 'Quote Price',  sub: 'From handoff snapshot', Icon: FileText },
-              { key: 'census' as const, label: 'Census Price', sub: 'Post-census pricing',   Icon: Users   },
-            ].map(({ key, label, sub, Icon }) => (
-              <button
-                key={key}
-                onClick={() => { setSource(key); setAmountMode('full'); }}
-                className={cn(
-                  'flex flex-col gap-1 p-3 rounded-lg border text-left transition-colors',
-                  source === key
-                    ? 'border-blue-300 bg-info-subtle/60'
-                    : 'border-border/40 bg-muted/10 hover:bg-muted/30',
-                )}
-              >
-                <div className="flex items-center gap-1.5">
-                  <Icon className="size-3.5 text-muted-foreground" />
-                  <span className="text-body-sm font-semibold text-foreground">{label}</span>
-                  {source === key && <CheckCircle2 className="size-3 text-blue-500 ml-auto" />}
-                </div>
-                <p className="text-caption-sm text-muted-foreground">{sub}</p>
-              </button>
-            ))}
-          </div>
-
-        {/* ── Source data summary ──────────────────────────────────────── */}        {source === 'census' && !censusDone && (
-          <div className="rounded-xl border border-warning-border bg-warning-subtle/60 px-4 py-3.5 flex items-start gap-3">
-            <AlertTriangle className="size-4 text-amber-600 shrink-0 mt-0.5" />
-            <div className="flex-1 min-w-0">
-              <p className="text-body font-semibold text-amber-900">Census not yet priced</p>
-              <p className="text-body-sm text-amber-800/80 mt-0.5">Upload and price the member census before raising a census-based invoice.</p>
-              <Button variant="outline" size="sm" className="mt-2.5 gap-1.5 text-amber-800 border-amber-300 hover:bg-amber-100" onClick={onGoToCensus}>
-                <Users className="size-3.5" /> Go to Census
-              </Button>
-            </div>
-          </div>
-        )}        {source === 'quote' && quoteSnapshot && (
-          <div className="rounded-xl border border-border/40 bg-background overflow-hidden">
-            <div className="px-4 py-3 border-b border-border/20 bg-muted/20">
-              <p className="text-body-sm font-semibold text-muted-foreground uppercase tracking-wide">Quote Data</p>
-              <p className="text-caption-sm font-mono text-muted-foreground/60 mt-0.5">{quoteSnapshot.quoteId} · {quoteSnapshot.quoteVersionId}</p>
-            </div>
-            <div className="divide-y divide-border/20">
-              <div className="flex items-center justify-between px-4 py-2.5 text-body-sm">
-                <span className="text-muted-foreground">Estimated Lives</span>
-                <span className="font-semibold tabular-nums">{quoteSnapshot.quotedLives?.toLocaleString('en-IN') ?? '—'}</span>
-              </div>
-              <div className="flex items-center justify-between px-4 py-2.5 text-body-sm">
-                <span className="text-muted-foreground">Quoted Premium</span>
-                <span className="font-semibold tabular-nums">{quoteSnapshot.quotedPremium ? fmtCr(quoteSnapshot.quotedPremium) : '—'}</span>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {source === 'census' && census && (
-          <div className="rounded-xl border border-border/40 bg-background overflow-hidden">
-            <div className="px-4 py-3 border-b border-border/20 bg-muted/20">
-              <p className="text-body-sm font-semibold text-muted-foreground uppercase tracking-wide">Census Data</p>
-            </div>
-            <div className="divide-y divide-border/20">
-              <div className="flex items-center justify-between px-4 py-2.5 text-body-sm">
-                <span className="text-muted-foreground">Lives (priced)</span>
-                <span className="font-semibold tabular-nums">{census.priced.toLocaleString('en-IN')} / {census.total.toLocaleString('en-IN')}</span>
-              </div>
-              <div className="flex items-center justify-between px-4 py-2.5 text-body-sm">
-                <span className="text-muted-foreground">Priced Premium</span>
-                <div className="text-right">
-                  <span className="font-semibold tabular-nums">{billedAmount ? fmtCr(gwpInclGst) : '—'}</span>
-                  {billedAmount && <p className="text-caption-sm text-muted-foreground">incl. GST</p>}
-                </div>
-              </div>
-              <div className="flex items-center justify-between px-4 py-2.5 text-body-sm">
-                <span className="text-muted-foreground">To be collected</span>
-                <div className="text-right">
-                  <span className={cn('font-semibold tabular-nums', remaining === 0 ? 'text-emerald-600' : 'text-amber-600')}>
-                    {remaining > 0 ? fmtCr(remaining) : '✓ Nil'}
-                  </span>
-                  {remaining > 0 && <p className="text-caption-sm text-muted-foreground">incl. GST</p>}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ── Amount to invoice ────────────────────────────────────────── */}
-        <div className="rounded-xl border border-border/40 bg-background overflow-hidden">
-          <div className="px-4 py-3 border-b border-border/20 bg-muted/20">
-            <p className="text-body-sm font-semibold text-muted-foreground uppercase tracking-wide">Invoice Amount</p>
-          </div>
-          <div className="p-3 flex flex-col gap-1.5">
-            {source === 'quote' ? (
-              /* Quote source — single fixed option */
-              <label className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg border border-blue-300 bg-info-subtle/60 cursor-pointer">
-                <input type="radio" name="amountMode" checked readOnly className="accent-blue-600" />
-                <span className="flex-1 text-body-sm font-medium text-foreground">Quote Price</span>
-                <span className="text-body-sm tabular-nums text-muted-foreground">
-                  {quoteSnapshot?.quotedPremium ? fmtCr(quoteSnapshot.quotedPremium) : '—'}
-                </span>
-              </label>
-            ) : (
-              /* Census source — three options (only Custom when no census) */
-              <>
-                {censusDone && billedAmount ? (
-                  <>
-                    {[
-                      { key: 'full' as const,      label: 'Final GWP',        amount: `${fmtCr(gwpInclGst)} incl. GST` },
-                      { key: 'remaining' as const, label: 'To be Collected',  amount: remaining > 0 ? `${fmtCr(remaining)} incl. GST` : 'Fully paid' },
-                    ].map(({ key, label, amount }) => (
-                      <label key={key} className={cn(
-                        'flex items-center gap-2.5 px-3 py-2.5 rounded-lg border cursor-pointer transition-colors',
-                        amountMode === key ? 'border-blue-300 bg-info-subtle/60' : 'border-border/40 hover:bg-muted/30',
-                      )}>
-                        <input type="radio" name="amountMode" checked={amountMode === key} onChange={() => setAmountMode(key)} className="accent-blue-600" />
-                        <span className="flex-1 text-body-sm font-medium text-foreground">{label}</span>
-                        {amount && <span className="text-body-sm tabular-nums text-muted-foreground">{amount}</span>}
-                      </label>
-                    ))}
-                  </>
-                ) : null}
-                <label className={cn(
-                  'flex items-center gap-2.5 px-3 py-2.5 rounded-lg border cursor-pointer transition-colors',
-                  amountMode === 'custom' ? 'border-blue-300 bg-info-subtle/60' : 'border-border/40 hover:bg-muted/30',
-                )}>
-                  <input type="radio" name="amountMode" checked={amountMode === 'custom'} onChange={() => setAmountMode('custom')} className="accent-blue-600" />
-                  <span className="flex-1 text-body-sm font-medium text-foreground">Custom Amount</span>
-                </label>
-                {amountMode === 'custom' && (
-                  <div className="flex flex-col gap-2 mt-1">
-                    <div className="relative">
-                      <IndianRupee className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
-                      <input
-                        type="text"
-                        placeholder="Enter amount"
-                        value={customAmt}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setCustomAmt(val);
-                          if (proposalId) {
-                            const n = parseFloat(val.replace(/,/g, '')) || 0;
-                            const total = gstMode === 'excl' ? Math.round(n * 1.18) : n;
-                            setPreviewState(proposalId, { amount: total, source, billedAmount });
-                          }
-                        }}
-                        className="w-full pl-8 pr-3 py-2 text-body rounded-lg border border-border/60 bg-background focus:outline-none focus:ring-2 focus:ring-ring/30"
-                      />
-                    </div>
-                    <Tabs value={gstMode} onValueChange={(v) => setGstMode(v as 'incl' | 'excl')} className="w-full">
-                      <TabsList variant="default" className="w-full h-8">
-                        <TabsTrigger value="incl" variant="default" className="flex-1 text-caption">Incl. GST</TabsTrigger>
-                        <TabsTrigger value="excl" variant="default" className="flex-1 text-caption">Excl. GST</TabsTrigger>
-                      </TabsList>
-                    </Tabs>
-                    {customAmt && (
-                      <p className="text-caption-sm text-muted-foreground">
-                        {gstMode === 'excl'
-                          ? `Total incl. GST: ₹${Math.round((parseFloat(customAmt.replace(/,/g,''))||0)*1.18).toLocaleString('en-IN')}`
-                          : `Base (excl. GST): ₹${Math.round((parseFloat(customAmt.replace(/,/g,''))||0)/1.18).toLocaleString('en-IN')}`
-                        }
-                      </p>
-                    )}
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* ── Raise invoice CTA ─────────────────────────────────────────── */}
         </div>
       </div>
       {/* Pinned CTA */}
@@ -596,18 +582,13 @@ export function InvoiceEditingCol({
           disabled={!partyLinked || !quoteSnapshot}
           onClick={() => {
             if (!proposalId || !partyLinked || !quoteSnapshot) return;
-            const invoiceAmt = source === 'quote'
-              ? (quoteSnapshot?.quotedPremium ?? 0)
-              : amountMode === 'remaining' ? remaining
-              : amountMode === 'custom' ? (parseFloat(customAmt.replace(/,/g, '')) || 0)
-              : gwpInclGst;
             const seq = (_invoiceHistory.get(proposalId)?.length ?? 0) + 1;
             const newInvoiceNo = `ACM${proposalId.replace('PRO-', '').replace(/-/g, '')}-${String(seq).padStart(2, '0')}`;
             pushInvoice(proposalId, {
               invoiceNo: newInvoiceNo,
               raisedAt: new Date().toISOString(),
-              amount: invoiceAmt,
-              source,
+              amount: invoiceAmtForMode(),
+              source: 'quote',
               status: 'PENDING',
             });
             setSelectedInvoiceNo(newInvoiceNo);
