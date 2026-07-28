@@ -9,6 +9,7 @@ import {
   TriangleAlert, Search, Minus, FileText,
   UploadCloud, Download, Plus, AlertCircle,
   Save, ShieldOff, LayoutGrid, List, RefreshCw, ArrowRight, Lock,
+  IndianRupee, Wrench,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -2001,69 +2002,6 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
         {/* Left: members table */}
         <div className="flex-1 flex flex-col gap-4 min-w-0 pr-4 py-4 overflow-y-auto border-r border-border/40">
 
-          {/* ── Repair Queue (moved to top) ──────────────────────────── */}
-          {activeMembers.filter(m => m.df_requirementId).length > 0 && (
-          <div className="flex items-center justify-between">
-            <p className="text-body font-semibold text-foreground">Repair Queue</p>
-            <div className="flex items-center gap-2">
-              <Button size="sm" variant="ghost" className="h-7 gap-1.5 text-body-sm text-muted-foreground">
-                <Download className="size-3.5" /> Download Repair Sheet
-              </Button>
-              <Button size="sm" variant="outline" className="h-7 gap-1.5 text-body-sm">
-                <Upload className="size-3" /> Upload Repair Sheet
-              </Button>
-            </div>
-          </div>
-          )}
-
-          {/* ── Repair queue stat cards ──────────────────────────────── */}
-          {activeMembers.filter(m => m.df_requirementId).length > 0 && (
-          <div className="rounded-2xl bg-muted/50 p-1.5 flex flex-col gap-2">
-            {/* Filter tabs — ghost style */}
-            {(() => {
-              const base = activeMembers.filter(m => m.df_requirementId);
-              const counts: Record<string, number> = {
-                ALL:            base.length,
-                MISSING:        base.filter(m => m.df_reason === 'MISSING').length,
-                MALFORMED:      base.filter(m => m.df_reason === 'MALFORMED').length,
-                OUT_OF_RANGE:   base.filter(m => m.df_reason === 'OUT_OF_RANGE').length,
-                BLOCKS_PRICING: base.filter(m => m.df_blocks === 'PRICING' || m.df_blocks === 'BOTH').length,
-                BLOCKS_CLASS:   base.filter(m => m.df_blocks === 'CLASSIFICATION' || m.df_blocks === 'BOTH').length,
-              };
-              return (
-                <div className="flex items-center gap-0.5">
-                  {REPAIR_FILTERS.map(f => {
-                    const cnt = counts[f.key] ?? 0;
-                    const isActive = repairFilter === f.key;
-                    const isDisabled = f.key !== 'ALL' && cnt === 0;
-                    return (
-                      <button key={f.key}
-                        onClick={() => !isDisabled && setRepairFilter(f.key)}
-                        disabled={isDisabled}
-                        className={cn(
-                          'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-body-sm font-medium whitespace-nowrap transition-all',
-                          isActive ? 'text-foreground bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground',
-                          isDisabled && 'opacity-40 cursor-not-allowed',
-                        )}>
-                        {f.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              );
-            })()}
-            {/* Repair rows — filtered by tab above */}
-            <CensusRepairGrid
-              members={activeMembers}
-              proposalId={proposalId}
-              exceptionsOnly={exceptionsOnly}
-              search={search}
-              filterKey={repairFilter}
-              onFilterKeyChange={setRepairFilter}
-            />
-          </div>
-          )}
-
           {/* ── Full member roster title ─────────────────────────────── */}
           <div className="flex items-center justify-between gap-3">
             <p className="text-body font-semibold text-foreground">Full Member Roster</p>
@@ -2086,46 +2024,165 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
             )}
           </div>
 
-          {/* ── Lane breakdown tabs */}
-          <div className="flex items-center bg-muted rounded-xl p-1 w-fit">
-            {([
-              { key: 'pricing' as const, label: 'Pricing Lane' },
-              { key: 'repair'  as const, label: 'Repair Lane' },
-              { key: 'review'  as const, label: 'Review Lane' },
-            ]).map(lane => (
-              <button key={lane.key} type="button"
-                onClick={() => { setLaneFilter(lane.key); setBucketFilter('all'); }}
-                className={cn(
-                  'flex items-center px-3 py-1.5 rounded-[10px] text-body-sm font-medium transition-all whitespace-nowrap',
-                  laneFilter === lane.key ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground',
-                )}>
-                {lane.label}
-              </button>
-            ))}
-          </div>
-
-          {/* ── FCL split bar ────────────────────────────────────────── */}
-          <FclSplitBar members={activeMembers} fclByPlan={censusData?.fclByPlan} isLoading={isStreaming && activeMembers.length === 0} activeFilter={bucketFilter} onFilterChange={setBucketFilter} laneFilter={laneFilter} />
-
-          {/* ── Search + view toggle ────────────────────────────────────── */}
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="relative flex-1 min-w-[200px] max-w-sm">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
-              <input type="text" placeholder="Search by member name or ID" value={search}
-                onChange={e => setSearch(e.target.value)}
-                className="h-8 w-full rounded-md border border-input bg-background pl-8 pr-3 text-body-sm focus:outline-none focus:ring-1 focus:ring-ring" />
-              {search && <button onClick={() => setSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"><X className="size-3" /></button>}
-            </div>
-            {activeView === 'roster' && (
-              <label className="flex items-center gap-2 cursor-pointer select-none ml-auto">
-                <span className="text-body-sm text-muted-foreground">Exceptions only</span>
-                <button role="switch" aria-checked={exceptionsOnly} onClick={() => setExceptionsOnly(v => !v)}
-                  className={cn('relative inline-flex h-4 w-7 items-center rounded-full transition-colors', exceptionsOnly ? 'bg-primary' : 'bg-input')}>
-                  <span className={cn('inline-block size-3 rounded-full bg-white shadow transition-transform', exceptionsOnly ? 'translate-x-3.5' : 'translate-x-0.5')} />
+          {/* ── Lane cards ──────────────────────────────────────────── */}
+          {(() => {
+            const stpCt      = activeMembers.filter(m => (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && m.classification === 'STP').length;
+            const nstpCt     = activeMembers.filter(m => (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && m.classification === 'NSTP').length;
+            const pricedCt   = stpCt + nstpCt;
+            const repairCt   = activeMembers.filter(m => m.route === 'REPAIR' || m.route === 'PENDING' || m.route === 'FAILED').length;
+            const referCt    = activeMembers.filter(m => m.route === 'IN_ASSESSMENT').length;
+            const missingCt  = activeMembers.filter(m => m.df_reason === 'MISSING').length;
+            const malformedCt = activeMembers.filter(m => m.df_reason === 'MALFORMED').length;
+            const otherRepairCt = Math.max(0, repairCt - missingCt - malformedCt);
+            const ageBreachCt = activeMembers.filter(m => m.df_blocks === 'CLASSIFICATION').length;
+            const saBreachCt  = activeMembers.filter(m => m.df_blocks === 'PRICING' || m.df_blocks === 'BOTH').length;
+            const fcl = censusData?.fclByPlan ? Object.values(censusData.fclByPlan)[0] : null;
+            const stpPct  = pricedCt > 0 ? Math.round((stpCt  / pricedCt) * 100) : 0;
+            const nstpPct = pricedCt > 0 ? Math.round((nstpCt / pricedCt) * 100) : 0;
+            return (
+              <div className="grid grid-cols-3 gap-3 pt-0.5 px-0.5">
+                {/* Pricing lane */}
+                <button type="button"
+                  onClick={() => { setLaneFilter(laneFilter === 'pricing' ? 'all' : 'pricing'); setBucketFilter('all'); }}
+                  className={cn('text-left border rounded-xl p-4 transition-all',
+                    laneFilter === 'pricing'
+                      ? 'border-emerald-400/60 ring-1 ring-emerald-400 shadow-sm bg-card'
+                      : 'border-border hover:bg-muted/30 bg-card')}>
+                  <div className="flex items-center justify-between mb-1">
+                    <div className={cn('flex items-center gap-1.5 text-[12px] font-semibold', laneFilter === 'pricing' ? 'text-emerald-600' : 'text-emerald-600')}>
+                      <IndianRupee className="size-3.5" aria-hidden />
+                      Pricing lane
+                    </div>
+                    <span className="text-[22px] leading-none font-bold tabular-nums text-emerald-600">{pricedCt}</span>
+                  </div>
+                  <p className="text-[9.5px] uppercase tracking-widest text-muted-foreground font-semibold mb-2.5">Valid rows · ready for quote</p>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[10px] uppercase tracking-widest font-bold">
+                      <span className="text-emerald-600">STP {stpCt}</span>
+                      {fcl && <span className="text-muted-foreground">FCL {fmtINR(fcl)}</span>}
+                      <span className="text-teal-600">NSTP {nstpCt}</span>
+                    </div>
+                    <div className="h-1.5 rounded-full overflow-hidden bg-muted flex">
+                      <div className="bg-emerald-500 transition-all" style={{ width: `${stpPct}%` }} />
+                      <div className="bg-teal-400 transition-all" style={{ width: `${nstpPct}%` }} />
+                    </div>
+                  </div>
                 </button>
-              </label>
-            )}
-          </div>
+
+                {/* Repair lane */}
+                <button type="button"
+                  onClick={() => { setLaneFilter(laneFilter === 'repair' ? 'all' : 'repair'); setBucketFilter('repair'); }}
+                  className={cn('text-left border rounded-xl p-4 transition-all',
+                    laneFilter === 'repair'
+                      ? 'border-orange-400/60 ring-1 ring-orange-400 shadow-sm bg-card'
+                      : 'border-border hover:bg-muted/30 bg-card')}>
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-1.5 text-[12px] font-semibold text-orange-600">
+                      <Wrench className="size-3.5" aria-hidden />
+                      Repair lane
+                    </div>
+                    <span className="text-[22px] leading-none font-bold tabular-nums text-orange-600">{repairCt}</span>
+                  </div>
+                  <p className="text-[9.5px] uppercase tracking-widest text-muted-foreground font-semibold mb-2">Blocker field missing / invalid</p>
+                  <div className="space-y-1 text-[11px] text-muted-foreground">
+                    {missingCt > 0   && <div className="flex justify-between"><span>Field missing</span><span className="tabular-nums">{missingCt}</span></div>}
+                    {malformedCt > 0 && <div className="flex justify-between"><span>Wrong format</span><span className="tabular-nums">{malformedCt}</span></div>}
+                    {otherRepairCt > 0 && <div className="flex justify-between"><span>Other</span><span className="tabular-nums">{otherRepairCt}</span></div>}
+                    {repairCt === 0  && <span className="text-muted-foreground/50 italic">No repair items</span>}
+                  </div>
+                </button>
+
+                {/* Review lane */}
+                <button type="button"
+                  onClick={() => { setLaneFilter(laneFilter === 'review' ? 'all' : 'review'); setBucketFilter('refer'); }}
+                  className={cn('text-left border rounded-xl p-4 transition-all',
+                    laneFilter === 'review'
+                      ? 'border-blue-400/60 ring-1 ring-blue-400 shadow-sm bg-card'
+                      : 'border-border hover:bg-muted/30 bg-card')}>
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-1.5 text-[12px] font-semibold text-blue-600">
+                      <Eye className="size-3.5" aria-hidden />
+                      Review lane
+                    </div>
+                    <span className="text-[22px] leading-none font-bold tabular-nums text-blue-600">{referCt}</span>
+                  </div>
+                  <p className="text-[9.5px] uppercase tracking-widest text-muted-foreground font-semibold mb-2">Policy-logic breach · routes per config</p>
+                  <div className="space-y-1 text-[11px] text-muted-foreground">
+                    {ageBreachCt > 0 && <div className="flex justify-between"><span>Age above allowed limit</span><span className="tabular-nums">{ageBreachCt} → UW</span></div>}
+                    {saBreachCt > 0  && <div className="flex justify-between"><span>SA above plan max</span><span className="tabular-nums">{saBreachCt} → EXCEPTION</span></div>}
+                    {referCt === 0   && <span className="text-muted-foreground/50 italic">No review items</span>}
+                  </div>
+                </button>
+              </div>
+            );
+          })()}
+
+          {/* ── Search + filter dropdown ────────────────────────────────── */}
+          {(() => {
+            const total = activeMembers.length;
+            const stpCt      = activeMembers.filter(m => (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && m.classification === 'STP').length;
+            const nstpCt     = activeMembers.filter(m => (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && m.classification === 'NSTP').length;
+            const referCt    = activeMembers.filter(m => m.route === 'IN_ASSESSMENT').length;
+            const repairCt   = activeMembers.filter(m => m.route === 'REPAIR' || m.route === 'PENDING' || m.route === 'FAILED').length;
+            const rejectedCt = activeMembers.filter(m => m.route === 'REJECTED').length;
+            const missingCt  = activeMembers.filter(m => m.df_reason === 'MISSING').length;
+            const malformedCt = activeMembers.filter(m => m.df_reason === 'MALFORMED').length;
+            const oorCt      = activeMembers.filter(m => m.df_reason === 'OUT_OF_RANGE').length;
+            const ageCt      = activeMembers.filter(m => m.df_blocks === 'CLASSIFICATION').length;
+            const saCt       = activeMembers.filter(m => m.df_blocks === 'PRICING' || m.df_blocks === 'BOTH').length;
+
+            type Opt = { value: BucketFilter; label: string; count: number };
+            const opts: Opt[] = laneFilter === 'pricing'
+              ? [
+                  { value: 'all',  label: 'All',  count: stpCt + nstpCt },
+                  { value: 'stp',  label: 'STP',  count: stpCt },
+                  { value: 'nstp', label: 'NSTP', count: nstpCt },
+                ]
+              : laneFilter === 'repair'
+              ? [
+                  { value: 'repair',           label: 'All',                      count: repairCt },
+                  { value: 'repair_missing',   label: 'Mandatory Fields Missing', count: missingCt },
+                  { value: 'repair_malformed', label: 'Wrong Format',             count: malformedCt },
+                ]
+              : laneFilter === 'review'
+              ? [
+                  { value: 'refer',               label: 'All',                     count: referCt },
+                  { value: 'review_out_of_range', label: 'Out of plan boundaries',  count: oorCt },
+                  { value: 'review_age',          label: 'Age above allowed limit', count: ageCt },
+                  { value: 'review_sa',           label: 'SA above allowed limit',  count: saCt },
+                ]
+              : [
+                  { value: 'all',      label: 'All',          count: total },
+                  { value: 'stp',      label: 'STP / FCL',    count: stpCt },
+                  { value: 'nstp',     label: 'NSTP resolved',count: nstpCt },
+                  { value: 'refer',    label: 'Refer to UW',  count: referCt },
+                  { value: 'repair',   label: 'Repair',       count: repairCt },
+                  { value: 'rejected', label: 'Rejected',     count: rejectedCt },
+                ];
+            const activeOpt = opts.find(o => o.value === bucketFilter) ?? opts[0];
+
+            return (
+              <div className="flex items-center gap-3">
+                <div className="relative flex-1 min-w-[200px]">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+                  <input type="text" placeholder="Search by member name or ID" value={search}
+                    onChange={e => setSearch(e.target.value)}
+                    className="h-8 w-full rounded-md border border-input bg-background pl-8 pr-3 text-body-sm focus:outline-none focus:ring-1 focus:ring-ring" />
+                  {search && <button onClick={() => setSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"><X className="size-3" /></button>}
+                </div>
+                <Select value={bucketFilter} onValueChange={v => setBucketFilter(v as BucketFilter)}>
+                  <SelectTrigger className="h-8 w-44 text-body-sm shrink-0">
+                    <SelectValue>{activeOpt.label} ({activeOpt.count})</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent align="end">
+                    {opts.map(o => (
+                      <SelectItem key={o.value} value={o.value}>{o.label} ({o.count})</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            );
+          })()}
 
           {/* ── Roster or repair queue ──────────────────────────────────── */}
           {activeView === 'roster' && (

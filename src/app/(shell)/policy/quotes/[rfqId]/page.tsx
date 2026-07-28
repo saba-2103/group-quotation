@@ -672,10 +672,29 @@ function VersionOverviewCard({
   onOpen: () => void;
   onDuplicate: () => void;
 }) {
-  const meta = STATUS_META[version.status];
+  const { bundle, updateBundle } = useRfqBundle();
   const isFrozen = version.status === VersionStatus.FROZEN;
   const productCount = new Set(versionPlans.map((p) => p.productCode).filter(Boolean)).size;
   const benefitCount = new Set(versionPlans.flatMap((p) => p.benefits ?? [])).size;
+  const [fclOption, setFclOption] = React.useState('INHERIT');
+
+  const STATUS_OPTIONS: { value: VersionStatus; label: string }[] = [
+    { value: VersionStatus.DRAFT,    label: 'DRAFT'    },
+    { value: VersionStatus.SUBMITTED,label: 'SENT'     },
+    { value: VersionStatus.SHARED,   label: 'ACCEPTED' },
+    { value: VersionStatus.SELECTED, label: 'SELECTED' },
+    { value: VersionStatus.FROZEN,   label: 'FROZEN'   },
+    { value: VersionStatus.ARCHIVED, label: 'ARCHIVED' },
+  ];
+
+  const STATUS_SELECT_CLS: Partial<Record<VersionStatus, string>> = {
+    [VersionStatus.DRAFT]:     'border-slate-300/60 bg-slate-100 text-slate-700',
+    [VersionStatus.SUBMITTED]: 'border-blue-300/60 bg-blue-50 text-blue-700',
+    [VersionStatus.SHARED]:    'border-emerald-400/60 bg-emerald-50/80 text-emerald-700',
+    [VersionStatus.SELECTED]:  'border-amber-300/60 bg-amber-50 text-amber-700',
+    [VersionStatus.FROZEN]:    'border-emerald-400/60 bg-emerald-50/80 text-emerald-700',
+    [VersionStatus.ARCHIVED]:  'border-gray-300/60 bg-gray-50 text-gray-500',
+  };
 
   function fmtSA(plan: import('@/lib/types').Plan): string {
     if (plan.sumAssuredBasis === SumAssuredBasis.FLAT && plan.flatSi) {
@@ -703,9 +722,28 @@ function VersionOverviewCard({
               {isActive ? 'Editing' : isFrozen ? 'Frozen' : 'Draft'}
             </span>
           </div>
-          <span className={cn('text-[10px] font-semibold border rounded-full px-2 py-0.5', meta.className)}>
-            {meta.label}
-          </span>
+          <select
+            value={version.status}
+            disabled={isFrozen}
+            onChange={(e) => {
+              if (!bundle) return;
+              updateBundle({
+                quoteVersions: bundle.quoteVersions.map((v) =>
+                  v.id === version.id ? { ...v, status: e.target.value as VersionStatus } : v
+                ),
+              });
+            }}
+            title={isFrozen ? 'Frozen version can\'t change status' : undefined}
+            className={cn(
+              'h-8 px-2.5 pr-7 text-[10px] font-bold uppercase tracking-wider rounded-md border focus:outline-none cursor-pointer',
+              STATUS_SELECT_CLS[version.status] ?? 'border-slate-300/60 bg-slate-100 text-slate-700',
+              isFrozen && 'cursor-not-allowed opacity-90',
+            )}
+          >
+            {STATUS_OPTIONS.map(o => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </select>
         </div>
         <div className="flex items-center gap-1.5">
           <p className="text-base font-bold text-foreground leading-snug">{version.name}</p>
@@ -737,9 +775,20 @@ function VersionOverviewCard({
       </div>
 
       {/* FCL */}
-      <div className="px-4 py-2.5 border-b border-border/40 flex items-center justify-between gap-2">
+      <div className="px-4 py-2 border-b border-border/40 flex items-center justify-between gap-2">
         <span className="text-[11px] text-muted-foreground shrink-0">Reinsurer FCL</span>
-        <span className="text-[11px] text-foreground/80 truncate text-right">{fclLabel}</span>
+        <select
+          value={fclOption}
+          onChange={(e) => setFclOption(e.target.value)}
+          className="h-8 text-[11px] max-w-[200px] rounded-md border border-input bg-background px-2 focus:outline-none focus:ring-1 focus:ring-ring"
+        >
+          <option value="INHERIT">Inherit (None — all to reinsurer)</option>
+          <option value="50L">₹50 L</option>
+          <option value="1CR">₹1 Cr</option>
+          <option value="2CR">₹2 Cr</option>
+          <option value="5CR">₹5 Cr</option>
+          <option value="CUSTOM">Custom (set on plan)</option>
+        </select>
       </div>
 
       {/* Pricing */}
@@ -6244,7 +6293,7 @@ function Rfq2DetailInner() {
   const [editVersionName, setEditVersionName] = useState<string | null>(null);
   const [editVersionNote, setEditVersionNote] = useState<string | null>(null);
   const [quickAddingPlan, setQuickAddingPlan] = useState<string | null>(null); // group key being quick-added
-  const [showCompare, setShowCompare] = useState(false);
+  const [showCompare, setShowCompare] = useState(() => searchParams.get('compare') === '1');
   const [qsSection, setQsSection] = useState<'client' | 'intermediary' | 'policy'>('client');
   const [pendingEditTab, setPendingEditTab] = useState<string | null>(null);
   const setInsertAfter = useBreadcrumbStore((s) => s.setInsertAfter);
@@ -6650,7 +6699,7 @@ function Rfq2DetailInner() {
                       planNames={plans.filter((p) => p.quoteVersionId === v.id).map((p) => p.name)}
                       isMostCompetitive={false}
                       isMostProfitable={false}
-                      onSwitch={() => setSelectedVersionId(v.id)}
+                      onSwitch={() => router.push(`/policy/quotes/${rfqId}/${v.id}`)}
                     />
                   );
                 })}
@@ -7154,7 +7203,7 @@ function Rfq2DetailInner() {
                                   ),
                                   'Actions': (
                                     <div className="flex flex-col gap-1.5 w-full">
-                                      <Button size="sm" className="w-full gap-1.5 h-8 text-[12px]" onClick={() => setSelectedVersionId(v.id)}>
+                                      <Button size="sm" className="w-full gap-1.5 h-8 text-[12px]" onClick={() => router.push(`/policy/quotes/${rfqId}/${v.id}`)}>
                                         Open version <ArrowRight className="size-3" />
                                       </Button>
                                       <div className="flex items-center justify-center gap-1 text-[10px] text-muted-foreground">
@@ -7252,7 +7301,7 @@ function Rfq2DetailInner() {
                                   fclLabel={fclLabel}
                                   bufferPct={mphAppetite?.maxDiscountPct ?? 0}
                                   isCreating={creatingVersion}
-                                  onOpen={() => setSelectedVersionId(v.id)}
+                                  onOpen={() => router.push(`/policy/quotes/${rfqId}/${v.id}`)}
                                   onDuplicate={handleCreateVersion}
                                 />
                               </div>

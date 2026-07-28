@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
-  ChevronLeft, ChevronRight, Check, AlertTriangle, Plus, Trash2, Lock,
+  ChevronLeft, ChevronRight, ChevronDown, Check, AlertTriangle, Plus, Trash2, Lock,
   Info, Loader2, Banknote, TrendingUp, LayoutList, TrendingDown, Minus,
   User, Users, Home, Zap, FileCheck, Activity, Phone,
 } from 'lucide-react';
@@ -52,6 +52,65 @@ type StepKey = (typeof STEPS)[number]['key'];
 
 // ─── State ────────────────────────────────────────────────────────────────────
 
+interface GradeSARow {
+  grade: string;
+  lives: number;
+  avgSalary: number;
+  basis: 'FLAT' | 'MULTIPLE';
+  value: string;
+}
+
+const FALLBACK_GRADES: GradeSARow[] = [
+  { grade: 'STAFF',    lives: 380, avgSalary: 450000,  basis: 'MULTIPLE', value: '3' },
+  { grade: 'SENIOR',   lives: 240, avgSalary: 800000,  basis: 'MULTIPLE', value: '3' },
+  { grade: 'MANAGER',  lives: 220, avgSalary: 1500000, basis: 'MULTIPLE', value: '3' },
+  { grade: 'DIRECTOR', lives: 116, avgSalary: 3000000, basis: 'MULTIPLE', value: '3' },
+];
+
+const GRADED_SA_METHODS = ['GRADED', 'SALARY_MULTIPLE_GRADED', 'COMBINATION'];
+
+const RATE_CARD_DETAILS: Record<string, {
+  subtitle: string;
+  rows: { component: string; type: string; rate: number }[];
+}> = {
+  'RC-STD-2026': {
+    subtitle: 'Salary multiple up to 5× · FCL cap ₹50 L · up to 10,000 lives',
+    rows: [
+      { component: 'Death Benefit (Lump Sum)',     type: 'Base product',     rate: 1.25 },
+      { component: 'Terminal Illness',             type: 'Included benefit', rate: 0.05 },
+      { component: 'Accidental Death Rider',       type: 'Rider · included', rate: 0.15 },
+      { component: 'Accidental Death & PTD',       type: 'Rider · add-on',  rate: 0.22 },
+      { component: 'Critical Illness (Acc.)',      type: 'Rider · add-on',  rate: 0.45 },
+    ],
+  },
+  'RC-EXP-2026': {
+    subtitle: 'Salary multiple up to 4× · FCL cap ₹75 L · up to 5,000 lives',
+    rows: [
+      { component: 'Death Benefit (Lump Sum)',     type: 'Base product',     rate: 1.10 },
+      { component: 'Terminal Illness',             type: 'Included benefit', rate: 0.05 },
+      { component: 'Accidental Death Rider',       type: 'Rider · included', rate: 0.15 },
+      { component: 'Accidental Death & PTD',       type: 'Rider · add-on',  rate: 0.22 },
+      { component: 'Critical Illness (Acc.)',      type: 'Rider · add-on',  rate: 0.45 },
+    ],
+  },
+  'RC-PREF-2026': {
+    subtitle: 'Salary multiple up to 3× · FCL cap ₹1 Cr · up to 2,000 lives',
+    rows: [
+      { component: 'Death Benefit (Lump Sum)',     type: 'Base product',     rate: 0.95 },
+      { component: 'Terminal Illness',             type: 'Included benefit', rate: 0.04 },
+      { component: 'Accidental Death Rider',       type: 'Rider · included', rate: 0.12 },
+      { component: 'Accidental Death & PTD',       type: 'Rider · add-on',  rate: 0.18 },
+      { component: 'Critical Illness (Acc.)',      type: 'Rider · add-on',  rate: 0.38 },
+    ],
+  },
+};
+
+function fmtAmount(n: number): string {
+  if (n >= 1e7) return `₹${(n / 1e7).toFixed(2)} Cr`;
+  if (n >= 1e5) return `₹${(n / 1e5).toFixed(2)} L`;
+  return `₹${n.toLocaleString('en-IN')}`;
+}
+
 interface WizardState {
   planNumber: string; planName: string; productCode: string;
   effectiveFrom: string; effectiveTo: string; subsidiaryScope: string;
@@ -67,9 +126,13 @@ interface WizardState {
   fclAllocationMethod: string;
   flatFclAmount: string;
   requestFclDeviation: boolean;
+  customFclAmount: string;
+  fclDeviationReason: string;
   // Benefits & Exclusions
   terminalIllnessBenefit: boolean;
   waivePreExisting: boolean;
+  preExistingWaiverScope: string;
+  preExistingWaiverReason: string;
   // Riders
   selectedRiders: string[];
 }
@@ -86,7 +149,9 @@ const INITIAL: WizardState = {
   evidencePack: 'WITHIN_FCL_MINIMAL', rateCardRef: '',
   saAllocationMethod: 'FLAT', totalSA: '', fclAllocationMethod: 'FLAT',
   flatFclAmount: '5000000', requestFclDeviation: false,
+  customFclAmount: '', fclDeviationReason: '',
   terminalIllnessBenefit: true, waivePreExisting: false,
+  preExistingWaiverScope: 'ALL_MEMBERS', preExistingWaiverReason: '',
   selectedRiders: [],
 };
 
@@ -141,83 +206,198 @@ function FieldRow({ label, children }: { label: string; children: React.ReactNod
 }
 
 function DeviationStep({ devs, setDevs }: { devs: Deviation[]; setDevs: React.Dispatch<React.SetStateAction<Deviation[]>> }) {
-  const [form, setForm] = useState({ scope: 'WHOLE_PLAN', what: '', baseline: '', negotiated: '', reason: '' });
-  const [adding, setAdding] = useState(false);
+  const WHAT_OPTIONS = [
+    { value: 'eligibility', label: 'Eligibility override (age band / lives / group size)' },
+    { value: 'benefit',     label: 'Benefit — include / restore' },
+    { value: 'exclusion',   label: 'Exclusion — add / waive' },
+    { value: 'clause',      label: 'Clause — custom wording' },
+    { value: 'sa-cap',      label: 'Sum-assured cap' },
+    { value: 'waiting',     label: 'Waiting period' },
+    { value: 'pricing',     label: 'Pricing / loading' },
+    { value: 'other',       label: 'Other' },
+  ];
+  const SUB_OPTIONS: Record<string, { value: string; label: string }[]> = {
+    eligibility: [
+      { value: 'max-entry-age', label: 'Max entry age' },
+      { value: 'min-entry-age', label: 'Min entry age' },
+      { value: 'max-exit-age',  label: 'Max exit age' },
+      { value: 'group-size',    label: 'Minimum group size' },
+      { value: 'aaw',           label: 'Actively-at-work' },
+    ],
+    benefit:  [{ value: 'include', label: 'Include benefit' }, { value: 'restore', label: 'Restore benefit' }],
+    exclusion:[{ value: 'add',     label: 'Add exclusion' },   { value: 'waive',   label: 'Waive exclusion' }],
+    pricing:  [{ value: 'loading', label: 'Loading rate' },    { value: 'discount', label: 'Discount rate' }],
+    waiting:  [{ value: 'wait-first', label: 'First 30 days waiting' }, { value: 'wait-specific', label: 'Specific illness waiting' }],
+    'sa-cap': [{ value: 'overall-cap', label: 'Overall SA cap' }, { value: 'per-member-cap', label: 'Per-member cap' }],
+    clause:   [{ value: 'custom-wording', label: 'Custom wording' }, { value: 'carve-out', label: 'Carve-out clause' }],
+    other:    [{ value: 'other-misc', label: 'Miscellaneous' }],
+  };
+
+  const BASELINES: Record<string, string> = {
+    'max-entry-age':   '65 years',
+    'min-entry-age':   '18 years',
+    'max-exit-age':    '70 years',
+    'group-size':      '50 lives',
+    'aaw':             'Required',
+    'include':         'Not included',
+    'restore':         'Excluded',
+    'add':             'Not applied',
+    'waive':           'Applied (24 months)',
+    'loading':         'Standard rate',
+    'discount':        '0%',
+    'wait-first':      '30 days',
+    'wait-specific':   'Disease-specific',
+    'overall-cap':     'No cap',
+    'per-member-cap':  'No cap',
+    'custom-wording':  'Standard wording',
+    'carve-out':       'None',
+    'other-misc':      '—',
+  };
+
+  const NEGOTIATED_HINTS: Record<string, string> = {
+    'max-entry-age':   'e.g. 70 years',
+    'min-entry-age':   'e.g. 15 years',
+    'max-exit-age':    'e.g. 75 years',
+    'group-size':      'e.g. 25 lives',
+    'aaw':             'e.g. Waived for all',
+    'include':         'e.g. Terminal Illness Benefit',
+    'restore':         'e.g. Critical Illness',
+    'add':             'e.g. Named exclusion clause',
+    'waive':           'e.g. Waive pre-existing conditions',
+    'loading':         'e.g. 1.25 per mille',
+    'discount':        'e.g. 10%',
+    'wait-first':      'e.g. 0 days / Waived',
+    'wait-specific':   'e.g. Waived for all members',
+    'overall-cap':     'e.g. ₹2 Cr',
+    'per-member-cap':  'e.g. ₹50 L',
+    'custom-wording':  'Describe the new wording',
+    'carve-out':       'Describe the carve-out',
+    'other-misc':      'Describe the deviation',
+  };
+
+  const [scope, setScope]       = useState<'WHOLE_PLAN' | 'SPECIFIC'>('WHOLE_PLAN');
+  const [what, setWhat]         = useState('eligibility');
+  const [subWhat, setSubWhat]   = useState('max-entry-age');
+  const [negotiated, setNegotiated] = useState('');
+  const [reason, setReason]     = useState('');
+
+  const subOpts = SUB_OPTIONS[what] ?? [];
+  const baseline = BASELINES[subWhat] ?? '—';
+  const negotiatedHint = NEGOTIATED_HINTS[subWhat] ?? 'e.g. 70 years / Include / ₹75,00,000';
+  const canAdd = !!negotiated.trim() && !!reason.trim();
+
   function addDev() {
-    if (!form.what || !form.reason) return;
-    setDevs((ds) => [...ds, { ...form, id: Math.random().toString(36).slice(2, 9) }]);
-    setForm({ scope: 'WHOLE_PLAN', what: '', baseline: '', negotiated: '', reason: '' });
-    setAdding(false);
+    if (!canAdd) return;
+    const whatLabel = WHAT_OPTIONS.find(o => o.value === what)?.label ?? what;
+    const subLabel  = subOpts.find(o => o.value === subWhat)?.label ?? '';
+    setDevs((ds) => [...ds, {
+      id: Math.random().toString(36).slice(2, 9),
+      scope: scope === 'WHOLE_PLAN' ? 'WHOLE_PLAN' : 'MEMBERS',
+      what: subLabel ? `${whatLabel} › ${subLabel}` : whatLabel,
+      baseline,
+      negotiated,
+      reason,
+    }]);
+    setNegotiated('');
+    setReason('');
   }
+
   return (
     <div className="flex flex-col gap-4">
-      <div className="rounded-xl border border-border bg-card overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-2.5 border-b border-border/40 bg-muted/10">
-          <span className="text-xs font-semibold">Deviation Register</span>
-          <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
-            <span>Total: {devs.length}</span><span className="text-amber-600">Pending: {devs.length}</span>
+      {/* Raise form */}
+      <div className="rounded-xl border border-border bg-card p-5 flex flex-col gap-4">
+        <div>
+          <p className="text-sm font-semibold mb-1">Raise a deviation</p>
+          <p className="text-[11.5px] text-muted-foreground">Structure the ask so UW / Actuary can decide fast. Baseline pulls from the current plan; you fill in what you&apos;d like negotiated.</p>
+        </div>
+
+        {/* 1. Scope */}
+        <div>
+          <p className="text-[10.5px] uppercase font-semibold text-muted-foreground mb-1.5">1 · Who does it apply to?</p>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => setScope('WHOLE_PLAN')}
+              className={cn('h-9 rounded-xl border-2 text-xs font-medium transition-colors', scope === 'WHOLE_PLAN' ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:bg-muted/30')}>
+              Whole plan
+            </button>
+            <button type="button" onClick={() => setScope('SPECIFIC')}
+              className={cn('h-9 rounded-xl border-2 text-xs font-medium transition-colors', scope === 'SPECIFIC' ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:bg-muted/30')}>
+              Specific member(s)
+            </button>
           </div>
         </div>
-        {devs.length === 0 && !adding ? (
-          <div className="px-4 py-6 text-center text-xs text-muted-foreground">No deviations recorded — this step is optional.</div>
-        ) : (
-          <div className="divide-y divide-border/40">
+
+        {/* 2. What */}
+        <div>
+          <p className="text-[10.5px] uppercase font-semibold text-muted-foreground mb-1.5">2 · What is being deviated?</p>
+          <div className="grid grid-cols-2 gap-2">
+            <select value={what} onChange={(e) => { setWhat(e.target.value); setSubWhat(SUB_OPTIONS[e.target.value]?.[0]?.value ?? ''); }}
+              className="h-9 rounded-xl border border-input bg-background px-3 text-xs focus:outline-none focus:ring-1 focus:ring-ring w-full">
+              {WHAT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+            {subOpts.length > 0 && (
+              <select value={subWhat} onChange={(e) => setSubWhat(e.target.value)}
+                className="h-9 rounded-xl border border-input bg-background px-3 text-xs focus:outline-none focus:ring-1 focus:ring-ring w-full">
+                {subOpts.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            )}
+          </div>
+        </div>
+
+        {/* 3. Baseline → Negotiated */}
+        <div>
+          <p className="text-[10.5px] uppercase font-semibold text-muted-foreground mb-1.5">3 · Baseline → Negotiated</p>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-xl border border-border bg-muted/20 px-3 py-2">
+              <p className="text-[10px] uppercase text-muted-foreground mb-0.5">Baseline</p>
+              <p className="text-sm font-semibold">{baseline}</p>
+            </div>
+            <div>
+              <p className="text-[10px] uppercase text-muted-foreground mb-0.5">Negotiated value</p>
+              <Input value={negotiated} onChange={(e) => setNegotiated(e.target.value)}
+                placeholder={negotiatedHint} className="h-9 text-xs w-full" />
+            </div>
+          </div>
+        </div>
+
+        {/* Reason */}
+        <div>
+          <p className="text-[10.5px] uppercase font-semibold text-muted-foreground mb-1">Reason (goes to underwriter)</p>
+          <textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)}
+            placeholder="Why this exception is warranted…"
+            className="w-full rounded-xl border border-input bg-background px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring resize-none" />
+        </div>
+
+        <div className="flex items-center justify-between border-t border-border/40 pt-3">
+          <button type="button" className="text-[11.5px] font-medium text-primary hover:underline">
+            Not in the list? Raise as a comment
+          </button>
+          <Button size="sm" disabled={!canAdd} onClick={addDev} className="gap-1.5">
+            <Plus className="size-3.5" /> Raise deviation
+          </Button>
+        </div>
+      </div>
+
+      {/* Raised list */}
+      {devs.length > 0 && (
+        <div className="rounded-xl border border-border bg-card p-5">
+          <p className="text-sm font-semibold mb-3">Raised ({devs.length})</p>
+          <div className="rounded-xl border border-border divide-y divide-border/40">
             {devs.map((dev) => (
-              <div key={dev.id} className="px-4 py-3 flex items-start justify-between gap-3">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-0.5">
-                    <span className="text-[10px] bg-muted text-muted-foreground rounded px-1.5 py-0.5">{dev.scope.replace(/_/g, ' ')}</span>
-                    <span className="text-xs font-medium">{dev.what}</span>
-                  </div>
-                  {(dev.baseline || dev.negotiated) && (
-                    <p className="text-[11px] text-muted-foreground">{dev.baseline} {'->'} <span className="text-foreground">{dev.negotiated}</span></p>
-                  )}
-                  <p className="text-[11px] text-muted-foreground mt-0.5 italic">{dev.reason}</p>
+              <div key={dev.id} className="p-3 flex items-start gap-3">
+                <span className="text-[9.5px] uppercase font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 shrink-0 mt-0.5">MEDIUM</span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-semibold truncate">{dev.scope.replace(/_/g, ' ')} · <span className="font-normal">{dev.what}</span></p>
+                  {dev.negotiated && <p className="text-[11px] text-muted-foreground mt-0.5">Negotiated: {dev.negotiated}</p>}
+                  <p className="text-[11px] text-muted-foreground italic mt-0.5">{dev.reason}</p>
                 </div>
-                <button type="button" onClick={() => setDevs((ds) => ds.filter((d) => d.id !== dev.id))} className="p-1 rounded hover:bg-muted text-muted-foreground shrink-0">
+                <button type="button" onClick={() => setDevs((ds) => ds.filter((d) => d.id !== dev.id))}
+                  className="p-1 rounded hover:bg-muted text-muted-foreground shrink-0">
                   <Trash2 className="size-3" />
                 </button>
               </div>
             ))}
           </div>
-        )}
-      </div>
-      {adding ? (
-        <div className="rounded-xl border border-border bg-card px-4 py-4 flex flex-col gap-3">
-          <p className="text-xs font-semibold">New deviation</p>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="col-span-2">
-              <Label className="text-[10px] font-medium text-muted-foreground mb-1.5 block">Scope</Label>
-              <div className="grid grid-cols-2 gap-2">
-                {([
-                  { val: 'WHOLE_PLAN', label: 'Whole Plan',  desc: 'Applies to the entire plan' },
-                  { val: 'GRADES',     label: 'Grades',      desc: 'Specific grade slabs only' },
-                  { val: 'MEMBERS',    label: 'Members',     desc: 'Named members / sub-groups' },
-                  { val: 'FREE_FORM',  label: 'Free Form',   desc: 'Custom scope description' },
-                ]).map(({ val, label, desc }) => (
-                  <button key={val} type="button" onClick={() => setForm((f) => ({ ...f, scope: val }))}
-                    className={cn('flex flex-col gap-0.5 rounded-xl border-2 p-2.5 text-left transition-all',
-                      form.scope === val ? 'border-foreground/50 bg-muted/60 shadow-sm' : 'border-border bg-card hover:border-foreground/20 hover:bg-muted/40')}>
-                    <p className="text-[11px] font-semibold text-foreground">{label}</p>
-                    <p className="text-[10px] text-muted-foreground leading-snug">{desc}</p>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <FieldRow label="What *"><Input value={form.what} onChange={(e) => setForm((f) => ({ ...f, what: e.target.value }))} placeholder="e.g. Entry age override" className="h-8 text-xs" /></FieldRow>
-            <FieldRow label="Baseline"><Input value={form.baseline} onChange={(e) => setForm((f) => ({ ...f, baseline: e.target.value }))} placeholder="Current value" className="h-8 text-xs" /></FieldRow>
-            <FieldRow label="Negotiated"><Input value={form.negotiated} onChange={(e) => setForm((f) => ({ ...f, negotiated: e.target.value }))} placeholder="Agreed override" className="h-8 text-xs" /></FieldRow>
-            <FieldRow label="Reason *"><Input value={form.reason} onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))} placeholder="Business justification" className="h-8 text-xs" /></FieldRow>
-          </div>
-          <div className="flex items-center gap-2 justify-end">
-            <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setAdding(false)}>Cancel</Button>
-            <Button size="sm" className="h-7 text-xs" onClick={addDev} disabled={!form.what || !form.reason}>Add deviation</Button>
-          </div>
         </div>
-      ) : (
-        <Button size="sm" variant="outline" className="h-7 text-xs self-start" onClick={() => setAdding(true)}>
-          <Plus className="size-3 mr-1.5" /> Add deviation
-        </Button>
       )}
     </div>
   );
@@ -260,8 +440,19 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
     return { ...INITIAL, ...prefill };
   });
   const [devs, setDevs] = useState<Deviation[]>([]);
+  const [gradeRows, setGradeRows] = useState<GradeSARow[]>(FALLBACK_GRADES);
+  const [expandedCard, setExpandedCard] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const sourceGrades = bundle?.headcountData?.grades;
+    if (!sourceGrades?.length) return;
+    setGradeRows(sourceGrades.map((g) => ({
+      grade: g.grade, lives: g.lives, avgSalary: g.avgSalary ?? 0,
+      basis: 'MULTIPLE' as const, value: '3',
+    })));
+  }, [bundle]);
 
   if (!bundle) return null;
 
@@ -293,6 +484,19 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
 
   const upd = <K extends keyof WizardState>(key: K) => (val: WizardState[K]) =>
     setWs((s) => ({ ...s, [key]: val }));
+
+  function patchGradeRow(i: number, p: Partial<GradeSARow>) {
+    setGradeRows((rows) => rows.map((r, j) => j === i ? { ...r, ...p } : r));
+  }
+
+  const isGradedSA = GRADED_SA_METHODS.includes(ws.saAllocationMethod);
+
+  const computedGradeTotalSA = isGradedSA
+    ? gradeRows.reduce((sum, r) => {
+        const val = Number(r.value) || 0;
+        return sum + (r.basis === 'MULTIPLE' ? val * r.avgSalary * r.lives : val * r.lives);
+      }, 0)
+    : 0;
 
   const currentIdx = STEPS.findIndex((s) => s.key === step);
 
@@ -434,12 +638,71 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                         <option value="COMBINATION">Combination</option>
                       </select>
                     </Field>
-                    <Field label="Total Sum Assured for this group (₹)" required>
-                      <Input type="number" min={0} step={100000} value={ws.totalSA}
-                        onChange={(e) => upd('totalSA')(e.target.value)}
-                        placeholder="e.g. 2085000000" className="h-9 text-right tabular-nums w-56" />
-                      {ws.totalSA && <p className="text-[11px] text-muted-foreground mt-1">= ₹{Number(ws.totalSA).toLocaleString('en-IN')}</p>}
-                    </Field>
+                    {isGradedSA ? (
+                      <div className="mt-1">
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-2">Grade-level allocation</p>
+                        <table className="w-full text-[11.5px]">
+                          <thead>
+                            <tr className="text-[10px] uppercase text-muted-foreground">
+                              <th className="text-left px-1 pb-1.5 font-semibold tracking-wide">Grade</th>
+                              <th className="text-right px-1 pb-1.5 font-semibold tracking-wide">Lives</th>
+                              <th className="text-left px-1 pb-1.5 font-semibold tracking-wide">Basis</th>
+                              <th className="text-right px-1 pb-1.5 font-semibold tracking-wide">Value</th>
+                              <th className="text-right px-1 pb-1.5 font-semibold tracking-wide">Total</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {gradeRows.map((row, i) => {
+                              const val = Number(row.value) || 0;
+                              const rowTotal = row.basis === 'MULTIPLE'
+                                ? val * row.avgSalary * row.lives
+                                : val * row.lives;
+                              return (
+                                <tr key={row.grade} className="border-t border-border">
+                                  <td className="px-1 py-1.5 font-medium">{row.grade}</td>
+                                  <td className="px-1 py-1.5 text-right tabular-nums text-muted-foreground">{row.lives}</td>
+                                  <td className="px-1 py-1.5">
+                                    <select
+                                      value={row.basis}
+                                      onChange={(e) => patchGradeRow(i, { basis: e.target.value as 'FLAT' | 'MULTIPLE' })}
+                                      className="h-7 rounded-md border border-input bg-background px-2 text-[11px] w-full max-w-[130px] focus:outline-none focus:ring-1 focus:ring-ring"
+                                    >
+                                      <option value="FLAT">Flat SA (₹)</option>
+                                      <option value="MULTIPLE">× salary</option>
+                                    </select>
+                                  </td>
+                                  <td className="px-1 py-1.5 text-right">
+                                    <input
+                                      inputMode="decimal"
+                                      step="0.5"
+                                      value={row.value}
+                                      onChange={(e) => patchGradeRow(i, { value: e.target.value })}
+                                      className="h-7 w-20 rounded-md border border-input bg-background px-2 text-right tabular-nums text-[11px] focus:outline-none focus:ring-1 focus:ring-ring"
+                                    />
+                                  </td>
+                                  <td className="px-1 py-1.5 text-right tabular-nums text-muted-foreground whitespace-nowrap">
+                                    {fmtAmount(rowTotal)}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                          <tfoot>
+                            <tr className="border-t-2 border-border">
+                              <td colSpan={4} className="px-1 py-1.5 text-[10px] font-semibold uppercase text-muted-foreground tracking-wide">Grand total</td>
+                              <td className="px-1 py-1.5 text-right tabular-nums font-semibold">{fmtAmount(computedGradeTotalSA)}</td>
+                            </tr>
+                          </tfoot>
+                        </table>
+                      </div>
+                    ) : (
+                      <Field label="Total Sum Assured for this group (₹)" required>
+                        <Input type="number" min={0} step={100000} value={ws.totalSA}
+                          onChange={(e) => upd('totalSA')(e.target.value)}
+                          placeholder="e.g. 2085000000" className="h-9 text-right tabular-nums w-56" />
+                        {ws.totalSA && <p className="text-[11px] text-muted-foreground mt-1">= ₹{Number(ws.totalSA).toLocaleString('en-IN')}</p>}
+                      </Field>
+                    )}
                   </div>
                 </div>
                 {/* FCL */}
@@ -476,6 +739,39 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                             <input type="checkbox" checked={ws.requestFclDeviation} onChange={(e) => upd('requestFclDeviation')(e.target.checked)} className="h-3 w-3" />
                             Request deviation (custom FCL)
                           </label>
+                          {ws.requestFclDeviation && (
+                            <div className="mt-2 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50/60 p-3 w-full max-w-sm">
+                              <div className="flex items-center gap-1.5 text-[10.5px] font-semibold text-amber-700 uppercase tracking-wide">
+                                <AlertTriangle className="size-3 shrink-0" />
+                                Deviation request — will be routed to UW / Actuary
+                              </div>
+                              <div className="flex flex-col gap-1">
+                                <label className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">Custom FCL amount (₹)</label>
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  step={100000}
+                                  value={ws.customFclAmount}
+                                  onChange={(e) => upd('customFclAmount')(e.target.value)}
+                                  placeholder="Enter custom FCL amount"
+                                  className="h-8 text-xs tabular-nums"
+                                />
+                                {ws.customFclAmount && (
+                                  <p className="text-[10px] text-muted-foreground">= {fmtAmount(Number(ws.customFclAmount))}</p>
+                                )}
+                              </div>
+                              <div className="flex flex-col gap-1">
+                                <label className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">Reason for deviation <span className="text-destructive">*</span></label>
+                                <textarea
+                                  value={ws.fclDeviationReason}
+                                  onChange={(e) => upd('fclDeviationReason')(e.target.value)}
+                                  placeholder="Business justification — e.g. client negotiated higher FCL based on clean claims history"
+                                  rows={3}
+                                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring resize-none"
+                                />
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </Field>
                     )}
@@ -593,6 +889,33 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                           <input type="checkbox" checked={ws.waivePreExisting} onChange={(e) => upd('waivePreExisting')(e.target.checked)} className="h-3 w-3" />
                           Waive for this plan
                         </label>
+                        {ws.waivePreExisting && (
+                          <div className="mt-2 flex flex-col gap-2.5 rounded-lg border border-amber-200 bg-amber-50/60 p-3">
+                            <div className="text-[10px] font-semibold text-amber-700 uppercase tracking-wide">Waiver details</div>
+                            <div className="flex flex-col gap-1">
+                              <label className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">Applies to</label>
+                              <select
+                                value={ws.preExistingWaiverScope}
+                                onChange={(e) => upd('preExistingWaiverScope')(e.target.value)}
+                                className="h-8 rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring w-full"
+                              >
+                                <option value="ALL_MEMBERS">All members</option>
+                                <option value="NEW_JOINERS">New joiners only</option>
+                                <option value="SPECIFIC_GRADES">Specific grades</option>
+                              </select>
+                            </div>
+                            <div className="flex flex-col gap-1">
+                              <label className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">Reason / justification <span className="text-destructive">*</span></label>
+                              <textarea
+                                value={ws.preExistingWaiverReason}
+                                onChange={(e) => upd('preExistingWaiverReason')(e.target.value)}
+                                placeholder="e.g. Client requested full waiver — clean claims history over 3 years"
+                                rows={2}
+                                className="w-full rounded-md border border-input bg-background px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring resize-none"
+                              />
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -642,19 +965,81 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                 {RATE_CARDS.length === 0 && (
                   <div className="rounded-xl border border-dashed border-border bg-card px-4 py-6 text-center text-xs text-muted-foreground">No rate cards available.</div>
                 )}
-                {RATE_CARDS.map((card) => (
-                  <button key={card.ref} type="button" onClick={() => upd('rateCardRef')(card.ref)}
-                    className={cn('rounded-xl border-2 transition-all text-left', ws.rateCardRef === card.ref ? 'border-primary ring-2 ring-primary/20 bg-primary/5' : 'border-border bg-card hover:border-border/70')}>
-                    <div className="flex items-center gap-3 px-4 py-3">
-                      <span className="text-[10px] font-medium text-muted-foreground tabular-nums w-16">RATE CARD</span>
-                      <span className="font-semibold text-sm flex-1">{card.name}</span>
-                      {ws.rateCardRef === card.ref && <span className="text-[11px] text-primary font-medium flex items-center gap-1"><Check className="size-3.5" /> Selected</span>}
-                    </div>
-                  </button>
-                ))}
+                <div className="flex flex-col gap-2">
+                  {RATE_CARDS.map((card, idx) => {
+                    const isSelected = ws.rateCardRef === card.ref;
+                    const isOpen = expandedCard === card.ref;
+                    const details = RATE_CARD_DETAILS[card.ref];
+                    return (
+                      <div key={card.ref}
+                        className={cn('rounded-xl border transition-colors overflow-hidden',
+                          isSelected
+                            ? 'border-primary ring-2 ring-primary/20'
+                            : 'border-border')}
+                      >
+                        {/* Header row */}
+                        <button
+                          type="button"
+                          className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-muted/30 transition-colors"
+                          onClick={() => setExpandedCard(isOpen ? null : card.ref)}
+                        >
+                          <span className="text-[10px] font-medium text-muted-foreground tabular-nums w-20 shrink-0">
+                            RATE CARD {idx + 1}
+                          </span>
+                          <span className="font-semibold text-sm flex-1">{card.name}</span>
+                          {isSelected && (
+                            <span className="inline-flex items-center gap-1 text-[11px] text-primary font-medium">
+                              <Check className="size-3.5" /> Selected
+                            </span>
+                          )}
+                          <ChevronDown className={cn('size-4 text-muted-foreground transition-transform shrink-0', isOpen && 'rotate-180')} />
+                        </button>
+
+                        {/* Expanded body */}
+                        {isOpen && details && (
+                          <div className="border-t border-border px-4 py-3 space-y-3 bg-muted/20">
+                            <p className="text-[11.5px] text-muted-foreground">{details.subtitle}</p>
+                            <div>
+                              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-1.5">Rate table</p>
+                              <table className="w-full text-xs border border-border rounded-lg overflow-hidden">
+                                <thead className="bg-muted text-[10px] uppercase tracking-wide text-muted-foreground">
+                                  <tr>
+                                    <th className="text-left px-3 py-2">Component</th>
+                                    <th className="text-left px-3 py-2">Type</th>
+                                    <th className="text-right px-3 py-2">Rate (per mille)</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="bg-card">
+                                  {details.rows.map((row) => (
+                                    <tr key={row.component} className="border-t border-border">
+                                      <td className="px-3 py-2 font-medium">{row.component}</td>
+                                      <td className="px-3 py-2 text-muted-foreground">{row.type}</td>
+                                      <td className="px-3 py-2 text-right tabular-nums font-medium">{row.rate.toFixed(2)}</td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                            {!isSelected && (
+                              <div className="flex justify-end">
+                                <Button size="sm" className="h-8 text-xs"
+                                  onClick={() => { upd('rateCardRef')(card.ref); setExpandedCard(null); }}>
+                                  Use this rate card
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
                 <div className="rounded-xl border border-dashed border-border bg-muted/20 px-4 py-3 flex items-center justify-between gap-3 text-xs">
                   <span className="text-muted-foreground">Need a new rate card that isn&apos;t listed above?</span>
-                  <Button size="sm" variant="outline" className="h-7 text-xs shrink-0">Request new rate card</Button>
+                  <Button size="sm" variant="outline" className="h-7 text-xs shrink-0"
+                    onClick={() => goToStep('deviations')}>
+                    Request new rate card
+                  </Button>
                 </div>
               </div>
             )}
@@ -703,10 +1088,12 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                     <p className="text-[10px] text-muted-foreground shrink-0">SA method</p>
                     <p className="text-xs font-semibold truncate max-w-[120px]">{ws.saAllocationMethod.replace(/_/g, ' ')}</p>
                   </div>
-                  {ws.totalSA && (
+                  {(ws.totalSA || isGradedSA) && (
                     <div className="flex items-baseline justify-between gap-2">
                       <p className="text-[10px] text-muted-foreground shrink-0">Total SA</p>
-                      <p className="text-xs font-semibold tabular-nums">₹{Number(ws.totalSA).toLocaleString('en-IN')}</p>
+                      <p className="text-xs font-semibold tabular-nums">
+                        {isGradedSA ? fmtAmount(computedGradeTotalSA) : `₹${Number(ws.totalSA).toLocaleString('en-IN')}`}
+                      </p>
                     </div>
                   )}
                   <div className="flex items-baseline justify-between gap-2">

@@ -55,7 +55,20 @@ import {
   SquareSplitHorizontal,
   ArrowUp,
   ArrowDown,
+  ArrowLeft,
   Loader2,
+  Settings2,
+  FileSpreadsheet,
+  ArrowLeftRight,
+  Clipboard,
+  History,
+  NotebookPen,
+  Shield,
+  Crown,
+  CirclePlus,
+  Wrench,
+  Sparkles,
+  X,
 } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -2222,10 +2235,13 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const setLabel = useBreadcrumbStore((s) => s.setLabel);
+  const setHref  = useBreadcrumbStore((s) => s.setHref);
+  const clearHref = useBreadcrumbStore((s) => s.clearHref);
   const [sortAsc, setSortAsc] = useState(false);
   const [creatingVersion, setCreatingVersion] = useState(false);
   const [editName, setEditName] = useState<string | null>(null);
   const [editNote, setEditNote] = useState<string | null>(null);
+  const [showPlanModal, setShowPlanModal] = useState(false);
 
   type VersionTab = 'version-summary' | 'plans' | 'plan-allocation' | 'uw-evaluation' | 'pricing' | 'dispatch' | 'negotiation' | 'rate-card';
   const VALID_VERSION_TABS = new Set<string>(['version-summary', 'plans', 'plan-allocation', 'uw-evaluation', 'pricing', 'dispatch', 'negotiation', 'rate-card']);
@@ -2289,10 +2305,12 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
   // Breadcrumb label
   useEffect(() => {
     setLabel(rfqId, `${rfqId.toUpperCase()} · ${employerName}`);
+    setHref(rfqId, `/policy/quotes/${rfqId}?tab=versions`);
     if (activeVersion) {
       setLabel(versionId, `V${activeVersion.versionNo} · ${activeVersion.name}`);
     }
-  }, [rfqId, employerName, versionId, activeVersion, setLabel]);
+    return () => { clearHref(rfqId); };
+  }, [rfqId, employerName, versionId, activeVersion, setLabel, setHref, clearHref]);
 
   // Restore scroll
   useEffect(() => {
@@ -3255,139 +3273,39 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
     'uw-evaluation': anyUwPending ? 'warn' : undefined,
   };
 
+
   return (
     <div className="flex flex-col h-full overflow-hidden">
 
-            {/* ── Header ──────────────────────────────────────────────────────────────────── */}
+      {/* ── Page-level header — matches quote detail page ─────────── */}
       <div className="bg-background shrink-0">
-
         {/* Title block */}
         <div className="flex items-start gap-2 px-4 py-3">
           <div className="flex-1 min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-              {employerName}
-              {activeVersion && (
-                <span className="text-muted-foreground"> • V{activeVersion.versionNo}</span>
-              )}
-            </h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">{employerName}</h1>
             <p className="text-sm text-muted-foreground mt-0.5">
               {rfqId.toUpperCase()}
               {bundle.lob && <>{' · '}{bundle.lob}</>}
               {bundle.businessType && <>{' · '}{labelForBusinessType(bundle.businessType)}</>}
             </p>
           </div>
-          <div className="flex items-end gap-1.5 shrink-0">
+          <div className="flex flex-col items-end gap-1.5 shrink-0">
             <div className="flex items-center gap-1.5">
-              {activeVersion && (() => {
-                const sinceMs  = activeVersion.createdAt ? Date.now() - new Date(activeVersion.createdAt).getTime() : 0;
-                const sinceDays = sinceMs / 86_400_000;
-                const sinceLabel = sinceMs < 3_600_000
-                  ? `${Math.floor(sinceMs / 60_000)}m`
-                  : sinceMs < 86_400_000
-                  ? `${Math.floor(sinceMs / 3_600_000)}h`
-                  : `${Math.floor(sinceDays)}d`;
-                const sinceCls = sinceDays < 1 ? 'text-emerald-600' : sinceDays < 3 ? 'text-amber-500' : 'text-red-500';
-                const SinceTag = () => (
-                  <span className={cn('text-[10px] font-semibold tabular-nums whitespace-nowrap', sinceCls)}>
-                    since {sinceLabel}
-                  </span>
-                );
-                const st = activeVersion.status;
-
-                if (st === VersionStatus.DRAFT) {
-                  if (versionPlans.length === 0) {
-                    return (
-                      <div className="flex items-center -space-x-px">
-                        <Button size="sm" variant="outline" className="h-9 text-xs gap-1.5 rounded-r-none pr-2.5"
-                          onClick={() => router.push(`/policy/quotes/${rfqId}/plans/new?versionId=${versionId}`)}>
-                          <Plus className="size-3" /> Add plan
-                        </Button>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button size="sm" variant="outline" className="h-9 w-7 rounded-l-none px-0">
-                              <ChevronDown className="size-3" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-64">
-                            <DropdownMenuLabel className="text-xs text-muted-foreground font-medium">Start from a template</DropdownMenuLabel>
-                            <DropdownMenuSeparator />
-                            {PLAN_TEMPLATES.map((t) => (
-                              <DropdownMenuItem key={t.id} className="flex flex-col items-start gap-0.5 py-2.5 cursor-pointer"
-                                onClick={() => router.push(`/policy/quotes/${rfqId}/plans/new?versionId=${versionId}&template=${t.id}`)}>
-                                <span className="text-xs font-semibold text-foreground">{t.name}</span>
-                                <span className="text-[11px] text-muted-foreground leading-snug">{t.description}</span>
-                              </DropdownMenuItem>
-                            ))}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
-                    );
-                  }
-                  return <Button size="sm" className="h-9 text-xs gap-1.5"><Send className="size-3" /> Refer to UW</Button>;
-                }
-
-                if (st === VersionStatus.UW_REFERRED) return (
-                  <div className="flex items-center gap-2">
-                    <SinceTag />
-                    <Button size="sm" variant="outline" className="h-9 text-xs gap-1.5 opacity-60" disabled><Clock className="size-3" /> Awaiting UW</Button>
-                  </div>
-                );
-
-                if (st === VersionStatus.EVALUATED)
-                  return <Button size="sm" className="h-9 text-xs gap-1.5"><Calculator className="size-3" /> Request Pricing</Button>;
-
-                if (st === VersionStatus.PRICING_REQUESTED) return (
-                  <div className="flex items-center gap-2">
-                    <SinceTag />
-                    <Button size="sm" variant="outline" className="h-9 text-xs gap-1.5 opacity-60" disabled><Clock className="size-3" /> Awaiting Pricing</Button>
-                  </div>
-                );
-
-                if (st === VersionStatus.RATED)
-                  return <Button size="sm" className="h-9 text-xs gap-1.5"><Send className="size-3" /> Mark as Sent to Client</Button>;
-
-                if (st === VersionStatus.SUBMITTED) return (
-                  <div className="flex items-center gap-2">
-                    <SinceTag />
-                    <Button size="sm" className="h-9 text-xs gap-1.5"><Send className="size-3" /> Mark as Sent to Client</Button>
-                  </div>
-                );
-
-                if (st === VersionStatus.SHARED) return (
-                  <div className="flex items-center gap-2">
-                    <SinceTag />
-                    <Button size="sm" className="h-9 text-xs gap-1.5"><Send className="size-3" /> Mark as Sent to Broker</Button>
-                  </div>
-                );
-
-                if (st === VersionStatus.SENT_TO_CLIENT) return (
-                  <div className="flex items-center gap-2">
-                    <SinceTag />
-                    <Button size="sm" className="h-9 text-xs gap-1.5"><CheckCircle2 className="size-3" /> Mark as Accepted by Client</Button>
-                  </div>
-                );
-
-                if (st === VersionStatus.SELECTED)
-                  return <Button size="sm" className="h-9 text-xs gap-1.5"><Lock className="size-3" /> Freeze Version</Button>;
-
-                if (st === VersionStatus.FROZEN)
-                  return activeVersion.validationReceipt
-                    ? <Button size="sm" variant="outline" className="h-9 text-xs gap-1.5" onClick={() => router.push(`/policy/quotes/${rfqId}/${versionId}/proposal`)}><FileText className="size-3" /> View Proposal</Button>
-                    : <Button size="sm" className="h-9 text-xs gap-1.5" onClick={() => router.push(`/policy/quotes/${rfqId}/${versionId}/proposal`)}>Move Version to Proposal <ArrowRight className="size-3" /></Button>;
-
-                if (st === VersionStatus.ARCHIVED || st === VersionStatus.WITHDRAWN)
-                  return <Button size="sm" variant="outline" className="h-9 text-xs gap-1.5"><Copy className="size-3" /> Duplicate</Button>;
-
-                return null;
-              })()}
+              <Button variant="outline" size="sm" className="gap-1.5"
+                onClick={() => router.push(`/policy/quotes/${rfqId}?tab=frozen-versions`)}>
+                Frozen Versions <ArrowRight className="size-3.5" />
+              </Button>
+              <Button variant="ghost" size="sm" className="h-8 gap-1 text-[11px] text-muted-foreground"
+                onClick={() => router.push(`/policy/quotes/${rfqId}?tab=versions`)}>
+                <ArrowLeft className="size-3" /> All versions
+              </Button>
               <Button variant="outline" size="icon" className="size-9 shrink-0 shadow-sm">
                 <EllipsisVertical className="size-4" />
               </Button>
             </div>
           </div>
         </div>
-
-        {/* Governance meta row */}
+        {/* Metadata strip */}
         <div className="flex items-center justify-between px-4 pb-3 gap-4 border-b border-border/40">
           <div className="flex items-center gap-2">
             {salesOwner && (
@@ -3409,2889 +3327,505 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
             <div className="flex items-center gap-1">
               <Calendar className="size-3 text-muted-foreground shrink-0" />
               <span className="text-[10px] text-muted-foreground">Created on</span>
-              <span className="text-[10px] font-medium text-foreground">{bundle.createdAt ? new Date(bundle.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}</span>
+              <span className="text-[10px] font-medium text-foreground">
+                {bundle.createdAt ? new Date(bundle.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
+              </span>
             </div>
             <div className="flex items-center gap-1">
               <Clock4 className="size-3 text-muted-foreground shrink-0" />
               <span className="text-[10px] text-muted-foreground">Expires in</span>
-              <span className="text-[10px] font-medium text-foreground">{effectiveDate ? (() => { const d = Math.ceil((new Date(effectiveDate).getTime() - Date.now()) / 86400000); return d > 0 ? `${d}d` : 'Expired'; })() : '—'}</span>
+              <span className="text-[10px] font-medium text-foreground">
+                {effectiveDate ? (() => { const d = Math.ceil((new Date(effectiveDate).getTime() - Date.now()) / 86400000); return d > 0 ? `${d}d` : 'Expired'; })() : '—'}
+              </span>
             </div>
             <div className="flex items-center gap-1">
               <Clock className="size-3 text-muted-foreground shrink-0" />
               <span className="text-[10px] text-muted-foreground">Last updated</span>
-              <span className="text-[10px] font-medium text-foreground">{bundle.updatedAt ? (() => { const s = Math.floor((Date.now() - new Date(bundle.updatedAt).getTime()) / 1000); if (s < 60) return 'just now'; if (s < 3600) return `${Math.floor(s/60)}m ago`; if (s < 86400) return `${Math.floor(s/3600)}h ago`; return `${Math.floor(s/86400)}d ago`; })() : '—'}</span>
+              <span className="text-[10px] font-medium text-foreground">
+                {bundle.updatedAt ? (() => { const s = Math.floor((Date.now() - new Date(bundle.updatedAt).getTime()) / 1000); if (s < 60) return 'just now'; if (s < 3600) return `${Math.floor(s/60)}m ago`; if (s < 86400) return `${Math.floor(s/3600)}h ago`; return `${Math.floor(s/86400)}d ago`; })() : '—'}
+              </span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* ── Body: left version list + right tabs ──────────────────────────── */}
+      {/* ── Main split layout ──────────────────────────────────────── */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
 
-        {/* Left: version switcher */}
+        {/* Left: version list — same style as negotiation tab */}
         <div className="w-56 shrink-0 border-r border-border/40 flex flex-col overflow-hidden">
-          <div className="flex items-center justify-between px-4 h-[56px] shrink-0 border-b border-border/40">
-            <h3 className="text-sm font-semibold text-foreground">Versions</h3>
-            <div className="flex items-center gap-0.5">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-6 shrink-0"
-                title="New version"
-                disabled={creatingVersion}
-                onClick={async () => {
-                  setCreatingVersion(true);
-                  try {
-                    const newVersion = await createQuoteVersion(rfqId);
-                    updateBundle({ quoteVersions: [...quoteVersions, newVersion] });
-                    router.push(`/policy/quotes/${rfqId}/${newVersion.id}`);
-                  } catch {
-                    setCreatingVersion(false);
-                  }
-                }}
-              >
-                {creatingVersion ? <Loader2 className="size-3 animate-spin" /> : <Plus className="size-3" />}
-              </Button>
-              <Button variant="ghost" size="icon" className="size-6 shrink-0" title="Compare versions">
-                <SquareSplitHorizontal className="size-3" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-6 shrink-0"
-                onClick={() => setSortAsc((p) => !p)}
-                title={sortAsc ? 'Oldest first' : 'Newest first'}
-              >
-                {sortAsc ? <ArrowDown01 className="size-3" /> : <ArrowDown10 className="size-3" />}
-              </Button>
-            </div>
+          <div className="flex items-center justify-between px-4 h-[42px] shrink-0 border-b border-border/40">
+            <h3 className="text-xs font-semibold text-foreground">Versions</h3>
+            <span className="text-[10px] text-muted-foreground tabular-nums">{quoteVersions.length}</span>
           </div>
-
-          <div ref={versionsScrollRef} className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
-            {(() => {
-              const pricedEntries = profitability.pricedVersions;
-              const minPremVal = pricedEntries.length >= 2 ? Math.min(...pricedEntries.map((e) => e.finalPremiumInclGst)) : null;
-              const maxPremVal = pricedEntries.length >= 2 ? Math.max(...pricedEntries.map((e) => e.finalPremiumInclGst)) : null;
-              const minLRVal   = pricedEntries.length >= 2 ? Math.min(...pricedEntries.map((e) => e.modelFactor)) : null;
-              const maxLRVal   = pricedEntries.length >= 2 ? Math.max(...pricedEntries.map((e) => e.modelFactor)) : null;
-
-              return sortedVersions.map((v) => {
-                const priceEntry = pricedEntries.find((p) => p.versionId === v.id);
-                const rawRun = bundle.actuaryPricing?.byVersion?.[v.id];
-                const discountPct = rawRun && rawRun.technicalPremium > 0
-                  ? Math.round((1 - rawRun.negotiatedPremium / rawRun.technicalPremium) * 100)
-                  : undefined;
-                const vPlans = plans.filter((p) => p.quoteVersionId === v.id);
-                return (
-                  <CompactVersionCard
-                    key={v.id}
-                    version={v}
-                    isActive={v.id === versionId}
-                    isExpanded={expandedVersionIds.has(v.id)}
-                    priceEntry={priceEntry}
-                    discountPct={discountPct}
-                    planCount={vPlans.length}
-                    isMostCompetitive={minPremVal !== null && priceEntry?.finalPremiumInclGst === minPremVal}
-                    isMostProfitable={maxLRVal !== null && priceEntry?.modelFactor === maxLRVal}
-                    isHighestPremium={maxPremVal !== null && priceEntry?.finalPremiumInclGst === maxPremVal && minPremVal !== maxPremVal}
-                    isLowestLR={minLRVal !== null && priceEntry?.modelFactor === minLRVal && minLRVal !== maxLRVal}
-                    onSwitch={() => {
-                      if (versionsScrollRef.current) {
-                        sessionStorage.setItem(`policy-vs-scroll-${rfqId}`, String(versionsScrollRef.current.scrollTop));
-                      }
-                      router.push(`/policy/quotes/${rfqId}/${v.id}`);
-                    }}
-                    onToggleExpand={() => setExpandedVersionIds(prev => {
-                      const s = new Set(prev);
-                      s.has(v.id) ? s.delete(v.id) : s.add(v.id);
-                      return s;
-                    })}
-                  />
-                );
-              });
-            })()}
-          </div>
-        </div>
-
-        {/* Right: tab bar + content */}
-        <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-          {/* Tab bar — pill style */}
-          <div className="shrink-0 px-4 pt-3 pb-2 border-b border-border/40">
-            <div className="flex items-center gap-1 bg-muted rounded-lg p-1 overflow-x-auto scrollbar-none">
-              {VERSION_TABS.map(({ key, label }) => {
-                const status = versionTabStatus[key];
-                const isActive = versionTab === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setVersionTab(key)}
-                    className={cn(
-                      'px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all inline-flex items-center gap-1',
-                      isActive
-                        ? 'bg-background shadow-sm text-foreground'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )}
-                  >
-                    {label}
-                    {status === 'ok'   && <CheckCircle2  className={cn('size-3 shrink-0', isActive ? 'text-foreground' : 'text-muted-foreground')} />}
-                    {status === 'warn' && <AlertTriangle  className={cn('size-3 shrink-0', isActive ? 'text-foreground' : 'text-muted-foreground')} />}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Tab content */}
-          <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
-            {versionTab === 'version-summary'         && CockpitTab()}
-            {versionTab === 'plans'           && (
-              <PlansPanel
-                rfqId={rfqId}
-                versionId={versionId}
-                versionNo={activeVersion?.versionNo ?? 0}
-                plans={versionPlans}
-                gradeAllocations={bundle.gradeAllocations?.[versionId] ?? {}}
-                priceRun={priceRun}
-                mphAppetite={bundle.mphAppetite}
-                subsidiaries={bundle.subsidiaries}
-                headcountData={bundle.headcountData}
-                isFrozen={activeVersion?.status === VersionStatus.FROZEN}
-              />
-            )}
-            {versionTab === 'plan-allocation' && (
-              <PlanAllocationPanel
-                rfqId={rfqId}
-                versionId={versionId}
-                plans={versionPlans}
-                gradeAllocations={bundle.gradeAllocations?.[versionId] ?? {}}
-                headcountData={bundle.headcountData}
-                isFrozen={activeVersion?.status === VersionStatus.FROZEN}
-              />
-            )}
-            {versionTab === 'uw-evaluation'              && <UwTabContent rfqId={rfqId} versionId={versionId} />}
-            {versionTab === 'pricing'         && <PricingTabContent  rfqId={rfqId} versionId={versionId} />}
-            {versionTab === 'dispatch'        && <DispatchTabContent rfqId={rfqId} versionId={versionId} />}
-            {versionTab === 'negotiation'     && <NegotiationTabContent rfqId={rfqId} versionId={versionId} />}
-            {versionTab === 'rate-card'       && <RateCardTabContent rfqId={rfqId} versionId={versionId} />}
-
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ── VersionTriageStrip ────────────────────────────────────────────────────────
-
-function VersionTriageStrip({
-  rfqId,
-  versionId,
-  plans,
-  onTabSwitch,
-}: {
-  rfqId: string;
-  versionId: string;
-  plans: Plan[];
-  onTabSwitch: (tab: 'version-summary' | 'plans' | 'plan-allocation' | 'uw-evaluation' | 'pricing' | 'dispatch' | 'negotiation' | 'rate-card') => void;
-}) {
-  const { tasks, upsertTask, removeTask } = useHandoffStore();
-  const { escalations, seed: seedEscs, getForVersion } = useEscalationStore();
-  const [tier3Open, setTier3Open] = useState(false);
-  const [dismissed, setDismissed] = useState<Set<string>>(new Set());
-  const hasSeedRef = useRef(false);
-
-  // ── Demo seed ─────────────────────────────────────────────────────────────
-  useEffect(() => {
-    if (hasSeedRef.current || !rfqId || !versionId) return;
-    if (plans.length === 0) return; // Case 1: no plans — don't seed
-    const existingTriageTasks = tasks.filter(
-      (t) => t.versionId === versionId && t.taskId.startsWith('HO-TRIAGE-'),
-    );
-    const existingTriageEscs = escalations.filter(
-      (e) => e.id.startsWith('esc-triage-') && e.versionId === versionId,
-    );
-    if (existingTriageTasks.length > 0 || existingTriageEscs.length > 0) {
-      hasSeedRef.current = true;
-      return;
-    }
-    hasSeedRef.current = true;
-
-    const now = Date.now();
-    const p0 = plans[0];
-    const p1 = plans[1];
-    const p2 = plans[2];
-
-    // HO-TRIAGE-A001: PUBLISHED pricing
-    if (p0) {
-      upsertTask({
-        taskId: `HO-TRIAGE-A001-${versionId}`,
-        rfqId,
-        planId: p0.planId,
-        planName: p0.name,
-        versionId,
-        kind: HandoffKind.ACTUARY,
-        status: HandoffStatus.PUBLISHED,
-        reason: 'Standard actuarial pricing',
-        lives: 320,
-        slaHours: 48,
-        requestedAt: new Date(now - 72 * 3_600_000).toISOString(),
-        startedAt:   new Date(now - 60 * 3_600_000).toISOString(),
-        publishedAt: new Date(now - 48 * 3_600_000).toISOString(),
-        publishedPremium: 1_842_000,
-        publishedDiscountPct: 10,
-        publishedNote: 'Priced at standard band. Model factor 0.90 applied.',
-      });
-    }
-
-    // HO-TRIAGE-A002: RETURNED for rework
-    if (p1) {
-      upsertTask({
-        taskId: `HO-TRIAGE-A002-${versionId}`,
-        rfqId,
-        planId: p1.planId,
-        planName: p1.name,
-        versionId,
-        kind: HandoffKind.ACTUARY,
-        status: HandoffStatus.RETURNED,
-        reason: 'Comprehensive cover',
-        lives: 156,
-        slaHours: 48,
-        requestedAt: new Date(now - 72 * 3_600_000).toISOString(),
-        returnedAt:  new Date(now - 58 * 3_600_000).toISOString(),
-        returnNote:
-          'Sum assured basis inconsistent with census grade slab. Please revise SA table before re-dispatch.',
-      });
-    }
-
-    // HO-TRIAGE-A003: IN_PROGRESS — 31h remaining
-    if (p2) {
-      upsertTask({
-        taskId: `HO-TRIAGE-A003-${versionId}`,
-        rfqId,
-        planId: p2.planId,
-        planName: p2.name,
-        versionId,
-        kind: HandoffKind.ACTUARY,
-        status: HandoffStatus.IN_PROGRESS,
-        reason: 'Re-pricing request',
-        lives: 228,
-        slaHours: 48,
-        requestedAt: new Date(now - 17 * 3_600_000).toISOString(),
-        startedAt:   new Date(now - 10 * 3_600_000).toISOString(),
-      });
-    }
-
-    // HO-TRIAGE-U001: REQUESTED UW — overdue (24h SLA, 36h ago)
-    upsertTask({
-      taskId: `HO-TRIAGE-U001-${versionId}`,
-      rfqId,
-      planId: 'PLN-SUPPORT',
-      planName: 'Grade D — Support Staff',
-      versionId,
-      kind: HandoffKind.UW,
-      status: HandoffStatus.REQUESTED,
-      reason: 'UW evaluation required',
-      lives: 100,
-      slaHours: 24,
-      requestedAt: new Date(now - 36 * 3_600_000).toISOString(),
-    });
-
-    // Escalation seeds
-    seedEscs([
-      {
-        id: `esc-triage-discount-${versionId}`,
-        kind: EscalationKind.EXTRA_DISCOUNT,
-        rfqId,
-        versionId,
-        subject: 'Extra discount request',
-        askedPct: 14,
-        approvedPct: 14,
-        bufferPct: 10,
-        requestedBy: 'Sana Mirza',
-        requestedAt: new Date(now - 72 * 3_600_000).toISOString(),
-        decidedBy: 'Ramesh Iyer',
-        decidedAt: new Date(now - 48 * 3_600_000).toISOString(),
-        status: EscalationStatus.APPROVED,
-      },
-      {
-        id: `esc-triage-freeze-${versionId}`,
-        kind: EscalationKind.FREEZE_VERSION,
-        rfqId,
-        versionId,
-        subject: 'Freeze version',
-        requestedBy: 'Sana Mirza',
-        requestedAt: new Date(now - 36 * 3_600_000).toISOString(),
-        decidedBy: 'Ramesh Iyer',
-        decidedAt: new Date(now - 24 * 3_600_000).toISOString(),
-        status: EscalationStatus.APPROVED,
-      },
-    ]);
-  }, [versionId]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // ── Helpers ───────────────────────────────────────────────────────────────
-  function relTime(iso: string | undefined): string {
-    if (!iso) return '—';
-    const h = Math.floor((Date.now() - new Date(iso).getTime()) / 3_600_000);
-    if (h < 1) return 'just now';
-    if (h < 24) return `${h}h ago`;
-    const d = Math.floor(h / 24);
-    return d === 1 ? '1 day ago' : `${d} days ago`;
-  }
-
-  function slaInfo(task: HandoffTask): { text: string; overdue: boolean } {
-    const due = new Date(
-      new Date(task.requestedAt).getTime() + task.slaHours * 3_600_000,
-    );
-    const diffH = Math.round((due.getTime() - Date.now()) / 3_600_000);
-    if (diffH > 0) return { text: `${diffH}h remaining`, overdue: false };
-    return { text: `${Math.abs(diffH)}h overdue`, overdue: true };
-  }
-
-  function pName(planId: string, fallback?: string): string {
-    return fallback ?? plans.find((p) => p.planId === planId)?.name ?? planId;
-  }
-
-  function dismiss(id: string) {
-    setDismissed((prev) => new Set([...prev, id]));
-  }
-
-  // Case 1: no plans on this version — strip absent, no gap rendered
-  if (plans.length === 0) return null;
-
-  // ── Data slices ───────────────────────────────────────────────────────────
-  const versionTasks = tasks.filter(
-    (t) => t.versionId === versionId && !dismissed.has(t.taskId),
-  );
-  const versionEscs = getForVersion(rfqId, versionId).filter(
-    (e) => !dismissed.has(e.id),
-  );
-
-  const t1Published = versionTasks.filter((t) => t.status === HandoffStatus.PUBLISHED);
-  const t1Returned  = versionTasks.filter((t) => t.status === HandoffStatus.RETURNED);
-  const t1AprDisc   = versionEscs.filter(
-    (e) => e.kind === EscalationKind.EXTRA_DISCOUNT && e.status === EscalationStatus.APPROVED,
-  );
-  const t1AprFreeze = versionEscs.filter(
-    (e) => e.kind === EscalationKind.FREEZE_VERSION && e.status === EscalationStatus.APPROVED,
-  );
-
-  const t2Tasks = versionTasks.filter(
-    (t) =>
-      t.status === HandoffStatus.IN_PROGRESS || t.status === HandoffStatus.REQUESTED,
-  );
-  const t2PendDisc = versionEscs.filter(
-    (e) => e.kind === EscalationKind.EXTRA_DISCOUNT && e.status === EscalationStatus.PENDING,
-  );
-  const t2PendFreeze = versionEscs.filter(
-    (e) => e.kind === EscalationKind.FREEZE_VERSION && e.status === EscalationStatus.PENDING,
-  );
-
-  const t3RejDisc = versionEscs.filter(
-    (e) => e.kind === EscalationKind.EXTRA_DISCOUNT && e.status === EscalationStatus.REJECTED,
-  );
-
-  const tier1Count = t1Published.length + t1Returned.length + t1AprDisc.length + t1AprFreeze.length;
-  const tier2Count = t2Tasks.length + t2PendDisc.length + t2PendFreeze.length;
-  const tier3Count = t3RejDisc.length;
-  const totalCount = tier1Count + tier2Count + tier3Count;
-
-  // Category counts for header badges
-  const actuaryCount = t1Published.length + t1Returned.length + t2Tasks.filter((t) => t.kind === HandoffKind.ACTUARY).length;
-  const uwCount      = t2Tasks.filter((t) => t.kind === HandoffKind.UW).length;
-  const discountCount = t1AprDisc.length + t2PendDisc.length + t3RejDisc.length;
-  const freezeCount   = t1AprFreeze.length + t2PendFreeze.length;
-
-  if (totalCount === 0) return null;
-
-  async function acceptPricing(task: HandoffTask) {
-    dismiss(task.taskId);
-    removeTask(task.taskId);
-    await updatePlan(rfqId, task.planId, {
-      handoffStatus: PlanHandoffStatus.PRICED,
-    }).catch(() => {});
-  }
-
-  function acknowledgeReturn(task: HandoffTask) {
-    dismiss(task.taskId);
-    removeTask(task.taskId);
-  }
-
-  return (
-    <div className="flex flex-col gap-2">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <h3 className="text-sm font-semibold text-foreground">Pending actions</h3>
-          <span className="text-[10px] font-medium text-muted-foreground bg-muted rounded-full px-2 py-0.5 tabular-nums">
-            {totalCount}
-          </span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          {actuaryCount > 0 && (
-            <span className="flex items-center gap-1 text-[9px] font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground">
-              ACTUARY <span className="font-bold tabular-nums">{actuaryCount}</span>
-            </span>
-          )}
-          {uwCount > 0 && (
-            <span className="flex items-center gap-1 text-[9px] font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground">
-              UW <span className="font-bold tabular-nums">{uwCount}</span>
-            </span>
-          )}
-          {discountCount > 0 && (
-            <span className="flex items-center gap-1 text-[9px] font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground">
-              DISCOUNT <span className="font-bold tabular-nums">{discountCount}</span>
-            </span>
-          )}
-          {freezeCount > 0 && (
-            <span className="flex items-center gap-1 text-[9px] font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground">
-              FREEZE <span className="font-bold tabular-nums">{freezeCount}</span>
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* ── Tier 1: ACTION REQUIRED ── */}
-      {tier1Count > 0 && (
-        <div className="flex flex-col gap-1.5">
-          {t1Published.map((task) => (
-            <div key={task.taskId} className="rounded-xl border border-border bg-card px-4 py-3.5 flex flex-col gap-2.5">
-              {/* Top row: chip + status + time left, CTAs right */}
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground shrink-0">
-                    ACTUARY
-                  </span>
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                    Pricing published
-                  </span>
-                  <span className="text-[10px] text-muted-foreground truncate">{relTime(task.publishedAt)}</span>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <Button size="sm" variant="outline" className="h-6 text-[11px] gap-1 px-2" onClick={() => void acceptPricing(task)}>
-                    <CheckCircle2 className="size-3" /> Accept
-                  </Button>
-                  <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-muted-foreground" onClick={() => onTabSwitch('pricing')}>
-                    <ArrowRight className="size-3" />
-                  </Button>
-                </div>
-              </div>
-              {/* Plan name + value on same row */}
-              <div className="flex items-baseline justify-between gap-3">
-                <p className="text-[13px] font-semibold text-foreground leading-snug min-w-0 truncate">
-                  {pName(task.planId, task.planName)}
-                </p>
-                {task.publishedPremium != null && (
-                  <p className="text-sm font-bold tabular-nums text-foreground leading-none shrink-0">
-                    {fmtINR(task.publishedPremium)} / yr
-                    {task.publishedDiscountPct != null && (
-                      <span className="text-xs font-normal text-muted-foreground">
-                        {' · '}{task.publishedDiscountPct}% discount
-                      </span>
-                    )}
-                  </p>
-                )}
-              </div>
-              {/* Blockquote note */}
-              {task.publishedNote && (
-                <div className="flex gap-2.5 items-start">
-                  <div className="w-px self-stretch bg-border/60 rounded-full shrink-0" />
-                  <p className="text-[12px] italic text-muted-foreground leading-relaxed">
-                    {task.publishedNote}
-                  </p>
-                </div>
-              )}
-            </div>
-          ))}
-
-          {t1Returned.map((task) => (
-            <div key={task.taskId} className="rounded-xl border border-border bg-card px-4 py-3.5 flex flex-col gap-2.5">
-              {/* Top row: chip + status + time left, CTAs right */}
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground shrink-0">
-                    ACTUARY
-                  </span>
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
-                    Returned for rework
-                  </span>
-                  <span className="text-[10px] text-muted-foreground truncate">{relTime(task.returnedAt)}</span>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <Button size="sm" variant="outline" className="h-6 text-[11px] px-2" onClick={() => acknowledgeReturn(task)}>
-                    Clear
-                  </Button>
-                  <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-muted-foreground" onClick={() => onTabSwitch('pricing')}>
-                    <ArrowRight className="size-3" />
-                  </Button>
-                </div>
-              </div>
-              {/* Plan name */}
-              <p className="text-[13px] font-semibold text-foreground leading-snug">
-                {pName(task.planId, task.planName)}
-              </p>
-              {/* Blockquote note */}
-              {task.returnNote && (
-                <div className="flex gap-2.5 items-start">
-                  <div className="w-px self-stretch bg-border/60 rounded-full shrink-0" />
-                  <p className="text-[12px] italic text-muted-foreground leading-relaxed">
-                    {task.returnNote}
-                  </p>
-                </div>
-              )}
-            </div>
-          ))}
-
-          {t1AprDisc.map((esc) => (
-            <div key={esc.id} className="rounded-xl border border-border bg-card px-4 py-3.5 flex flex-col gap-2.5">
-              {/* Top row: chip + status + time left, CTA right */}
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground shrink-0">
-                    DISCOUNT
-                  </span>
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                    Approved
-                  </span>
-                  <span className="text-[10px] text-muted-foreground truncate">
-                    by {esc.decidedBy} · {relTime(esc.decidedAt)}
-                  </span>
-                </div>
-                <Button size="sm" variant="outline" className="h-6 text-[11px] gap-1 px-2 shrink-0" onClick={() => onTabSwitch('negotiation')}>
-                  Negotiate <ArrowRight className="size-3" />
-                </Button>
-              </div>
-              {/* Title + value on same row */}
-              <div className="flex items-baseline justify-between gap-3">
-                <p className="text-[13px] font-semibold text-foreground leading-snug">
-                  Discount override approved
-                </p>
-                <p className="text-sm font-bold tabular-nums text-foreground leading-none shrink-0">
-                  {esc.approvedPct ?? esc.askedPct}%
-                  <span className="text-xs font-normal text-muted-foreground"> override</span>
-                </p>
-              </div>
-              {/* Blockquote: buffer context */}
-              <div className="flex gap-2.5 items-start">
-                <div className="w-px self-stretch bg-border/60 rounded-full shrink-0" />
-                <p className="text-[12px] italic text-muted-foreground leading-relaxed">
-                  Preapproved buffer was {esc.bufferPct}%. Supervisor approved responding up to {esc.approvedPct ?? esc.askedPct}%.
-                </p>
-              </div>
-            </div>
-          ))}
-
-          {t1AprFreeze.map((esc) => (
-            <div key={esc.id} className="rounded-xl border border-border bg-card px-4 py-3.5 flex flex-col gap-2.5">
-              {/* Top row: chip + status + time left, CTA right */}
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground shrink-0">
-                    FREEZE
-                  </span>
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                    Approved
-                  </span>
-                  <span className="text-[10px] text-muted-foreground truncate">
-                    by {esc.decidedBy} · {relTime(esc.decidedAt)}
-                  </span>
-                </div>
-                <Button size="sm" variant="outline" className="h-6 text-[11px] gap-1 px-2 shrink-0" onClick={() => dismiss(esc.id)}>
-                  <Lock className="size-3" /> Freeze
-                </Button>
-              </div>
-              {/* Title */}
-              <p className="text-[13px] font-semibold text-foreground leading-snug">
-                Freeze approved
-              </p>
-              {/* Blockquote: action context */}
-              <div className="flex gap-2.5 items-start">
-                <div className="w-px self-stretch bg-border/60 rounded-full shrink-0" />
-                <p className="text-[12px] italic text-muted-foreground leading-relaxed">
-                  Version is ready to freeze. This will lock the pricing and unlock policy creation.
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* ── Tier 2: IN FLIGHT ── */}
-      {tier2Count > 0 && (
-        <div className="rounded-xl border border-border/40 overflow-hidden">
-          <div className="flex flex-col divide-y divide-border/40">
-            {t2Tasks.map((task) => {
-              const sla = slaInfo(task);
-              const isActuary = task.kind === HandoffKind.ACTUARY;
+          <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
+            {[...quoteVersions].sort((a, b) => b.versionNo - a.versionNo).map((v) => {
+              const isActive = v.id === versionId;
+              const vMeta = STATUS_META[v.status];
+              const vPlans = plans.filter((p) => p.quoteVersionId === v.id);
+              const vPriceRun = bundle?.actuaryPricing?.byVersion?.[v.id] ?? null;
               return (
-                <div key={task.taskId} className="px-4 py-2.5 flex items-center gap-3">
-                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground shrink-0">
-                    {isActuary ? 'ACTUARY' : 'UW'}
-                  </span>
-                  <p className="text-[11px] text-muted-foreground flex-1 min-w-0 truncate">
-                    <span className="font-medium text-foreground">
-                      {pName(task.planId, task.planName)}
-                    </span>
-                    {' · '}
-                    {task.status === HandoffStatus.IN_PROGRESS ? 'In progress' : 'Pending'}
-                    {' · '}
-                    <span className={cn(sla.overdue ? 'text-red-500 font-medium' : '')}>
-                      {sla.text}
-                    </span>
-                  </p>
-                  <Button size="sm" variant="ghost" className="size-6 p-0 shrink-0 text-muted-foreground" onClick={() => onTabSwitch(isActuary ? 'pricing' : 'uw-evaluation')}>
-                    <ArrowRight className="size-3" />
-                  </Button>
+                <div key={v.id}
+                  onClick={() => router.push(`/policy/quotes/${rfqId}/${v.id}`)}
+                  className={cn(
+                    'rounded-xl border overflow-hidden flex flex-col shrink-0 cursor-pointer transition-shadow hover:shadow-sm',
+                    isActive ? 'bg-accent border-border' : 'bg-card border-border/60',
+                  )}>
+                  <div className="px-2 pt-2">
+                    <div className="flex items-center justify-between px-1 pt-1 pb-0.5">
+                      <span className={cn(
+                        'inline-flex items-center justify-center px-2 py-0.5 rounded-lg text-[11px] font-semibold',
+                        isActive ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
+                      )}>V{v.versionNo}</span>
+                      <div className="flex items-center gap-1.5">
+                        {vMeta && (
+                          <span className={cn('inline-flex items-center justify-center px-2 py-0.5 rounded-lg text-[11px] font-semibold', vMeta.className)}>
+                            {vMeta.label}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex flex-col gap-0.5 px-1 py-2">
+                      <p className="text-sm font-semibold text-foreground leading-tight truncate">{v.name}</p>
+                    </div>
+                  </div>
+                  <div className="border-t border-border/40 mx-2" />
+                  <div className="flex flex-col gap-2 p-3">
+                    <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Pricing</p>
+                    {vPriceRun ? (
+                      <p className="text-xs font-semibold tabular-nums text-foreground">
+                        ₹{(vPriceRun.finalPremiumInclGst / 100000).toFixed(1)} L
+                      </p>
+                    ) : (
+                      <p className="text-xs text-muted-foreground italic">Not priced yet</p>
+                    )}
+                  </div>
+                  <div className="border-t border-border/40 mx-2" />
+                  <div className="flex flex-col gap-2 p-3">
+                    <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Plans</p>
+                    {vPlans.length > 0 ? (
+                      <div className="flex flex-col gap-0.5">
+                        {vPlans.slice(0, 3).map(p => (
+                          <p key={p.planId} className="text-xs text-foreground truncate">{p.name}</p>
+                        ))}
+                        {vPlans.length > 3 && <p className="text-[10px] text-muted-foreground">+{vPlans.length - 3} more</p>}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-muted-foreground italic">No plans yet</p>
+                    )}
+                  </div>
                 </div>
               );
             })}
-            {t2PendDisc.map((esc) => (
-              <div key={esc.id} className="px-4 py-2.5 flex items-center gap-3">
-                <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground shrink-0">
-                  DISCOUNT
-                </span>
-                <p className="text-[11px] text-muted-foreground flex-1 min-w-0 truncate">
-                  {esc.askedPct}% override · with supervisor · {relTime(esc.requestedAt)}
-                </p>
-                <Button size="sm" variant="ghost" className="size-6 p-0 shrink-0 text-muted-foreground" onClick={() => onTabSwitch('negotiation')}>
-                  <ArrowRight className="size-3" />
-                </Button>
-              </div>
-            ))}
-            {t2PendFreeze.map((esc) => (
-              <div key={esc.id} className="px-4 py-2.5 flex items-center gap-3">
-                <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded border border-border/40 text-muted-foreground shrink-0">
-                  FREEZE
-                </span>
-                <p className="text-[11px] text-muted-foreground flex-1 min-w-0 truncate">
-                  Freeze approval pending · with supervisor · {relTime(esc.requestedAt)}
-                </p>
-                <Button size="sm" variant="ghost" className="size-6 p-0 shrink-0 text-muted-foreground">
-                  <ArrowRight className="size-3" />
-                </Button>
-              </div>
-            ))}
           </div>
         </div>
-      )}
 
-      {/* ── Tier 3: ATTENTION ── */}
-      {tier3Count > 0 && (
-        <div className="rounded-xl border border-border/40 overflow-hidden">
-          <button
-            className="w-full px-4 py-2.5 flex items-center justify-between hover:bg-muted/30 transition-colors"
-            onClick={() => setTier3Open((o) => !o)}
-          >
-            <p className="text-[11px] text-muted-foreground">
-              {tier3Count} item{tier3Count !== 1 ? 's' : ''} need attention
-            </p>
-            <ChevronDown className={cn('size-3.5 text-muted-foreground transition-transform', tier3Open && 'rotate-180')} />
-          </button>
-          {tier3Open && (
-            <div className="border-t border-border/40 flex flex-col divide-y divide-border/40">
-              {t3RejDisc.map((esc) => (
-                <div key={esc.id} className="px-4 py-3 flex flex-col gap-1.5">
-                  <p className="text-[11px] text-muted-foreground">
-                    <span className="text-foreground font-medium">{esc.askedPct}% discount override</span>
-                    {' '}rejected · {relTime(esc.decidedAt)}
-                  </p>
-                  {esc.decisionNote && (
-                    <p className="text-[11px] text-muted-foreground leading-snug">
-                      {esc.decisionNote}
-                    </p>
+        {/* Right: version detail */}
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+
+      {/* ── Version header ─────────────────────────────────────────── */}
+      <div className="shrink-0 border-b border-border/40 px-4 py-3 bg-background">
+        {activeVersion ? (() => {
+          const pricedEntries = profitability.pricedVersions;
+          const priceRunH = pricedEntries.find((e) => e.versionId === versionId) ?? null;
+          const minP = pricedEntries.length >= 2 ? Math.min(...pricedEntries.map((e) => e.finalPremiumInclGst)) : null;
+          const maxP = pricedEntries.length >= 2 ? Math.max(...pricedEntries.map((e) => e.finalPremiumInclGst)) : null;
+          const isLowestPremium  = minP !== null && priceRunH !== null && priceRunH.finalPremiumInclGst === minP;
+          const isHighestPremium = maxP !== null && priceRunH !== null && priceRunH.finalPremiumInclGst === maxP && minP !== maxP;
+          const isEditing = editName !== null || editNote !== null;
+          const doSave = () => {
+            saveVersionMeta(editName ?? activeVersion.name, editNote ?? activeVersion.note ?? '');
+            setEditName(null); setEditNote(null);
+          };
+          const doCancel = () => { setEditName(null); setEditNote(null); };
+          return (
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  {editName !== null ? (
+                    <input autoFocus value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      onBlur={() => { saveVersionMeta(editName, editNote ?? activeVersion.note ?? ''); setEditName(null); }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') { saveVersionMeta(editName, editNote ?? activeVersion.note ?? ''); setEditName(null); }
+                        if (e.key === 'Escape') doCancel();
+                      }}
+                      className="text-lg font-bold text-foreground bg-background border border-border rounded-md outline-none leading-snug w-full px-2 py-0.5 focus:border-border/80" />
+                  ) : (
+                    <h2 className="text-lg font-bold text-foreground leading-snug cursor-text hover:text-primary transition-colors"
+                      onClick={() => setEditName(activeVersion.name)} title="Click to edit">
+                      {activeVersion.name}
+                    </h2>
                   )}
-                  <Button size="sm" variant="ghost" className="h-6 text-xs gap-1 px-0 text-muted-foreground hover:text-foreground w-fit" onClick={() => onTabSwitch('negotiation')}>
-                    Re-request <ArrowRight className="size-3" />
-                  </Button>
+                  {!isEditing && isLowestPremium  && <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 uppercase tracking-wide"><ArrowDown className="size-2.5" />Lowest Premium</span>}
+                  {!isEditing && isHighestPremium && <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-2 py-0.5 rounded-full bg-red-50 border border-red-200 text-red-600 uppercase tracking-wide"><ArrowUp className="size-2.5" />Highest Premium</span>}
+                  {!isEditing && activeVersion.status && (
+                    <span className={cn('inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-semibold',
+                      verStatusCls[activeVersion.status] ?? 'bg-muted text-muted-foreground')}>
+                      {verStatusLabel[activeVersion.status] ?? activeVersion.status}
+                    </span>
+                  )}
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-// ── NegotiationTabContent — defined in shared negotiation-tab.tsx ───────────
-import { NegotiationTabContent } from '../negotiation-tab';
-export { NegotiationTabContent };
-
-// ── DispatchTimeline ─────────────────────────────────────────────────────────
-
-function DispatchTimeline({ task }: { task: HandoffTask }) {
-  const reqMs  = new Date(task.requestedAt).getTime();
-  const slaMs  = reqMs + task.slaHours * 3_600_000;
-  const pubMs  = task.publishedAt ? new Date(task.publishedAt).getTime() : null;
-  const retMs  = task.returnedAt  ? new Date(task.returnedAt).getTime()  : null;
-  const staMs  = task.startedAt   ? new Date(task.startedAt).getTime()   : null;
-  const doneMs = pubMs ?? retMs;
-  const now    = Date.now();
-
-  const withinSla   = doneMs !== null && doneMs - slaMs <= 0;
-  const breachedSla = doneMs !== null && doneMs - slaMs > 0;
-  const pendingBad  = doneMs === null && now - slaMs > 0;
-
-  type EvtKind = 'dispatch' | 'started' | 'sla' | 'published' | 'returned';
-  interface Evt { ms: number; kind: EvtKind; label: string }
-  const evts: Evt[] = [
-    { ms: reqMs, kind: 'dispatch',  label: 'Dispatched'     },
-    ...(staMs ? [{ ms: staMs, kind: 'started'  as const, label: 'In Review'      }] : []),
-    { ms: slaMs, kind: 'sla',       label: `SLA ${task.slaHours}h` },
-    ...(pubMs  ? [{ ms: pubMs,  kind: 'published' as const, label: 'Rate Published' }] : []),
-    ...(retMs  ? [{ ms: retMs,  kind: 'returned'  as const, label: 'Returned'       }] : []),
-  ].sort((a, b) => a.ms - b.ms);
-
-  const slaIdx = evts.findIndex(e => e.kind === 'sla');
-  const diff   = doneMs !== null ? Math.abs(doneMs - slaMs) : null;
-  const diffH  = diff !== null ? Math.round(diff / 3_600_000) : null;
-
-  const fmtTs = (ms: number) => {
-    const d = new Date(ms);
-    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
-      + ' ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  };
-
-  const dotCls: Partial<Record<EvtKind, string>> = {
-    dispatch:  'bg-sky-500',
-    started:   'bg-blue-500',
-    published: 'bg-teal-500',
-    returned:  'bg-red-500',
-  };
-
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-2">
-        <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground">Dispatch Timeline</p>
-        {diffH !== null && (
-          <span className={cn(
-            'text-[9px] font-bold px-2 py-0.5 rounded-full border',
-            withinSla ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-red-50 border-red-200 text-red-600',
-          )}>
-            {withinSla ? `✓ ${diffH}h within SLA` : `⚠ ${diffH}h over SLA`}
-          </span>
-        )}
-        {pendingBad && doneMs === null && (
-          <span className="text-[9px] font-bold px-2 py-0.5 rounded-full border bg-red-50 border-red-200 text-red-600">⚠ Overdue</span>
-        )}
-      </div>
-
-      {/* Horizontal dot rail */}
-      <div className="relative">
-        {/* Segmented connector lines */}
-        <div className="absolute top-[6px] left-0 right-0 flex z-0">
-          {evts.map((_, i) => {
-            if (i === evts.length - 1) return null;
-            const segAfterSla = i >= slaIdx;
-            return (
-              <div key={i} className="flex-1" style={{ margin: '0 7px' }}>
-                <div className={cn('h-px w-full', segAfterSla && (breachedSla || pendingBad) ? 'bg-red-300' : 'bg-border/60')} />
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Dots + labels */}
-        <div className="relative z-10 flex items-start">
-          {evts.map((evt, i) => {
-            const afterSla = i > slaIdx;
-            if (evt.kind === 'sla') {
-              const slaBad = breachedSla || pendingBad;
-              return (
-                <div key={i} className="flex flex-col items-center flex-1 min-w-0">
-                  <div className={cn(
-                    'size-3 rotate-45 border shrink-0 mb-1',
-                    slaBad ? 'bg-red-400 border-red-500' : withinSla ? 'bg-emerald-400 border-emerald-500' : 'bg-muted-foreground/30 border-border',
-                  )} />
-                  <p className={cn(
-                    'text-[9px] font-bold text-center leading-tight uppercase tracking-wide',
-                    slaBad ? 'text-red-600' : withinSla ? 'text-emerald-600' : 'text-muted-foreground',
-                  )}>{evt.label}</p>
-                  <p className="text-[9px] text-muted-foreground text-center leading-tight mt-0.5 tabular-nums">{fmtTs(evt.ms)}</p>
-                </div>
-              );
-            }
-            return (
-              <div key={i} className="flex flex-col items-center flex-1 min-w-0">
-                <span className={cn(
-                  'size-3.5 rounded-full border-2 border-background shrink-0 shadow-sm mb-1',
-                  afterSla && !withinSla ? 'bg-amber-500' : (dotCls[evt.kind] ?? 'bg-muted-foreground/30'),
-                )} />
-                <p className={cn('text-[10px] font-semibold text-center leading-tight', afterSla && !withinSla ? 'text-amber-700' : 'text-foreground')}>{evt.label}</p>
-                <p className="text-[9px] text-muted-foreground text-center leading-tight mt-0.5 tabular-nums">{fmtTs(evt.ms)}</p>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ── PricingTabContent (plan-centric: left = plans, right = round chips + detail) ──
-
-function PricingTabContent({ rfqId, versionId }: { rfqId: string; versionId: string }) {
-  const { bundle }                     = useRfqBundle();
-  const { upsertTask, getTasksForRfq } = useHandoffStore();
-  const [selectedPlanId,   setSelectedPlanId]   = useState<string | null>(null);
-  const [selectedRoundId,  setSelectedRoundId]  = useState<string | null>(null);
-  const [showDispatchForm, setShowDispatchForm] = useState(false);
-  const [dispatchNote,     setDispatchNote]     = useState('');
-  const [submitting,       setSubmitting]       = useState(false);
-  const hasSeedRef = useRef(false);
-
-  // Seed mock rounds (idempotent — same guard as DispatchTabContent)
-  useEffect(() => {
-    if (hasSeedRef.current || !bundle) return;
-    const plans = bundle.plans.filter(p => p.quoteVersionId === versionId);
-    if (plans.length === 0) return;
-    const existing = getTasksForRfq(rfqId).filter(
-      t => t.versionId === versionId && t.kind === HandoffKind.ACTUARY,
-    );
-    if (existing.length > 0) { hasSeedRef.current = true; return; }
-    hasSeedRef.current = true;
-    const now = new Date();
-    const p1  = plans[0];
-    const p2  = plans[1] ?? null;
-    const r1  = 'RND-BATCH-001';
-    upsertTask({ taskId: `seed-${versionId}-p1`, rfqId, planId: p1.planId, versionId, roundId: r1, kind: HandoffKind.ACTUARY, status: HandoffStatus.PUBLISHED, reason: 'New group business — standard actuarial pricing required', lives: 250, slaHours: 48, requestedAt: new Date(now.getTime() - 72 * 3600000).toISOString(), startedAt: new Date(now.getTime() - 60 * 3600000).toISOString(), publishedAt: new Date(now.getTime() - 12 * 3600000).toISOString(), publishedPremium: 4820000, publishedDiscountPct: 12, publishedNote: 'Standard pricing applied. LR model at 68%. Recommend acceptance.' });
-    if (p2) {
-      upsertTask({ taskId: `seed-${versionId}-p2`, rfqId, planId: p2.planId, versionId, roundId: r1, kind: HandoffKind.ACTUARY, status: HandoffStatus.RETURNED, reason: 'Comprehensive cover — requires detailed LR analysis', lives: 250, slaHours: 48, requestedAt: new Date(now.getTime() - 72 * 3600000).toISOString(), startedAt: new Date(now.getTime() - 60 * 3600000).toISOString(), returnedAt: new Date(now.getTime() - 24 * 3600000).toISOString(), returnNote: 'Insufficient claims data for this plan structure. Re-submit with updated member data.' });
-      const r2 = 'RND-IND-002';
-      upsertTask({ taskId: `seed-${versionId}-p3`, rfqId, planId: p2.planId, versionId, roundId: r2, kind: HandoffKind.ACTUARY, status: HandoffStatus.REQUESTED, reason: 'MPH profile now saved. Re-dispatching for pricing.', lives: 250, slaHours: 48, requestedAt: new Date(now.getTime() - 2 * 3600000).toISOString() });
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bundle]);
-
-  if (!bundle) return null;
-
-  const activeVersion = bundle.quoteVersions.find(v => v.id === versionId) ?? null;
-  const isFrozen      = activeVersion?.status === VersionStatus.FROZEN;
-  const scopedPlans   = bundle.plans.filter(p => p.quoteVersionId === versionId);
-  const actuaryTasks  = getTasksForRfq(rfqId).filter(
-    t => t.versionId === versionId && t.kind === HandoffKind.ACTUARY,
-  );
-
-  // ── Derive all rounds ────────────────────────────────────────────────────
-  interface PRound {
-    roundId: string; dispatchedAt: string; planIds: string[];
-    kind: 'BATCH' | 'INDIVIDUAL' | 'AUTO'; overallStatus: 'IN_FLIGHT' | 'ALL_RESOLVED';
-  }
-  const tasksByRound = actuaryTasks.reduce<Record<string, HandoffTask[]>>((acc, t) => {
-    const rid = t.roundId ?? t.taskId;
-    acc[rid] = acc[rid] ? [...acc[rid], t] : [t];
-    return acc;
-  }, {});
-  const allRounds: PRound[] = Object.values(tasksByRound).map(tasks => {
-    const dispatchedAt = tasks.reduce((min, t) => t.requestedAt < min ? t.requestedAt : min, tasks[0].requestedAt);
-    const allResolved  = tasks.every(t => {
-      const plan = scopedPlans.find(p => p.planId === t.planId);
-      return (t.status === HandoffStatus.PUBLISHED || t.status === HandoffStatus.RETURNED ||
-        plan?.handoffStatus === PlanHandoffStatus.PRICED || plan?.handoffStatus === PlanHandoffStatus.RETURNED);
-    });
-    return { roundId: tasks[0].roundId ?? tasks[0].taskId, dispatchedAt, planIds: tasks.map(t => t.planId), kind: tasks.length > 1 ? 'BATCH' : 'INDIVIDUAL', overallStatus: allResolved ? 'ALL_RESOLVED' : 'IN_FLIGHT' } as PRound;
-  });
-
-  // Synthesise AUTO rounds for plans with actuarial rate-card data but no dispatch task
-  const autoRounds: PRound[] = scopedPlans.flatMap(plan => {
-    const rc = bundle.actuaryPricing?.rateCards?.[versionId]?.[plan.planId] ?? null;
-    if (!rc) return [];
-    if (allRounds.some(r => r.planIds.includes(plan.planId))) return [];
-    return [{ roundId: rc.roundId, dispatchedAt: rc.pricedAt, planIds: [plan.planId], kind: 'AUTO' as const, overallStatus: 'ALL_RESOLVED' as const }];
-  });
-  const allRoundsInc: PRound[] = [...allRounds, ...autoRounds];
-
-  // Stable chronological R-numbers: oldest round = R1 (includes auto rounds)
-  const roundNumberMap = new Map(
-    [...allRoundsInc].sort((a, b) => a.dispatchedAt.localeCompare(b.dispatchedAt)).map((r, i) => [r.roundId, i + 1]),
-  );
-
-  // ── Selection ───────────────────────────────────────────────────────────
-  const effectivePlanId = selectedPlanId ?? scopedPlans[0]?.planId ?? null;
-  const selectedPlan    = scopedPlans.find(p => p.planId === effectivePlanId) ?? null;
-
-  // Rounds containing the selected plan — displayed DESC (latest first, highest R-number shown first)
-  const planRounds = allRoundsInc
-    .filter(r => effectivePlanId ? r.planIds.includes(effectivePlanId) : false)
-    .sort((a, b) => b.dispatchedAt.localeCompare(a.dispatchedAt));
-
-  // Default selection = latest round for this plan
-  const effectiveRoundId = (selectedRoundId && planRounds.some(r => r.roundId === selectedRoundId))
-    ? selectedRoundId
-    : planRounds[0]?.roundId ?? null;
-
-  // Plan-local round numbers: oldest dispatch for THIS plan = R1, newest = Rn
-  const planLocalRoundMap = new Map(
-    [...planRounds].sort((a, b) => a.dispatchedAt.localeCompare(b.dispatchedAt)).map((r, i) => [r.roundId, i + 1]),
-  );
-
-  const roundTasks   = actuaryTasks.filter(t => (t.roundId ?? t.taskId) === effectiveRoundId);
-  const selectedTask = roundTasks.find(t => t.planId === effectivePlanId) ?? null;
-
-  // ── Display status ───────────────────────────────────────────────────────
-  type PDisplayStatus = 'DRAFT' | 'REQUESTED' | 'IN_PROGRESS' | 'PUBLISHED' | 'RETURNED' | 'PRICED';
-  function getPDisplayStatus(plan: Plan | null, task: HandoffTask | null): PDisplayStatus {
-    if (task) {
-      if (task.status === HandoffStatus.IN_PROGRESS) return 'IN_PROGRESS';
-      if (task.status === HandoffStatus.PUBLISHED) return plan?.handoffStatus === PlanHandoffStatus.PRICED ? 'PRICED' : 'PUBLISHED';
-      if (task.status === HandoffStatus.RETURNED)  return 'RETURNED';
-      return 'REQUESTED';
-    }
-    if (!plan) return 'DRAFT';
-    if (plan.handoffStatus === PlanHandoffStatus.PRICED)            return 'PRICED';
-    if (plan.handoffStatus === PlanHandoffStatus.RETURNED)          return 'RETURNED';
-    if (plan.handoffStatus === PlanHandoffStatus.PRICING_REQUESTED) return 'REQUESTED';
-    return 'DRAFT';
-  }
-  const displayStatus = getPDisplayStatus(selectedPlan, selectedTask);
-
-  const slaDue     = selectedTask ? new Date(new Date(selectedTask.requestedAt).getTime() + selectedTask.slaHours * 3600000) : null;
-  const slaOverdue = slaDue ? (new Date() > slaDue && displayStatus !== 'PUBLISHED' && displayStatus !== 'PRICED') : false;
-
-  function pRelTime(iso: string): string {
-    const h = Math.floor((Date.now() - new Date(iso).getTime()) / 3600000);
-    if (h < 1)  return 'just now';
-    if (h < 24) return `${h}h ago`;
-    const d = Math.floor(h / 24);
-    return d < 7 ? `${d}d ago` : formatDate(iso);
-  }
-
-  // ── Action handlers ──────────────────────────────────────────────────────
-  async function pHandleDispatch() {
-    if (!selectedPlan) return;
-    setSubmitting(true);
-    try {
-      const roundId = `RND-${Date.now().toString(36).toUpperCase()}`;
-      const task: HandoffTask = { taskId: `ho-${versionId.slice(-6)}-${selectedPlan.planId}-${Date.now()}`, rfqId, planId: selectedPlan.planId, versionId, roundId, kind: HandoffKind.ACTUARY, status: HandoffStatus.REQUESTED, reason: dispatchNote.trim() || 'Standard actuarial pricing request', lives: 0, slaHours: 48, requestedAt: new Date().toISOString() };
-      upsertTask(task);
-      setSelectedRoundId(roundId);
-      await updatePlan(rfqId, selectedPlan.planId, { handoffStatus: PlanHandoffStatus.PRICING_REQUESTED }).catch(() => {});
-      setShowDispatchForm(false);
-      setDispatchNote('');
-    } finally { setSubmitting(false); }
-  }
-  async function pHandleAccept()     { if (!selectedPlan) return; await updatePlan(rfqId, selectedPlan.planId, { handoffStatus: PlanHandoffStatus.PRICED }).catch(() => {}); }
-  async function pHandleCancel()     { if (!selectedPlan) return; await updatePlan(rfqId, selectedPlan.planId, { handoffStatus: PlanHandoffStatus.DRAFT }).catch(() => {}); }
-  async function pHandleRedispatch() { if (!selectedPlan) return; await updatePlan(rfqId, selectedPlan.planId, { handoffStatus: PlanHandoffStatus.DRAFT }).catch(() => {}); setShowDispatchForm(true); }
-
-  if (scopedPlans.length === 0) {
-    return (
-      <div className="flex flex-col gap-3 p-4">
-        <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 flex flex-col gap-2">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="size-3.5 text-amber-500 shrink-0" />
-            <p className="text-[11px] font-semibold text-amber-800 tracking-wide flex-1">
-              1 required field missing — actuary pricing can&apos;t be dispatched
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            <span title="Add plans in the Plans tab first" className="inline-flex items-center gap-1.5 rounded-full bg-white border border-amber-200 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 cursor-default">
-              <span className="size-1.5 rounded-full bg-amber-400 shrink-0" />
-              Plans
-            </span>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const unpricedCount = scopedPlans.filter((p) => p.handoffStatus !== PlanHandoffStatus.PRICED).length;
-
-  return (
-    <div className="flex flex-1 min-h-0 overflow-hidden">
-
-      {/* ── Left: plans list ─────────────────────────────────────────── */}
-      <div className="w-80 shrink-0 border-r border-border/40 flex flex-col overflow-hidden">
-        {/* Missing data ribbon — shown at top when plans aren't all priced */}
-        {unpricedCount > 0 && (
-          <div className="mx-3 mt-3 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2.5 flex flex-col gap-1.5 shrink-0">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="size-3 text-amber-500 shrink-0" />
-              <p className="text-[10px] font-semibold text-amber-800 tracking-wide leading-snug flex-1">
-                {unpricedCount} plan{unpricedCount !== 1 ? 's' : ''} unpriced — version can&apos;t be submitted
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-1">
-              <span className="inline-flex items-center gap-1 rounded-full bg-white border border-amber-200 px-2 py-0.5 text-[10px] font-medium text-amber-700 cursor-default">
-                <span className="size-1.5 rounded-full bg-amber-400 shrink-0" />
-                Pricing
-              </span>
-            </div>
-          </div>
-        )}
-        {/* Plans subtitle row — py-2 + inner py-1.5 matches chip row height */}
-        <div className="px-4 py-2 shrink-0 border-b border-border/40 flex items-center">
-          <div className="py-1.5 min-w-0">
-            <h3 className="text-sm font-semibold text-foreground leading-tight">Plans</h3>
-            <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">
-              {scopedPlans.length} plan{scopedPlans.length !== 1 ? 's' : ''} on this version
-            </p>
-          </div>
-        </div>
-        <div className="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-3">
-          {scopedPlans.map((plan) => {
-            const isSelected  = plan.planId === effectivePlanId;
-            const pRoundCount = allRoundsInc.filter(r => r.planIds.includes(plan.planId)).length;
-            const sl = plan.handoffStatus === PlanHandoffStatus.PRICED
-              ? { text: 'Priced',       cls: 'text-green-700 bg-green-50 border-green-200' }
-              : plan.handoffStatus === PlanHandoffStatus.RETURNED
-              ? { text: 'Returned',     cls: 'text-red-600 bg-red-50 border-red-200' }
-              : plan.handoffStatus === PlanHandoffStatus.PRICING_REQUESTED
-              ? { text: 'Pricing Req.', cls: 'text-amber-600 bg-amber-50 border-amber-200' }
-              : plan.handoffStatus === PlanHandoffStatus.UW_REFERRED
-              ? { text: 'With UW',      cls: 'text-orange-600 bg-orange-50 border-orange-200' }
-              : { text: 'Draft',        cls: 'text-slate-500 bg-slate-50 border-slate-200' };
-            return (
-              <button
-                key={plan.planId}
-                onClick={() => { setSelectedPlanId(plan.planId); setSelectedRoundId(null); setShowDispatchForm(false); setDispatchNote(''); }}
-                className={cn(
-                  'w-full text-left rounded-xl border overflow-hidden flex flex-col transition-all shrink-0',
-                  isSelected ? 'bg-muted border-border' : 'border-border/40 hover:bg-muted/50 hover:border-border/40',
+                {editNote !== null ? (
+                  <textarea autoFocus value={editNote} rows={1}
+                    onChange={(e) => setEditNote(e.target.value)}
+                    onInput={(e) => { const el = e.currentTarget; el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px`; }}
+                    onBlur={() => { saveVersionMeta(editName ?? activeVersion.name, editNote); setEditNote(null); }}
+                    onKeyDown={(e) => { if (e.key === 'Escape') doCancel(); }}
+                    className="text-sm text-muted-foreground bg-background border border-border rounded-md outline-none w-full resize-none overflow-hidden mt-0.5 leading-snug px-2 py-1 focus:border-border/80"
+                    placeholder="Add a note…" />
+                ) : (
+                  <p className="text-sm mt-0.5 leading-snug cursor-text hover:text-foreground transition-colors"
+                    style={{ color: 'var(--muted-foreground)', opacity: activeVersion.note ? 1 : 0.4 }}
+                    onClick={() => setEditNote(activeVersion.note ?? '')} title="Click to edit note">
+                    {activeVersion.note || 'Add a note…'}
+                  </p>
                 )}
-              >
-                <div className="px-4 pt-3.5 pb-3 flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 mb-0.5">
-                      {plan.planNumber && <span className="text-[10px] font-mono text-muted-foreground">{plan.planNumber}</span>}
-                      {plan.productCode && <span className="text-[9px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-muted border border-border/40 text-muted-foreground">{plan.productCode}</span>}
-                    </div>
-                    <p className="text-sm font-semibold text-foreground leading-snug line-clamp-2">{plan.name || plan.planId}</p>
-                    <p className="text-[10px] text-muted-foreground mt-1.5">{pRoundCount} round{pRoundCount !== 1 ? 's' : ''}</p>
-                  </div>
-                  <span className={cn('text-[9px] font-bold px-2 py-0.5 rounded-full border shrink-0 mt-0.5', sl.cls)}>{sl.text}</span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {isEditing ? (
+                  <>
+                    <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={doCancel}>Cancel</Button>
+                    <Button size="sm" className="h-8 text-xs gap-1" onClick={doSave}><Check className="size-3.5" />Save changes</Button>
+                  </>
+                ) : (
+                  <>
+                    <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5"
+                      disabled={quoteVersions.length < 2}
+                      title={quoteVersions.length < 2 ? 'Need at least 2 versions to compare' : undefined}
+                      onClick={() => router.push(`/policy/quotes/${rfqId}?tab=versions&compare=1`)}>
+                      <SquareSplitHorizontal className="size-3" /> Compare
+                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline" size="sm" className="h-8 w-8 p-0">
+                          <EllipsisVertical className="size-3.5" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-48">
+                        <DropdownMenuLabel className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Version actions</DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem className="gap-2 text-sm"
+                          onClick={() => router.push(`/policy/quotes/${rfqId}/plans/new?versionId=${versionId}`)}>
+                          <Pencil className="size-3.5" /> Add / edit plan
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </>
+                )}
+              </div>
+            </div>
+          );
+        })() : null}
       </div>
 
-      {/* ── Right: round chips + detail ───────────────────────────────────── */}
-      <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
+      {/* ── Body ───────────────────────────────────────────────────── */}
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4">
+        {activeVersion ? (() => {
+          const vPlans = plans.filter((p) => p.quoteVersionId === versionId);
+          const prRun  = bundle.actuaryPricing?.byVersion?.[versionId] ?? null;
+          const versionGradeAlloc: Record<string, string> = bundle.gradeAllocations?.[versionId] ?? {};
+          const rCards = bundle.actuaryPricing?.rateCards?.[versionId] ?? {};
 
-        {/* Round selector — DESC order (latest = highest R-number rendered first) */}
-        <div className="px-4 py-2 border-b border-border/40 shrink-0 flex items-center justify-between gap-2 min-h-[46px]">
-          {/* Chips */}
-          <div className="flex items-center gap-1.5 flex-1 min-w-0">
-            {planRounds.length === 0 ? (
-              <p className="text-[11px] text-muted-foreground italic py-1">No rounds dispatched for this plan yet</p>
-            ) : (
-              planRounds.map((round) => {
-                const roundNo   = planLocalRoundMap.get(round.roundId) ?? 1;
-                const isSel     = round.roundId === effectiveRoundId;
-                const rTask     = actuaryTasks.find(t => t.planId === effectivePlanId && (t.roundId ?? t.taskId) === round.roundId) ?? null;
-                const rSt       = getPDisplayStatus(selectedPlan, rTask);
-                const stLabel: Record<string, { text: string; cls: string }> = {
-                  DRAFT:       { text: 'Draft',       cls: 'text-slate-400' },
-                  REQUESTED:   { text: 'Queued',      cls: 'text-blue-500' },
-                  IN_PROGRESS: { text: 'In Progress', cls: 'text-sky-600' },
-                  PUBLISHED:   { text: 'Published',   cls: 'text-teal-600' },
-                  RETURNED:    { text: 'Returned',    cls: 'text-red-500' },
-                  PRICED:      { text: 'Priced',      cls: 'text-green-600' },
-                };
-                const sl = stLabel[rSt];
-                return (
-                  <button
-                    key={round.roundId}
-                    onClick={() => setSelectedRoundId(round.roundId)}
-                    className={cn(
-                      'w-[88px] shrink-0 flex flex-col items-start px-3 py-1.5 rounded-md border transition-all',
-                      isSel
-                        ? 'bg-muted border-border text-foreground'
-                        : 'border-border/40 text-muted-foreground hover:bg-muted/50 hover:border-border/40',
-                    )}
-                  >
-                    <span className="text-xs font-bold leading-tight">R{roundNo}</span>
-                    <span className={cn('mt-0.5 text-[9px] font-semibold leading-tight whitespace-nowrap px-1.5 py-0.5 rounded border', sl.cls)}>{sl.text}</span>
-                  </button>
-                );
-              })
-            )}
-          </div>
-          {/* Contextual actions */}
-          {!isFrozen && selectedPlan && (
-            <div className="flex items-center gap-1.5 shrink-0">
-              {displayStatus === 'DRAFT' && !showDispatchForm && (
-                <Button size="sm" className="h-7 text-[11px] gap-1 px-2.5" onClick={() => setShowDispatchForm(true)}>
-                  <Send className="size-3" /> Dispatch
-                </Button>
-              )}
-              {(displayStatus === 'REQUESTED' || displayStatus === 'IN_PROGRESS') && (
-                <Button size="sm" variant="outline" className="h-7 text-[11px] px-2.5" onClick={pHandleCancel}>
-                  Cancel
-                </Button>
-              )}
-              {displayStatus === 'PUBLISHED' && (
-                <>
-                  <Button size="sm" className="h-7 text-[11px] gap-1 px-2.5 bg-teal-600 hover:bg-teal-700 text-white" onClick={pHandleAccept}>
-                    <CheckCircle2 className="size-3" /> Accept
-                  </Button>
-                  <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2.5" onClick={pHandleRedispatch}>
-                    <RotateCcw className="size-3" /> Re-dispatch
-                  </Button>
-                </>
-              )}
-              {displayStatus === 'RETURNED' && (
-                <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2.5" onClick={pHandleRedispatch}>
-                  <RotateCcw className="size-3" /> Re-dispatch
-                </Button>
-              )}
-              {displayStatus === 'PRICED' && (
-                <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2.5" onClick={pHandleRedispatch}>
-                  <RotateCcw className="size-3" /> Re-open for revision
-                </Button>
-              )}
-            </div>
-          )}
-        </div>
+          const grades = bundle.headcountData?.grades ?? [];
+          const hasCensus = !!bundle.censusSummary;
+          const source = hasCensus ? 'from census' : bundle.headcountData ? 'from headcount' : 'from manual';
 
-        {/* Detail panel */}
-        {selectedPlan ? (
-          <div className="flex-1 min-h-0 overflow-y-auto">
-            <div className="flex flex-col">
+          type GroupRow = { key: string; name: string; lives: number; avgSA: number; plan: typeof vPlans[number] | null };
+          let groups: GroupRow[];
+          if (grades.length > 1) {
+            groups = grades.map((g) => {
+              const planId = versionGradeAlloc[g.grade];
+              const plan = planId ? (vPlans.find((p) => p.planId === planId) ?? null) : null;
+              return { key: g.grade, name: g.grade, lives: g.lives, avgSA: g.avgSumAssured, plan };
+            });
+          } else {
+            const totalLives = bundle.headcountData?.totalLives ?? bundle.censusSummary?.totalLives ?? 0;
+            groups = [{ key: 'all', name: 'All employees', lives: totalLives, avgSA: 0, plan: vPlans[0] ?? null }];
+          }
 
-              <div className="p-5 flex flex-col gap-6">
+          const groupsWithPlan = groups.filter((g) => g.plan !== null).length;
 
-                {selectedTask && (() => {
-                  const estimatedPremium = bundle.actuaryPricing?.byVersion?.[versionId]?.byPlan?.[effectivePlanId ?? '']?.premium ?? null;
-                  const discPct = bundle.actuaryPricing?.byVersion?.[versionId]?.byPlan?.[effectivePlanId ?? '']?.effectiveDiscountPct ?? null;
-                  const benefits = selectedPlan?.benefits ?? [];
-                  const BenefitPills = benefits.length > 0 ? (
-                    <div className="pt-3 border-t border-border/30">
-                      <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground/60 mb-1.5">Benefits</p>
-                      <div className="flex flex-wrap gap-1">
-                        {benefits.map(b => (
-                          <span key={b} className="text-[9px] font-medium px-1.5 py-0.5 rounded border border-border/50 bg-transparent text-muted-foreground">{b}</span>
-                        ))}
-                      </div>
-                    </div>
-                  ) : null;
-                  const AcceptedBenefitPills = BenefitPills;
-                  const ProposedBenefitPills = BenefitPills;
-                  const hasActuaryPremium = selectedTask.publishedPremium != null;
-                  const showSideBySide = displayStatus !== 'IN_PROGRESS' && displayStatus !== 'RETURNED';
+          const hCls: Partial<Record<PlanHandoffStatus, string>> = {
+            [PlanHandoffStatus.DRAFT]:             'bg-muted text-muted-foreground border-border',
+            [PlanHandoffStatus.PRICING_REQUESTED]: 'bg-amber-50 text-amber-700 border-amber-200',
+            [PlanHandoffStatus.UW_REFERRED]:       'bg-orange-50 text-orange-700 border-orange-200',
+            [PlanHandoffStatus.PRICED]:            'bg-emerald-50 text-emerald-700 border-emerald-200',
+            [PlanHandoffStatus.RETURNED]:          'bg-red-50 text-red-700 border-red-200',
+          };
+          const hLabel: Partial<Record<PlanHandoffStatus, string>> = {
+            [PlanHandoffStatus.DRAFT]:             'Draft',
+            [PlanHandoffStatus.PRICING_REQUESTED]: 'Pricing Req.',
+            [PlanHandoffStatus.UW_REFERRED]:       'UW Referred',
+            [PlanHandoffStatus.PRICED]:            'Priced',
+            [PlanHandoffStatus.RETURNED]:          'Returned',
+          };
 
-                  // Left card: status-specific
-                  const LeftCard = (() => {
-                    if (hasActuaryPremium) {
-                      // PUBLISHED or PRICED
-                      return (
-                        <div className={cn(
-                          'flex-1 rounded-2xl border overflow-hidden',
-                          displayStatus === 'PRICED' ? 'border-border bg-muted' : 'border-teal-200 bg-gradient-to-br from-teal-50 to-cyan-50/50',
-                        )}>
-                          <div className="px-5 pt-4 pb-5 flex flex-col h-full">
-                            <div className="flex items-start justify-between gap-2">
-                              <p className={cn('text-[9px] font-black uppercase tracking-[0.12em]',
-                                displayStatus === 'PRICED' ? 'text-green-700' : 'text-teal-600',
-                              )}>
-                                {displayStatus === 'PRICED' ? 'Accepted Premium' : 'Proposed Premium'}
-                              </p>
-                              {selectedTask.publishedAt && (
-                                <p className="text-[9px] text-muted-foreground/60 shrink-0 tabular-nums">{formatDate(selectedTask.publishedAt)}</p>
-                              )}
-                            </div>
-                            <p className={cn('text-[32px] font-black tabular-nums leading-none tracking-tight mt-1',
-                              displayStatus === 'PRICED' ? 'text-green-800' : 'text-teal-900',
-                            )}>
-                              {fmtINR(selectedTask.publishedPremium!)}
-                            </p>
-                            {selectedTask.publishedDiscountPct != null && selectedTask.publishedDiscountPct > 0 && (
-                              <div className="mt-2 self-start inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-muted border border-transparent">
-                                <span className="text-[10px] font-bold text-muted-foreground tabular-nums">{selectedTask.publishedDiscountPct}% Discount</span>
-                              </div>
-                            )}
-                            {selectedTask.publishedNote ? (
-                              <div className="mt-4 flex-1 flex items-center">
-                                <blockquote className="pl-3 border-l-2 border-border/30 text-[12px] font-semibold text-foreground/70 italic leading-relaxed">
-                                  "{selectedTask.publishedNote}"
-                                </blockquote>
-                              </div>
-                            ) : <div className="flex-1" />}
-                            {benefits.length > 0 && <div className="mt-4">{AcceptedBenefitPills}</div>}
-                          </div>
+          function fmtSA(lives: number, avgSA: number) {
+            const t = lives * avgSA;
+            if (t <= 0) return '—';
+            if (t >= 10_000_000) return `₹${(t / 10_000_000).toFixed(1)} Cr`;
+            if (t >= 100_000) return `₹${(t / 100_000).toFixed(1)} L`;
+            return `₹${t.toLocaleString('en-IN')}`;
+          }
+          function fmtPrem(n?: number) {
+            if (n == null) return '—';
+            if (n >= 100_000) return `₹${(n / 100_000).toFixed(2)} L`;
+            return `₹${n.toLocaleString('en-IN')}`;
+          }
+
+          return (
+            <div className="flex flex-col gap-4">
+              {groups.length > 0 && groupsWithPlan < groups.length && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-2.5 flex items-center gap-2">
+                  <AlertTriangle className="size-3.5 text-amber-500 shrink-0" />
+                  <p className="text-[12px] text-amber-800">
+                    <span className="font-semibold">{groupsWithPlan}/{groups.length} groups complete.</span>
+                    {' '}Finish every plan before Compare / Send.
+                  </p>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Users className="size-3.5 text-muted-foreground shrink-0" />
+                  <h3 className="text-sm font-semibold text-foreground">Employee groups in this version</h3>
+                </div>
+                <span className="text-[11px] text-muted-foreground">{groups.length} group{groups.length !== 1 ? 's' : ''} · one plan per group</span>
+              </div>
+
+              <div className="rounded-xl border border-border overflow-hidden">
+                <div className="grid items-center px-4 py-2 border-b border-border/40 bg-muted/10"
+                  style={{ gridTemplateColumns: '1.6fr 1.2fr 0.7fr 0.9fr 1.1fr 0.8fr 0.9fr auto' }}>
+                  {['GROUP','PLAN','LIVES','TOTAL SA','PLAN STATUS','BASE RATE','PREMIUM','ACTION'].map((h) => (
+                    <span key={h} className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70 whitespace-nowrap">{h}</span>
+                  ))}
+                </div>
+                <div className="divide-y divide-border/40">
+                  {groups.map((g) => {
+                    const plan = g.plan;
+                    const planPrice = plan ? (prRun?.byPlan?.[plan.planId] ?? null) : null;
+                    const rCard = plan ? (rCards?.[plan.planId] ?? null) : null;
+                    const baseRate = rCard?.card?.mphBlendedPermille;
+                    const statusLabel = plan ? (hLabel[plan.handoffStatus] ?? 'Draft') : null;
+                    const statusCls   = plan ? (hCls[plan.handoffStatus] ?? 'bg-muted text-muted-foreground border-border') : '';
+                    return (
+                      <div key={g.key} className="grid items-center px-4 py-3 hover:bg-muted/5 transition-colors"
+                        style={{ gridTemplateColumns: '1.6fr 1.2fr 0.7fr 0.9fr 1.1fr 0.8fr 0.9fr auto' }}>
+                        <div className="min-w-0 pr-2">
+                          <input
+                            key={`name-${g.key}-${versionId}`}
+                            defaultValue={g.name}
+                            onBlur={(e) => {
+                              const val = e.target.value.trim() || g.name;
+                              if (grades.length > 1) {
+                                const ng = grades.map(gr => gr.grade === g.key ? { ...gr, grade: val } : gr);
+                                updateBundle({ headcountData: { ...(bundle.headcountData!), grades: ng } });
+                              }
+                            }}
+                            className="w-full h-7 rounded border border-transparent hover:border-input focus:border-ring focus:ring-[2px] focus:ring-ring/30 bg-transparent px-1.5 text-[12px] font-semibold text-foreground outline-none transition-colors"
+                            placeholder="Group name" />
+                          <p className="text-[10px] text-muted-foreground/70 px-1.5">{source}</p>
                         </div>
-                      );
-                    }
-                    if (displayStatus === 'RETURNED') {
-                      return (
-                        <div className="flex-1 rounded-2xl border border-red-200 bg-gradient-to-br from-red-50 to-rose-50/50 overflow-hidden">
-                          <div className="px-5 pt-4 pb-5 flex flex-col h-full">
-                            <div className="flex items-start justify-between gap-2">
-                              <p className="text-[9px] font-black uppercase tracking-[0.12em] text-red-600">Returned</p>
-                              {selectedTask.returnedAt && (
-                                <p className="text-[9px] text-muted-foreground/60 shrink-0 tabular-nums">{formatDate(selectedTask.returnedAt)}</p>
-                              )}
-                            </div>
-                            <p className="text-[32px] font-black leading-none tracking-tight mt-1 text-red-700">—</p>
-                            {selectedTask.returnNote ? (
-                              <div className="mt-4 flex-1 flex items-center">
-                                <blockquote className="pl-3 border-l-2 border-red-300 text-[12px] font-semibold text-red-900/80 italic leading-relaxed">
-                                  "{selectedTask.returnNote}"
-                                </blockquote>
-                              </div>
-                            ) : <div className="flex-1" />}
-                          </div>
-                        </div>
-                      );
-                    }
-                    if (displayStatus === 'IN_PROGRESS' || displayStatus === 'REQUESTED') {
-                      return (
-                        <div className="flex-1 rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50/60 to-yellow-50/30 overflow-hidden">
-                          <div className="px-5 pt-4 pb-5 flex flex-col h-full">
-                            <div className="flex items-start justify-between gap-2">
-                              <p className="text-[9px] font-black uppercase tracking-[0.12em] text-amber-600">
-                                {displayStatus === 'IN_PROGRESS' ? 'In Review' : 'Awaiting Pricing'}
-                              </p>
-                              {selectedTask.requestedAt && (
-                                <p className="text-[9px] text-muted-foreground/60 shrink-0 tabular-nums">{formatDate(selectedTask.requestedAt)}</p>
-                              )}
-                            </div>
-                            <p className="text-[32px] font-black leading-none tracking-tight mt-1 text-amber-700/40">—</p>
-                            <div className="mt-4 flex-1 flex flex-col justify-center gap-2">
-                              {displayStatus === 'IN_PROGRESS' && (
-                                <div className="flex items-center gap-2">
-                                  <span className="size-1.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
-                                  <p className="text-[11px] font-semibold text-amber-800">Actuary is actively reviewing</p>
-                                </div>
-                              )}
-                              <p className="text-[11px] text-amber-700/70 leading-snug">
-                                Rate card will be available once actuary publishes pricing.
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    }
-                    return null;
-                  })();
-
-                  return (
-                    <div className={cn('flex gap-3 items-stretch', showSideBySide ? 'flex-row' : 'flex-col')}>
-                      {LeftCard}
-                      {/* Estimated (proposed at dispatch) card — always shown */}
-                      <div className={cn(
-                        'flex-1 rounded-2xl border overflow-hidden',
-                        (displayStatus === 'IN_PROGRESS' || displayStatus === 'RETURNED') ? 'border-border bg-muted' : 'border-border/40 bg-card',
-                      )}>
-                        <div className="px-5 pt-4 pb-5 flex flex-col h-full">
-                          <div className="flex items-start justify-between gap-2">
-                            <p className={cn('text-[9px] font-black uppercase tracking-[0.12em]', displayStatus === 'PRICED' ? 'text-muted-foreground' : 'text-foreground/60')}>
-                              {hasActuaryPremium ? 'Proposed Premium' : 'Est. Premium'}
-                            </p>
-                            {selectedTask.requestedAt && (
-                              <p className="text-[9px] text-muted-foreground/60 shrink-0 tabular-nums">{formatDate(selectedTask.requestedAt)}</p>
-                            )}
-                          </div>
-                          {estimatedPremium != null ? (
+                        <div className="min-w-0 pr-2">
+                          {plan ? (
                             <>
-                              <p className={cn('text-[32px] font-black tabular-nums leading-none tracking-tight mt-1', displayStatus === 'PRICED' ? 'text-muted-foreground' : 'text-foreground')}>
-                                {fmtINR(estimatedPremium)}
-                              </p>
-                              {discPct != null && discPct > 0 && (
-                                <div className="mt-2 self-start inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border/60 bg-transparent">
-                                  <span className={cn('text-[10px] font-bold tabular-nums', displayStatus === 'PRICED' ? 'text-muted-foreground' : 'text-foreground/70')}>Est. {discPct}% Discount</span>
-                                </div>
-                              )}
+                              <p className="text-[12px] font-medium text-foreground truncate leading-tight">{plan.name}</p>
+                              <p className="text-[10px] text-muted-foreground/60 truncate">{plan.planId}</p>
+                            </>
+                          ) : <span className="text-[12px] text-muted-foreground">—</span>}
+                        </div>
+                        <input key={`lives-${g.key}-${versionId}`} type="number" min="0" defaultValue={g.lives}
+                          onBlur={(e) => {
+                            const n = parseInt(e.target.value) || 0;
+                            if (grades.length > 1) {
+                              const ng = grades.map(gr => gr.grade === g.key ? { ...gr, lives: n } : gr);
+                              updateBundle({ headcountData: { ...(bundle.headcountData!), grades: ng } });
+                            } else {
+                              updateBundle({ headcountData: { ...(bundle.headcountData ?? { grades: [], totalLives: 0 }), totalLives: n } });
+                            }
+                          }}
+                          className="w-full h-7 rounded border border-transparent hover:border-input focus:border-ring focus:ring-[2px] focus:ring-ring/30 bg-transparent px-1.5 text-[12px] tabular-nums text-foreground outline-none text-right transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                          placeholder="0" />
+                        <span className="text-[12px] tabular-nums text-foreground">{fmtSA(g.lives, g.avgSA)}</span>
+                        <div>
+                          {plan ? (
+                            <span className={cn('inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold border whitespace-nowrap', statusCls)}>
+                              {statusLabel}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold border bg-indigo-50 text-indigo-600 border-indigo-200 uppercase tracking-wide whitespace-nowrap">
+                              No plan yet
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[12px] tabular-nums text-foreground">
+                          {baseRate != null ? `${baseRate.toFixed(2)} ‰` : '—'}
+                        </span>
+                        <span className="text-[12px] tabular-nums text-foreground">{fmtPrem(planPrice?.premium)}</span>
+                        <div className="pl-2 flex items-center gap-1.5">
+                          {plan ? (
+                            <>
+                              <Button variant="outline" size="sm"
+                                className="h-7 text-[11px] gap-1 px-2.5 whitespace-nowrap"
+                                onClick={() => router.push(`/policy/quotes/${rfqId}/plans/new?versionId=${versionId}&planId=${plan.planId}`)}>
+                                <Pencil className="size-2.5" /> Edit plan
+                              </Button>
+                              <Button variant="outline" size="sm" className="h-7 text-[11px] gap-1 px-2.5 whitespace-nowrap"
+                                onClick={() => router.push(`/policy/quotes/${rfqId}/plans/new?versionId=${versionId}`)}>
+                                Duplicate
+                              </Button>
                             </>
                           ) : (
-                            <p className="text-[32px] font-black leading-none tracking-tight mt-1 text-muted-foreground/25">—</p>
-                          )}
-                          {selectedTask.reason ? (
-                            <div className="mt-4 flex-1 flex items-center">
-                              <blockquote className={cn('pl-3 border-l-2 border-border/40 text-[12px] font-semibold italic leading-relaxed', displayStatus === 'PRICED' ? 'text-muted-foreground' : 'text-foreground/70')}>
-                                "{selectedTask.reason}"
-                              </blockquote>
-                            </div>
-                          ) : <div className="flex-1" />}
-                          {benefits.length > 0 && <div className="mt-4">{ProposedBenefitPills}</div>}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })()}
-
-                {/* ── Actions ───────────────────────────────────────────── */}
-                {!isFrozen && displayStatus !== 'PRICED' && (
-                  <div>
-                    {displayStatus === 'DRAFT' && !showDispatchForm && (
-                      <Button size="sm" className="h-9 text-xs gap-2 w-full" onClick={() => setShowDispatchForm(true)}>
-                        <Send className="size-3.5" /> Dispatch to Actuary
-                      </Button>
-                    )}
-                    {displayStatus === 'DRAFT' && showDispatchForm && (
-                      <div className="flex flex-col gap-2.5 p-4 rounded-xl border bg-muted/20">
-                        <p className="text-[11px] font-semibold text-foreground">Dispatch note <span className="text-muted-foreground font-normal">(optional)</span></p>
-                        <Textarea value={dispatchNote} onChange={e => setDispatchNote(e.target.value)} placeholder="Reason / notes for actuary…" className="text-xs resize-none h-[68px]" />
-                        <div className="flex gap-2">
-                          <Button size="sm" className="h-8 text-xs gap-1.5 flex-1" onClick={pHandleDispatch} disabled={submitting}>
-                            <Send className="size-3" /> {submitting ? 'Dispatching…' : 'Confirm Dispatch'}
-                          </Button>
-                          <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => { setShowDispatchForm(false); setDispatchNote(''); }}>Cancel</Button>
-                        </div>
-                      </div>
-                    )}
-                    {displayStatus === 'REQUESTED' && (
-                      <div className="flex items-center justify-between gap-3 p-4 rounded-xl border bg-amber-50/50 border-amber-100">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Clock className="size-3.5 text-amber-500 shrink-0 animate-pulse" />
-                          <p className="text-[11px] text-amber-800 truncate">Queued with actuarial desk</p>
-                        </div>
-                        <Button size="sm" variant="outline" className="h-7 text-xs shrink-0" onClick={pHandleCancel}>Cancel</Button>
-                      </div>
-                    )}
-                    {displayStatus === 'PUBLISHED' && (
-                      <div className="flex gap-2">
-                        <Button size="sm" className="h-9 text-xs gap-1.5 flex-1 bg-teal-600 hover:bg-teal-700 text-white" onClick={pHandleAccept}>
-                          <CheckCircle2 className="size-3.5" /> Accept Pricing
-                        </Button>
-                        <Button size="sm" variant="outline" className="h-9 text-xs gap-1.5" onClick={pHandleRedispatch}>
-                          <RotateCcw className="size-3.5" /> Re-dispatch
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                )}
-                {/* ── Dispatch timeline ─────────────────────────────────── */}
-                {selectedTask && <DispatchTimeline task={selectedTask} />}
-                {/* ── Rate card ─────────────────────────────────────────── */}
-                {(displayStatus === 'PUBLISHED' || displayStatus === 'PRICED') && (() => {
-                  const rcResult = bundle.actuaryPricing?.rateCards?.[versionId]?.[effectivePlanId ?? ''] ?? null;
-                  if (!rcResult || rcResult.roundId !== effectiveRoundId) {
-                    return <p className="text-[11px] text-muted-foreground italic">No pricing result for this round.</p>;
-                  }
-                  return <RateCardSection result={rcResult} rfqId={rfqId} />;
-                })()}
-                {(displayStatus === 'REQUESTED' || displayStatus === 'IN_PROGRESS') && (
-                  <p className="text-[11px] text-muted-foreground italic">Rate card will be available once actuary publishes pricing.</p>
-                )}
-                {bundle.mphAppetite && (() => {
-                  const max = bundle.mphAppetite.maxDiscountPct;
-                  const actual = selectedTask?.publishedDiscountPct ?? bundle.actuaryPricing?.byVersion?.[versionId]?.byPlan?.[effectivePlanId ?? '']?.effectiveDiscountPct ?? 0;
-                  const actualPct = Math.min((actual / max) * 100, 100);
-                  const overConsumed = actual > max;
-                  const remaining = Math.max(max - actual, 0);
-                  return (
-                    <div className="rounded-xl border border-border/40 bg-muted/20 overflow-hidden">
-                      {/* Header row */}
-                      <div className="flex items-center justify-between px-4 py-2.5 border-b border-border/30">
-                        <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground">MPH Appetite</p>
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded border bg-background border-border/40 text-muted-foreground">{bundle.mphAppetite.category}</span>
-                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded border bg-background border-border/40 text-muted-foreground">{bundle.mphAppetite.uwAuthorityBand}</span>
-                          {bundle.mphAppetite.preapprovedCardRef && (
-                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded border bg-emerald-50 border-emerald-200 text-emerald-700">{bundle.mphAppetite.preapprovedCardRef}</span>
+                            <Button size="sm" className="h-7 text-[11px] gap-1 px-2.5 whitespace-nowrap"
+                              onClick={() => setShowPlanModal(true)}>
+                              <Plus className="size-3" /> Add plan
+                            </Button>
                           )}
                         </div>
                       </div>
-                      {/* Stats + gauge */}
-                      <div className="px-4 py-3 flex flex-col gap-2.5">
-                        {/* 3-col stat strip */}
-                        <div className="grid grid-cols-3 gap-2">
-                          <div>
-                            <p className="text-[9px] text-muted-foreground/60 mb-0.5">Max Discount</p>
-                            <p className="text-sm font-bold text-foreground tabular-nums">{max}%</p>
-                          </div>
-                          <div>
-                            <p className="text-[9px] text-muted-foreground/60 mb-0.5">Used</p>
-                            <p className={cn('text-sm font-bold tabular-nums', overConsumed ? 'text-red-600' : actual > 0 ? 'text-foreground' : 'text-muted-foreground/40')}>
-                              {actual > 0 ? `${actual}%` : '—'}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-[9px] text-muted-foreground/60 mb-0.5">Remaining</p>
-                            <p className={cn('text-sm font-bold tabular-nums', overConsumed ? 'text-red-600' : 'text-emerald-600')}>
-                              {overConsumed ? 'Over limit' : `${remaining}%`}
-                            </p>
-                          </div>
-                        </div>
-                        {/* Gauge track */}
-                        <div className="relative h-1.5 rounded-full bg-border/30">
-                          <div className="absolute right-0 top-[-2px] bottom-[-2px] w-0.5 bg-border/50 rounded-full" />
-                          {actual > 0 && (
-                            <div
-                              className={cn('absolute left-0 top-0 h-full rounded-full transition-all duration-500', overConsumed ? 'bg-red-500' : 'bg-gradient-to-r from-emerald-400 to-green-500')}
-                              style={{ width: `${Math.min(actualPct, 100)}%` }}
-                            />
-                          )}
-                        </div>
-                        {overConsumed && (
-                          <p className="text-[9px] text-red-600 font-semibold">Exceeds MPH authority — override required</p>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })()}
-
-                {/* ── Previous rounds ───────────────────────────────────── */}
-                {planRounds.length > 1 && (() => {
-                  const currentIdx   = planLocalRoundMap.get(effectiveRoundId ?? '') ?? planRounds.length;
-                  const olderRounds  = [...planRounds]
-                    .sort((a, b) => a.dispatchedAt.localeCompare(b.dispatchedAt))
-                    .filter((_, i) => i + 1 < currentIdx);
-                  if (olderRounds.length === 0) return null;
-                  return (
-                    <div>
-                      <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground mb-3">Previous Rounds</p>
-                      <div className="flex flex-col gap-2">
-                        {olderRounds.map((round) => {
-                          const rNo    = planLocalRoundMap.get(round.roundId) ?? 0;
-                          const rTask  = actuaryTasks.find(t => (t.roundId ?? t.taskId) === round.roundId && t.planId === effectivePlanId);
-                          const rSt    = rTask
-                            ? rTask.status === HandoffStatus.RETURNED   ? { label: 'Returned',  cls: 'bg-red-50 border-red-200 text-red-700' }
-                            : rTask.status === HandoffStatus.PUBLISHED  ? { label: 'Published', cls: 'bg-teal-50 border-teal-200 text-teal-700' }
-                            : rTask.status === HandoffStatus.IN_PROGRESS? { label: 'In review', cls: 'bg-sky-50 border-sky-200 text-sky-700' }
-                            :                                             { label: 'Requested', cls: 'bg-amber-50 border-amber-200 text-amber-700' }
-                            : round.kind === 'AUTO'
-                            ? { label: 'Auto', cls: 'bg-violet-50 border-violet-200 text-violet-700' }
-                            : { label: 'Unknown', cls: 'bg-muted border-border text-muted-foreground' };
-                          return (
-                            <button
-                              key={round.roundId}
-                              onClick={() => setSelectedRoundId(round.roundId)}
-                              className="w-full text-left rounded-xl border border-border/50 bg-muted/20 px-4 py-2.5 flex items-center gap-3 hover:bg-muted/40 transition-colors"
-                            >
-                              <span className="text-[10px] font-black text-muted-foreground w-6 shrink-0">R{rNo}</span>
-                              <span className={cn('text-[9px] font-bold px-2 py-0.5 rounded-full border shrink-0', rSt.cls)}>{rSt.label}</span>
-                              <div className="flex-1 min-w-0">
-                                {rTask?.returnNote && <p className="text-[10px] text-muted-foreground truncate italic">"{rTask.returnNote}"</p>}
-                                {rTask?.publishedPremium != null && <p className="text-[10px] text-muted-foreground truncate tabular-nums">{fmtINR(rTask.publishedPremium)}{rTask.publishedDiscountPct ? ` · ${rTask.publishedDiscountPct}% disc.` : ''}</p>}
-                                {!rTask?.returnNote && rTask?.publishedPremium == null && rTask?.reason && <p className="text-[10px] text-muted-foreground truncate italic">"{rTask.reason}"</p>}
-                              </div>
-                              <span className="text-[9px] text-muted-foreground shrink-0">{rTask?.requestedAt ? pRelTime(rTask.requestedAt) : '—'}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })()}
-
+                    );
+                  })}
+                </div>
+                <div className="flex items-center justify-between px-4 py-2.5 border-t border-border/40 bg-muted/5">
+                  <Button size="sm" variant="ghost" className="h-7 text-[11px] gap-1 text-muted-foreground hover:text-foreground px-2">
+                    <Plus className="size-3" /> Add group
+                  </Button>
+                  {(() => {
+                    const splitTotal = groups.reduce((s, g) => s + g.lives, 0);
+                    const totalLives = bundle.headcountData?.totalLives ?? bundle.censusSummary?.totalLives ?? 0;
+                    return splitTotal > 0 || totalLives > 0 ? (
+                      <span className={cn(
+                        'text-[11px] font-medium px-2.5 py-1 rounded-full border',
+                        splitTotal === totalLives && totalLives > 0
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : 'bg-amber-50 text-amber-700 border-amber-200',
+                      )}>
+                        Split total <strong>{splitTotal.toLocaleString('en-IN')}</strong> / {totalLives.toLocaleString('en-IN')} lives
+                      </span>
+                    ) : null;
+                  })()}
+                </div>
               </div>
             </div>
-          </div>
-        ) : (
-          <div className="flex-1 flex items-center justify-center px-6 text-center">
-            <p className="text-sm text-muted-foreground">Select a plan to view pricing details</p>
+          );
+        })() : (
+          <div className="py-8 text-center">
+            <p className="text-sm text-muted-foreground">Version not found.</p>
           </div>
         )}
       </div>
-    </div>
-  );
-}
+        </div>{/* end right panel */}
+      </div>{/* end main split layout */}
 
-// ── UwTabContent ──────────────────────────────────────────────────────────────
-
-function UwTabContent({ rfqId, versionId }: { rfqId: string; versionId: string }) {
-  const { bundle } = useRfqBundle();
-  const { upsertTask, getTasksForRfq } = useHandoffStore();
-  const [selectedPlanId,  setSelectedPlanId]  = useState<string | null>(null);
-  const [selectedRoundId, setSelectedRoundId] = useState<string | null>(null);
-  const [showReferForm,   setShowReferForm]   = useState(false);
-  const [referNote,       setReferNote]       = useState('');
-  const [submitting,      setSubmitting]      = useState(false);
-  const hasSeedRef = useRef(false);
-
-  useEffect(() => {
-    if (hasSeedRef.current || !bundle) return;
-    const plans = bundle.plans.filter(p => p.quoteVersionId === versionId);
-    if (plans.length === 0) return;
-    const existing = getTasksForRfq(rfqId).filter(t => t.versionId === versionId && t.kind === HandoffKind.UW);
-    if (existing.length > 0) { hasSeedRef.current = true; return; }
-    hasSeedRef.current = true;
-    const now = new Date();
-    // Seed a UW referral for the first UW_REFERRED plan
-    const uwPlan = plans.find(p => p.handoffStatus === PlanHandoffStatus.UW_REFERRED);
-    if (uwPlan) {
-      upsertTask({
-        taskId: `uw-seed-${versionId}-${uwPlan.planId}`, rfqId, planId: uwPlan.planId, versionId,
-        roundId: 'RND-UW-001', kind: HandoffKind.UW, status: HandoffStatus.REQUESTED,
-        reason: 'UW authority band requires review for this grade',
-        lives: uwPlan.lives ?? 0, slaHours: 24,
-        requestedAt: new Date(now.getTime() - 36 * 3600000).toISOString(),
-      });
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bundle]);
-
-  if (!bundle) return null;
-
-  const isFrozen    = bundle.quoteVersions.find(v => v.id === versionId)?.status === VersionStatus.FROZEN;
-  const scopedPlans = bundle.plans.filter(p => p.quoteVersionId === versionId);
-  const uwTasks     = getTasksForRfq(rfqId).filter(t => t.versionId === versionId && t.kind === HandoffKind.UW);
-
-  // Derive UW rounds
-  const uwByRound = uwTasks.reduce<Record<string, HandoffTask[]>>((acc, t) => {
-    const rid = t.roundId ?? t.taskId;
-    acc[rid] = acc[rid] ? [...acc[rid], t] : [t];
-    return acc;
-  }, {});
-  const uwRounds = Object.values(uwByRound).map(tasks => {
-    const dispatchedAt = tasks.reduce((min, t) => t.requestedAt < min ? t.requestedAt : min, tasks[0].requestedAt);
-    const allDone = tasks.every(t => t.status === HandoffStatus.PUBLISHED || t.status === HandoffStatus.RETURNED);
-    return { roundId: tasks[0].roundId ?? tasks[0].taskId, dispatchedAt, planIds: tasks.map(t => t.planId), overallStatus: allDone ? 'RESOLVED' : 'IN_FLIGHT' as const };
-  });
-
-  const effectivePlanId = selectedPlanId ?? scopedPlans.find(p => p.handoffStatus === PlanHandoffStatus.UW_REFERRED)?.planId ?? scopedPlans[0]?.planId ?? null;
-  const selectedPlan    = scopedPlans.find(p => p.planId === effectivePlanId) ?? null;
-
-  const planUwRounds = uwRounds.filter(r => effectivePlanId ? r.planIds.includes(effectivePlanId) : false)
-    .sort((a, b) => b.dispatchedAt.localeCompare(a.dispatchedAt));
-
-  const planRoundMap = new Map(
-    [...planUwRounds].sort((a, b) => a.dispatchedAt.localeCompare(b.dispatchedAt)).map((r, i) => [r.roundId, i + 1]),
-  );
-
-  const effectiveRoundId = (selectedRoundId && planUwRounds.some(r => r.roundId === selectedRoundId))
-    ? selectedRoundId : planUwRounds[0]?.roundId ?? null;
-
-  const roundTasks = uwTasks.filter(t => (t.roundId ?? t.taskId) === effectiveRoundId);
-  const selectedTask = roundTasks.find(t => t.planId === effectivePlanId) ?? null;
-
-  type UwStatus = 'NOT_REFERRED' | 'QUEUED' | 'REVIEWING' | 'APPROVED' | 'CONDITIONS' | 'DECLINED' | 'RETURNED';
-  function getUwStatus(task: HandoffTask | null): UwStatus {
-    if (!task) return 'NOT_REFERRED';
-    if (task.status === HandoffStatus.RETURNED) return 'RETURNED';
-    if (task.status === HandoffStatus.IN_PROGRESS) return 'REVIEWING';
-    if (task.status === HandoffStatus.PUBLISHED) {
-      if (task.note?.toLowerCase().includes('declin')) return 'DECLINED';
-      if (task.note?.toLowerCase().includes('condition')) return 'CONDITIONS';
-      return 'APPROVED';
-    }
-    return 'QUEUED';
-  }
-  const uwStatus = getUwStatus(selectedTask);
-
-  const slaDue = selectedTask ? new Date(new Date(selectedTask.requestedAt).getTime() + selectedTask.slaHours * 3600000) : null;
-  const slaOverdue = slaDue ? (new Date() > slaDue && uwStatus !== 'APPROVED' && uwStatus !== 'CONDITIONS' && uwStatus !== 'DECLINED') : false;
-
-  function relTime(iso: string) {
-    const h = Math.floor((Date.now() - new Date(iso).getTime()) / 3600000);
-    if (h < 1) return 'just now';
-    if (h < 24) return `${h}h ago`;
-    return `${Math.floor(h / 24)}d ago`;
-  }
-
-  async function handleRefer() {
-    if (!selectedPlan) return;
-    setSubmitting(true);
-    try {
-      const roundId = `RND-UW-${Date.now().toString(36).toUpperCase()}`;
-      upsertTask({ taskId: `uw-${versionId.slice(-4)}-${selectedPlan.planId}-${Date.now()}`, rfqId, planId: selectedPlan.planId, versionId, roundId, kind: HandoffKind.UW, status: HandoffStatus.REQUESTED, reason: referNote.trim() || 'UW referral — authority band review required', lives: selectedPlan.lives ?? 0, slaHours: 24, requestedAt: new Date().toISOString() });
-      await updatePlan(rfqId, selectedPlan.planId, { handoffStatus: PlanHandoffStatus.UW_REFERRED }).catch(() => {});
-      setSelectedRoundId(roundId); setShowReferForm(false); setReferNote('');
-    } finally { setSubmitting(false); }
-  }
-
-  if (scopedPlans.length === 0) return (
-    <div className="flex flex-col gap-3 p-4">
-      <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 flex flex-col gap-2">
-        <div className="flex items-center gap-2">
-          <AlertTriangle className="size-3.5 text-amber-500 shrink-0" />
-          <p className="text-[11px] font-semibold text-amber-800 tracking-wide flex-1">
-            1 required field missing — UW evaluation can&apos;t be requested
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          <span title="Add plans in the Plans tab first" className="inline-flex items-center gap-1.5 rounded-full bg-white border border-amber-200 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 cursor-default">
-            <span className="size-1.5 rounded-full bg-amber-400 shrink-0" />
-            Plans
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-
-  const uwPendingCount = scopedPlans.filter((p) => p.handoffStatus === PlanHandoffStatus.UW_REFERRED).length;
-
-  const STATUS_META: Record<UwStatus, { label: string; cardCls: string; labelCls: string; symbol: string }> = {
-    NOT_REFERRED: { label: 'Not Referred',  cardCls: 'border-border/40 bg-card',                                          labelCls: 'text-muted-foreground',  symbol: '—' },
-    QUEUED:       { label: 'Queued',        cardCls: 'border-amber-200 bg-gradient-to-br from-amber-50/60 to-yellow-50/30', labelCls: 'text-amber-600',         symbol: '—' },
-    REVIEWING:    { label: 'Reviewing',     cardCls: 'border-amber-200 bg-gradient-to-br from-amber-50/60 to-yellow-50/30', labelCls: 'text-amber-600',         symbol: '—' },
-    APPROVED:     { label: 'Approved ✓',   cardCls: 'border-green-200 bg-gradient-to-br from-green-50 to-emerald-50/60',   labelCls: 'text-green-700',         symbol: '✓' },
-    CONDITIONS:   { label: 'Approved w/ Conditions', cardCls: 'border-teal-200 bg-gradient-to-br from-teal-50 to-cyan-50/50', labelCls: 'text-teal-700',      symbol: '~' },
-    DECLINED:     { label: 'Declined ✗',   cardCls: 'border-red-200 bg-gradient-to-br from-red-50 to-rose-50/50',         labelCls: 'text-red-600',           symbol: '✗' },
-    RETURNED:     { label: 'Returned',      cardCls: 'border-red-200 bg-gradient-to-br from-red-50 to-rose-50/50',         labelCls: 'text-red-600',           symbol: '—' },
-  };
-  const sm = STATUS_META[uwStatus];
-
-  return (
-    <div className="flex flex-1 min-h-0 overflow-hidden">
-
-      {/* ── Left: plans ───────────────────────────────────────────── */}
-      <div className="w-80 shrink-0 border-r border-border/40 flex flex-col overflow-hidden">
-        <div className="px-4 py-2 shrink-0 border-b border-border/40 flex items-center">
-          <div className="py-1.5 min-w-0">
-            <h3 className="text-sm font-semibold text-foreground leading-tight">Plans</h3>
-            <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">{scopedPlans.length} plan{scopedPlans.length !== 1 ? 's' : ''} on this version</p>
-          </div>
-        </div>
-        {/* Missing data ribbon — UW pending */}
-        {uwPendingCount > 0 && (
-          <div className="mx-3 mt-3 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2.5 flex flex-col gap-1.5 shrink-0">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="size-3 text-amber-500 shrink-0" />
-              <p className="text-[10px] font-semibold text-amber-800 tracking-wide leading-snug flex-1">
-                {uwPendingCount} plan{uwPendingCount !== 1 ? 's' : ''} pending UW clearance
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-1">
-              <span className="inline-flex items-center gap-1 rounded-full bg-white border border-amber-200 px-2 py-0.5 text-[10px] font-medium text-amber-700 cursor-default">
-                <span className="size-1.5 rounded-full bg-amber-400 shrink-0" />
-                UW Evaluation
-              </span>
-            </div>
-          </div>
-        )}
-        <div className="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-3">
-          {scopedPlans.map(plan => {
-            const isSelected = plan.planId === effectivePlanId;
-            const planUwTask = uwTasks.find(t => t.planId === plan.planId);
-            const pStatus = getUwStatus(planUwTask ?? null);
-            const pMeta: Record<UwStatus, { text: string; cls: string }> = {
-              NOT_REFERRED: { text: 'Not referred', cls: 'text-slate-500 bg-slate-50 border-slate-200' },
-              QUEUED:       { text: 'Queued',       cls: 'text-amber-600 bg-amber-50 border-amber-200' },
-              REVIEWING:    { text: 'Reviewing',    cls: 'text-amber-600 bg-amber-50 border-amber-200' },
-              APPROVED:     { text: 'Approved ✓',  cls: 'text-green-700 bg-green-50 border-green-200' },
-              CONDITIONS:   { text: 'Conditions',   cls: 'text-teal-700 bg-teal-50 border-teal-200' },
-              DECLINED:     { text: 'Declined ✗',  cls: 'text-red-700 bg-red-50 border-red-200' },
-              RETURNED:     { text: 'Returned',     cls: 'text-red-600 bg-red-50 border-red-200' },
-            };
-            const pm = pMeta[pStatus];
-            return (
-              <button key={plan.planId}
-                onClick={() => { setSelectedPlanId(plan.planId); setSelectedRoundId(null); setShowReferForm(false); }}
-                className={cn('w-full text-left rounded-xl border overflow-hidden flex flex-col transition-all shrink-0', isSelected ? 'bg-muted border-border' : 'border-border/40 hover:bg-muted/50 hover:border-border/40')}>
-                <div className="px-4 pt-3.5 pb-3 flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    {plan.planNumber && <span className="text-[10px] font-mono text-muted-foreground block mb-0.5">{plan.planNumber}</span>}
-                    <p className="text-sm font-semibold text-foreground leading-snug line-clamp-2">{plan.name}</p>
-                    <p className="text-[10px] text-muted-foreground mt-1.5">{plan.lives ?? 0} lives · {plan.uwMethod ?? 'Full UW'}</p>
-                  </div>
-                  <span className={cn('text-[9px] font-bold px-2 py-0.5 rounded-full border shrink-0 mt-0.5', pm.cls)}>{pm.text}</span>
-                </div>
+      {/* ── Plan template modal ──────────────────────────────────────── */}
+      {showPlanModal && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => setShowPlanModal(false)}>
+          <div className="w-full max-w-4xl max-h-[88vh] overflow-auto bg-background rounded-xl border-2 border-border shadow-xl" onClick={e => e.stopPropagation()}>
+            {/* Header */}
+            <div className="sticky top-0 bg-background border-b border-border px-5 py-3 flex items-center justify-between">
+              <div>
+                <p className="font-semibold text-base leading-tight">Add plan to this version</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">{activeVersion?.name ?? ''}</p>
+              </div>
+              <button type="button" onClick={() => setShowPlanModal(false)} className="p-1.5 rounded hover:bg-muted transition-colors">
+                <X className="size-4" />
               </button>
-            );
-          })}
-        </div>
-      </div>
+            </div>
 
-      {/* ── Right: UW round detail ────────────────────────────────── */}
-      <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-
-        {/* Round chips row */}
-        <div className="px-4 py-2 border-b border-border/40 shrink-0 flex items-center justify-between gap-2 min-h-[46px]">
-          <div className="flex items-center gap-1.5 flex-1 min-w-0">
-            {planUwRounds.length === 0
-              ? <p className="text-[11px] text-muted-foreground italic py-1">No UW referrals for this plan yet</p>
-              : planUwRounds.map(round => {
-                  const rNo   = planRoundMap.get(round.roundId) ?? 1;
-                  const isSel = round.roundId === effectiveRoundId;
-                  const rTask = uwTasks.find(t => t.planId === effectivePlanId && (t.roundId ?? t.taskId) === round.roundId) ?? null;
-                  const rSt   = getUwStatus(rTask);
-                  const stLabel: Record<UwStatus, { text: string; cls: string }> = {
-                    NOT_REFERRED: { text: 'Not Referred', cls: 'text-slate-400' },
-                    QUEUED:       { text: 'Queued',       cls: 'text-amber-500' },
-                    REVIEWING:    { text: 'Reviewing',    cls: 'text-amber-500' },
-                    APPROVED:     { text: 'Approved',     cls: 'text-green-600' },
-                    CONDITIONS:   { text: 'Conditions',   cls: 'text-teal-600' },
-                    DECLINED:     { text: 'Declined',     cls: 'text-red-500' },
-                    RETURNED:     { text: 'Returned',     cls: 'text-red-500' },
-                  };
-                  const sl = stLabel[rSt];
-                  return (
-                    <button key={round.roundId} onClick={() => setSelectedRoundId(round.roundId)}
-                      className={cn('w-[88px] shrink-0 flex flex-col items-start px-3 py-1.5 rounded-md border transition-all',
-                        isSel ? 'bg-muted border-border text-foreground' : 'border-border/40 text-muted-foreground hover:bg-muted/50 hover:border-border/40')}>
-                      <span className="text-xs font-bold leading-tight">R{rNo}</span>
-                      <span className={cn('mt-0.5 text-[9px] font-semibold leading-tight whitespace-nowrap px-1.5 py-0.5 rounded border', sl.cls)}>{sl.text}</span>
+            <div className="p-5 space-y-5">
+              {/* Templates section */}
+              <div>
+                <div className="flex items-center gap-1.5 mb-1">
+                  <Sparkles className="size-3.5 text-primary" />
+                  <p className="text-[13px] font-semibold">Start from a template</p>
+                </div>
+                <p className="text-[11.5px] text-muted-foreground mb-3">
+                  Pick a common plan shape and review — no need to fill every field. Use the wizard for a fully custom plan.
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                  {([
+                    {
+                      id: 'GTL_FLAT_10L',
+                      icon: Shield,
+                      title: 'Flat ₹10 L — Employer Paid',
+                      desc: 'Single flat sum-assured for every employee. The simplest, most common GTL scheme.',
+                      tags: [{ label: 'Most common' }, { label: 'Flat cover' }],
+                    },
+                    {
+                      id: 'GTL_3X_SALARY',
+                      icon: TrendingUp,
+                      title: '3× Annual Salary',
+                      desc: 'Cover scales with each member\'s salary — the default salary-linked design.',
+                      tags: [{ label: 'Popular' }, { label: 'Salary-linked' }],
+                    },
+                    {
+                      id: 'GTL_5X_EXECUTIVE',
+                      icon: Crown,
+                      title: '5× Salary — Executive',
+                      desc: 'Higher salary multiple for senior bands; FCL split runs by grade.',
+                      tags: [{ label: 'Executive' }, { label: 'Salary-linked' }],
+                    },
+                    {
+                      id: 'GTL_GRADE_SLAB',
+                      icon: Layers,
+                      title: 'Grade Slab — by band',
+                      desc: 'Different flat sum-assured per HR grade (Management / Officer / Staff). Seeded from the census.',
+                      tags: [{ label: 'Census-based' }, { label: 'Grade slab' }, { label: 'Uses your census', green: true }],
+                    },
+                    {
+                      id: 'GTL_FAMILY_5L',
+                      icon: Users,
+                      title: 'Family Cover — Flat ₹5 L',
+                      desc: 'Extends a flat sum-assured to dependants (employee + family).',
+                      tags: [{ label: 'Family' }, { label: 'Flat cover' }],
+                    },
+                    {
+                      id: 'GTL_VOLUNTARY',
+                      icon: CirclePlus,
+                      title: 'Voluntary Top-up (Member Paid)',
+                      desc: 'Member-funded top-up over the employer base — 2× salary, opt-in.',
+                      tags: [{ label: 'Voluntary' }, { label: 'Member-paid' }],
+                    },
+                  ] as { id: string; icon: React.FC<{ className?: string }>; title: string; desc: string; tags: { label: string; green?: boolean }[] }[]).map((tpl) => (
+                    <button key={tpl.id} type="button"
+                      onClick={() => { setShowPlanModal(false); router.push(`/policy/quotes/${rfqId}/plans/new?versionId=${versionId}&template=${tpl.id}`); }}
+                      className="text-left rounded-lg border border-border p-4 hover:border-primary hover:bg-primary/5 transition-colors flex gap-3">
+                      <div className="h-9 w-9 rounded-md bg-muted text-primary flex items-center justify-center shrink-0">
+                        <tpl.icon className="size-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[13px] font-semibold leading-tight">{tpl.title}</p>
+                        <p className="text-[11.5px] text-muted-foreground mt-1 leading-snug">{tpl.desc}</p>
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          {tpl.tags.map(tag => (
+                            <span key={tag.label} className={cn(
+                              'text-[10px] px-1.5 py-0.5 rounded-full font-medium',
+                              tag.green
+                                ? 'bg-emerald-500/15 text-emerald-700'
+                                : 'bg-muted text-muted-foreground',
+                            )}>
+                              {tag.label}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
                     </button>
-                  );
-                })}
-          </div>
-          {/* Actions */}
-          {!isFrozen && selectedPlan && (
-            <div className="flex items-center gap-1.5 shrink-0">
-              {uwStatus === 'NOT_REFERRED' && !showReferForm && (
-                <Button size="sm" className="h-7 text-[11px] gap-1 px-2.5" onClick={() => setShowReferForm(true)}>
-                  <ShieldCheck className="size-3" /> Refer to UW
-                </Button>
-              )}
-              {(uwStatus === 'APPROVED' || uwStatus === 'CONDITIONS') && (
-                <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2.5" onClick={() => setShowReferForm(true)}>
-                  <RotateCcw className="size-3" /> Re-refer
-                </Button>
-              )}
-              {(uwStatus === 'DECLINED' || uwStatus === 'RETURNED') && (
-                <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 px-2.5" onClick={() => setShowReferForm(true)}>
-                  <RotateCcw className="size-3" /> Re-refer
-                </Button>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Detail */}
-        {selectedPlan ? (
-          <div className="flex-1 min-h-0 overflow-y-auto">
-            <div className="p-5 flex flex-col gap-6">
-
-              {/* Refer form */}
-              {showReferForm && (
-                <div className="flex flex-col gap-2.5 p-4 rounded-xl border bg-muted/20">
-                  <p className="text-[11px] font-semibold text-foreground">Referral note <span className="text-muted-foreground font-normal">(optional)</span></p>
-                  <Textarea value={referNote} onChange={e => setReferNote(e.target.value)} placeholder="Reason for UW referral…" className="text-xs resize-none h-[68px]" />
-                  <div className="flex gap-2">
-                    <Button size="sm" className="h-8 text-xs gap-1.5 flex-1" onClick={handleRefer} disabled={submitting}>
-                      <ShieldCheck className="size-3" /> {submitting ? 'Submitting…' : 'Confirm Referral'}
-                    </Button>
-                    <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => { setShowReferForm(false); setReferNote(''); }}>Cancel</Button>
-                  </div>
-                </div>
-              )}
-
-              {/* UW Verdict cards */}
-              <div className={cn('flex gap-3 items-stretch', uwStatus === 'QUEUED' || uwStatus === 'REVIEWING' || uwStatus === 'RETURNED' ? 'flex-col' : 'flex-row')}>
-                {/* Left: verdict card */}
-                <div className={cn('flex-1 rounded-2xl border overflow-hidden', sm.cardCls)}>
-                  <div className="px-5 pt-4 pb-5 flex flex-col h-full">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className={cn('text-[9px] font-black uppercase tracking-[0.12em]', sm.labelCls)}>{sm.label}</p>
-                      {selectedTask?.requestedAt && <p className="text-[9px] text-muted-foreground/60 shrink-0 tabular-nums">{formatDate(selectedTask.requestedAt)}</p>}
-                    </div>
-                    <p className={cn('text-[32px] font-black leading-none tracking-tight mt-1', sm.labelCls, 'opacity-40')}>{sm.symbol}</p>
-                    <div className="mt-4 flex-1 flex flex-col justify-center gap-2">
-                      {uwStatus === 'REVIEWING' && (
-                        <div className="flex items-center gap-2">
-                          <span className="size-1.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
-                          <p className="text-[11px] font-semibold text-amber-800">Underwriter is actively reviewing</p>
-                        </div>
-                      )}
-                      {uwStatus === 'QUEUED' && (
-                        <div className="flex items-center gap-2">
-                          <Clock className="size-3.5 text-amber-500 shrink-0" />
-                          <p className="text-[11px] font-semibold text-amber-800">Queued with underwriting desk</p>
-                        </div>
-                      )}
-                      {(uwStatus === 'QUEUED' || uwStatus === 'REVIEWING') && (
-                        <p className="text-[11px] text-amber-700/70 leading-snug">UW decision will appear here once published.</p>
-                      )}
-                      {selectedTask?.note && uwStatus !== 'QUEUED' && uwStatus !== 'REVIEWING' && (
-                        <div className="flex-1 flex items-center">
-                          <blockquote className={cn('pl-3 border-l-2 text-[12px] font-semibold italic leading-relaxed',
-                            uwStatus === 'APPROVED' ? 'border-green-300 text-green-900/80' :
-                            uwStatus === 'CONDITIONS' ? 'border-teal-300 text-teal-900/80' :
-                            'border-red-300 text-red-900/80')}>
-                            "{selectedTask.note}"
-                          </blockquote>
-                        </div>
-                      )}
-                      {selectedTask?.returnNote && uwStatus === 'RETURNED' && (
-                        <div className="flex-1 flex items-center">
-                          <blockquote className="pl-3 border-l-2 border-red-300 text-[12px] font-semibold text-red-900/80 italic leading-relaxed">
-                            "{selectedTask.returnNote}"
-                          </blockquote>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right: plan risk profile card */}
-                <div className={cn('flex-1 rounded-2xl border overflow-hidden', uwStatus === 'QUEUED' || uwStatus === 'REVIEWING' ? 'border-border bg-muted' : 'border-border/40 bg-card')}>
-                  <div className="px-5 pt-4 pb-5 flex flex-col h-full">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground">Risk Profile</p>
-                      <p className="text-[9px] text-muted-foreground/60 shrink-0">{selectedPlan.planNumber}</p>
-                    </div>
-                    <p className="text-[32px] font-black tabular-nums leading-none tracking-tight text-foreground mt-1">
-                      {(selectedPlan.lives ?? 0).toLocaleString('en-IN')}
-                      <span className="text-base font-semibold text-muted-foreground ml-1">lives</span>
-                    </p>
-                    <div className="mt-3 flex flex-col gap-1.5">
-                      {[
-                        ['UW Method',   selectedPlan.uwMethod ?? 'Full UW'],
-                        ['SA Basis',    selectedPlan.sumAssuredBasis?.replace(/_/g, ' ') ?? '—'],
-                        ['Cover',       selectedPlan.coverPattern ?? '—'],
-                        ['FCL',         '—'],
-                      ].map(([k, v]) => (
-                        <div key={k} className="flex items-center justify-between">
-                          <span className="text-[10px] text-muted-foreground">{k}</span>
-                          <span className="text-[10px] font-semibold text-foreground">{v}</span>
-                        </div>
-                      ))}
-                    </div>
-                    {slaOverdue && (
-                      <div className="mt-3 flex items-center gap-1.5 self-start px-2.5 py-1 rounded-full bg-red-50 border border-red-200">
-                        <AlertTriangle className="size-3 text-red-600" />
-                        <span className="text-[9px] font-bold text-red-600">SLA Breached</span>
-                      </div>
-                    )}
-                    {slaDue && !slaOverdue && uwStatus !== 'APPROVED' && uwStatus !== 'CONDITIONS' && uwStatus !== 'DECLINED' && (
-                      <div className="mt-3 flex items-center gap-1.5 self-start px-2.5 py-1 rounded-full bg-muted border border-border/40">
-                        <Clock className="size-3 text-muted-foreground" />
-                        <span className="text-[9px] font-medium text-muted-foreground">
-                          Due {slaDue.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
-                        </span>
-                      </div>
-                    )}
-                  </div>
+                  ))}
                 </div>
               </div>
 
-              {/* UW Timeline */}
-              {selectedTask && (
-                <div>
-                  <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground mb-3">UW Timeline</p>
-                  <div className="relative flex items-start gap-0">
-                    <div className="absolute left-[7px] right-[7px] top-[7px] h-px bg-border/50 z-0" />
-                    {([
-                      { label: 'Referred',   sub: relTime(selectedTask.requestedAt), done: true,  color: 'bg-orange-400', warn: false },
-                      ...(selectedTask.startedAt ? [{ label: 'In Review', sub: relTime(selectedTask.startedAt), done: true, color: 'bg-amber-500', warn: false }] : []),
-                      ...(slaDue ? [{ label: slaOverdue ? 'SLA Breached' : `SLA ${selectedTask.slaHours}h`, sub: relTime(slaDue.toISOString()), done: uwStatus !== 'QUEUED' && uwStatus !== 'REVIEWING', color: slaOverdue ? 'bg-red-500' : 'bg-muted-foreground/30', warn: slaOverdue }] : []),
-                      ...(selectedTask.publishedAt ? [{ label: uwStatus === 'APPROVED' ? 'Approved' : uwStatus === 'CONDITIONS' ? 'Conditions' : 'Declined', sub: relTime(selectedTask.publishedAt), done: true, color: uwStatus === 'APPROVED' ? 'bg-green-500' : uwStatus === 'CONDITIONS' ? 'bg-teal-500' : 'bg-red-500', warn: false }] : []),
-                    ] as { label: string; sub: string; done: boolean; color: string; warn: boolean }[]).map((step, i) => (
-                      <div key={i} className="relative z-10 flex flex-col items-center flex-1 min-w-0">
-                        <span className={cn('size-3.5 rounded-full border-2 border-background shrink-0 shadow-sm mb-1.5', step.done ? step.color : 'bg-muted border-border/60')} />
-                        <p className={cn('text-[10px] font-semibold leading-snug text-center', step.warn ? 'text-red-600' : 'text-foreground')}>{step.label}</p>
-                        <p className="text-[9px] text-muted-foreground text-center leading-tight mt-0.5">{step.sub}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Exclusions */}
-              {selectedPlan.excludedClauses.length > 0 && (
-                <div>
-                  <p className="text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground mb-2">Exclusions</p>
-                  <div className="flex flex-col gap-1.5">
-                    {selectedPlan.excludedClauses.map(c => (
-                      <div key={c.code} className="flex items-start gap-2 rounded-lg border border-border/40 bg-muted/20 px-3 py-2">
-                        <span className="size-1.5 rounded-full bg-orange-400 shrink-0 mt-1.5" />
-                        <div>
-                          <p className="text-[11px] font-semibold text-foreground">{c.label}</p>
-                          <p className="text-[10px] font-mono text-muted-foreground">{c.code}</p>
-                          {c.reason && <p className="text-[10px] text-muted-foreground italic mt-0.5">"{c.reason}"</p>}
-                        </div>
-                        <span className="ml-auto text-[9px] font-bold px-1.5 py-0.5 rounded border bg-muted border-border/40 text-muted-foreground shrink-0">{c.byDesk}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-            </div>
-          </div>
-        ) : (
-          <div className="flex-1 flex items-center justify-center px-6 text-center">
-            <p className="text-sm text-muted-foreground">Select a plan to view UW details</p>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// ── DispatchTabContent ─────────────────────────────────────────────────────────
-
-/** Derive a short unique ID for new rounds */
-function newRoundId() {
-  return `RND-${Date.now().toString(36).toUpperCase()}`;
-}
-
-function DispatchTabContent({ rfqId, versionId }: { rfqId: string; versionId: string }) {
-  const { bundle } = useRfqBundle();
-  const { upsertTask, getTasksForRfq } = useHandoffStore();
-  const [selectedRoundId, setSelectedRoundId] = useState<string | null>(null);
-  const [selectedPlanId,  setSelectedPlanId]  = useState<string | null>(null);
-  const [sortRoundsAsc,   setSortRoundsAsc]   = useState(false);
-  const [planFilter,      setPlanFilter]      = useState<string | null>(null);
-  const [roundExpandOverride, setRoundExpandOverride] = useState<Map<string, boolean>>(new Map());
-  const [showDispatchForm, setShowDispatchForm] = useState(false);
-  const [dispatchNote, setDispatchNote] = useState('');
-  const [submitting, setSubmitting]     = useState(false);
-  const hasSeedRef = useRef(false);
-
-  // ── Seed 2 rounds of mock tasks on first bundle load ───────────────────
-  useEffect(() => {
-    if (hasSeedRef.current || !bundle) return;
-    const plans = bundle.plans.filter(p => p.quoteVersionId === versionId);
-    if (plans.length === 0) return;
-    const existing = getTasksForRfq(rfqId).filter(
-      t => t.versionId === versionId && t.kind === HandoffKind.ACTUARY,
-    );
-    if (existing.length > 0) { hasSeedRef.current = true; return; }
-    hasSeedRef.current = true;
-
-    const now  = new Date();
-    const p1   = plans[0];
-    const p2   = plans[1] ?? null;
-
-    // Round 1 — batch (p1 PUBLISHED + p2 RETURNED), dispatched 72 h ago
-    const r1 = 'RND-BATCH-001';
-    upsertTask({
-      taskId:      `seed-${versionId}-p1`,
-      rfqId,
-      planId:      p1.planId,
-      versionId,
-      roundId:     r1,
-      kind:        HandoffKind.ACTUARY,
-      status:      HandoffStatus.PUBLISHED,
-      reason:      'New group business — standard actuarial pricing required',
-      lives:       250,
-      slaHours:    48,
-      requestedAt: new Date(now.getTime() - 72 * 3600000).toISOString(),
-      startedAt:   new Date(now.getTime() - 60 * 3600000).toISOString(),
-      publishedAt: new Date(now.getTime() - 12 * 3600000).toISOString(),
-      publishedPremium:     4820000,
-      publishedDiscountPct: 12,
-      publishedNote: 'Standard pricing applied. LR model at 68%. Recommend acceptance.',
-    });
-    if (p2) {
-      upsertTask({
-        taskId:      `seed-${versionId}-p2`,
-        rfqId,
-        planId:      p2.planId,
-        versionId,
-        roundId:     r1,
-        kind:        HandoffKind.ACTUARY,
-        status:      HandoffStatus.RETURNED,
-        reason:      'Comprehensive cover — requires detailed LR analysis',
-        lives:       250,
-        slaHours:    48,
-        requestedAt: new Date(now.getTime() - 72 * 3600000).toISOString(),
-        startedAt:   new Date(now.getTime() - 60 * 3600000).toISOString(),
-        returnedAt:  new Date(now.getTime() - 24 * 3600000).toISOString(),
-        returnNote:  'Insufficient claims data for this plan structure. Re-submit with updated member data.',
-      });
-
-      // Round 2 — individual re-dispatch of p2, 2 h ago
-      const r2 = 'RND-IND-002';
-      upsertTask({
-        taskId:      `seed-${versionId}-p3`,
-        rfqId,
-        planId:      p2.planId,
-        versionId,
-        roundId:     r2,
-        kind:        HandoffKind.ACTUARY,
-        status:      HandoffStatus.REQUESTED,
-        reason:      'MPH profile now saved. Re-dispatching for pricing.',
-        lives:       250,
-        slaHours:    48,
-        requestedAt: new Date(now.getTime() - 2 * 3600000).toISOString(),
-      });
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bundle]);
-
-  if (!bundle) return null;
-
-  const activeVersion = bundle.quoteVersions.find(v => v.id === versionId) ?? null;
-  const isFrozen      = activeVersion?.status === VersionStatus.FROZEN;
-  const scopedPlans   = bundle.plans.filter(p => p.quoteVersionId === versionId);
-  const actuaryTasks  = getTasksForRfq(rfqId).filter(
-    t => t.versionId === versionId && t.kind === HandoffKind.ACTUARY,
-  );
-
-  // ── Derive PricingRound[] ───────────────────────────────────────────────
-  interface PricingRound {
-    roundId:       string;
-    dispatchedAt:  string;
-    planIds:       string[];
-    kind:          'BATCH' | 'INDIVIDUAL';
-    overallStatus: 'IN_FLIGHT' | 'ALL_RESOLVED';
-  }
-
-  const tasksByRound = actuaryTasks.reduce<Record<string, HandoffTask[]>>((acc, t) => {
-    const rid = t.roundId ?? t.taskId;
-    acc[rid] = acc[rid] ? [...acc[rid], t] : [t];
-    return acc;
-  }, {});
-
-  const rounds: PricingRound[] = Object.values(tasksByRound)
-    .map(tasks => {
-      const dispatchedAt = tasks.reduce(
-        (min, t) => (t.requestedAt < min ? t.requestedAt : min),
-        tasks[0].requestedAt,
-      );
-      const allResolved = tasks.every(t => {
-        const plan = scopedPlans.find(p => p.planId === t.planId);
-        return (
-          t.status === HandoffStatus.PUBLISHED ||
-          t.status === HandoffStatus.RETURNED  ||
-          plan?.handoffStatus === PlanHandoffStatus.PRICED   ||
-          plan?.handoffStatus === PlanHandoffStatus.RETURNED
-        );
-      });
-      return {
-        roundId:       tasks[0].roundId ?? tasks[0].taskId,
-        dispatchedAt,
-        planIds:       tasks.map(t => t.planId),
-        kind:          tasks.length > 1 ? 'BATCH' : 'INDIVIDUAL',
-        overallStatus: allResolved ? 'ALL_RESOLVED' : 'IN_FLIGHT',
-      } as PricingRound;
-    })
-    .sort((a, b) => sortRoundsAsc
-      ? a.dispatchedAt.localeCompare(b.dispatchedAt)
-      : b.dispatchedAt.localeCompare(a.dispatchedAt),
-    );
-
-  const inFlightCount = rounds.filter(r => r.overallStatus === 'IN_FLIGHT').length;
-  const noRoundsYet   = rounds.length === 0;
-
-  // Apply plan filter — null = show all
-  const visibleRounds = planFilter === null
-    ? rounds
-    : rounds.filter(r => r.planIds.includes(planFilter));
-
-  // Stable chronological round numbers (oldest dispatch = Round 1) regardless of display sort
-  const roundNumberMap = new Map(
-    [...rounds].sort((a, b) => a.dispatchedAt.localeCompare(b.dispatchedAt))
-      .map((r, i) => [r.roundId, i + 1]),
-  );
-
-  // ── Selection ───────────────────────────────────────────────────────────
-  // Default to most recent round; default plan to first enabled in that round
-  // Default to the most-recently-dispatched round; stable regardless of display sort order
-  const latestRoundId    = rounds.reduce<string | null>(
-    (latest, r) => !latest || r.dispatchedAt > (rounds.find(x => x.roundId === latest)?.dispatchedAt ?? '') ? r.roundId : latest,
-    null,
-  );
-  const effectiveRoundId = selectedRoundId ?? latestRoundId ?? null;
-  const activeRound      = rounds.find(r => r.roundId === effectiveRoundId) ?? null;
-  const roundTasks       = actuaryTasks.filter(
-    t => (t.roundId ?? t.taskId) === effectiveRoundId,
-  );
-  const enabledPlanIds   = new Set(activeRound?.planIds ?? []);
-
-  // ── Default-open rounds: the most recent round each plan appears in ────
-  const defaultOpenRoundIds = new Set<string>();
-  for (const plan of scopedPlans) {
-    const planRounds = rounds.filter(r => r.planIds.includes(plan.planId));
-    if (planRounds.length === 0) continue;
-    const latest = planRounds.reduce((a, b) => a.dispatchedAt > b.dispatchedAt ? a : b);
-    defaultOpenRoundIds.add(latest.roundId);
-  }
-
-  const effectivePlanId  = noRoundsYet
-    ? (selectedPlanId ?? scopedPlans[0]?.planId ?? null)
-    : (selectedPlanId && enabledPlanIds.has(selectedPlanId))
-      ? selectedPlanId
-      : (activeRound?.planIds[0] ?? null);
-
-  const selectedPlan = scopedPlans.find(p => p.planId === effectivePlanId) ?? null;
-  const selectedTask = roundTasks.find(t => t.planId === effectivePlanId) ?? null;
-
-  // ── Display status (round-task-first, then plan fallback) ───────────────
-  type DisplayStatus = 'DRAFT' | 'REQUESTED' | 'IN_PROGRESS' | 'PUBLISHED' | 'RETURNED' | 'PRICED';
-  function getDisplayStatus(plan: Plan | null, task: HandoffTask | null): DisplayStatus {
-    if (task) {
-      if (task.status === HandoffStatus.IN_PROGRESS) return 'IN_PROGRESS';
-      if (task.status === HandoffStatus.PUBLISHED) {
-        return plan?.handoffStatus === PlanHandoffStatus.PRICED ? 'PRICED' : 'PUBLISHED';
-      }
-      if (task.status === HandoffStatus.RETURNED)    return 'RETURNED';
-      return 'REQUESTED';
-    }
-    if (!plan) return 'DRAFT';
-    if (plan.handoffStatus === PlanHandoffStatus.PRICED)             return 'PRICED';
-    if (plan.handoffStatus === PlanHandoffStatus.RETURNED)           return 'RETURNED';
-    if (plan.handoffStatus === PlanHandoffStatus.PRICING_REQUESTED)  return 'REQUESTED';
-    return 'DRAFT';
-  }
-  const displayStatus = getDisplayStatus(selectedPlan, selectedTask);
-
-  // SLA
-  const slaDue     = selectedTask
-    ? new Date(new Date(selectedTask.requestedAt).getTime() + selectedTask.slaHours * 3600000)
-    : null;
-  const slaOverdue = slaDue
-    ? (new Date() > slaDue && displayStatus !== 'PUBLISHED' && displayStatus !== 'PRICED')
-    : false;
-
-  // Dot colour for a plan chip inside a round (task-based)
-  function roundDotCls(task: HandoffTask | null, plan: Plan | null): string {
-    if (!task) return 'bg-slate-300';
-    if (plan?.handoffStatus === PlanHandoffStatus.PRICED) return 'bg-green-500';
-    if (task.status === HandoffStatus.PUBLISHED)          return 'bg-green-500';
-    if (task.status === HandoffStatus.RETURNED)           return 'bg-amber-400';
-    // REQUESTED / IN_PROGRESS
-    return 'bg-blue-400 animate-pulse';
-  }
-
-  // Relative-time helper
-  function relTime(iso: string): string {
-    const h = Math.floor((Date.now() - new Date(iso).getTime()) / 3600000);
-    if (h < 1)  return 'just now';
-    if (h < 24) return `${h}h ago`;
-    const d = Math.floor(h / 24);
-    if (d < 7)  return `${d}d ago`;
-    return formatDate(iso);
-  }
-
-  // ── Action handlers ─────────────────────────────────────────────────────
-  async function handleDispatch() {
-    if (!selectedPlan) return;
-    setSubmitting(true);
-    try {
-      const roundId = newRoundId();
-      const task: HandoffTask = {
-        taskId:      `ho-${versionId.slice(-6)}-${selectedPlan.planId}-${Date.now()}`,
-        rfqId,
-        planId:      selectedPlan.planId,
-        versionId,
-        roundId,
-        kind:        HandoffKind.ACTUARY,
-        status:      HandoffStatus.REQUESTED,
-        reason:      dispatchNote.trim() || 'Standard actuarial pricing request',
-        lives:       0,
-        slaHours:    48,
-        requestedAt: new Date().toISOString(),
-      };
-      upsertTask(task);
-      setSelectedRoundId(roundId);
-      setSelectedPlanId(selectedPlan.planId);
-      await updatePlan(rfqId, selectedPlan.planId, { handoffStatus: PlanHandoffStatus.PRICING_REQUESTED }).catch(() => {});
-      setShowDispatchForm(false);
-      setDispatchNote('');
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  async function handleAccept() {
-    if (!selectedPlan) return;
-    await updatePlan(rfqId, selectedPlan.planId, { handoffStatus: PlanHandoffStatus.PRICED }).catch(() => {});
-  }
-
-  async function handleCancel() {
-    if (!selectedPlan) return;
-    await updatePlan(rfqId, selectedPlan.planId, { handoffStatus: PlanHandoffStatus.DRAFT }).catch(() => {});
-  }
-
-  async function handleRedispatch() {
-    if (!selectedPlan) return;
-    await updatePlan(rfqId, selectedPlan.planId, { handoffStatus: PlanHandoffStatus.DRAFT }).catch(() => {});
-    setShowDispatchForm(true);
-  }
-
-  // ── No-plans edge case ──────────────────────────────────────────────────
-  if (scopedPlans.length === 0) {
-    return (
-      <div className="flex flex-col items-center gap-2 py-16 text-center px-5">
-        <Calculator className="size-8 text-muted-foreground/30" />
-        <p className="text-sm font-medium text-muted-foreground">No plans on this version</p>
-        <p className="text-xs text-muted-foreground/60">Add plans in the Plans tab to request actuary pricing.</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-1 min-h-0 overflow-hidden">
-
-      {/* ── Left: dispatch rounds list (320px fixed) ───────────────────── */}
-      <div className="w-80 shrink-0 border-r border-border/40 flex flex-col overflow-hidden">
-
-        {/* header — matches versions column style */}
-        <div className="flex items-center justify-between px-4 h-[56px] shrink-0">
-          <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-foreground">Dispatch rounds</h3>
-            <p className="text-[10px] text-muted-foreground leading-none mt-0.5">
-              {rounds.length} round{rounds.length !== 1 ? 's' : ''} · {inFlightCount} in flight
-            </p>
-          </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-6 shrink-0"
-            onClick={() => setSortRoundsAsc(p => !p)}
-            title={sortRoundsAsc ? 'Oldest first' : 'Newest first'}
-          >
-            {sortRoundsAsc ? <ArrowDown01 className="size-3" /> : <ArrowDown10 className="size-3" />}
-          </Button>
-        </div>
-
-        {/* Plan filter dropdown — full width */}
-        <div className="px-3 py-2 border-b border-border/40 shrink-0">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button className="w-full flex items-center justify-between gap-2 rounded-lg border border-border/40 bg-background px-3 py-2 text-xs text-left hover:bg-muted/50 transition-colors">
-                <span className="font-medium text-foreground">
-                  {planFilter === null
-                    ? `All plans (${scopedPlans.length})`
-                    : (scopedPlans.find(p => p.planId === planFilter)?.name ?? planFilter)}
-                </span>
-                <ChevronDown className="size-3.5 text-muted-foreground shrink-0" />
+              {/* Build your own */}
+              <button type="button"
+                onClick={() => { setShowPlanModal(false); router.push(`/policy/quotes/${rfqId}/plans/new?versionId=${versionId}`); }}
+                className="w-full text-left rounded-lg border-2 border-dashed border-border p-3 hover:border-primary hover:bg-primary/5 transition-colors flex items-center gap-3">
+                <Wrench className="size-4.5 text-muted-foreground" />
+                <p className="text-[13px] font-semibold">Build your own plan</p>
               </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-72">
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => setPlanFilter(null)}
-                className={cn(planFilter === null && 'font-semibold text-foreground')}
-              >
-                <span>All plans</span>
-                <span className="ml-auto text-[10px] text-muted-foreground tabular-nums">{scopedPlans.length}</span>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              {scopedPlans.map(plan => (
-                <DropdownMenuItem
-                  key={plan.planId}
-                  onClick={() => setPlanFilter(plan.planId)}
-                  className={cn(planFilter === plan.planId && 'font-semibold text-foreground')}
-                >
-                  <span className="truncate">{plan.name || plan.planId}</span>
-                  {plan.planNumber && <span className="ml-auto text-[10px] font-mono text-muted-foreground shrink-0">{plan.planNumber}</span>}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-
-        {/* body */}
-        <div className="flex-1 overflow-y-auto">
-          {noRoundsYet ? (
-            <div className="px-4 py-10 text-center flex flex-col items-center gap-2">
-              <Calculator className="size-7 text-muted-foreground/25" />
-              <p className="text-[11px] text-muted-foreground italic">No dispatch rounds yet.</p>
             </div>
-          ) : visibleRounds.length === 0 ? (
-            <div className="px-4 py-10 text-center flex flex-col items-center gap-2">
-              <p className="text-[11px] text-muted-foreground italic">No rounds match the selected plan filter.</p>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-4 p-4">
-              {visibleRounds.map((round) => {
-                const isSelected = round.roundId === effectiveRoundId;
-                const roundNo    = roundNumberMap.get(round.roundId) ?? 1;
-                const override   = roundExpandOverride.get(round.roundId);
-                const isExpanded = override !== undefined ? override : defaultOpenRoundIds.has(round.roundId);
-
-                // Per-plan status within this round
-                const planRows = round.planIds.map(planId => {
-                  const plan = scopedPlans.find(p => p.planId === planId) ?? null;
-                  const task = actuaryTasks.find(
-                    t => t.planId === planId && (t.roundId ?? t.taskId) === round.roundId,
-                  ) ?? null;
-                  const st = getDisplayStatus(plan, task);
-                  return { planId, plan, task, st };
-                });
-
-                const lineColor: Record<DisplayStatus, string> = {
-                  PRICED:      'bg-teal-600',
-                  PUBLISHED:   'bg-teal-600',
-                  RETURNED:    'bg-amber-400',
-                  IN_PROGRESS: 'bg-blue-400',
-                  REQUESTED:   'bg-blue-300',
-                  DRAFT:       'bg-border/60',
-                };
-                const statusLabel: Record<DisplayStatus, { text: string; cls: string }> = {
-                  DRAFT:       { text: 'Draft',       cls: 'text-slate-400' },
-                  REQUESTED:   { text: 'Queued',      cls: 'text-blue-500' },
-                  IN_PROGRESS: { text: 'In Progress', cls: 'text-amber-500' },
-                  PUBLISHED:   { text: 'Published',   cls: 'text-teal-600' },
-                  RETURNED:    { text: 'Returned',    cls: 'text-red-500' },
-                  PRICED:      { text: 'Priced ✓',    cls: 'text-green-600' },
-                };
-
-                return (
-                  <button
-                    key={round.roundId}
-                    onClick={() => {
-                      setSelectedRoundId(round.roundId);
-                      setSelectedPlanId(round.planIds[0]);
-                      setShowDispatchForm(false);
-                      // auto-expand on select
-                      setRoundExpandOverride(prev => { const m = new Map(prev); m.set(round.roundId, true); return m; });
-                    }}
-                    className={cn(
-                      'w-full text-left rounded-xl border overflow-hidden transition-all',
-                      isSelected
-                        ? 'bg-muted border-border'
-                        : 'border-border/40 hover:bg-muted/50 hover:border-border/40',
-                    )}
-                  >
-                    {/* ── Card header ── */}
-                    <div className="px-4 pt-3.5 pb-3 flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-sm font-semibold text-foreground leading-none">
-                            Round {roundNo}
-                          </span>
-                          <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
-                            {round.kind}
-                          </span>
-                        </div>
-                        <p className="text-[10px] text-muted-foreground mt-1">{relTime(round.dispatchedAt)}</p>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0 mt-0.5">
-                        {round.overallStatus === 'IN_FLIGHT' ? (
-                          <span className="inline-flex items-center gap-1.5 text-[9px] font-bold px-2 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
-                            <span className="size-1.5 rounded-full bg-blue-500 animate-pulse" />
-                            IN FLIGHT
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 text-[9px] font-bold px-2 py-1 rounded-full bg-green-50 text-green-700 border border-green-200">
-                            <span className="size-1.5 rounded-full bg-green-500" />
-                            RESOLVED
-                          </span>
-                        )}
-                        {/* Expand / collapse chevron */}
-                        <span
-                          role="button"
-                          aria-label={isExpanded ? 'Collapse' : 'Expand'}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setRoundExpandOverride(prev => {
-                              const m = new Map(prev);
-                              const current = m.get(round.roundId) ?? defaultOpenRoundIds.has(round.roundId);
-                              m.set(round.roundId, !current);
-                              return m;
-                            });
-                          }}
-                          className="p-0.5 rounded hover:bg-muted-foreground/10 text-muted-foreground transition-colors"
-                        >
-                          <ChevronDown className={cn('size-3.5 transition-transform duration-200', isExpanded && 'rotate-180')} />
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* ── Plan rows — only shown when expanded ── */}
-                    {isExpanded && (
-                      <div className="px-3 pb-3 pt-2 flex flex-col gap-1.5">
-                      {planRows.map(({ planId, plan, task, st }, pIdx) => {
-                        const sl = statusLabel[st];
-                        return (
-                          <div
-                            key={planId}
-                            className="rounded-lg border border-border/40 bg-background pl-2 pr-3 py-2 flex gap-2 items-stretch"
-                          >
-                            {/* Interior vertical line — colour coded by status */}
-                            <div className={cn('w-0.5 shrink-0 self-stretch rounded-full', lineColor[st])} />
-                            {/* Text */}
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-start justify-between gap-2">
-                                <p className="text-[11px] font-semibold text-foreground leading-tight flex-1 min-w-0 line-clamp-1">
-                                  {plan?.name ?? planId}
-                                </p>
-                                <span className={cn('text-[9px] font-bold uppercase tracking-wide shrink-0', sl.cls)}>
-                                  {sl.text}
-                                </span>
-                              </div>
-                              {task?.publishedPremium != null && (
-                                <p className="text-[10px] text-teal-600 font-semibold tabular-nums mt-0.5">
-                                  {fmtINR(task.publishedPremium)}{task.publishedDiscountPct != null ? ` · ${task.publishedDiscountPct}% disc` : ''}
-                                </p>
-                              )}
-                              {st === 'RETURNED' && task?.returnNote && (
-                                <p className="text-[10px] text-muted-foreground italic mt-0.5 line-clamp-1">{task.returnNote}</p>
-                              )}
-                              {(st === 'REQUESTED' || st === 'IN_PROGRESS') && (
-                                <p className="text-[10px] text-muted-foreground mt-0.5">
-                                  {st === 'IN_PROGRESS' ? 'Actuary reviewing…' : 'Queued with actuary desk'}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* ── Right: plan selector (round-scoped) + detail ───────────────── */}
-      <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-
-        {/* Plan selector chips — round-scoped */}
-        <div className="px-4 py-2 border-b shrink-0 flex gap-1">
-          {scopedPlans.map((plan, idx) => {
-            const inRound    = noRoundsYet || enabledPlanIds.has(plan.planId);
-            const isSelected = plan.planId === effectivePlanId;
-            const chipTask   = roundTasks.find(t => t.planId === plan.planId) ?? null;
-            return (
-              <button
-                key={plan.planId}
-                disabled={!inRound}
-                title={!inRound ? 'Not dispatched in this round' : undefined}
-                onClick={() => {
-                  if (!inRound) return;
-                  setSelectedPlanId(plan.planId);
-                  setShowDispatchForm(false);
-                  setDispatchNote('');
-                }}
-                className={cn(
-                  'flex-1 min-w-0 px-2.5 py-2 rounded-md text-left transition-all flex flex-col gap-0.5 border',
-                  !inRound  && 'opacity-50 cursor-not-allowed border-border/40',
-                  inRound   && isSelected  && 'bg-muted border-border',
-                  inRound   && !isSelected && 'hover:bg-muted/50 border-border/40 hover:border-border/40',
-                )}
-              >
-                <div className="flex items-center justify-between gap-1 min-w-0">
-                  <span className={cn(
-                    'text-xs font-semibold leading-tight truncate',
-                    isSelected ? 'text-foreground' : 'text-muted-foreground',
-                  )}>
-                    {plan.planNumber ?? `Plan ${idx + 1}`}
-                  </span>
-                  <span className={cn(
-                    'text-[9px] font-semibold shrink-0 leading-none',
-                    plan.handoffStatus === PlanHandoffStatus.PRICED           ? 'text-green-600'
-                    : plan.handoffStatus === PlanHandoffStatus.UW_REFERRED    ? 'text-orange-600'
-                    : plan.handoffStatus === PlanHandoffStatus.RETURNED       ? 'text-red-600'
-                    : plan.handoffStatus === PlanHandoffStatus.PRICING_REQUESTED ? 'text-amber-600'
-                    : 'text-muted-foreground',
-                  )}>
-                    {plan.handoffStatus === PlanHandoffStatus.PRICED              ? 'Priced'
-                    : plan.handoffStatus === PlanHandoffStatus.UW_REFERRED        ? 'With UW'
-                    : plan.handoffStatus === PlanHandoffStatus.RETURNED           ? 'Returned'
-                    : plan.handoffStatus === PlanHandoffStatus.PRICING_REQUESTED  ? 'Pricing Req.'
-                    : 'Draft'}
-                  </span>
-                </div>
-                <p className="text-[10px] text-muted-foreground leading-tight line-clamp-2">
-                  {plan.name || plan.planId}
-                </p>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Plan detail */}
-        {selectedPlan ? (
-          <div className="flex-1 min-h-0 overflow-y-auto">
-            <div className="p-4 flex flex-col gap-4">
-
-            {/* Frozen banner */}
-            {isFrozen && (
-              <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-2.5 flex items-center gap-2">
-                <Lock className="size-3.5 text-green-600 shrink-0" />
-                <p className="text-xs text-green-700 font-medium">Version is frozen — pricing is locked and read-only.</p>
-              </div>
-            )}
-
-            {/* Priced banner */}
-            {displayStatus === 'PRICED' && (
-              <div className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 flex items-center gap-3">
-                <CheckCircle2 className="size-4 text-green-600 shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold text-green-800">Pricing accepted</p>
-                  {selectedTask?.publishedPremium != null && (
-                    <p className="text-[11px] text-green-700 mt-0.5 tabular-nums">
-                      Final: <span className="font-bold">{fmtINR(selectedTask.publishedPremium)}</span>
-                      {selectedTask.publishedDiscountPct != null && ` · ${selectedTask.publishedDiscountPct}% discount`}
-                    </p>
-                  )}
-                </div>
-                {!isFrozen && (
-                  <Button size="sm" variant="outline" className="h-7 text-[11px] shrink-0" onClick={handleRedispatch}>
-                    <RotateCcw className="size-3 mr-1" /> Re-open
-                  </Button>
-                )}
-              </div>
-            )}
-
-            {/* Plan Identity */}
-            <div className="rounded-xl border bg-card overflow-hidden">
-              <div className="px-4 py-2.5 bg-muted/30 border-b border-border/40">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Plan Identity</p>
-              </div>
-              {[
-                { label: 'Plan ID',      value: selectedPlan.planId },
-                { label: 'Name',         value: selectedPlan.name || '—' },
-                { label: 'Rate Card',    value: selectedPlan.rateCardRef ?? '—' },
-                { label: 'Completeness', value: `${selectedPlan.completeness}%` },
-              ].map(r => (
-                <div key={r.label} className="flex items-center justify-between px-4 py-2 border-t border-border/40">
-                  <span className="text-[11px] text-muted-foreground">{r.label}</span>
-                  <span className="text-[12px] font-semibold text-foreground tabular-nums">{r.value}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* Pricing Status */}
-            <div className="rounded-xl border bg-card overflow-hidden">
-              <div className="px-4 py-2.5 bg-muted/30 border-b border-border/40">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Pricing Status</p>
-              </div>
-              <div className="flex items-center justify-between px-4 py-2 border-t border-border/40">
-                <span className="text-muted-foreground">Status</span>
-                <span className={cn('text-[10px] font-semibold px-2 py-0.5 rounded-full border', {
-                  'bg-slate-50 text-slate-500 border-slate-200':   displayStatus === 'DRAFT',
-                  'bg-sky-50 text-sky-700 border-sky-200':          displayStatus === 'REQUESTED',
-                  'bg-amber-50 text-amber-700 border-amber-200':    displayStatus === 'IN_PROGRESS',
-                  'bg-teal-50 text-teal-700 border-teal-200':       displayStatus === 'PUBLISHED',
-                  'bg-red-50 text-red-700 border-red-200':          displayStatus === 'RETURNED',
-                  'bg-green-50 text-green-700 border-green-200':    displayStatus === 'PRICED',
-                })}>
-                  {{ DRAFT: 'Draft', REQUESTED: 'Queued', IN_PROGRESS: 'In Progress', PUBLISHED: 'Awaiting Acceptance', RETURNED: 'Returned', PRICED: 'Priced ✓' }[displayStatus]}
-                </span>
-              </div>
-              {selectedTask && [
-                { label: 'Dispatched',    value: formatDate(selectedTask.requestedAt) as React.ReactNode },
-                {
-                  label: 'SLA Due',
-                  value: slaDue
-                    ? <span className={cn('tabular-nums', slaOverdue ? 'text-red-600 font-semibold' : '')}>{formatDate(slaDue.toISOString())}{slaOverdue ? ' ⚠' : ''}</span>
-                    : ('—' as React.ReactNode),
-                },
-                { label: 'Assigned Desk', value: 'Actuarial Desk' as React.ReactNode },
-              ].map((r, i) => (
-                <div key={i} className="flex items-center justify-between px-4 py-2 border-t border-border/40">
-                  <span className="text-[11px] text-muted-foreground">{r.label}</span>
-                  <span className="text-[12px] font-semibold text-foreground">{r.value}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* Latest Response */}
-            {selectedTask && (displayStatus === 'PUBLISHED' || displayStatus === 'RETURNED') && (
-              <div className={cn(
-                'rounded-xl border overflow-hidden',
-                displayStatus === 'PUBLISHED' ? 'bg-teal-50/40 border-teal-200' : 'bg-red-50/30 border-red-200',
-              )}>
-                <div className="px-4 py-2.5 bg-muted/20 border-b border-border/40">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Latest Response</p>
-                </div>
-                {displayStatus === 'PUBLISHED' ? (
-                  <div className="px-4 pb-4 flex flex-col gap-1.5">
-                    {selectedTask.publishedPremium != null && (
-                      <p className="text-2xl font-black text-foreground tabular-nums leading-none">
-                        {fmtINR(selectedTask.publishedPremium)}
-                      </p>
-                    )}
-                    {selectedTask.publishedDiscountPct != null && (
-                      <p className="text-[11px] text-muted-foreground">{selectedTask.publishedDiscountPct}% discount applied</p>
-                    )}
-                    {selectedTask.publishedNote && (
-                      <p className="text-[11px] text-teal-800/80 italic leading-snug">{selectedTask.publishedNote}</p>
-                    )}
-                    <p className="text-[10px] text-muted-foreground">
-                      Returned by Actuarial Desk · {formatDate(selectedTask.publishedAt)}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="px-4 pb-4 flex flex-col gap-1.5">
-                    <p className="text-[11px] font-semibold text-red-700">Plan returned without pricing</p>
-                    {selectedTask.returnNote && (
-                      <p className="text-[11px] text-muted-foreground italic leading-snug">{selectedTask.returnNote}</p>
-                    )}
-                    <p className="text-[10px] text-muted-foreground">
-                      Returned by Actuarial Desk · {formatDate(selectedTask.returnedAt)}
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Appetite Context */}
-            {bundle.mphAppetite && (
-              <div className="rounded-xl border bg-card overflow-hidden">
-                <div className="px-4 py-2.5 bg-muted/30 border-b border-border/40">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Appetite Context</p>
-              </div>
-                {[
-                  { label: 'Category',         value: bundle.mphAppetite.category },
-                  { label: 'Max Discount',     value: `${bundle.mphAppetite.maxDiscountPct}%` },
-                  { label: 'UW Authority',     value: bundle.mphAppetite.uwAuthorityBand },
-                  { label: 'Pre-approv. Card', value: bundle.mphAppetite.preapprovedCardRef ?? '—' },
-                  { label: 'Evaluated',        value: formatDate(bundle.mphAppetite.evaluatedAt) },
-                ].map(r => (
-                  <div key={r.label} className="flex items-center justify-between px-4 py-2 border-t border-border/40">
-                    <span className="text-[11px] text-muted-foreground">{r.label}</span>
-                    <span className="text-[12px] font-semibold text-foreground max-w-[55%] text-right truncate">{r.value}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Actions */}
-            {!isFrozen && displayStatus !== 'PRICED' && (
-              <div className="rounded-xl border bg-card p-4 flex flex-col gap-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Actions</p>
-
-                {displayStatus === 'DRAFT' && !showDispatchForm && (
-                  <Button size="sm" className="h-8 text-xs gap-1.5 self-start" onClick={() => setShowDispatchForm(true)}>
-                    <ArrowRight className="size-3" /> Dispatch to Actuary
-                  </Button>
-                )}
-                {displayStatus === 'DRAFT' && showDispatchForm && (
-                  <div className="flex flex-col gap-2.5">
-                    <Textarea
-                      value={dispatchNote}
-                      onChange={e => setDispatchNote(e.target.value)}
-                      placeholder="Reason / notes for actuary (optional)…"
-                      className="text-xs resize-none h-[72px]"
-                    />
-                    <div className="flex gap-2">
-                      <Button size="sm" className="h-7 text-xs gap-1.5" onClick={handleDispatch} disabled={submitting}>
-                        <ArrowRight className="size-3" /> {submitting ? 'Dispatching…' : 'Confirm Dispatch'}
-                      </Button>
-                      <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => { setShowDispatchForm(false); setDispatchNote(''); }}>
-                        Cancel
-                      </Button>
-                    </div>
-                  </div>
-                )}
-
-                {(displayStatus === 'REQUESTED' || displayStatus === 'IN_PROGRESS') && (
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Clock className="size-3.5 text-amber-500 shrink-0" />
-                      <p className="text-[11px] text-muted-foreground truncate">
-                        {displayStatus === 'IN_PROGRESS' ? 'Actuary is reviewing this plan' : 'Queued with the actuarial desk'}
-                      </p>
-                    </div>
-                    <Button size="sm" variant="outline" className="h-7 text-xs shrink-0" onClick={handleCancel}>Cancel</Button>
-                  </div>
-                )}
-
-                {displayStatus === 'PUBLISHED' && (
-                  <div className="flex gap-2 flex-wrap">
-                    <Button size="sm" className="h-8 text-xs gap-1.5 bg-teal-600 hover:bg-teal-700 text-white" onClick={handleAccept}>
-                      <CheckCircle2 className="size-3" /> Accept Pricing
-                    </Button>
-                    <Button size="sm" variant="outline" className="h-8 text-xs gap-1.5" onClick={handleRedispatch}>
-                      <RotateCcw className="size-3" /> Re-dispatch
-                    </Button>
-                  </div>
-                )}
-
-                {displayStatus === 'RETURNED' && (
-                  <div className="flex gap-2 flex-wrap">
-                    <Button size="sm" className="h-8 text-xs gap-1.5" onClick={handleRedispatch}>
-                      <RotateCcw className="size-3" /> Re-dispatch
-                    </Button>
-                    <Button size="sm" variant="outline" className="h-8 text-xs" onClick={handleCancel}>Close</Button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* ── Rate Card ── */}
-            {(displayStatus === 'PUBLISHED' || displayStatus === 'PRICED') && (() => {
-              const rcResult = bundle.actuaryPricing?.rateCards?.[versionId]?.[effectivePlanId ?? ''] ?? null;
-              if (!rcResult || rcResult.roundId !== effectiveRoundId) {
-                return (
-                  <div className="rounded-xl border bg-card overflow-hidden">
-                    <div className="px-4 py-2.5 bg-muted/30 border-b border-border/40">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Rate Card</p>
-                    </div>
-                    <p className="px-4 py-4 text-[11px] text-muted-foreground italic">No pricing result for this round.</p>
-                  </div>
-                );
-              }
-              return <RateCardSection result={rcResult} rfqId={rfqId} />;
-            })()}
-
-            {(displayStatus === 'REQUESTED' || displayStatus === 'IN_PROGRESS') && (
-              <div className="rounded-xl border bg-card overflow-hidden">
-                <div className="px-4 py-2.5 bg-muted/30 border-b border-border/40">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Rate Card</p>
-                </div>
-                <p className="px-4 py-4 text-[11px] text-muted-foreground italic">
-                  Rate card available once actuary publishes pricing.
-                </p>
-              </div>
-            )}
-            </div>{/* end inner content wrapper */}
           </div>
-        ) : (
-          <div className="flex-1 flex items-center justify-center px-6 text-center">
-            <p className="text-sm text-muted-foreground">
-              {noRoundsYet
-                ? 'Dispatch plans from the Plans tab to start a round.'
-                : 'Select a plan above to view pricing details'}
-            </p>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// ── RateCardSection ──────────────────────────────────────────────────────────
-
-function RateCardSection({ result, rfqId }: { result: RateCardResult; rfqId: string }) {
-  const [waterfallOpen, setWaterfallOpen] = useState(true);
-
-  function fmtINRLocal(n: number) {
-    if (n >= 10_000_000) return `₹${(n / 10_000_000).toFixed(2)}Cr`;
-    if (n >= 100_000)    return `₹${(n / 100_000).toFixed(2)}L`;
-    return `₹${n.toLocaleString('en-IN')}`;
-  }
-
-  function fmtDate(iso: string) {
-    return new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-  }
-
-  function relTimeLocal(iso: string) {
-    const h = Math.floor((Date.now() - new Date(iso).getTime()) / 3600000);
-    if (h < 1)  return 'just now';
-    if (h < 24) return `${h}h ago`;
-    const d = Math.floor(h / 24);
-    if (d < 7)  return `${d}d ago`;
-    return fmtDate(iso);
-  }
-
-  const { card, perPlan, waterfall, waterfallPickers } = result;
-
-  const identityRows: { label: string; value: string }[] = [
-    { label: 'Card ref',    value: card.ref },
-    { label: 'Insurer',     value: card.insurer },
-    { label: 'Product UIN', value: card.productUIN },
-    { label: 'Filing',      value: `${card.filingYear} ${card.version}` },
-    { label: 'Effective',   value: `${fmtDate(card.effectiveFrom)} – ${fmtDate(card.effectiveTo)}` },
-    { label: 'Rate basis',  value: card.rateBasis },
-  ];
-
-  return (
-    <div className="rounded-xl border bg-card overflow-hidden">
-      {/* Header */}
-      <div className="px-4 py-2.5 bg-muted/30 border-b border-border/40 flex items-center justify-between gap-3">
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Rate Card</p>
-        <div className="flex items-center gap-2">
-          <span className={cn(
-            'text-[9px] font-bold px-1.5 py-0.5 rounded-full border',
-            result.isLiveRun
-              ? 'bg-green-50 text-green-700 border-green-200'
-              : 'bg-amber-50 text-amber-700 border-amber-200',
-          )}>
-            {result.isLiveRun ? 'LIVE RUN' : 'SEED DATA'}
-          </span>
-          <span className="text-[10px] text-muted-foreground">Priced {relTimeLocal(result.pricedAt)}</span>
         </div>
-      </div>
-
-      {/* 3A — Card Identity */}
-      <div className="border-b border-border/40">
-        {card.isAllocated && (
-          <div className="px-4 py-2 bg-emerald-50/60 border-b border-emerald-100 flex flex-wrap gap-x-3 gap-y-0.5">
-            <span className="text-[10px] font-semibold text-emerald-700">Allocated card</span>
-            <span className="text-[10px] text-emerald-600">Gross-up ×{card.grossUpFactor}</span>
-            <span className="text-[10px] text-emerald-600">GST {card.gstPct}%</span>
-            <span className="text-[10px] text-emerald-600">MPH blended {card.mphBlendedPermille}‰</span>
-            {card.allocatedAt && (
-              <span className="text-[10px] text-emerald-500">Allocated {relTimeLocal(card.allocatedAt)}</span>
-            )}
-          </div>
-        )}
-        <div className="grid grid-cols-2">
-          {identityRows.map((r, i) => (
-            <div key={r.label} className={cn(
-              'flex flex-col px-4 py-2 border-border/40',
-              i % 2 === 0 ? 'border-r' : '',
-              i < identityRows.length - 2 ? 'border-b' : '',
-            )}>
-              <span className="text-[10px] text-muted-foreground">{r.label}</span>
-              <span className="text-[11px] font-medium text-foreground leading-snug">{r.value}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* 3B — Per-Plan Output */}
-      <div className="border-b border-border/40">
-        <div className="grid grid-cols-4 divide-x divide-border/40">
-          {[
-            { label: 'Technical',   value: fmtINRLocal(perPlan.technicalPremium),  sub: null },
-            { label: 'Negotiated',  value: fmtINRLocal(perPlan.negotiatedPremium), sub: `MF: ${perPlan.modelFactor.toFixed(2)}` },
-            { label: 'Final + GST', value: fmtINRLocal(perPlan.finalInclGST),      sub: null },
-            { label: 'Per Life',    value: `₹${perPlan.perLife.toLocaleString('en-IN')}`, sub: `${perPlan.lives} lives` },
-          ].map(t => (
-            <div key={t.label} className="px-3 py-2.5 flex flex-col gap-0.5">
-              <span className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">{t.label}</span>
-              <span className="text-sm font-bold text-foreground tabular-nums leading-tight">{t.value}</span>
-              {t.sub && <span className="text-[10px] text-muted-foreground">{t.sub}</span>}
-            </div>
-          ))}
-        </div>
-        <div className="px-4 py-2 border-t border-border/40 flex items-center gap-3">
-          {perPlan.feasibility === 'FEASIBLE' ? (
-            <span className="text-[10px] font-semibold text-green-700 bg-green-50 border border-green-200 rounded-full px-2 py-0.5">FEASIBLE ✓</span>
-          ) : (
-            <span className="text-[10px] font-semibold text-red-700 bg-red-50 border border-red-200 rounded-full px-2 py-0.5">BELOW FLOOR ✗</span>
-          )}
-          <span className="text-[10px] text-muted-foreground">
-            Floor: {fmtINRLocal(perPlan.breakEvenFloor)}
-            {' '}(factor {(perPlan.breakEvenFloor / perPlan.technicalPremium).toFixed(2)})
-          </span>
-        </div>
-      </div>
-
-      {/* 3C — Waterfall */}
-      <div>
-        <button
-          className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-muted/20 transition-colors"
-          onClick={() => setWaterfallOpen(o => !o)}
-        >
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Rate build-up · per representative life
-          </span>
-          <ChevronDown className={cn('size-3.5 text-muted-foreground transition-transform', waterfallOpen && 'rotate-180')} />
-        </button>
-
-        {waterfallOpen && (
-          <div className="border-t border-border/40">
-            {/* Pickers */}
-            <div className="px-4 py-2 flex flex-wrap gap-x-4 gap-y-1 bg-muted/10 border-b border-border/40">
-              {[
-                { label: 'Age band',    value: waterfallPickers.ageBand },
-                { label: 'Gender',      value: waterfallPickers.gender },
-                { label: 'Hazard',      value: waterfallPickers.hazardClass },
-                { label: 'Sum assured', value: `₹${waterfallPickers.sumAssured.toLocaleString('en-IN')}` },
-              ].map(p => (
-                <span key={p.label} className="text-[10px] text-muted-foreground">
-                  {p.label}: <span className="font-medium text-foreground">{p.value}</span>
-                </span>
-              ))}
-            </div>
-
-            {/* Table */}
-            <table className="w-full text-[11px]">
-              <thead>
-                <tr className="border-b border-border/40 bg-muted/10">
-                  <th className="text-left px-4 py-1.5 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">Layer</th>
-                  <th className="text-right px-3 py-1.5 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">/mille</th>
-                  <th className="text-right px-4 py-1.5 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">₹ Premium</th>
-                  <th className="text-left px-3 py-1.5 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">Note</th>
-                </tr>
-              </thead>
-              <tbody>
-                {waterfall.map((row, i) => (
-                  <tr key={i} className={cn(
-                    'border-b border-border/10 last:border-0',
-                    row.isFinal ? 'bg-muted/30 font-semibold' : 'hover:bg-muted/10',
-                  )}>
-                    <td className={cn('px-4 py-2 text-foreground leading-snug', row.isFinal && 'font-bold')}>{row.layer}</td>
-                    <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{row.permille.toFixed(2)}</td>
-                    <td className={cn('px-4 py-2 text-right tabular-nums', row.isFinal ? 'text-foreground font-bold' : 'text-muted-foreground')}>
-                      ₹{row.premium.toLocaleString('en-IN')}
-                    </td>
-                    <td className="px-3 py-2 text-muted-foreground italic text-[10px]">{row.note ?? ''}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* Footer link */}
-      <div className="px-4 py-2.5 border-t border-border/40">
-        <a
-          href={`/rfqs/${rfqId}/commercial-rate-card`}
-          className="text-[11px] text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
-        >
-          View full rate card <ArrowRight className="size-3" />
-        </a>
-      </div>
+      )}
     </div>
   );
 }
