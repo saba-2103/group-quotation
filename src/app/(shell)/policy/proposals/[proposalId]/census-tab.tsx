@@ -654,14 +654,17 @@ function CensusQualityCard({ batch, isLoading }: { batch?: CensusBatch; isLoadin
 
 // ─── FCL split bar ────────────────────────────────────────────────────────────
 
-type BucketFilter = 'all' | 'stp' | 'nstp' | 'refer' | 'repair' | 'rejected';
+type BucketFilter = 'all' | 'stp' | 'nstp' | 'refer' | 'repair' | 'rejected'
+  | 'repair_missing' | 'repair_malformed'
+  | 'review_out_of_range' | 'review_age' | 'review_sa';
 
-export function FclSplitBar({ members, fclByPlan, isLoading, activeFilter, onFilterChange }: {
+export function FclSplitBar({ members, fclByPlan, isLoading, activeFilter, onFilterChange, laneFilter = 'all' }: {
   members: CensusMember[];
   fclByPlan?: Record<string, number>;
   isLoading: boolean;
   activeFilter: BucketFilter;
   onFilterChange: (f: BucketFilter) => void;
+  laneFilter?: 'all' | 'pricing' | 'repair' | 'review';
 }) {
   if (isLoading) {
     return (
@@ -678,15 +681,42 @@ export function FclSplitBar({ members, fclByPlan, isLoading, activeFilter, onFil
   const referCt    = members.filter(m => m.route === 'IN_ASSESSMENT').length;
   const repairCt   = members.filter(m => m.route === 'REPAIR' || m.route === 'PENDING' || m.route === 'FAILED').length;
   const rejectedCt = members.filter(m => m.route === 'REJECTED').length;
+  const repairMissingCt  = members.filter(m => m.df_reason === 'MISSING').length;
+  const repairMalformedCt = members.filter(m => m.df_reason === 'MALFORMED').length;
+  const reviewOutOfRangeCt = members.filter(m => m.df_reason === 'OUT_OF_RANGE').length;
+  const reviewAgeCt = members.filter(m => m.df_blocks === 'CLASSIFICATION').length;
+  const reviewSaCt  = members.filter(m => m.df_blocks === 'PRICING' || m.df_blocks === 'BOTH').length;
 
-  const cards: { key: BucketFilter; label: string; count: number; textCls: string; activeCls: string }[] = [
-    { key: 'all',      label: 'All',                count: total,      textCls: 'text-foreground',   activeCls: 'border-foreground/60 bg-foreground/5'   },
-    { key: 'stp',      label: 'STP / FCL',          count: stpCt,      textCls: 'text-success-alt-emphasis',  activeCls: 'border-emerald-400 bg-success-alt-subtle'        },
-    { key: 'nstp',     label: 'NSTP resolved',      count: nstpCt,     textCls: 'text-accent-2-emphasis',     activeCls: 'border-teal-400 bg-accent-2-subtle'             },
-    { key: 'refer',    label: 'Refer to UW',        count: referCt,    textCls: 'text-accent-3-emphasis',   activeCls: 'border-orange-400 bg-accent-3-subtle'          },
-    { key: 'repair',   label: 'Repair',             count: repairCt,   textCls: 'text-warning-emphasis',    activeCls: 'border-amber-400 bg-warning-subtle'            },
-    { key: 'rejected', label: 'Rejected',           count: rejectedCt, textCls: 'text-rose-700',     activeCls: 'border-rose-400 bg-rose-50'              },
+  type CardDef = { key: BucketFilter; label: string; count: number; textCls: string; activeCls: string };
+  const allCards: CardDef[] = [
+    { key: 'all',      label: 'All',          count: total,      textCls: 'text-foreground',            activeCls: 'border-foreground/60 bg-foreground/5' },
+    { key: 'stp',      label: 'STP / FCL',    count: stpCt,      textCls: 'text-success-alt-emphasis',  activeCls: 'border-emerald-400 bg-success-alt-subtle' },
+    { key: 'nstp',     label: 'NSTP resolved',count: nstpCt,     textCls: 'text-accent-2-emphasis',     activeCls: 'border-teal-400 bg-accent-2-subtle' },
+    { key: 'refer',    label: 'Refer to UW',  count: referCt,    textCls: 'text-accent-3-emphasis',     activeCls: 'border-orange-400 bg-accent-3-subtle' },
+    { key: 'repair',   label: 'Repair',       count: repairCt,   textCls: 'text-warning-emphasis',      activeCls: 'border-amber-400 bg-warning-subtle' },
+    { key: 'rejected', label: 'Rejected',     count: rejectedCt, textCls: 'text-rose-700',              activeCls: 'border-rose-400 bg-rose-50' },
   ];
+  const pricingCards: CardDef[] = [
+    { key: 'all',  label: 'All',  count: stpCt + nstpCt, textCls: 'text-foreground',           activeCls: 'border-foreground/60 bg-foreground/5' },
+    { key: 'stp',  label: 'STP',  count: stpCt,          textCls: 'text-success-alt-emphasis', activeCls: 'border-emerald-400 bg-success-alt-subtle' },
+    { key: 'nstp', label: 'NSTP', count: nstpCt,         textCls: 'text-accent-2-emphasis',    activeCls: 'border-teal-400 bg-accent-2-subtle' },
+  ];
+  const repairCards: CardDef[] = [
+    { key: 'repair',          label: 'All',                   count: repairCt,         textCls: 'text-foreground',         activeCls: 'border-foreground/60 bg-foreground/5' },
+    { key: 'repair_missing',  label: 'Mandatory Fields Missing', count: repairMissingCt,  textCls: 'text-warning-emphasis',   activeCls: 'border-amber-400 bg-warning-subtle' },
+    { key: 'repair_malformed',label: 'Wrong Format',          count: repairMalformedCt, textCls: 'text-amber-700',          activeCls: 'border-amber-300 bg-amber-50' },
+  ];
+  const reviewCards: CardDef[] = [
+    { key: 'refer',               label: 'All',                    count: referCt,           textCls: 'text-foreground',         activeCls: 'border-foreground/60 bg-foreground/5' },
+    { key: 'review_out_of_range', label: 'Out of plan boundaries', count: reviewOutOfRangeCt, textCls: 'text-accent-3-emphasis',  activeCls: 'border-orange-400 bg-accent-3-subtle' },
+    { key: 'review_age',          label: 'Age above allowed limit',count: reviewAgeCt,        textCls: 'text-orange-700',         activeCls: 'border-orange-300 bg-orange-50' },
+    { key: 'review_sa',           label: 'SA above allowed limit', count: reviewSaCt,         textCls: 'text-rose-700',           activeCls: 'border-rose-400 bg-rose-50' },
+  ];
+
+  const cards = laneFilter === 'pricing' ? pricingCards
+    : laneFilter === 'repair' ? repairCards
+    : laneFilter === 'review' ? reviewCards
+    : allCards;
 
   const fclEntries = fclByPlan ? Object.entries(fclByPlan) : [];
 
@@ -1669,6 +1699,7 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
   const [exceptionsOnly, setExceptionsOnly] = useState(false);
   const [bucketFilter, setBucketFilter]     = useState<BucketFilter>('all');
   const [repairFilter, setRepairFilter]     = useState<RepairFilterKey>('ALL');
+  const [laneFilter, setLaneFilter]         = useState<'all' | 'pricing' | 'repair' | 'review'>('all');
   const emptyDropzoneRef = useRef<{ open: () => void }>(null);
   const [dropzoneQueueCount, setDropzoneQueueCount] = useState(0);
   const [mappingReady, setMappingReady] = useState(false);
@@ -1713,11 +1744,16 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
     // Bucket filter from card selection
     if (bucketFilter !== 'all') {
       list = list.filter(m => {
-        if (bucketFilter === 'stp')      return (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && m.classification === 'STP';
-        if (bucketFilter === 'nstp')     return (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && m.classification === 'NSTP';
-        if (bucketFilter === 'refer')    return m.route === 'IN_ASSESSMENT';
-        if (bucketFilter === 'repair')   return m.route === 'REPAIR' || m.route === 'PENDING' || m.route === 'FAILED';
-        if (bucketFilter === 'rejected') return m.route === 'REJECTED';
+        if (bucketFilter === 'stp')               return (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && m.classification === 'STP';
+        if (bucketFilter === 'nstp')              return (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && m.classification === 'NSTP';
+        if (bucketFilter === 'refer')             return m.route === 'IN_ASSESSMENT';
+        if (bucketFilter === 'repair')            return m.route === 'REPAIR' || m.route === 'PENDING' || m.route === 'FAILED';
+        if (bucketFilter === 'rejected')          return m.route === 'REJECTED';
+        if (bucketFilter === 'repair_missing')    return m.df_reason === 'MISSING';
+        if (bucketFilter === 'repair_malformed')  return m.df_reason === 'MALFORMED';
+        if (bucketFilter === 'review_out_of_range') return m.df_reason === 'OUT_OF_RANGE';
+        if (bucketFilter === 'review_age')        return m.df_blocks === 'CLASSIFICATION';
+        if (bucketFilter === 'review_sa')         return m.df_blocks === 'PRICING' || m.df_blocks === 'BOTH';
         return true;
       });
     }
@@ -2050,8 +2086,26 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
             )}
           </div>
 
+          {/* ── Lane breakdown tabs */}
+          <div className="flex items-center bg-muted rounded-xl p-1 w-fit">
+            {([
+              { key: 'pricing' as const, label: 'Pricing Lane' },
+              { key: 'repair'  as const, label: 'Repair Lane' },
+              { key: 'review'  as const, label: 'Review Lane' },
+            ]).map(lane => (
+              <button key={lane.key} type="button"
+                onClick={() => { setLaneFilter(lane.key); setBucketFilter('all'); }}
+                className={cn(
+                  'flex items-center px-3 py-1.5 rounded-[10px] text-body-sm font-medium transition-all whitespace-nowrap',
+                  laneFilter === lane.key ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground',
+                )}>
+                {lane.label}
+              </button>
+            ))}
+          </div>
+
           {/* ── FCL split bar ────────────────────────────────────────── */}
-          <FclSplitBar members={activeMembers} fclByPlan={censusData?.fclByPlan} isLoading={isStreaming && activeMembers.length === 0} activeFilter={bucketFilter} onFilterChange={setBucketFilter} />
+          <FclSplitBar members={activeMembers} fclByPlan={censusData?.fclByPlan} isLoading={isStreaming && activeMembers.length === 0} activeFilter={bucketFilter} onFilterChange={setBucketFilter} laneFilter={laneFilter} />
 
           {/* ── Search + view toggle ────────────────────────────────────── */}
           <div className="flex flex-wrap items-center gap-3">

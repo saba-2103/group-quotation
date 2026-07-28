@@ -41,12 +41,12 @@ const EVIDENCE_PACKS = [
   { value: 'JUMBO',              label: 'Jumbo',                  sub: 'Full medical + financial underwriting' },
 ];
 const STEPS = [
-  { key: 'product',     label: 'Product & Timing' },
-  { key: 'coverage',    label: 'Coverage' },
-  { key: 'eligibility', label: 'Eligibility' },
-  { key: 'uw',          label: 'UW & STP' },
-  { key: 'ratecard',    label: 'Rate Card' },
-  { key: 'deviations',  label: 'Deviations' },
+  { key: 'safcl',       label: 'SA & FCL' },
+  { key: 'eligibility', label: 'Member Eligibility' },
+  { key: 'benefits',    label: 'Benefits & Exclusions' },
+  { key: 'riders',      label: 'Riders' },
+  { key: 'pricing',     label: 'Pricing' },
+  { key: 'deviations',  label: 'Deviation' },
 ] as const;
 type StepKey = (typeof STEPS)[number]['key'];
 
@@ -61,18 +61,33 @@ interface WizardState {
   livesCovered: LivesCovered; employmentTypes: string[];
   uwMethod: string; fclInherited: boolean; fclPattern: FclPattern;
   evidencePack: string; rateCardRef: string;
+  // SA & FCL
+  saAllocationMethod: string;
+  totalSA: string;
+  fclAllocationMethod: string;
+  flatFclAmount: string;
+  requestFclDeviation: boolean;
+  // Benefits & Exclusions
+  terminalIllnessBenefit: boolean;
+  waivePreExisting: boolean;
+  // Riders
+  selectedRiders: string[];
 }
 interface Deviation { id: string; scope: string; what: string; baseline: string; negotiated: string; reason: string; }
 
 const INITIAL: WizardState = {
-  planNumber: '', planName: '', productCode: '',
+  planNumber: '', planName: '', productCode: 'GTL-EMP-001',
   effectiveFrom: '', effectiveTo: '', subsidiaryScope: 'WHOLE_GROUP',
-  coverPattern: CoverPattern.LEVEL, sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE,
+  coverPattern: CoverPattern.LEVEL, sumAssuredBasis: SumAssuredBasis.FLAT,
   flatSi: '', salaryMultiple: '3', benefits: ['Death Benefit'],
-  minEntryAge: '18', maxEntryAge: '60', cessationAge: '65',
+  minEntryAge: '18', maxEntryAge: '65', cessationAge: '70',
   livesCovered: LivesCovered.MEMBER_ONLY, employmentTypes: ['PERMANENT'],
   uwMethod: 'STP', fclInherited: true, fclPattern: FclPattern.OVERALL,
   evidencePack: 'WITHIN_FCL_MINIMAL', rateCardRef: '',
+  saAllocationMethod: 'FLAT', totalSA: '', fclAllocationMethod: 'FLAT',
+  flatFclAmount: '5000000', requestFclDeviation: false,
+  terminalIllnessBenefit: true, waivePreExisting: false,
+  selectedRiders: [],
 };
 
 const WIZARD_TEMPLATES: Record<string, Partial<WizardState>> = {
@@ -222,7 +237,7 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
 
   const existingPlan = isEdit && bundle ? bundle.plans.find((p) => p.planId === planId) : undefined;
 
-  const [step, setStep] = useState<StepKey>('product');
+  const [step, setStep] = useState<StepKey>('safcl');
   const [visited, setVisited] = useState<number[]>(() => isEdit ? STEPS.map((_, i) => i) : [0]);
   const [ws, setWs] = useState<WizardState>(() => {
     if (existingPlan) {
@@ -283,13 +298,11 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
 
   function canProceed(from: StepKey): boolean {
     switch (from) {
-      case 'product':     return !!ws.productCode && !!ws.effectiveFrom;
-      case 'coverage':    return !!ws.sumAssuredBasis && ws.benefits.length > 0 &&
-        (ws.sumAssuredBasis !== SumAssuredBasis.FLAT || !!ws.flatSi) &&
-        (ws.sumAssuredBasis !== SumAssuredBasis.SALARY_MULTIPLE || !!ws.salaryMultiple);
+      case 'safcl':       return !!ws.saAllocationMethod && !!ws.flatFclAmount;
       case 'eligibility': { const min = Number(ws.minEntryAge); const max = Number(ws.maxEntryAge); const ces = Number(ws.cessationAge); return min > 0 && max > min && ces >= max; }
-      case 'uw':          return !!ws.uwMethod && !!ws.evidencePack;
-      case 'ratecard':    return !!ws.rateCardRef;
+      case 'benefits':    return true;
+      case 'riders':      return true;
+      case 'pricing':     return !!ws.rateCardRef;
       case 'deviations':  return true;
     }
   }
@@ -402,157 +415,72 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
           <div className="flex-1 overflow-y-auto px-4 py-4">
             <h2 className="text-sm font-semibold text-foreground mb-4">{STEPS[currentIdx].label}</h2>
 
-            {/* ── Step: product ─────────────────────────────────────────────── */}
-            {step === 'product' && (
+            {/* ── Step: safcl ──────────────────────────────────────────────── */}
+            {step === 'safcl' && (
               <div className="flex flex-col gap-5">
-                <Field label="Product" required>
-                  <div className="grid grid-cols-1 gap-2">
-                    {PRODUCT_CATALOG.map((prod) => (
-                      <button key={prod.id} type="button"
-                        onClick={() => { upd('productCode')(prod.id); if (!ws.planName) upd('planName')(prod.name); }}
-                        className={cn('rounded-xl border-2 px-4 py-3 text-left transition-all', ws.productCode === prod.id ? 'border-foreground/50 bg-muted/60 shadow-sm' : 'border-border bg-card hover:border-foreground/20 hover:bg-muted/40')}>
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="text-xs font-semibold">{prod.name}</p>
-                            <p className="text-[11px] text-muted-foreground mt-0.5">{prod.description}</p>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-mono text-muted-foreground/60">{prod.id}</span>
-                            {ws.productCode === prod.id && <Check className="size-4 text-foreground" />}
-                          </div>
+                {/* Sum Assured */}
+                <div className="rounded-xl border border-border bg-card p-5">
+                  <h3 className="text-sm font-semibold mb-1">Sum Assured</h3>
+                  <p className="text-[11px] text-muted-foreground mb-4">Sourced from census file (per member).</p>
+                  <div className="flex flex-col gap-4">
+                    <Field label="Allocation method" required>
+                      <select value={ws.saAllocationMethod} onChange={(e) => upd('saAllocationMethod')(e.target.value)}
+                        className="h-8 rounded-md border border-input bg-background px-3 text-xs focus:outline-none focus:ring-1 focus:ring-ring w-full max-w-xs">
+                        <option value="FLAT">Flat SA per life</option>
+                        <option value="GRADED">Graded by grade</option>
+                        <option value="SALARY_MULTIPLE_FLAT">Salary multiple (flat)</option>
+                        <option value="SALARY_MULTIPLE_GRADED">Salary multiple by grade</option>
+                        <option value="AGE_BAND">Age band</option>
+                        <option value="COMBINATION">Combination</option>
+                      </select>
+                    </Field>
+                    <Field label="Total Sum Assured for this group (₹)" required>
+                      <Input type="number" min={0} step={100000} value={ws.totalSA}
+                        onChange={(e) => upd('totalSA')(e.target.value)}
+                        placeholder="e.g. 2085000000" className="h-9 text-right tabular-nums w-56" />
+                      {ws.totalSA && <p className="text-[11px] text-muted-foreground mt-1">= ₹{Number(ws.totalSA).toLocaleString('en-IN')}</p>}
+                    </Field>
+                  </div>
+                </div>
+                {/* FCL */}
+                <div className="rounded-xl border border-border bg-card p-5">
+                  <h3 className="text-sm font-semibold mb-1">Free Cover Limit</h3>
+                  <p className="text-[11px] text-muted-foreground mb-4">Above this limit, medical UW is required per member.</p>
+                  <div className="flex flex-col gap-4">
+                    <Field label="Allocation method">
+                      <div className="flex items-center gap-3">
+                        <span className="text-sm font-semibold">
+                          {ws.fclAllocationMethod === 'FLAT' ? 'Flat FCL' : ws.fclAllocationMethod === 'GRADED' ? 'Graded FCL by grade' : 'FCL by age band'}
+                        </span>
+                        <details className="text-[11px]">
+                          <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Change (UW / Actuary)</summary>
+                          <select value={ws.fclAllocationMethod} onChange={(e) => upd('fclAllocationMethod')(e.target.value)}
+                            className="mt-2 h-8 rounded-md border border-input bg-background px-3 text-xs focus:outline-none w-full max-w-xs">
+                            <option value="FLAT">Flat FCL</option>
+                            <option value="GRADED">Graded FCL by grade</option>
+                            <option value="AGE_BAND">FCL by age band</option>
+                          </select>
+                        </details>
+                      </div>
+                    </Field>
+                    {ws.fclAllocationMethod === 'FLAT' && (
+                      <Field label="Flat FCL">
+                        <div className="inline-flex flex-col gap-1.5 items-start">
+                          <select value={ws.flatFclAmount} onChange={(e) => upd('flatFclAmount')(e.target.value)}
+                            className="h-8 rounded-md border border-input bg-background px-3 tabular-nums text-xs w-48 focus:outline-none">
+                            {[['1000000','₹10 L'],['1500000','₹15 L'],['2000000','₹20 L'],['2500000','₹25 L'],['3000000','₹30 L'],['5000000','₹50 L'],['7500000','₹75 L'],['10000000','₹1 Cr'],['15000000','₹1.5 Cr'],['20000000','₹2 Cr']].map(([val, lbl]) => (
+                              <option key={val} value={val}>{lbl}</option>
+                            ))}
+                          </select>
+                          <label className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer select-none">
+                            <input type="checkbox" checked={ws.requestFclDeviation} onChange={(e) => upd('requestFclDeviation')(e.target.checked)} className="h-3 w-3" />
+                            Request deviation (custom FCL)
+                          </label>
                         </div>
-                      </button>
-                    ))}
+                      </Field>
+                    )}
                   </div>
-                </Field>
-                <div className="grid grid-cols-2 gap-4">
-                  <Field label="Plan number" required><Input value={ws.planNumber} onChange={(e) => upd('planNumber')(e.target.value)} placeholder="P001" className="h-8 text-xs" /></Field>
-                  <Field label="Plan name" required><Input value={ws.planName} onChange={(e) => upd('planName')(e.target.value)} placeholder="e.g. GTL Staff Plan" className="h-8 text-xs" /></Field>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <Field label="Effective from" required><Input type="date" value={ws.effectiveFrom} onChange={(e) => upd('effectiveFrom')(e.target.value)} className="h-8 text-xs" /></Field>
-                  <Field label="Effective to" required><Input type="date" value={ws.effectiveTo} onChange={(e) => upd('effectiveTo')(e.target.value)} className="h-8 text-xs" /></Field>
-                </div>
-                {activeSubsidiaries.length > 0 && (
-                  <Field label="Subsidiary scope">
-                    <div className="grid grid-cols-2 gap-3">
-                      {([
-                        { id: 'WHOLE_GROUP', name: 'Whole group', sub: 'Plan applies to all group members regardless of subsidiary' },
-                        ...activeSubsidiaries.map((s) => ({ id: s.subsidiaryId, name: s.name, sub: 'Plan scoped to this subsidiary entity only' })),
-                      ]).map((opt) => {
-                        const sel = ws.subsidiaryScope === opt.id;
-                        return (
-                          <button key={opt.id} type="button" onClick={() => upd('subsidiaryScope')(opt.id)}
-                            className={cn('flex flex-col gap-0.5 rounded-xl border-2 p-3 text-left transition-all',
-                              sel ? 'border-foreground/50 bg-muted/60' : 'border-border bg-card hover:border-foreground/20 hover:bg-muted/30')}>
-                            <p className="text-xs font-semibold text-foreground">{opt.name}</p>
-                            <p className="text-[10px] text-muted-foreground leading-snug">{opt.sub}</p>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </Field>
-                )}
-              </div>
-            )}
-
-            {/* ── Step: coverage ────────────────────────────────────────────── */}
-            {step === 'coverage' && (
-              <div className="flex flex-col gap-5">
-                <Field label="Cover pattern" required>
-                  <div className="grid grid-cols-2 gap-3">
-                    {([
-                      { val: CoverPattern.LEVEL,    icon: Minus,        label: 'Level',    desc: 'Fixed cover throughout the policy term' },
-                      { val: CoverPattern.REDUCING, icon: TrendingDown, label: 'Reducing', desc: 'Cover decreases over the policy term' },
-                    ] as const).map(({ val, icon: Icon, label, desc }) => {
-                      const sel = ws.coverPattern === val;
-                      return (
-                        <button key={val} type="button" onClick={() => upd('coverPattern')(val)}
-                          className={cn('flex flex-col gap-2.5 rounded-xl border-2 p-4 text-left transition-all',
-                            sel ? 'border-foreground/50 bg-muted/60 shadow-sm' : 'border-border bg-card hover:border-foreground/20 hover:bg-muted/40')}>
-                          <Icon className={cn('size-5', sel ? 'text-foreground' : 'text-muted-foreground')} />
-                          <div>
-                            <p className="text-xs font-semibold text-foreground">{label}</p>
-                            <p className="text-[10px] text-muted-foreground mt-0.5 leading-snug">{desc}</p>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </Field>
-                <Field label="Sum assured basis" required>
-                  <div className="grid grid-cols-3 gap-3">
-                    {([
-                      { val: SumAssuredBasis.FLAT,            icon: Banknote,   label: 'Flat sum insured', desc: 'Same cover for every member' },
-                      { val: SumAssuredBasis.SALARY_MULTIPLE, icon: TrendingUp, label: 'Salary multiple',  desc: 'Cover scales with pay' },
-                      { val: SumAssuredBasis.GRADE_SLAB,      icon: LayoutList, label: 'Grade slab',       desc: 'Per-grade SI from census' },
-                    ] as const).map(({ val, icon: Icon, label, desc }) => {
-                      const sel = ws.sumAssuredBasis === val;
-                      return (
-                        <button key={val} type="button" onClick={() => upd('sumAssuredBasis')(val)}
-                          className={cn('flex flex-col gap-2.5 rounded-xl border-2 p-4 text-left transition-all',
-                            sel ? 'border-foreground/50 bg-muted/60 shadow-sm' : 'border-border bg-card hover:border-foreground/20 hover:bg-muted/40')}>
-                          <Icon className={cn('size-5', sel ? 'text-foreground' : 'text-muted-foreground')} />
-                          <div>
-                            <p className="text-xs font-semibold text-foreground">{label}</p>
-                            <p className="text-[10px] text-muted-foreground mt-0.5 leading-snug">{desc}</p>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </Field>
-                {ws.sumAssuredBasis === SumAssuredBasis.FLAT && (
-                  <div className="rounded-xl border bg-muted/30 p-4">
-                    <Field label="Default flat sum insured" required>
-                      <div className="relative">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground select-none">₹</span>
-                        <Input type="number" min={0} step={100000} value={ws.flatSi} onChange={(e) => upd('flatSi')(e.target.value)} placeholder="5000000" className="pl-7 h-9 text-sm" />
-                      </div>
-                      <p className="text-[10px] text-muted-foreground">= ₹{Number(ws.flatSi || 0).toLocaleString('en-IN')}</p>
-                    </Field>
-                  </div>
-                )}
-                {ws.sumAssuredBasis === SumAssuredBasis.SALARY_MULTIPLE && (
-                  <div className="rounded-xl border bg-muted/30 p-4">
-                    <Field label="Default salary multiple" required>
-                      <div className="relative">
-                        <Input type="number" min={1} step={0.5} value={ws.salaryMultiple} onChange={(e) => upd('salaryMultiple')(e.target.value)} placeholder="3" className="pr-[4.5rem] h-9 text-sm" />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground select-none">× salary</span>
-                      </div>
-                      <p className="text-[10px] text-muted-foreground">Member cover = {ws.salaryMultiple || '—'}× annual salary</p>
-                    </Field>
-                  </div>
-                )}
-                {ws.sumAssuredBasis === SumAssuredBasis.GRADE_SLAB && (
-                  <div className="rounded-xl border border-border/50 bg-muted/30 p-4 text-xs text-muted-foreground flex items-start gap-2">
-                    <Info className="mt-0.5 size-3.5 shrink-0 text-muted-foreground/60" />
-                    <div>
-                      <p>Ships with an empty slab list — seeded from the RFQ&apos;s census grades at use.</p>
-                      <p className="mt-1 font-medium text-foreground/70">FCL mode will be stamped as BY_GRADE.</p>
-                    </div>
-                  </div>
-                )}
-                <Field label="Benefits" required>
-                  <div className="flex flex-wrap gap-2">
-                    {BENEFIT_OPTIONS.map((b) => {
-                      const active = ws.benefits.includes(b);
-                      return (
-                        <button key={b} type="button" disabled={b === 'Death Benefit'}
-                          onClick={() => b !== 'Death Benefit' && upd('benefits')(active ? ws.benefits.filter((x) => x !== b) : [...ws.benefits, b])}
-                          className={cn(
-                            'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-all',
-                            active ? 'border-foreground/50 bg-foreground text-background' : 'border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground',
-                            b === 'Death Benefit' && 'cursor-not-allowed',
-                          )}>
-                          {active && <Check className="size-3" />}
-                          {b}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <p className="text-[11px] text-muted-foreground mt-1">Death Benefit is mandatory.</p>
-                </Field>
               </div>
             )}
 
@@ -560,183 +488,174 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
             {step === 'eligibility' && (() => {
               const min = Number(ws.minEntryAge); const max = Number(ws.maxEntryAge); const ces = Number(ws.cessationAge);
               const ageViolation = min >= max || max > ces;
-              const showBar = !ageViolation && min > 0 && max > 0 && ces > 0;
               return (
-                <div className="flex flex-col gap-5">
-                  <Field label="Age band" required>
-                    <div className="grid grid-cols-3 gap-3">
-                      {[
-                        { label: 'Min entry', value: ws.minEntryAge, onChange: (v: string) => upd('minEntryAge')(v) },
-                        { label: 'Max entry', value: ws.maxEntryAge, onChange: (v: string) => upd('maxEntryAge')(v) },
-                        { label: 'Cessation', value: ws.cessationAge, onChange: (v: string) => upd('cessationAge')(v) },
-                      ].map(({ label, value, onChange }) => (
-                        <div key={label} className="flex flex-col gap-1">
-                          <span className="text-[10px] font-medium text-muted-foreground">{label}</span>
-                          <div className="relative">
-                            <Input type="number" value={value} onChange={(e) => onChange(e.target.value)}
-                              className={cn('pr-8 h-9 text-sm', ageViolation && 'border-destructive')} />
-                            <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground select-none">yrs</span>
-                          </div>
-                        </div>
-                      ))}
+                <div className="rounded-xl border border-border bg-card p-5 flex flex-col gap-5">
+                  <div>
+                    <h3 className="text-sm font-semibold mb-1">Member eligibility</h3>
+                    <p className="text-[11px] text-muted-foreground">Fields relevant to <span className="inline-block px-1.5 py-0.5 rounded bg-muted text-muted-foreground text-[10px] font-bold">GTL</span>. Bounded by the product envelope.</p>
+                  </div>
+                  <div className="grid grid-cols-3 gap-4">
+                    {[
+                      { label: 'Minimum age at entry', value: ws.minEntryAge, onChange: (v: string) => upd('minEntryAge')(v), hint: 'Product floor: 18' },
+                      { label: 'Maximum age at entry', value: ws.maxEntryAge, onChange: (v: string) => upd('maxEntryAge')(v), hint: 'Product ceiling: 65' },
+                      { label: 'Cessation age',         value: ws.cessationAge,  onChange: (v: string) => upd('cessationAge')(v),  hint: 'Product ceiling: 70' },
+                    ].map(({ label, value, onChange, hint }) => (
+                      <Field key={label} label={label} hint={hint}>
+                        <Input type="number" value={value} onChange={(e) => onChange(e.target.value)}
+                          className={cn('h-9 text-sm', ageViolation && 'border-destructive')} />
+                      </Field>
+                    ))}
+                  </div>
+                  {ageViolation && (
+                    <div className="flex items-center gap-2 text-xs text-destructive bg-destructive/5 rounded-lg border border-destructive/20 px-3 py-2">
+                      <AlertTriangle className="size-3.5 shrink-0" />
+                      Min entry age must be less than max, which must be ≤ cessation age.
                     </div>
-                    {showBar && (
-                      <div className="mt-2 rounded-xl border bg-muted/20 px-4 py-3">
-                        <div className="relative h-2 bg-muted rounded-full overflow-hidden">
-                          <div className="absolute h-full bg-primary/25 rounded-full"
-                            style={{ left: `${Math.min((min / 100) * 100, 95)}%`, width: `${Math.max(((ces - min) / 100) * 100, 5)}%` }} />
-                          <div className="absolute h-full bg-primary/70 rounded-full"
-                            style={{ left: `${Math.min((min / 100) * 100, 95)}%`, width: `${Math.max(((max - min) / 100) * 100, 2)}%` }} />
-                        </div>
-                        <div className="flex items-center justify-between mt-1.5 text-[10px] text-muted-foreground">
-                          <span>{min} entry</span>
-                          <span className="font-medium text-foreground">{max} max entry</span>
-                          <span>{ces} cessation</span>
-                        </div>
+                  )}
+                  <p className="text-[11px] text-muted-foreground">Filed envelope: entry 18–65 · cessation ≤ 70 · group ≥ 10</p>
+                  <div className="grid grid-cols-2 gap-4">
+                    <Field label="Allowed employment types">
+                      <div className="grid grid-cols-2 gap-2">
+                        {EMPLOYMENT_TYPES.map((et) => {
+                          const active = ws.employmentTypes.includes(et);
+                          return (
+                            <label key={et} className={cn('flex items-center gap-2 rounded-xl border px-3 py-2 text-xs cursor-pointer transition-colors', active ? 'border-primary/60 bg-primary/5' : 'border-border hover:bg-muted/20')}>
+                              <input type="checkbox" checked={active}
+                                onChange={() => upd('employmentTypes')(active ? ws.employmentTypes.filter((x) => x !== et) : [...ws.employmentTypes, et])} />
+                              {et}
+                            </label>
+                          );
+                        })}
                       </div>
-                    )}
-                    {ageViolation && (
-                      <div className="flex items-center gap-2 text-xs text-destructive bg-destructive/5 rounded-lg border border-destructive/20 px-3 py-2 mt-1">
-                        <AlertTriangle className="size-3.5 shrink-0" />
-                        Min entry age must be less than max, which must be ≤ cessation age.
-                      </div>
-                    )}
-                  </Field>
-                  <Field label="Lives covered" required>
-                    <div className="grid grid-cols-3 gap-3">
-                      {([
-                        { val: LivesCovered.MEMBER_ONLY,   icon: User,  label: 'Member only',     desc: 'Employee only' },
-                        { val: LivesCovered.MEMBER_SPOUSE, icon: Users, label: 'Member + Spouse', desc: 'Employee + partner' },
-                        { val: LivesCovered.FAMILY_VARIANTS, icon: Home,  label: 'Family',          desc: 'Employee + dependants' },
-                      ] as const).map(({ val, icon: Icon, label, desc }) => {
-                        const sel = ws.livesCovered === val;
-                        return (
-                          <button key={val} type="button" onClick={() => upd('livesCovered')(val)}
-                            className={cn('flex flex-col gap-2.5 rounded-xl border-2 p-4 text-left transition-all',
-                              sel ? 'border-foreground/50 bg-muted/60 shadow-sm' : 'border-border bg-card hover:border-foreground/20 hover:bg-muted/40')}>
-                            <Icon className={cn('size-5', sel ? 'text-foreground' : 'text-muted-foreground')} />
-                            <div>
-                              <p className="text-xs font-semibold text-foreground">{label}</p>
-                              <p className="text-[10px] text-muted-foreground mt-0.5 leading-snug">{desc}</p>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </Field>
-                  <Field label="Employment types" required>
-                    <div className="flex flex-wrap gap-2">
-                      {EMPLOYMENT_TYPES.map((et) => {
-                        const active = ws.employmentTypes.includes(et);
-                        return (
-                          <button key={et} type="button"
-                            onClick={() => upd('employmentTypes')(active ? ws.employmentTypes.filter((x) => x !== et) : [...ws.employmentTypes, et])}
-                            className={cn('inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-all',
-                              active ? 'border-foreground/50 bg-foreground text-background' : 'border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground')}>
-                            {active && <Check className="size-3" />}
-                            {et}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </Field>
+                    </Field>
+                    <Field label="Lives covered">
+                      <select value={ws.livesCovered} onChange={(e) => upd('livesCovered')(e.target.value as LivesCovered)}
+                        className="h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-1 focus:ring-ring w-full">
+                        <option value={LivesCovered.MEMBER_ONLY}>Member only</option>
+                        <option value={LivesCovered.MEMBER_SPOUSE}>Member + spouse</option>
+                        <option value={LivesCovered.FAMILY_VARIANTS}>Member + spouse + children</option>
+                      </select>
+                    </Field>
+                  </div>
+                  <div className="rounded-xl border border-border/50 bg-muted/20 px-3 py-2 text-[11px] text-muted-foreground">
+                    Minimum group size is set at the <b>Quote</b> level and applies to all plans in this quote.
+                  </div>
                 </div>
               );
             })()}
 
-            {/* ── Step: uw ──────────────────────────────────────────────────── */}
-            {step === 'uw' && (
-              <div className="flex flex-col gap-5">
-                {appetite && (
-                  <div className="flex items-start gap-2.5 rounded-xl border px-4 py-3 text-xs bg-amber-50 border-amber-200 text-amber-800">
-                    <Info className="size-3.5 shrink-0 mt-0.5" />
-                    <span>UW authority band: {appetite.uwAuthorityBand}</span>
+            {/* ── Step: benefits ────────────────────────────────────────────── */}
+            {step === 'benefits' && (
+              <div className="grid grid-cols-2 gap-4">
+                <div className="rounded-xl border border-border bg-card p-5">
+                  <h3 className="text-sm font-semibold mb-4">Benefits · {1 + (ws.terminalIllnessBenefit ? 1 : 0)} selected</h3>
+                  <div className="flex flex-col gap-2">
+                    <label className="flex items-start gap-3 rounded-xl border-2 p-3 border-emerald-500/60 bg-emerald-500/5 cursor-default">
+                      <input type="checkbox" checked disabled className="mt-0.5 accent-emerald-600" />
+                      <div className="flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-semibold">Death Benefit (Lump Sum)</span>
+                          <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 uppercase">Included</span>
+                        </div>
+                      </div>
+                    </label>
+                    <label className="flex items-start gap-3 rounded-xl border-2 p-3 cursor-pointer border-emerald-500/60 bg-emerald-500/5">
+                      <input type="checkbox" checked={ws.terminalIllnessBenefit} onChange={(e) => upd('terminalIllnessBenefit')(e.target.checked)} className="mt-0.5 accent-emerald-600" />
+                      <div className="flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-semibold">Terminal Illness</span>
+                          <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-muted text-muted-foreground uppercase">Default</span>
+                        </div>
+                      </div>
+                    </label>
                   </div>
-                )}
-                <Field label="UW method" required>
-                  <div className="grid grid-cols-2 gap-3">
-                    {UW_METHODS.map(({ value, icon: Icon, label, desc }) => {
-                      const sel = ws.uwMethod === value;
-                      return (
-                        <button key={value} type="button" onClick={() => upd('uwMethod')(value)}
-                          className={cn('flex flex-col gap-2.5 rounded-xl border-2 p-4 text-left transition-all',
-                            sel ? 'border-foreground/50 bg-muted/60 shadow-sm' : 'border-border bg-card hover:border-foreground/20 hover:bg-muted/40')}>
-                          <Icon className={cn('size-5', sel ? 'text-foreground' : 'text-muted-foreground')} />
-                          <div>
-                            <p className="text-xs font-semibold text-foreground">{label}</p>
-                            <p className="text-[10px] text-muted-foreground mt-0.5 leading-snug">{desc}</p>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </Field>
-                <Field label="FCL posture" required>
-                  <div className="flex items-center gap-3 mb-2">
-                    <button type="button" onClick={() => upd('fclInherited')(!ws.fclInherited)}
-                      className={cn('relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors', ws.fclInherited ? 'bg-primary' : 'bg-muted')}>
-                      <span className={cn('inline-block size-4 rounded-full bg-white shadow transition-transform', ws.fclInherited ? 'translate-x-4' : 'translate-x-0')} />
-                    </button>
-                    <span className="text-xs">{ws.fclInherited ? 'Inherited from version/quote policy' : 'Override — select pattern below'}</span>
-                  </div>
-                  {!ws.fclInherited && (
-                    <div className="flex flex-wrap gap-2">
-                      {([FclPattern.OVERALL, FclPattern.BY_GRADE, FclPattern.BY_AGE_BAND, FclPattern.BY_GENDER] as const).map((pat) => (
-                        <button key={pat} type="button" onClick={() => upd('fclPattern')(pat)}
-                          className={cn('rounded-lg border px-3 py-1.5 text-xs transition-all', ws.fclPattern === pat ? 'border-primary bg-primary/5 text-foreground' : 'border-border text-muted-foreground hover:border-primary/40')}>
-                          {pat.replace(/_/g, ' ')}
-                        </button>
-                      ))}
+                </div>
+                <div className="rounded-xl border border-border bg-card p-5">
+                  <h3 className="text-sm font-semibold mb-4">Exclusions</h3>
+                  <div className="flex flex-col gap-1.5">
+                    {['War & Terrorism', 'Suicide within 12 months'].map((ex) => (
+                      <div key={ex} className="flex items-start gap-2 rounded-xl border border-border/70 bg-muted/10 px-3 py-2">
+                        <AlertTriangle className="size-3.5 mt-0.5 shrink-0 text-muted-foreground" />
+                        <div className="flex-1 flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-medium">{ex}</span>
+                          <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-muted text-muted-foreground uppercase">Always applies</span>
+                        </div>
+                      </div>
+                    ))}
+                    <div className="flex items-start gap-2 rounded-xl border border-dashed border-amber-300 bg-amber-50/40 px-3 py-2">
+                      <AlertTriangle className="size-3.5 mt-0.5 shrink-0 text-amber-600" />
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-medium">Pre-existing conditions (24 months)</span>
+                          <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 uppercase">Waivable</span>
+                        </div>
+                        <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground mt-1 cursor-pointer">
+                          <input type="checkbox" checked={ws.waivePreExisting} onChange={(e) => upd('waivePreExisting')(e.target.checked)} className="h-3 w-3" />
+                          Waive for this plan
+                        </label>
+                      </div>
                     </div>
-                  )}
-                </Field>
-                <Field label="Evidence pack" required>
-                  <div className="grid grid-cols-2 gap-3">
-                    {EVIDENCE_PACKS.map((ep) => {
-                      const sel = ws.evidencePack === ep.value;
-                      return (
-                        <button key={ep.value} type="button" onClick={() => upd('evidencePack')(ep.value)}
-                          className={cn('flex flex-col gap-0.5 rounded-xl border-2 p-3 text-left transition-all',
-                            sel ? 'border-foreground/50 bg-muted/60' : 'border-border bg-card hover:border-foreground/20 hover:bg-muted/30')}>
-                          <p className="text-xs font-semibold text-foreground">{ep.label}</p>
-                          <p className="text-[10px] text-muted-foreground leading-snug">{ep.sub}</p>
-                        </button>
-                      );
-                    })}
                   </div>
-                </Field>
+                </div>
               </div>
             )}
 
-            {/* ── Step: ratecard ────────────────────────────────────────────── */}
-            {step === 'ratecard' && (
+            {/* ── Step: riders ──────────────────────────────────────────────── */}
+            {step === 'riders' && (
+              <div className="rounded-xl border border-border bg-card p-5">
+                <h3 className="text-sm font-semibold mb-1">Riders</h3>
+                <p className="text-[11px] text-muted-foreground mb-4">Optional add-ons priced per mille of Sum Assured.</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {([
+                    { key: 'ADR',   label: 'Accidental Death Rider',          rate: '0.15', enabled: true  },
+                    { key: 'ADPTD', label: 'Accidental Death & PTD',          rate: '0.22', enabled: false },
+                    { key: 'CI',    label: 'Critical Illness (Accelerated)',   rate: '0.45', enabled: false },
+                    { key: 'TPD',   label: 'Total & Permanent Disability',     rate: '0.18', enabled: false },
+                    { key: 'WP',    label: 'Waiver of Premium',                rate: '0.08', enabled: false },
+                  ] as const).map((rider) => {
+                    const active = ws.selectedRiders.includes(rider.key);
+                    return (
+                      <label key={rider.key}
+                        className={cn('flex items-start gap-3 rounded-xl border p-3 transition-colors',
+                          !rider.enabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer',
+                          active && rider.enabled ? 'border-primary/60 bg-primary/5' : 'border-border hover:bg-muted/20')}>
+                        <input type="checkbox" checked={active} disabled={!rider.enabled}
+                          onChange={(e) => upd('selectedRiders')(e.target.checked ? [...ws.selectedRiders, rider.key] : ws.selectedRiders.filter((r) => r !== rider.key))}
+                          className="mt-0.5" />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold">{rider.label}</span>
+                            <span className="text-[11px] tabular-nums text-muted-foreground shrink-0">{rider.rate} per mille</span>
+                          </div>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* ── Step: pricing ─────────────────────────────────────────────── */}
+            {step === 'pricing' && (
               <div className="flex flex-col gap-4">
+                <p className="text-xs text-muted-foreground">Pricing on a plan is always the pre-approved rate card. Any target / discount for the deal is captured at the <b>version</b> level in Negotiation.</p>
                 {RATE_CARDS.length === 0 && (
                   <div className="rounded-xl border border-dashed border-border bg-card px-4 py-6 text-center text-xs text-muted-foreground">No rate cards available.</div>
                 )}
                 {RATE_CARDS.map((card) => (
                   <button key={card.ref} type="button" onClick={() => upd('rateCardRef')(card.ref)}
-                    className={cn('rounded-xl border-2 px-4 py-3.5 text-left transition-all', ws.rateCardRef === card.ref ? 'border-foreground/50 bg-muted/60 shadow-sm' : 'border-border bg-card hover:border-foreground/20 hover:bg-muted/40')}>
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex-1">
-                        <p className="text-xs font-semibold">{card.name}</p>
-                        <p className="text-[11px] text-muted-foreground mt-0.5">{card.insurer}</p>
-                        <div className="flex items-center gap-3 mt-2 text-[11px] text-muted-foreground">
-                          <span className="font-mono">{card.ref}</span>
-                          <span>{card.effectiveFrom} → {card.effectiveTo}</span>
-                          <span className="text-foreground font-medium">{card.blendedRatePermille}‰</span>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-[10px] bg-emerald-600 text-white rounded-full px-2 py-0.5 font-medium">APPROVED</span>
-                        {ws.rateCardRef === card.ref && <Check className="size-4 text-foreground" />}
-                      </div>
+                    className={cn('rounded-xl border-2 transition-all text-left', ws.rateCardRef === card.ref ? 'border-primary ring-2 ring-primary/20 bg-primary/5' : 'border-border bg-card hover:border-border/70')}>
+                    <div className="flex items-center gap-3 px-4 py-3">
+                      <span className="text-[10px] font-medium text-muted-foreground tabular-nums w-16">RATE CARD</span>
+                      <span className="font-semibold text-sm flex-1">{card.name}</span>
+                      {ws.rateCardRef === card.ref && <span className="text-[11px] text-primary font-medium flex items-center gap-1"><Check className="size-3.5" /> Selected</span>}
                     </div>
-                    {appetite?.preapprovedCardRef === card.ref && (
-                      <div className="mt-2 text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2 py-1">✓ Pre-approved — plan will quote straight-through</div>
-                    )}
                   </button>
                 ))}
+                <div className="rounded-xl border border-dashed border-border bg-muted/20 px-4 py-3 flex items-center justify-between gap-3 text-xs">
+                  <span className="text-muted-foreground">Need a new rate card that isn&apos;t listed above?</span>
+                  <Button size="sm" variant="outline" className="h-7 text-xs shrink-0">Request new rate card</Button>
+                </div>
               </div>
             )}
 
@@ -773,77 +692,35 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                 {ws.planNumber && <span className="inline-flex items-center rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground/80">{ws.planNumber}</span>}
                 {ws.productCode && <span className="inline-flex items-center rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground/80">{ws.productCode}</span>}
               </div>
-              {ws.effectiveFrom && (
-                <div className="mt-3 flex items-center gap-2">
-                  <div className="flex-1 rounded-xl border bg-muted/20 px-3 py-2">
-                    <span className="text-[9px] uppercase tracking-wider text-muted-foreground/60 block mb-1">From</span>
-                    <div className="flex items-baseline gap-1 leading-none">
-                      <span className="text-2xl font-bold tabular-nums text-foreground">{new Date(ws.effectiveFrom).toLocaleDateString('en-GB', { day: '2-digit' })}</span>
-                      <span className="text-xs font-medium text-muted-foreground">{new Date(ws.effectiveFrom).toLocaleDateString('en-GB', { month: 'short' })}</span>
-                    </div>
-                    <span className="text-[10px] text-muted-foreground/70 block mt-0.5">{new Date(ws.effectiveFrom).toLocaleDateString('en-GB', { year: 'numeric' })}</span>
-                  </div>
-                  <span className="text-muted-foreground/30 text-base shrink-0">→</span>
-                  <div className="flex-1 rounded-xl border bg-muted/20 px-3 py-2">
-                    <span className="text-[9px] uppercase tracking-wider text-muted-foreground/60 block mb-1">To</span>
-                    {ws.effectiveTo ? (
-                      <>
-                        <div className="flex items-baseline gap-1 leading-none">
-                          <span className="text-2xl font-bold tabular-nums text-foreground">{new Date(ws.effectiveTo).toLocaleDateString('en-GB', { day: '2-digit' })}</span>
-                          <span className="text-xs font-medium text-muted-foreground">{new Date(ws.effectiveTo).toLocaleDateString('en-GB', { month: 'short' })}</span>
-                        </div>
-                        <span className="text-[10px] text-muted-foreground/70 block mt-0.5">{new Date(ws.effectiveTo).toLocaleDateString('en-GB', { year: 'numeric' })}</span>
-                      </>
-                    ) : (
-                      <span className="text-xl font-bold text-muted-foreground/30">—</span>
-                    )}
-                  </div>
-                </div>
-              )}
             </div>
             <div className="h-px bg-border/40" />
-            {/* Coverage */}
+            {/* SA & FCL */}
             <div className="px-5 py-4">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2.5">Coverage</p>
-              {(visited.includes(1) || !!ws.productCode) ? (
-                <>
-                  <div className="flex items-center gap-2.5 mb-3">
-                    <div className="rounded-lg border bg-muted/30 p-1.5 shrink-0">
-                      {ws.sumAssuredBasis === SumAssuredBasis.FLAT ? <Banknote className="size-4 text-foreground/70" /> : ws.sumAssuredBasis === SumAssuredBasis.SALARY_MULTIPLE ? <TrendingUp className="size-4 text-foreground/70" /> : <LayoutList className="size-4 text-foreground/70" />}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-foreground">
-                        {ws.sumAssuredBasis === SumAssuredBasis.FLAT ? 'Flat SI' : ws.sumAssuredBasis === SumAssuredBasis.SALARY_MULTIPLE ? 'Salary multiple' : 'Grade slab'}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground">{ws.coverPattern.replace(/_/g, ' ')}</p>
-                    </div>
+              <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2.5">SA & FCL</p>
+              {visited.includes(0) ? (
+                <div className="space-y-2">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="text-[10px] text-muted-foreground shrink-0">SA method</p>
+                    <p className="text-xs font-semibold truncate max-w-[120px]">{ws.saAllocationMethod.replace(/_/g, ' ')}</p>
                   </div>
-                  {ws.sumAssuredBasis === SumAssuredBasis.FLAT && ws.flatSi && (
-                    <div className="rounded-xl bg-muted/30 px-3 py-2 mb-2.5">
-                      <p className="text-[9px] uppercase tracking-widest text-muted-foreground/70 mb-0.5">Default cover</p>
-                      <p className="text-3xl font-bold tabular-nums tracking-tight text-foreground leading-none">₹{Number(ws.flatSi).toLocaleString('en-IN')}</p>
+                  {ws.totalSA && (
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p className="text-[10px] text-muted-foreground shrink-0">Total SA</p>
+                      <p className="text-xs font-semibold tabular-nums">₹{Number(ws.totalSA).toLocaleString('en-IN')}</p>
                     </div>
                   )}
-                  {ws.sumAssuredBasis === SumAssuredBasis.SALARY_MULTIPLE && ws.salaryMultiple && (
-                    <div className="rounded-xl bg-muted/30 px-3 py-2 mb-2.5">
-                      <p className="text-[9px] uppercase tracking-widest text-muted-foreground/70 mb-0.5">Salary multiple</p>
-                      <p className="text-3xl font-bold tabular-nums tracking-tight text-foreground leading-none">{ws.salaryMultiple}×<span className="text-base font-normal text-muted-foreground ml-1.5">salary</span></p>
-                    </div>
-                  )}
-                  {ws.benefits.length > 0 && (
-                    <div className="flex flex-wrap gap-1">
-                      {ws.benefits.slice(0, 3).map((b) => <span key={b} className="text-[9px] rounded-full bg-muted border px-2 py-0.5 text-muted-foreground">{b}</span>)}
-                      {ws.benefits.length > 3 && <span className="text-[9px] text-muted-foreground/60">+{ws.benefits.length - 3} more</span>}
-                    </div>
-                  )}
-                </>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="text-[10px] text-muted-foreground shrink-0">FCL</p>
+                    <p className="text-xs font-semibold tabular-nums">₹{Number(ws.flatFclAmount).toLocaleString('en-IN')}</p>
+                  </div>
+                </div>
               ) : <p className="text-xs text-muted-foreground/40">—</p>}
             </div>
             <div className="h-px bg-border/40" />
             {/* Eligibility */}
             <div className="px-5 py-4">
               <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2.5">Eligibility</p>
-              {visited.includes(2) ? (
+              {visited.includes(1) ? (
                 <div className="rounded-xl border border-dashed border-border/60 bg-muted/25 p-2.5">
                   <div className="grid grid-cols-2 gap-x-2 gap-y-2">
                     {([
@@ -862,27 +739,29 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
               ) : <p className="text-xs text-muted-foreground/40">—</p>}
             </div>
             <div className="h-px bg-border/40" />
-            {/* UW & Rate card */}
+            {/* Benefits & Rate card */}
             <div className="px-5 py-4">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2.5">UW & Rate card</p>
-              {visited.includes(3) ? (
+              <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2.5">Benefits & Rate card</p>
+              {visited.includes(2) ? (
                 <div className="space-y-2">
                   <div className="flex items-baseline justify-between gap-2">
-                    <p className="text-[10px] text-muted-foreground shrink-0">UW method</p>
-                    <p className="text-xs font-semibold">{ws.uwMethod || '—'}</p>
+                    <p className="text-[10px] text-muted-foreground shrink-0">Death Benefit</p>
+                    <p className="text-xs font-semibold text-emerald-700">Included</p>
                   </div>
                   <div className="flex items-baseline justify-between gap-2">
-                    <p className="text-[10px] text-muted-foreground shrink-0">FCL</p>
-                    <p className="text-xs font-semibold">{ws.fclInherited ? 'Inherited' : ws.fclPattern.replace(/_/g, ' ')}</p>
+                    <p className="text-[10px] text-muted-foreground shrink-0">Terminal Illness</p>
+                    <p className="text-xs font-semibold">{ws.terminalIllnessBenefit ? 'Included' : 'Not selected'}</p>
                   </div>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <p className="text-[10px] text-muted-foreground shrink-0">Evidence</p>
-                    <p className="text-xs font-semibold text-right truncate max-w-[110px]">{ws.evidencePack.replace(/_/g, ' ')}</p>
-                  </div>
-                  {selectedCard && (
+                  {ws.selectedRiders.length > 0 && (
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p className="text-[10px] text-muted-foreground shrink-0">Riders</p>
+                      <p className="text-xs font-semibold">{ws.selectedRiders.length} selected</p>
+                    </div>
+                  )}
+                  {ws.rateCardRef && (
                     <div className="flex items-baseline justify-between gap-2">
                       <p className="text-[10px] text-muted-foreground shrink-0">Rate card</p>
-                      <p className="text-xs font-semibold text-right truncate max-w-[110px]">{selectedCard.name}</p>
+                      <p className="text-xs font-semibold text-right truncate max-w-[110px]">{selectedCard ? selectedCard.name : ws.rateCardRef}</p>
                     </div>
                   )}
                 </div>
@@ -890,6 +769,7 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
             </div>
           </div>
         </div>
+
       </div>
     </div>
   );
