@@ -1929,7 +1929,33 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
   quoteSnapshot?: { quoteCensusFile?: { fileName: string; rowCount: number; uploadedAt: string; uploadedBy: string } };
   onPhaseChange?: (phase: 'empty' | 'column-mapping' | 'streaming' | 'populated') => void;
 }) {
+  // Role check ONLY — no other hooks here so early return is always safe
   const { role } = useRole();
+  if (role === 'UNDERWRITER') {
+    const mems  = enrichWithUwFields(censusData?.members ?? MOCK_MEMBERS_50);
+    const rSize = censusData?.batch.rowsLoaded ?? MOCK_TOTAL;
+    return <UwCensusView members={mems} totalRosterSize={rSize} proposalId={proposalId} />;
+  }
+  return (
+    <CensusTabMain
+      censusData={censusData}
+      proposalId={proposalId}
+      quoteSnapshot={quoteSnapshot}
+      onPhaseChange={onPhaseChange}
+    />
+  );
+}
+
+/**
+ * Inner component — all hooks here, no conditional returns.
+ * Rendered by CensusTab for all non-UNDERWRITER roles.
+ */
+function CensusTabMain({ censusData, proposalId, quoteSnapshot, onPhaseChange }: {
+  censusData?: CensusTabData;
+  proposalId?: string;
+  quoteSnapshot?: { quoteCensusFile?: { fileName: string; rowCount: number; uploadedAt: string; uploadedBy: string } };
+  onPhaseChange?: (phase: 'empty' | 'column-mapping' | 'streaming' | 'populated') => void;
+}) {
   const router = useRouter();
 
   // Persist pricing inputs across tab switches (clears only on browser reload)
@@ -1940,13 +1966,6 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
   const setReviewInput   = useCensusPricingInputStore((s) => s.setReviewInput);
   const repairInput = storeRepairInput;
   const reviewInput = storeReviewInput;
-
-  // Underwriter sees UW-only worklist — skip the full state machine
-  if (role === 'UNDERWRITER') {
-    const mems   = enrichWithUwFields(censusData?.members ?? MOCK_MEMBERS_50);
-    const rSize  = censusData?.batch.rowsLoaded ?? MOCK_TOTAL;
-    return <UwCensusView members={mems} totalRosterSize={rSize} proposalId={proposalId} />;
-  }
 
   const isDemoProposal         = DEMO_PROPOSAL_IDS.has(proposalId ?? '');
   const demoPreviouslyPopulated = isDemoProposal && !!proposalId && _demoCensusPopulated.has(proposalId);
@@ -2217,6 +2236,77 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
     return (needsRepairInput && !hasRepairInput) || (needsReviewInput && !hasReviewInput);
   }, [repairCountForPricing, reviewCountForPricing, repairInputEffective, reviewInputEffective]);
 
+  // ── All remaining derived state & hooks must be declared BEFORE any early
+  //    returns so hook call count is identical on every render.
+
+  const isStreaming = phase === 'streaming' && !!stream && !stream.isDone;
+
+  // Scale stream progress for the demo (12 actual members, not MOCK_TOTAL)
+  const streamTotal   = censusData?.members?.length ? censusData.members.length : MOCK_TOTAL;
+  const streamLoaded  = isDemoProposal && stream
+    ? Math.min(streamTotal, Math.round((stream.rowsLoaded / MOCK_TOTAL) * streamTotal))
+    : (stream?.rowsLoaded ?? 0);
+  const streamRejected = isDemoProposal ? 0 : (stream?.rowsRejected ?? 0);
+
+  // Live batch representation during streaming
+  const liveBatch: CensusBatch | undefined = isStreaming && stream ? {
+    batchRef: stream.batchRef, fileName: fileName ?? undefined, uploadedBy: 'Ops User',
+    uploadedAt: stream.startedAt, lastProcessedAt: stream.lastUpdatedAt,
+    rowsLoaded: streamLoaded, rowsRejected: streamRejected,
+    rowsPending: streamTotal - streamLoaded, processingRatePerMin: stream.processingRate,
+    isStalled: stream.isStalled,
+    routeSummary: { resolved:0, resolvedAtBase:0, repair:0, inAssessment:0, rejected: streamRejected, failed:0, pending: streamLoaded - streamRejected },
+  } : undefined;
+
+  // Resolved batch (populated state or post-stream)
+  const activeBatch: CensusBatch = censusData?.batch ?? liveBatch ?? {
+    batchRef: stream?.batchRef ?? 'NR-2026-BATCH-001',
+    fileName: fileName ?? undefined, uploadedBy: 'Ops User',
+    uploadedAt: stream?.startedAt ?? new Date().toISOString(),
+    lastProcessedAt: stream?.lastUpdatedAt ?? new Date().toISOString(),
+    rowsLoaded: MOCK_TOTAL, rowsRejected: stream?.rowsRejected ?? 8, rowsPending: 0,
+    processingRatePerMin: 0, isStalled: false,
+    routeSummary: { resolved:25, resolvedAtBase:5, repair:7, inAssessment:8, rejected:3, failed:2, pending:0 },
+  };
+
+  // Rising member list during streaming
+  const previewPool    = isDemoProposal ? (censusData?.members ?? []) : MOCK_MEMBERS_WITH_REPAIR;
+  const risingMembers: CensusMember[] = isStreaming
+    ? previewPool.slice(0, isDemoProposal ? streamLoaded : Math.min(MOCK_MEMBERS_50.length, Math.floor((stream?.rowsLoaded ?? 0) / 25)))
+    : activeMembers;
+
+  const displayMembers = isStreaming ? risingMembers : filteredRoster;
+  const totalRosterSz  = activeBatch.rowsLoaded;
+
+  // Use batch summary as the lane count source of truth for census cards.
+  const summaryCounts = useMemo(() => {
+    if (!isStreaming) {
+      const total = activeMembers.length;
+      const stp = activeMembers.filter(
+        (m) => (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && m.classification === 'STP',
+      ).length;
+      const nstp = activeMembers.filter(
+        (m) => (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && m.classification === 'NSTP',
+      ).length;
+      const review = activeMembers.filter((m) => m.route === 'IN_ASSESSMENT').length;
+      const repair = activeMembers.filter((m) => m.route === 'REPAIR' || m.route === 'FAILED' || m.route === 'PENDING').length;
+      const rejected = activeMembers.filter((m) => m.route === 'REJECTED').length;
+      return { total, stp, nstp, review, repair, rejected };
+    }
+
+    const rs = activeBatch.routeSummary;
+    const repair = rs.repair + rs.failed + rs.pending;
+    const stp = Math.max(0, activeBatch.rowsLoaded - (rs.resolvedAtBase + rs.inAssessment + repair + rs.rejected));
+    return {
+      total: activeBatch.rowsLoaded,
+      stp,
+      nstp: rs.resolvedAtBase,
+      review: rs.inAssessment,
+      repair,
+      rejected: rs.rejected,
+    };
+  }, [activeBatch, activeMembers, isStreaming]);
+
   // ── STATE 1: Empty ─────────────────────────────────────────────────────────
   if (phase === 'empty') {
     return (
@@ -2313,74 +2403,6 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
   //
   // The streaming state renders the full layout with isLoading=true per section.
   // As data arrives, sections fill in. The user never sees a layout swap.
-
-  const isStreaming = phase === 'streaming' && !!stream && !stream.isDone;
-
-  // Scale stream progress for the demo (12 actual members, not MOCK_TOTAL)
-  const streamTotal   = censusData?.members?.length ? censusData.members.length : MOCK_TOTAL;
-  const streamLoaded  = isDemoProposal && stream
-    ? Math.min(streamTotal, Math.round((stream.rowsLoaded / MOCK_TOTAL) * streamTotal))
-    : (stream?.rowsLoaded ?? 0);
-  const streamRejected = isDemoProposal ? 0 : (stream?.rowsRejected ?? 0);
-
-  // Live batch representation during streaming
-  const liveBatch: CensusBatch | undefined = isStreaming && stream ? {
-    batchRef: stream.batchRef, fileName: fileName ?? undefined, uploadedBy: 'Ops User',
-    uploadedAt: stream.startedAt, lastProcessedAt: stream.lastUpdatedAt,
-    rowsLoaded: streamLoaded, rowsRejected: streamRejected,
-    rowsPending: streamTotal - streamLoaded, processingRatePerMin: stream.processingRate,
-    isStalled: stream.isStalled,
-    routeSummary: { resolved:0, resolvedAtBase:0, repair:0, inAssessment:0, rejected: streamRejected, failed:0, pending: streamLoaded - streamRejected },
-  } : undefined;
-
-  // Resolved batch (populated state or post-stream)
-  const activeBatch: CensusBatch = censusData?.batch ?? liveBatch ?? {
-    batchRef: stream?.batchRef ?? 'NR-2026-BATCH-001',
-    fileName: fileName ?? undefined, uploadedBy: 'Ops User',
-    uploadedAt: stream?.startedAt ?? new Date().toISOString(),
-    lastProcessedAt: stream?.lastUpdatedAt ?? new Date().toISOString(),
-    rowsLoaded: MOCK_TOTAL, rowsRejected: stream?.rowsRejected ?? 8, rowsPending: 0,
-    processingRatePerMin: 0, isStalled: false,
-    routeSummary: { resolved:25, resolvedAtBase:5, repair:7, inAssessment:8, rejected:3, failed:2, pending:0 },
-  };
-
-  // Rising member list during streaming
-  const previewPool    = isDemoProposal ? (censusData?.members ?? []) : MOCK_MEMBERS_WITH_REPAIR;
-  const risingMembers: CensusMember[] = isStreaming
-    ? previewPool.slice(0, isDemoProposal ? streamLoaded : Math.min(MOCK_MEMBERS_50.length, Math.floor((stream?.rowsLoaded ?? 0) / 25)))
-    : activeMembers;
-
-  const displayMembers = isStreaming ? risingMembers : filteredRoster;
-  const totalRosterSz  = activeBatch.rowsLoaded;
-
-  // Use batch summary as the lane count source of truth for census cards.
-  const summaryCounts = useMemo(() => {
-    if (!isStreaming) {
-      const total = activeMembers.length;
-      const stp = activeMembers.filter(
-        (m) => (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && m.classification === 'STP',
-      ).length;
-      const nstp = activeMembers.filter(
-        (m) => (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && m.classification === 'NSTP',
-      ).length;
-      const review = activeMembers.filter((m) => m.route === 'IN_ASSESSMENT').length;
-      const repair = activeMembers.filter((m) => m.route === 'REPAIR' || m.route === 'FAILED' || m.route === 'PENDING').length;
-      const rejected = activeMembers.filter((m) => m.route === 'REJECTED').length;
-      return { total, stp, nstp, review, repair, rejected };
-    }
-
-    const rs = activeBatch.routeSummary;
-    const repair = rs.repair + rs.failed + rs.pending;
-    const stp = Math.max(0, activeBatch.rowsLoaded - (rs.resolvedAtBase + rs.inAssessment + repair + rs.rejected));
-    return {
-      total: activeBatch.rowsLoaded,
-      stp,
-      nstp: rs.resolvedAtBase,
-      review: rs.inAssessment,
-      repair,
-      rejected: rs.rejected,
-    };
-  }, [activeBatch, activeMembers, isStreaming]);
 
   // Per-section loading gates: sections that need the full batch go dark until done
   const batchComplete  = !isStreaming;
@@ -2868,7 +2890,18 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
                 </Button>
                 <Button className="w-full h-9 text-body-sm gap-1.5"
                   disabled={pricingActionsDisabled}
-                  onClick={() => router.push(`/policy/proposals/${proposalId}?tab=invoice`)}>
+                  onClick={() => {
+                    const provisionalGwpInclGst = Math.round(
+                      (livePricing.pricedAggregatePremium + repairAmountEffective + reviewAmountEffective) * 1.18
+                    );
+                    const params = new URLSearchParams({
+                      tab: 'invoice',
+                      invAmountMode: 'custom',
+                      invCustomAmt: String(provisionalGwpInclGst),
+                      invSource: 'provisional-gwp',
+                    });
+                    router.push(`/policy/proposals/${proposalId}?${params.toString()}`);
+                  }}>
                   <FileText className="size-3.5" /> Raise Premium Invoice
                 </Button>
                 {livePricing.gapLives > 0 ? (

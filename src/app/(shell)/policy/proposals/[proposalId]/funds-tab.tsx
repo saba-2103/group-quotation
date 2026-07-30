@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import { useRole } from '@/hooks/useRole';
 import { useShortfallStore } from '@/stores/shortfallStore';
 import { useDataFixStore } from '@/stores/dataFixStore';
+import { useCensusPricingInputStore } from '@/stores/censusPricingInputStore';
 import { Button } from '@/components/ui/button';
 import type { CensusTabData } from './census-tab';
 
@@ -750,17 +751,22 @@ export function FundsTabSkeleton() {
 
 // ─── Premium + Lane breakdown panel ──────────────────────────────────────────
 
-function PremiumLanePanel({ billedAmount, currency, status, exceptionClose, laneBreakdown, receivedAmount }: {
+function PremiumLanePanel({ billedAmount, currency, status, exceptionClose, laneBreakdown, receivedAmount, hasGap }: {
   billedAmount: number;
   currency: string;
   status: FundsDisplayStatus;
   exceptionClose?: boolean;
   laneBreakdown?: { lane: 'STP' | 'NSTP'; label: string; lives: number; premium: number }[];
   receivedAmount?: number;
+  /** When true the census still has unpriced lives — title shows Provisional GWP and badge stays In Progress */
+  hasGap?: boolean;
 }) {
   const router     = useRouter();
   const { proposalId } = useParams<{ proposalId: string }>();
-  const sc         = REQ_STATUS_CFG[status];
+  // Derive live status: if no gap, mark as Completed; otherwise fall back to API status
+  const liveStatus: FundsDisplayStatus = (!hasGap && billedAmount > 0) ? 'CLOSED' : status;
+  const sc         = REQ_STATUS_CFG[liveStatus];
+  const title      = hasGap ? 'Provisional GWP' : 'Final GWP';
   const basePremium = billedAmount;
   const gst         = Math.round(basePremium * 0.18);
   const totalGWP    = basePremium + gst;
@@ -770,7 +776,7 @@ function PremiumLanePanel({ billedAmount, currency, status, exceptionClose, lane
     <div className="rounded-xl border border-border/40 px-4 py-3 flex flex-col gap-3 bg-card">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h3 className="text-body font-semibold text-foreground">Premium Bifurcation</h3>
+        <h3 className="text-body font-semibold text-foreground">{title}</h3>
         <div className="flex items-center gap-2">
           {exceptionClose && (
             <span className="text-caption-sm text-violet-600 font-medium">Exception close</span>
@@ -862,7 +868,15 @@ function PremiumLanePanel({ billedAmount, currency, status, exceptionClose, lane
           <Download className="size-3.5" /> GWP Breakdown (.xlsx)
         </Button>
         <Button className="w-full h-9 text-body-sm gap-1.5" disabled={billedAmount === 0}
-          onClick={() => router.push(`/policy/proposals/${proposalId}?tab=invoice`)}>
+          onClick={() => {
+            const params = new URLSearchParams({
+              tab: 'invoice',
+              invAmountMode: 'custom',
+              invCustomAmt: String(totalGWP),
+              invSource: hasGap ? 'provisional-gwp' : 'final-gwp',
+            });
+            router.push(`/policy/proposals/${proposalId}?${params.toString()}`);
+          }}>
           <FileText className="size-3.5" /> Raise Premium Invoice
         </Button>
       </div>
@@ -1173,12 +1187,17 @@ export function FundsTab({ fundsData, proposalId, clientName, partyRef, floatOve
 }) {
   const shortfallRequests = useShortfallStore((s) => s.requests);
   const memberOverrides   = useDataFixStore((s) => s.memberOverrides);
+  const repairInput       = useCensusPricingInputStore((s) => s.inputs[proposalId ?? '']?.repairInput ?? '');
+  const reviewInput       = useCensusPricingInputStore((s) => s.inputs[proposalId ?? '']?.reviewInput ?? '');
   const shortfallApproved = useMemo(
     () => Object.values(shortfallRequests).some(
       r => r.proposalId === (proposalId ?? '') && r.status === 'APPROVED',
     ),
     [shortfallRequests, proposalId],
   );
+
+  const repairAmt = useMemo(() => parseFloat(repairInput.replace(/,/g, '')) || 0, [repairInput]);
+  const reviewAmt = useMemo(() => parseFloat(reviewInput.replace(/,/g, '')) || 0, [reviewInput]);
 
   // ── Live lane breakdown derived from census members + repair/review overrides ──
   const liveLaneBreakdown = useMemo(() => {
@@ -1193,14 +1212,21 @@ export function FundsTab({ fundsData, proposalId, clientName, partyRef, floatOve
     // Only include resolved members with a known premium
     const stpMembers  = effective.filter(m => (m.route === 'RESOLVED')           && m.premium != null);
     const nstpMembers = effective.filter(m => (m.route === 'RESOLVED_AT_BASE')   && m.premium != null);
+    const repairMembers = effective.filter(m => m.route === 'REPAIR' || m.route === 'PENDING' || m.route === 'FAILED');
+    const reviewMembers = effective.filter(m => m.route === 'IN_ASSESSMENT');
     const stpPremium  = stpMembers .reduce((s, m) => s + (m.premium ?? 0), 0);
     const nstpPremium = nstpMembers.reduce((s, m) => s + (m.premium ?? 0), 0);
-    if (stpMembers.length === 0 && nstpMembers.length === 0) return undefined;
+    // Mirror Census: only include input amounts while those lanes still have members
+    const effectiveRepairAmt = repairMembers.length > 0 ? repairAmt : 0;
+    const effectiveReviewAmt = reviewMembers.length > 0 ? reviewAmt : 0;
+    if (stpMembers.length === 0 && nstpMembers.length === 0 && effectiveRepairAmt === 0 && effectiveReviewAmt === 0) return undefined;
     const rows: { lane: 'STP' | 'NSTP'; label: string; lives: number; premium: number }[] = [];
     if (stpMembers.length  > 0) rows.push({ lane: 'STP',  label: 'Auto-priced (clean)',  lives: stpMembers.length,  premium: stpPremium  });
-    if (nstpMembers.length > 0) rows.push({ lane: 'NSTP', label: 'Resolved at base', lives: nstpMembers.length, premium: nstpPremium });
+    if (nstpMembers.length > 0) rows.push({ lane: 'NSTP', label: 'Resolved at base',     lives: nstpMembers.length, premium: nstpPremium });
+    if (effectiveRepairAmt > 0) rows.push({ lane: 'NSTP', label: 'Repair',               lives: repairMembers.length, premium: effectiveRepairAmt });
+    if (effectiveReviewAmt > 0) rows.push({ lane: 'NSTP', label: 'Review',               lives: reviewMembers.length, premium: effectiveReviewAmt });
     return rows;
-  }, [censusTabData?.members, memberOverrides]);
+  }, [censusTabData?.members, memberOverrides, repairAmt, reviewAmt]);
 
   const liveBasePremium = useMemo(() => {
     if (!liveLaneBreakdown) return undefined;
@@ -1283,6 +1309,9 @@ export function FundsTab({ fundsData, proposalId, clientName, partyRef, floatOve
             exceptionClose={shortfallApproved}
             laneBreakdown={liveLaneBreakdown ?? fundsData.laneBreakdown}
             receivedAmount={receivedAmount}
+            hasGap={liveLaneBreakdown
+              ? liveLaneBreakdown.some(r => r.label === 'Repair' || r.label === 'Review')
+              : (fundsData.laneBreakdown?.length ?? 0) === 0}
           />
         </div>
 

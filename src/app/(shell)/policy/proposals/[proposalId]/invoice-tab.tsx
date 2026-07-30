@@ -3,7 +3,8 @@
 import { Download, AlertTriangle, Building, FileText, Users, CheckCircle2, IndianRupee, Clock, ChevronDown, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useInvoiceFormStore } from '@/stores/invoiceFormStore';
 
@@ -341,12 +342,14 @@ export function InvoiceEditingCol({
   onGoToParties,
   onGoToCensus,
 }: InvoiceEditingColProps) {
+  const searchParams = useSearchParams();
   const pid = proposalId ?? '__unknown';
 
   // ── Persistent form store ──
   const seedIfEmpty = useInvoiceFormStore((s) => s.seedIfEmpty);
   const setField    = useInvoiceFormStore((s) => s.setField);
   const form        = useInvoiceFormStore((s) => s.getForm(pid));
+  const lastPrefillKeyRef = useRef<string>('');
 
   // Seed store from props on first render for this proposal
   useEffect(() => {
@@ -385,6 +388,30 @@ export function InvoiceEditingCol({
     if (form.amountMode === 'remaining')  return remaining;
     return parseFloat(form.customAmt.replace(/,/g, '')) || 0;
   };
+
+  // URL-driven prefill from proposal tabs (e.g. provisional GWP button).
+  useEffect(() => {
+    if (!proposalId) return;
+    if (searchParams.get('tab') !== 'invoice') return;
+
+    const mode = searchParams.get('invAmountMode');
+    const amtParam = searchParams.get('invCustomAmt');
+    const key = `${mode ?? ''}|${amtParam ?? ''}|${searchParams.get('invSource') ?? ''}`;
+    if (lastPrefillKeyRef.current === key) return;
+
+    if (mode === 'custom') {
+      setField(pid, 'amountMode', 'custom');
+      const raw = (amtParam ?? '').replace(/,/g, '').trim();
+      const parsed = Number(raw);
+      if (Number.isFinite(parsed) && parsed > 0) {
+        const rounded = Math.round(parsed);
+        setField(pid, 'customAmt', String(rounded));
+        setPreviewState(proposalId, { amount: rounded, source: 'quote', billedAmount });
+      }
+    }
+
+    lastPrefillKeyRef.current = key;
+  }, [proposalId, pid, searchParams, billedAmount, setField]);
 
   useEffect(() => {
     if (!proposalId) return;

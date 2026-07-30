@@ -1465,6 +1465,93 @@ function MphSection({ title, badge, children }: { title: string; badge?: string;
   );
 }
 
+// ─── Quote Setup completion registry ─────────────────────────────────────────
+// Module-level, survives re-renders; cleared on page reload.
+
+interface QuoteSetupFields {
+  chain:             'direct' | 'intermediated' | null;
+  salesPerson:       string;
+  servicingRm:       string;
+  intSearch:         string;  // intermediary name/code — required when chain === 'intermediated'
+  productName:       string;
+  schemeType:        string;
+  participationType: string;
+  psd:               string;  // Policy Start Date
+}
+const _quoteSetupMap = new Map<string, QuoteSetupFields>();
+const _quoteSetupListeners = new Set<() => void>();
+function setQuoteSetupField<K extends keyof QuoteSetupFields>(
+  rfqId: string,
+  key: K,
+  value: QuoteSetupFields[K],
+) {
+  const prev = _quoteSetupMap.get(rfqId) ?? {
+    chain: null, salesPerson: '', servicingRm: '', intSearch: '',
+    productName: '', schemeType: '', participationType: '', psd: '',
+  };
+  _quoteSetupMap.set(rfqId, { ...prev, [key]: value });
+  _quoteSetupListeners.forEach(fn => fn());
+}
+
+/** Bulk-seed a quote setup entry. Guards: only seeds if no prior data exists. */
+function seedQuoteSetupIfEmpty(rfqId: string, fields: Partial<QuoteSetupFields>) {
+  if (_quoteSetupMap.has(rfqId)) return;
+  const defaults: QuoteSetupFields = {
+    chain: null, salesPerson: '', servicingRm: '', intSearch: '',
+    productName: '', schemeType: '', participationType: '', psd: '',
+  };
+  _quoteSetupMap.set(rfqId, { ...defaults, ...fields });
+  _quoteSetupListeners.forEach(fn => fn());
+}
+
+/**
+ * Fill only missing quote-setup fields from seeded bundle data.
+ * Existing non-empty user edits are preserved.
+ */
+function hydrateQuoteSetupMissing(rfqId: string, fields: Partial<QuoteSetupFields>) {
+  const defaults: QuoteSetupFields = {
+    chain: null, salesPerson: '', servicingRm: '', intSearch: '',
+    productName: '', schemeType: '', participationType: '', psd: '',
+  };
+  const prev = _quoteSetupMap.get(rfqId) ?? defaults;
+  const next: QuoteSetupFields = {
+    chain: prev.chain ?? fields.chain ?? null,
+    salesPerson: prev.salesPerson.trim() !== '' ? prev.salesPerson : (fields.salesPerson ?? ''),
+    servicingRm: prev.servicingRm.trim() !== '' ? prev.servicingRm : (fields.servicingRm ?? ''),
+    intSearch: prev.intSearch.trim() !== '' ? prev.intSearch : (fields.intSearch ?? ''),
+    productName: prev.productName.trim() !== '' ? prev.productName : (fields.productName ?? ''),
+    schemeType: prev.schemeType.trim() !== '' ? prev.schemeType : (fields.schemeType ?? ''),
+    participationType: prev.participationType.trim() !== '' ? prev.participationType : (fields.participationType ?? ''),
+    psd: prev.psd.trim() !== '' ? prev.psd : (fields.psd ?? ''),
+  };
+  _quoteSetupMap.set(rfqId, next);
+  _quoteSetupListeners.forEach(fn => fn());
+}
+function useQuoteSetupState(rfqId: string): QuoteSetupFields | undefined {
+  const [state, setState] = React.useState<QuoteSetupFields | undefined>(() => _quoteSetupMap.get(rfqId));
+  React.useEffect(() => {
+    const h = () => setState(_quoteSetupMap.get(rfqId));
+    _quoteSetupListeners.add(h);
+    return () => { _quoteSetupListeners.delete(h); };
+  }, [rfqId]);
+  return state;
+}
+function quoteSetupStatus(s: QuoteSetupFields | undefined): 'ok' | 'warn' | undefined {
+  if (!s) return undefined;
+  const anyFilled = s.chain != null || !!s.salesPerson || !!s.servicingRm || !!s.productName || !!s.schemeType || !!s.participationType || !!s.psd;
+  if (!anyFilled) return undefined;
+  const allFilled =
+    s.chain != null &&
+    s.salesPerson.trim() !== '' &&
+    s.servicingRm.trim() !== '' &&
+    (s.chain !== 'intermediated' || s.intSearch.trim() !== '') &&
+    s.productName !== '' &&
+    s.schemeType !== '' &&
+    s.participationType !== '' &&
+    s.psd !== '';
+  return allFilled ? 'ok' : 'warn';
+}
+
 // ─── QuoteSetupMphSection ─────────────────────────────────────────────────────
 
 const QUOTE_PARTY_REGISTRY = [
@@ -2048,15 +2135,23 @@ function QuoteCensusRevamp() {
 // ─── QuoteSetupPolicySection ──────────────────────────────────────────────────
 
 function QuoteSetupPolicySection() {
+  const { rfqId } = useParams<{ rfqId: string }>();
   const { bundle } = useRfqBundle();
+  const seededBundle = bundle as (RfqBundle & { productName?: string; policyTerm?: string }) | null;
   const [productType, setProductType] = React.useState('Group Term Life (GTL)');
-  const [productName, setProductName] = React.useState('');
+  const [productName, setProductName] = React.useState(seededBundle?.productName ?? '');
   const [rtc, setRtc] = React.useState('GTL');
   const [schemeType, setSchemeType] = React.useState(bundle?.schemeType ?? '');
   const [participationType, setParticipationType] = React.useState(bundle?.participationType ?? '');
   const [businessType, setBusinessType] = React.useState(bundle?.businessType ?? '');
   const [psd, setPsd] = React.useState(bundle?.effectiveDate ?? '');
-  const [policyTerm, setPolicyTerm] = React.useState('1 year');
+  const [policyTerm, setPolicyTerm] = React.useState(seededBundle?.policyTerm ?? '1 year');
+
+  // Write to registry on every change
+  React.useEffect(() => { setQuoteSetupField(rfqId, 'productName', productName); }, [rfqId, productName]);
+  React.useEffect(() => { setQuoteSetupField(rfqId, 'schemeType', schemeType); }, [rfqId, schemeType]);
+  React.useEffect(() => { setQuoteSetupField(rfqId, 'participationType', participationType); }, [rfqId, participationType]);
+  React.useEffect(() => { setQuoteSetupField(rfqId, 'psd', psd); }, [rfqId, psd]);
 
   // Auto-compute policy end date: PSD + 12 months - 1 day
   const ped = React.useMemo(() => {
@@ -2178,12 +2273,29 @@ function QuoteSetupPolicySection() {
 // ─── QuoteSetupIntermediarySection ───────────────────────────────────────────
 
 function QuoteSetupIntermediarySection() {
-  const [chain, setChain] = React.useState<'direct' | 'intermediated' | null>(null);
+  const { rfqId } = useParams<{ rfqId: string }>();
+  const { bundle } = useRfqBundle();
+  const seededChain: 'direct' | 'intermediated' | null =
+    bundle?.intermediaryType
+      ? (bundle.intermediaryType === IntermediaryType.DIRECT ? 'direct' : 'intermediated')
+      : null;
+
+  const [chain, setChain] = React.useState<'direct' | 'intermediated' | null>(seededChain);
   const [intType, setIntType] = React.useState('Broker');
-  const [intSearch, setIntSearch] = React.useState('');
+  const [intSearch, setIntSearch] = React.useState(
+    seededChain === 'intermediated' ? (bundle?.brokerName ?? '') : ''
+  );
   const [intCode, setIntCode] = React.useState('');
-  const [salesPerson, setSalesPerson] = React.useState('');
-  const [servicingRm, setServicingRm] = React.useState('');
+  const [salesPerson, setSalesPerson] = React.useState(bundle?.salesOwner?.name ?? '');
+  const [servicingRm, setServicingRm] = React.useState(
+    (bundle as (RfqBundle & { servicingRmName?: string }) | null)?.servicingRmName ?? ''
+  );
+
+  // Write to registry on every change
+  React.useEffect(() => { setQuoteSetupField(rfqId, 'chain', chain); }, [rfqId, chain]);
+  React.useEffect(() => { setQuoteSetupField(rfqId, 'salesPerson', salesPerson); }, [rfqId, salesPerson]);
+  React.useEffect(() => { setQuoteSetupField(rfqId, 'servicingRm', servicingRm); }, [rfqId, servicingRm]);
+  React.useEffect(() => { setQuoteSetupField(rfqId, 'intSearch', chain === 'intermediated' ? intSearch : ''); }, [rfqId, chain, intSearch]);
 
   const labelCls = 'text-[11px] font-semibold uppercase tracking-wide text-muted-foreground';
   const inputCls = 'w-full h-9 rounded-md border border-input bg-transparent px-3 text-sm focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 transition-[color,box-shadow] placeholder:text-muted-foreground/50';
@@ -2309,21 +2421,34 @@ function QuoteSetupIntermediarySection() {
 
 // ─── QuoteSetupSubsidiariesSection ───────────────────────────────────────────
 
-type SubRow = { id: string; name: string; code: string; location: string; billing: string };
-const BILLING_OPTIONS = ['Headcount', 'Sum Assured', 'Flat', 'Equal Split'];
+type SubRow = { id: string; name: string; code: string; location: string };
+type SubsidiaryOption = { id: string; name: string; code: string; location: string };
+
+const SUBSIDIARY_REGISTRY: SubsidiaryOption[] = [
+  { id: 'sub-001', name: 'Orion Technocraft - Bengaluru HQ', code: 'OTC-BLR', location: 'Bengaluru' },
+  { id: 'sub-002', name: 'Orion Technocraft - Hyderabad Centre', code: 'OTC-HYD', location: 'Hyderabad' },
+  { id: 'sub-003', name: 'Orion Technocraft - Pune Development', code: 'OTC-PUN', location: 'Pune' },
+  { id: 'sub-004', name: 'Novus Retail - Mumbai HO', code: 'NRT-MUM', location: 'Mumbai' },
+  { id: 'sub-005', name: 'Novus Retail - Ahmedabad Branch', code: 'NRT-AHM', location: 'Ahmedabad' },
+  { id: 'sub-006', name: 'Atlas Infrastructure - Delhi HQ', code: 'ATL-DEL', location: 'Delhi' },
+  { id: 'sub-007', name: 'Atlas Infrastructure - Chennai Projects', code: 'ATL-CHE', location: 'Chennai' },
+  { id: 'sub-008', name: 'Vertex Steelworks - Surat Plant', code: 'VTX-SRT', location: 'Surat' },
+];
 
 function QuoteSetupSubsidiariesSection() {
   const [rows, setRows] = React.useState<SubRow[]>([
-    { id: Math.random().toString(36).slice(2), name: '', code: '', location: '', billing: 'Headcount' },
+    { id: Math.random().toString(36).slice(2), name: '', code: '', location: '' },
   ]);
+  const [activeSearchRowId, setActiveSearchRowId] = React.useState<string | null>(null);
+  const [customSubsidiaries, setCustomSubsidiaries] = React.useState<SubsidiaryOption[]>([]);
 
   const addRow = () =>
-    setRows(prev => [...prev, { id: Math.random().toString(36).slice(2), name: '', code: '', location: '', billing: 'Headcount' }]);
+    setRows(prev => [...prev, { id: Math.random().toString(36).slice(2), name: '', code: '', location: '' }]);
 
   const removeRow = (id: string) => {
     if (rows.length <= 1) {
       // Last row — clear data instead of removing
-      setRows([{ id: rows[0].id, name: '', code: '', location: '', billing: 'Headcount' }]);
+      setRows([{ id: rows[0].id, name: '', code: '', location: '' }]);
     } else {
       setRows(prev => prev.filter(r => r.id !== id));
     }
@@ -2331,6 +2456,51 @@ function QuoteSetupSubsidiariesSection() {
 
   const update = (id: string, field: keyof SubRow, value: string) =>
     setRows(prev => prev.map(r => r.id === id ? { ...r, [field]: value } : r));
+
+  const searchableSubsidiaries = React.useMemo(
+    () => [...SUBSIDIARY_REGISTRY, ...customSubsidiaries],
+    [customSubsidiaries],
+  );
+
+  const norm = (v: string) => v.trim().toLowerCase();
+
+  const suggestionsFor = (query: string): SubsidiaryOption[] => {
+    const q = norm(query);
+    if (!q) return [];
+    return searchableSubsidiaries
+      .filter((s) =>
+        s.name.toLowerCase().includes(q) ||
+        s.code.toLowerCase().includes(q) ||
+        s.location.toLowerCase().includes(q)
+      )
+      .slice(0, 6);
+  };
+
+  const pickSuggestion = (rowId: string, picked: SubsidiaryOption) => {
+    setRows((prev) =>
+      prev.map((r) =>
+        r.id === rowId
+          ? { ...r, name: picked.name, code: picked.code, location: picked.location }
+          : r
+      )
+    );
+    setActiveSearchRowId(null);
+  };
+
+  const createSubsidiaryFromRow = (row: SubRow) => {
+    const name = row.name.trim();
+    if (!name) return;
+    const code = row.code.trim() || `SUB-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    const location = row.location.trim() || 'Unspecified';
+    const created: SubsidiaryOption = {
+      id: `custom-${Math.random().toString(36).slice(2, 9)}`,
+      name,
+      code,
+      location,
+    };
+    setCustomSubsidiaries((prev) => [created, ...prev]);
+    pickSuggestion(row.id, created);
+  };
 
   const cellInput = (value: string, onChange: (v: string) => void, props?: React.InputHTMLAttributes<HTMLInputElement>) => (
     <input
@@ -2349,41 +2519,88 @@ function QuoteSetupSubsidiariesSection() {
           <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground bg-muted px-2 py-0.5 rounded-full">Optional</span>
         </div>
         <p className="text-xs text-muted-foreground mt-0.5">
-          Add subsidiary entities if the client wants separate billing / location-wise management. You can skip and add these later before freeze.
+          Search and select an existing subsidiary in real time, or create a new one if it does not exist.
         </p>
       </div>
 
       {/* Column header row */}
-      <div className="grid gap-2 px-1" style={{ gridTemplateColumns: '2fr 1fr 1fr 1fr auto' }}>
+      <div className="grid gap-2 px-1" style={{ gridTemplateColumns: '2fr 1fr 1fr auto' }}>
         <span className="text-[11px] font-semibold text-foreground uppercase tracking-wide">Name <span className="text-destructive">*</span></span>
         <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Code <span className="font-normal normal-case text-muted-foreground/70">(optional)</span></span>
         <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Location <span className="font-normal normal-case text-muted-foreground/70">(optional)</span></span>
-        <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Billing Split <span className="font-normal normal-case text-muted-foreground/70">(optional)</span></span>
         <span className="w-7" />
       </div>
 
       {/* Data rows */}
       <div className="flex flex-col gap-1.5">
-        {rows.map(row => (
-          <div key={row.id} className="grid gap-2 items-center" style={{ gridTemplateColumns: '2fr 1fr 1fr 1fr auto' }}>
-            {cellInput(row.name, v => update(row.id, 'name', v), { placeholder: 'Subsidiary legal name' })}
-            {cellInput(row.code, v => update(row.id, 'code', v.toUpperCase()), {
-              placeholder: '—', className: 'w-full h-8 rounded-md border border-input bg-transparent px-2 text-sm font-mono focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 transition-[color,box-shadow] placeholder:text-muted-foreground/40',
-            })}
-            {cellInput(row.location, v => update(row.id, 'location', v), { placeholder: '—' })}
-            <select
-              value={row.billing}
-              onChange={e => update(row.id, 'billing', e.target.value)}
-              className="w-full h-8 rounded-md border border-input bg-background px-2 text-sm focus:outline-none focus:border-ring focus:ring-[3px] focus:ring-ring/50 transition-[color,box-shadow]"
-            >
-              {BILLING_OPTIONS.map(o => <option key={o}>{o}</option>)}
-            </select>
-            <button type="button" onClick={() => removeRow(row.id)}
-              className="flex items-center justify-center size-7 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground shrink-0">
-              <XCircle className="size-3.5" />
-            </button>
-          </div>
-        ))}
+        {rows.map(row => {
+          const suggestions = suggestionsFor(row.name);
+          const hasExactMatch = suggestions.some((s) => norm(s.name) === norm(row.name));
+          const showSearchPanel = activeSearchRowId === row.id && row.name.trim().length > 0;
+
+          return (
+            <div key={row.id} className="grid gap-2 items-start" style={{ gridTemplateColumns: '2fr 1fr 1fr auto' }}>
+              <div className="relative">
+                {cellInput(row.name, v => {
+                  update(row.id, 'name', v);
+                  setActiveSearchRowId(row.id);
+                }, {
+                  placeholder: 'Search subsidiary name',
+                  onFocus: () => setActiveSearchRowId(row.id),
+                })}
+
+                {showSearchPanel && (
+                  <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-20 rounded-md border border-border bg-background shadow-sm max-h-52 overflow-y-auto">
+                    {suggestions.length > 0 ? (
+                      <div className="flex flex-col py-1">
+                        {suggestions.map((s) => (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              pickSuggestion(row.id, s);
+                            }}
+                            className="px-2.5 py-2 text-left hover:bg-muted/60 transition-colors"
+                          >
+                            <p className="text-xs font-medium text-foreground leading-tight">{s.name}</p>
+                            <p className="text-[11px] text-muted-foreground mt-0.5">{s.code} · {s.location}</p>
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="px-2.5 py-2.5 text-[11px] text-muted-foreground">No matching subsidiaries found.</div>
+                    )}
+
+                    {row.name.trim() && !hasExactMatch && (
+                      <div className="border-t border-border/60 p-1.5">
+                        <button
+                          type="button"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            createSubsidiaryFromRow(row);
+                          }}
+                          className="w-full h-7 rounded-md border border-dashed border-border text-[11px] font-medium text-foreground hover:bg-muted/50"
+                        >
+                          Create new subsidiary "{row.name.trim()}"
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {cellInput(row.code, v => update(row.id, 'code', v.toUpperCase()), {
+                placeholder: '—', className: 'w-full h-8 rounded-md border border-input bg-transparent px-2 text-sm font-mono focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 transition-[color,box-shadow] placeholder:text-muted-foreground/40',
+              })}
+              {cellInput(row.location, v => update(row.id, 'location', v), { placeholder: '—' })}
+              <button type="button" onClick={() => removeRow(row.id)}
+                className="flex items-center justify-center size-7 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground shrink-0 mt-0.5">
+                <XCircle className="size-3.5" />
+              </button>
+            </div>
+          );
+        })}
       </div>
 
       <button type="button" onClick={addRow}
@@ -2392,7 +2609,7 @@ function QuoteSetupSubsidiariesSection() {
       </button>
 
       <p className="text-[11px] text-muted-foreground">
-        Only the subsidiary name is required. Code, location and billing split can be added later before freeze.
+        Select an existing subsidiary from search results, or create a new one and continue.
       </p>
     </div>
   );
@@ -6341,6 +6558,37 @@ function Rfq2DetailInner() {
     claimsExperience,
   } = bundle;
 
+  // Keep quote-setup tab status aligned with seeded RFQ data.
+  // Missing fields are hydrated without overriding user-entered values.
+  useEffect(() => {
+    const seeded = bundle as RfqBundle & { servicingRmName?: string; productName?: string };
+    const chain: 'direct' | 'intermediated' | null =
+      seeded.intermediaryType
+        ? (seeded.intermediaryType === IntermediaryType.DIRECT ? 'direct' : 'intermediated')
+        : null;
+    hydrateQuoteSetupMissing(rfqId, {
+      chain,
+      salesPerson: seeded.salesOwner?.name ?? '',
+      servicingRm: seeded.servicingRmName ?? '',
+      intSearch: chain === 'intermediated' ? (seeded.brokerName ?? '') : '',
+      productName: seeded.productName ?? (seeded.lob ? String(seeded.lob) : ''),
+      schemeType: seeded.schemeType ? String(seeded.schemeType) : '',
+      participationType: seeded.participationType ? String(seeded.participationType) : '',
+      psd: seeded.effectiveDate ?? '',
+    });
+  }, [
+    rfqId,
+    bundle.intermediaryType,
+    bundle.salesOwner?.name,
+    bundle.brokerName,
+    bundle.lob,
+    bundle.schemeType,
+    bundle.participationType,
+    bundle.effectiveDate,
+    (bundle as RfqBundle & { servicingRmName?: string }).servicingRmName,
+    (bundle as RfqBundle & { productName?: string }).productName,
+  ]);
+
   // Profitability map
   const profitability = computeVersionProfitability(bundle);
 
@@ -6459,10 +6707,12 @@ function Rfq2DetailInner() {
   ];
 
   // Tab completion status — 'ok' = filled, 'warn' = expected but missing, undefined = optional/info
+  const qsState = useQuoteSetupState(rfqId);
   const tabStatus: Partial<Record<typeof middleTab, 'ok' | 'warn'>> = {
     versions:            quoteVersions.some(v => v.status !== VersionStatus.DRAFT) ? 'ok' : 'warn',
     documents:           (documents?.length ?? 0) > 0 ? 'ok' : undefined,
     'deal-summary':      undefined,
+    'quote-setup':       quoteSetupStatus(qsState),
   };
 
   return (

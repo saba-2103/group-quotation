@@ -713,6 +713,7 @@ export default function ProposalDetailPage() {
                     handoffAt: proposal.quoteSnapshotTab.handoffAt,
                     broker: proposal.quoteSnapshotTab.broker,
                     intermediaries: proposal.quoteSnapshotTab.intermediaries,
+                    subsidiaries: proposal.quoteSnapshotTab.subsidiaries,
                     insurer: proposal.quoteSnapshotTab.insurer,
                     tpa: proposal.quoteSnapshotTab.tpa,
                     productName: proposal.quoteSnapshotTab.productName,
@@ -873,7 +874,10 @@ export default function ProposalDetailPage() {
           ) : (
           <>
           {/* Shared scroll container — hidden when census is active */}
-          <div ref={scrollContainerRef} className={`flex-1 min-h-0 overflow-y-auto px-4 py-4${activeTab === 'census' ? ' hidden' : ''}`}>
+          <div
+            ref={scrollContainerRef}
+            className={`flex-1 min-h-0 overflow-y-auto${activeTab === 'documents' ? '' : ' px-4 py-4'}${activeTab === 'census' ? ' hidden' : ''}`}
+          >
         {activeTab === 'overview'     && (
           <>
             {/* Mint rejection banner — shown when last mint request was rejected */}
@@ -981,7 +985,7 @@ export default function ProposalDetailPage() {
             onPackClosedChange={setLocalDocsAllClosed}
           />
         )}
-        {activeTab === 'parties'      && <PartiesTab partiesData={proposal.partiesTab} configData={proposal.configTab} proposalId={proposal.proposalId} employerName={proposal.employerName} quoteSnapshot={proposal.quoteSnapshotTab ? { quoteId: proposal.quoteSnapshotTab.quoteId, quoteVersionId: proposal.quoteSnapshotTab.quoteVersionId, handoffAt: proposal.quoteSnapshotTab.handoffAt, broker: proposal.quoteSnapshotTab.broker, intermediaries: proposal.quoteSnapshotTab.intermediaries, insurer: proposal.quoteSnapshotTab.insurer, tpa: proposal.quoteSnapshotTab.tpa, productName: proposal.quoteSnapshotTab.productName } : undefined} onGoToConfig={() => setTab('config')} kycRequirementId={requirements.find(r => r.typeKey === 'KYC_VERIFICATION')?.id} proposalStatus={proposal.status} />}
+        {activeTab === 'parties'      && <PartiesTab partiesData={proposal.partiesTab} configData={proposal.configTab} proposalId={proposal.proposalId} employerName={proposal.employerName} quoteSnapshot={proposal.quoteSnapshotTab ? { quoteId: proposal.quoteSnapshotTab.quoteId, quoteVersionId: proposal.quoteSnapshotTab.quoteVersionId, handoffAt: proposal.quoteSnapshotTab.handoffAt, broker: proposal.quoteSnapshotTab.broker, intermediaries: proposal.quoteSnapshotTab.intermediaries, subsidiaries: proposal.quoteSnapshotTab.subsidiaries, insurer: proposal.quoteSnapshotTab.insurer, tpa: proposal.quoteSnapshotTab.tpa, productName: proposal.quoteSnapshotTab.productName } : undefined} onGoToConfig={() => setTab('config')} kycRequirementId={requirements.find(r => r.typeKey === 'KYC_VERIFICATION')?.id} proposalStatus={proposal.status} />}
           </div>
           {/* Census — stays mounted, own fixed-header layout, CSS-hidden when not active */}
           <div className={`flex-1 min-h-0 flex flex-col${activeTab !== 'census' ? ' hidden' : ''}`}>

@@ -3,6 +3,7 @@
 import { useMemo, useState, useEffect } from 'react';
 import { useMintStore } from '@/stores/mintStore';
 import { useDataFixStore } from '@/stores/dataFixStore';
+import { useCensusPricingInputStore } from '@/stores/censusPricingInputStore';
 import { useRole } from '@/hooks/useRole';
 import {
   CheckCircle2, Clock, XCircle, ShieldCheck, ShieldAlert, ShieldX,
@@ -1063,6 +1064,11 @@ export function MasterPolicyTab({
   }, [remainingFloat, onAllocationChange]);
 
   // ── Live lane breakdown — same logic as FundsTab, driven by census overrides ──
+  const repairInput = useCensusPricingInputStore((s) => s.inputs[proposalId]?.repairInput ?? '');
+  const reviewInput = useCensusPricingInputStore((s) => s.inputs[proposalId]?.reviewInput ?? '');
+  const repairAmt = useMemo(() => parseFloat(repairInput.replace(/,/g, '')) || 0, [repairInput]);
+  const reviewAmt = useMemo(() => parseFloat(reviewInput.replace(/,/g, '')) || 0, [reviewInput]);
+
   const { liveLaneBreakdown, liveBasePremium } = useMemo(() => {
     const members = censusTab?.members;
     if (!members?.length) return { liveLaneBreakdown: undefined, liveBasePremium: undefined };
@@ -1073,14 +1079,21 @@ export function MasterPolicyTab({
     });
     const stpM  = effective.filter(m => m.route === 'RESOLVED'         && m.premium != null);
     const nstpM = effective.filter(m => m.route === 'RESOLVED_AT_BASE' && m.premium != null);
-    if (stpM.length === 0 && nstpM.length === 0) return { liveLaneBreakdown: undefined, liveBasePremium: undefined };
+    const repairM = effective.filter(m => m.route === 'REPAIR' || m.route === 'PENDING' || m.route === 'FAILED');
+    const reviewM = effective.filter(m => m.route === 'IN_ASSESSMENT');
+    // Mirror Census: only include input amounts while those lanes still have members
+    const effectiveRepairAmt = repairM.length > 0 ? repairAmt : 0;
+    const effectiveReviewAmt = reviewM.length > 0 ? reviewAmt : 0;
+    if (stpM.length === 0 && nstpM.length === 0 && effectiveRepairAmt === 0 && effectiveReviewAmt === 0) return { liveLaneBreakdown: undefined, liveBasePremium: undefined };
     const rows: { lane: 'STP' | 'NSTP'; label: string; lives: number; premium: number }[] = [];
     const stpPrem  = stpM .reduce((s, m) => s + (m.premium ?? 0), 0);
     const nstpPrem = nstpM.reduce((s, m) => s + (m.premium ?? 0), 0);
-    if (stpM.length  > 0) rows.push({ lane: 'STP',  label: 'Auto-priced (clean)', lives: stpM.length,  premium: stpPrem  });
-    if (nstpM.length > 0) rows.push({ lane: 'NSTP', label: 'Resolved at base',    lives: nstpM.length, premium: nstpPrem });
-    return { liveLaneBreakdown: rows, liveBasePremium: stpPrem + nstpPrem };
-  }, [censusTab?.members, memberOverrides]);
+    if (stpM.length  > 0)       rows.push({ lane: 'STP',  label: 'Auto-priced (clean)', lives: stpM.length,  premium: stpPrem  });
+    if (nstpM.length > 0)       rows.push({ lane: 'NSTP', label: 'Resolved at base',    lives: nstpM.length, premium: nstpPrem });
+    if (effectiveRepairAmt > 0) rows.push({ lane: 'NSTP', label: 'Repair',              lives: repairM.length, premium: effectiveRepairAmt });
+    if (effectiveReviewAmt > 0) rows.push({ lane: 'NSTP', label: 'Review',              lives: reviewM.length, premium: effectiveReviewAmt });
+    return { liveLaneBreakdown: rows, liveBasePremium: stpPrem + nstpPrem + effectiveRepairAmt + effectiveReviewAmt };
+  }, [censusTab?.members, memberOverrides, repairAmt, reviewAmt]);
   const isReady      = status === 'READY_TO_ISSUE';
   const showForm     = isReady && (!mintRequest || mintRequest.status === 'REJECTED');
 

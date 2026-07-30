@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import {
   FileX, CheckCircle2, Clock, XCircle, CircleMinus, AlertTriangle,
-  UploadCloud, File, PenLine, Info, Ban, ThumbsUp, ThumbsDown, Paperclip, Download,
+  UploadCloud, File, PenLine, Info, Ban, ThumbsUp, ThumbsDown, Paperclip, Eye,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -326,10 +326,10 @@ function DocTypeRow({
             <Button
               variant="ghost" size="icon-xs"
               className="ml-auto text-muted-foreground"
-              title={`Download ${record.fileName}`}
+              title={`Preview ${record.fileName}`}
               onClick={() => { /* wire to real URL when available */ }}
             >
-              <Download className="size-3" />
+              <Eye className="size-3" />
             </Button>
           )}
         </div>

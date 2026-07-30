@@ -466,7 +466,7 @@ export default function Rfq2ListPage() {
           subtitle="Manage group insurance quote lifecycle end-to-end."
           actions={
             canCreateRfq(currentRole, salesLevel) ? (
-              <Button size="sm" onClick={() => router.push('/policy/quotes/new')} className="gap-1.5">
+              <Button size="sm" onClick={() => { window.location.href = '/policy/quotes/rfq-d006'; }} className="gap-1.5">
                 <CirclePlus className="size-4" /> New Quote
               </Button>
             ) : undefined

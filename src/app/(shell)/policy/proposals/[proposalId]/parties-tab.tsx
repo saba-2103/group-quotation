@@ -3,6 +3,7 @@
 import { Lock, Info, CheckCircle2, AlertCircle, XCircle, CreditCard, Landmark, MapPin, Mail, Phone, Hash, ShieldCheck, ShieldAlert, ShieldX, ArrowRight, Copy, X, Search, UserPlus, Building, Users, Settings2, Plus, Pencil, Inbox, Clock, Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { ConfigTabData } from './config-tab';
 import { useProposalConfigStore } from '@/stores/proposalConfigStore';
 import { usePartyVerifStore } from '@/stores/partyVerifStore';
@@ -1093,7 +1094,19 @@ export function PartiesTab({
   configData?: ConfigTabData;
   proposalId?: string;
   employerName?: string;
-  quoteSnapshot?: { quoteId: string; quoteVersionId: string; handoffAt: string; broker?: string; intermediaries?: { role: string; name: string; code?: string; preferred?: boolean }[]; insurer?: string; tpa?: string; productName?: string; salesRM?: { empId: string; name: string }; servicingRM?: { empId: string; name: string } };
+  quoteSnapshot?: {
+    quoteId: string;
+    quoteVersionId: string;
+    handoffAt: string;
+    broker?: string;
+    intermediaries?: { role: string; name: string; code?: string; preferred?: boolean }[];
+    subsidiaries?: { name: string; code?: string; location?: string; billingSplit?: string }[];
+    insurer?: string;
+    tpa?: string;
+    productName?: string;
+    salesRM?: { empId: string; name: string };
+    servicingRM?: { empId: string; name: string };
+  };
   onShowVanEmail?: () => void;
   onGoToConfig?: () => void;
   kycRequirementId?: string;
@@ -1103,6 +1116,9 @@ export function PartiesTab({
     () => (proposalId ? (_partyLinkCache.get(proposalId) ?? null) : null)
   );
   const [pendingParty, setPendingParty] = useState<PartyEntry | null>(null);
+  const [billingBySubsidiaryKey, setBillingBySubsidiaryKey] = useState<Record<string, string>>({});
+
+  const billingOptions = ['Headcount', 'Premium', 'Equal Split', 'Custom'];
 
   function setLinkedParty(party: PartyEntry) {
     setLinkedPartyState(party);
@@ -1172,7 +1188,73 @@ export function PartiesTab({
           {/* Party identity + signers */}
           <div className="flex flex-col gap-5">
             <MphIdentityPanel mph={effectiveParties.mph} configData={configData} proposalId={proposalId} kycRequirementId={kycRequirementId} proposalStatus={proposalStatus} />
-            
+
+            {quoteSnapshot && (() => {
+              const subsidiaries = quoteSnapshot.subsidiaries ?? [];
+              return (
+                <div className="rounded-xl border border-border/40 bg-background px-4 py-3.5 flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-body font-semibold text-foreground">Subsidiaries &amp; Locations</p>
+                    <Button variant="ghost" size="sm" className="gap-1 text-muted-foreground hover:text-foreground">
+                      Go to Subsidiaries <ArrowRight className="size-3" />
+                    </Button>
+                  </div>
+                  {subsidiaries.length === 0 ? (
+                    <div className="rounded-lg border border-dashed border-border/50 bg-muted/10 px-4 py-3 text-body-sm text-muted-foreground">
+                      No subsidiaries captured for this quote.
+                    </div>
+                  ) : (
+                    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                      {subsidiaries.map((sub, i) => (
+                        <div key={`${sub.name}-${i}`} className="rounded-xl border border-border/40 bg-muted/10 p-4 flex flex-col gap-2.5">
+                          <div>
+                            <p className="text-body font-semibold text-foreground leading-tight">{sub.name}</p>
+                            <p className="text-caption text-muted-foreground mt-0.5">From quote setup</p>
+                          </div>
+                          <div className="grid grid-cols-2 gap-3">
+                            <div>
+                              <p className="text-caption-sm uppercase tracking-wide text-muted-foreground mb-0.5">Code</p>
+                              <p className="text-body-sm font-mono text-foreground/80">{sub.code ?? '—'}</p>
+                            </div>
+                            <div>
+                              <p className="text-caption-sm uppercase tracking-wide text-muted-foreground mb-0.5">Location</p>
+                              <p className="text-body-sm text-foreground/80">{sub.location ?? '—'}</p>
+                            </div>
+                            <div className="col-span-2">
+                              <p className="text-caption-sm uppercase tracking-wide text-muted-foreground mb-0.5">Billing</p>
+                              {(() => {
+                                const key = `${sub.code ?? sub.name}-${i}`;
+                                const selected = billingBySubsidiaryKey[key] ?? sub.billingSplit ?? 'Headcount';
+                                const options = billingOptions.includes(selected)
+                                  ? billingOptions
+                                  : [selected, ...billingOptions];
+                                return (
+                                  <Select
+                                    value={selected}
+                                    onValueChange={(value) => {
+                                      setBillingBySubsidiaryKey((prev) => ({ ...prev, [key]: value }));
+                                    }}
+                                  >
+                                    <SelectTrigger className="h-8 w-full text-body-sm">
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {options.map((option) => (
+                                        <SelectItem key={option} value={option}>{option}</SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                );
+                              })()}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           {/* Intermediary + Relationship Managers (RMs) — split sections */}
