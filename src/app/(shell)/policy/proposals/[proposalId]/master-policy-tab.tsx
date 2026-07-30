@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { useMintStore } from '@/stores/mintStore';
+import { useDataFixStore } from '@/stores/dataFixStore';
 import { useRole } from '@/hooks/useRole';
 import {
   CheckCircle2, Clock, XCircle, ShieldCheck, ShieldAlert, ShieldX,
@@ -52,6 +53,7 @@ export interface MasterPolicyTabProps {
   proposalId: string;
   employerName: string;
   status: string;
+  policyStartDate?: string;
   schemeType?: string;
   lob?: string;
   mintReadiness: { closed: number; total: number };
@@ -66,6 +68,8 @@ export interface MasterPolicyTabProps {
   censusTab?: CensusTabData;
   onGoToCensus?: () => void;
   onGoToMembers?: () => void;
+  onIssued?: () => void;
+  onAllocationChange?: (remainingFloat: number) => void;
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -111,31 +115,61 @@ function Field({ label, value, wide }: { label: string; value: React.ReactNode; 
 // ─── Members in Policy section ────────────────────────────────────────────────
 
 function MembersInPolicySection({
+  proposalId,
   censusTab,
   censusReady,
   requirements,
   documentsTab,
   quoteSnapshotTab,
   configTab,
+  policyStartDate,
   fundsTab,
   census,
+  status,
   onGoToMembers,
+  addedToPolicyProp,
+  readyToAddProp,
 }: {
+  proposalId: string;
   censusTab?: CensusTabData;
   censusReady: boolean;
   requirements: RequirementRow[];
   documentsTab: MasterPolicyTabProps['documentsTab'];
   quoteSnapshotTab: MasterPolicyTabProps['quoteSnapshotTab'];
   configTab: MasterPolicyTabProps['configTab'];
+  policyStartDate?: string;
   fundsTab: MasterPolicyTabProps['fundsTab'];
   census: MasterPolicyTabProps['census'];
+  status: string;
   onGoToMembers?: () => void;
+  addedToPolicyProp?: number;
+  readyToAddProp?: number;
 }) {
-  const members       = censusReady ? (censusTab?.members ?? []) : [];
-  const totalLives    = members.length;
-  const addedToPolicy = members.filter(m => m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE').length;
-  const readyToAdd    = members.filter(m => m.classification === 'STP' && m.route === 'PENDING').length;
-  const pendingWithUW = members.filter(m => m.route === 'IN_ASSESSMENT' || m.route === 'REPAIR').length;
+  const members = censusReady ? (censusTab?.members ?? []) : [];
+  const memberOverrides = useDataFixStore((s) => s.memberOverrides);
+  const effectiveMembers = useMemo(() => {
+    if (!members.length || Object.keys(memberOverrides).length === 0) return members;
+    return members.map((m) => {
+      const ov = memberOverrides[m.memberRef];
+      if (!ov) return m;
+      return {
+        ...m,
+        route: ov.route,
+        classification: ov.classification ?? m.classification,
+        premium: ov.premium ?? m.premium,
+        openItemsCount: ov.openItemsCount,
+      };
+    });
+  }, [members, memberOverrides]);
+
+  const totalLives    = effectiveMembers.length;
+  const isIssued      = status === 'ISSUED' || status === 'COMPLETED';
+  const resolvedCount = effectiveMembers.filter(m => m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE').length;
+  // Use externally computed values when provided (fund-based allocation), else fall back to simple logic
+  const addedToPolicy = addedToPolicyProp !== undefined ? addedToPolicyProp : (isIssued ? resolvedCount : 0);
+  const readyToAdd    = readyToAddProp    !== undefined ? readyToAddProp    : (isIssued ? 0 : resolvedCount);
+  const pendingUw = effectiveMembers.filter(m => m.route === 'IN_ASSESSMENT').length;
+  const pendingRepair = effectiveMembers.filter(m => m.route === 'REPAIR' || m.route === 'PENDING' || m.route === 'FAILED').length;
 
   // Requirements data (mirrored from RequirementsCard)
   const requiredPack  = documentsTab?.requiredPack ?? [];
@@ -150,7 +184,7 @@ function MembersInPolicySection({
   const currentSize  = census?.total ?? 0;
   const groupSizeOk  = minGroupSize != null ? currentSize >= minGroupSize : true;
 
-  const effectiveDate = configTab?.proposalConfig.fields?.effectiveDate;
+  const effectiveDate = policyStartDate ?? configTab?.proposalConfig.fields?.effectiveDate;
   const lastPayment   = (fundsTab?.reconciliation ?? [])
     .filter(e => e.isRealized)
     .sort((a, b) => b.receivedAt.localeCompare(a.receivedAt))[0];
@@ -175,7 +209,7 @@ function MembersInPolicySection({
   const allReqsOk = reqItems.every(r => r.ok);
   const [reqOpen, setReqOpen] = useState(!allReqsOk);
 
-  const isReady    = allReqsOk && censusReady && addedToPolicy > 0;
+  const isReady    = allReqsOk && censusReady && isIssued;
   const statusLabel = isReady ? 'READY' : 'PENDING';
   const statusCls   = isReady
     ? 'bg-info-subtle text-info-emphasis border border-info-border'
@@ -185,7 +219,8 @@ function MembersInPolicySection({
     { label: 'Total Lives',      value: censusReady ? totalLives.toString()    : '—', cls: 'text-foreground' },
     { label: 'Added to Policy',  value: censusReady ? addedToPolicy.toString() : '—', cls: censusReady && addedToPolicy > 0 ? 'text-success-emphasis' : 'text-foreground' },
     { label: 'Ready to Add',     value: censusReady ? readyToAdd.toString()    : '—', cls: censusReady && readyToAdd > 0 ? 'text-info-emphasis' : 'text-muted-foreground' },
-    { label: 'Pending UW',       value: censusReady ? pendingWithUW.toString() : '—', cls: censusReady && pendingWithUW > 0 ? 'text-warning-emphasis' : 'text-muted-foreground' },
+    { label: 'Pending UW',       value: censusReady ? pendingUw.toString()     : '—', cls: censusReady && pendingUw > 0 ? 'text-warning-emphasis' : 'text-muted-foreground' },
+    { label: 'Pending Repair',   value: censusReady ? pendingRepair.toString() : '—', cls: censusReady && pendingRepair > 0 ? 'text-accent-3-emphasis' : 'text-muted-foreground' },
   ];
 
   const closedReqs = reqItems.filter(r => r.ok).length;
@@ -207,10 +242,10 @@ function MembersInPolicySection({
           </div>
         </div>
 
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-5 gap-2">
           {metrics.map(({ label, value, cls }) => (
-            <div key={label} className="rounded-lg border border-border/30 bg-background/70 px-3 py-2.5 flex flex-col gap-0.5">
-              <p className="text-caption-sm font-semibold uppercase tracking-wider text-muted-foreground truncate">{label}</p>
+            <div key={label} className="rounded-lg border border-border/30 bg-background/70 px-3 py-2.5 min-h-[72px] flex flex-col justify-between">
+              <p className="text-caption-sm font-semibold uppercase tracking-wider text-muted-foreground leading-tight line-clamp-2">{label}</p>
               <p className={cn('text-body font-semibold leading-snug', cls)}>{value}</p>
             </div>
           ))}
@@ -247,21 +282,40 @@ function MembersInPolicySection({
           <div className="px-4 pb-3 bg-muted/30">
             <div className="grid grid-cols-4 gap-2">
               {reqItems.map(item => {
+                const tabByItemKey: Record<string, string> = {
+                  docs: 'documents',
+                  group: 'census',
+                  effdate: 'config',
+                  policy: 'policy',
+                };
+                const targetTab = tabByItemKey[item.key];
+                const href = targetTab ? `/policy/proposals/${proposalId}?tab=${targetTab}` : undefined;
+                const CardEl = href ? 'a' : 'div';
                 const circleCls = item.ok ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600';
                 const badgeCls  = item.ok ? 'bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border' : 'bg-warning-subtle text-warning-emphasis border-warning-border';
                 return (
-                  <div key={item.key} className="flex flex-col gap-2 rounded-lg border p-3 bg-background border-border/40">
+                  <CardEl
+                    key={item.key}
+                    {...(href
+                      ? {
+                        href,
+                        className: 'flex flex-col gap-2 rounded-lg border p-3 bg-background border-border/40 cursor-pointer hover:bg-muted/20 transition-colors',
+                      }
+                      : {
+                        className: 'flex flex-col gap-2 rounded-lg border p-3 bg-background border-border/40',
+                      })}
+                  >
                     <div className={cn('size-7 rounded-full flex items-center justify-center', circleCls)}>
                       {item.ok ? <CheckCircle2 className="size-3.5" /> : <AlertTriangle className="size-3.5" />}
                     </div>
-                    <p className="text-caption font-medium leading-tight text-foreground">{item.label}</p>
+                    <p className="text-caption font-medium leading-tight line-clamp-2 text-foreground">{item.label}</p>
                     <div className="flex items-center justify-between gap-1">
                       <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-medium', badgeCls)}>
                         {item.ok ? 'Done' : item.value}
                       </span>
                       <ChevronRight className="size-3 text-muted-foreground/40 shrink-0" aria-hidden="true" />
                     </div>
-                  </div>
+                  </CardEl>
                 );
               })}
             </div>
@@ -285,11 +339,29 @@ function UWReviewSection({ censusTab, censusReady, status, onGoToCensus, onGoToM
 }) {
   const [search, setSearch]             = useState('');
   const [activeFilter, setActiveFilter] = useState<UwFilter>('all');
+  const memberOverrides = useDataFixStore((s) => s.memberOverrides);
 
-  const nstp = (censusReady ? (censusTab?.members ?? []) : []).filter(m => m.classification === 'NSTP');
+  const effectiveMembers = useMemo(() => {
+    const members = censusReady ? (censusTab?.members ?? []) : [];
+    if (!members.length || Object.keys(memberOverrides).length === 0) return members;
+    return members.map((m) => {
+      const ov = memberOverrides[m.memberRef];
+      if (!ov) return m;
+      return {
+        ...m,
+        route: ov.route,
+        classification: ov.classification ?? m.classification,
+        premium: ov.premium ?? m.premium,
+        openItemsCount: ov.openItemsCount,
+      };
+    });
+  }, [censusReady, censusTab?.members, memberOverrides]);
+
+  // Source of truth: members actually in the UW review lane (IN_ASSESSMENT), matching census tab
+  const nstp = effectiveMembers.filter(m => m.route === 'IN_ASSESSMENT');
 
   const uwDoneCount     = nstp.filter(m => m.uwDisposition != null).length;
-  const pendingCount    = nstp.filter(m => m.route === 'IN_ASSESSMENT').length;
+  const pendingCount    = nstp.filter(m => m.uwDisposition == null).length;
   const medPendingCount = nstp.filter(m => m.blockingDependency === 'MEDICAL_EVIDENCE').length;
   const aboveFclCount   = nstp.filter(m => m.excessStatus === 'REVIEW_EXCESS' || m.excessStatus === 'EXCESS_BOUND').length;
   const addInfoCount    = nstp.filter(m => m.blockingDependency === 'ADDITIONAL_INFO').length;
@@ -312,7 +384,7 @@ function UWReviewSection({ censusTab, censusReady, status, onGoToCensus, onGoToM
   }
   const filterFns: Record<UwFilter, (m: CensusMember) => boolean> = {
     'all':       () => true,
-    'pending':   m => m.route === 'IN_ASSESSMENT',
+    'pending':   m => m.uwDisposition == null,
     'uw-done':   m => m.uwDisposition != null,
     'above-fcl': m => m.excessStatus === 'REVIEW_EXCESS' || m.excessStatus === 'EXCESS_BOUND',
     'medical':   m => m.blockingDependency === 'MEDICAL_EVIDENCE',
@@ -714,9 +786,9 @@ const INSURER_MAP: Record<string, string> = {
 };
 
 function MasterPolicyStatusCard({
-  status, configTab, quoteSnapshotTab, census, requirements, completionSummary, fundsTab, proposalId,
+  status, configTab, policyStartDate, quoteSnapshotTab, census, requirements, completionSummary, fundsTab, proposalId,
   showForm, isPending, isSeniorOps, mintRequest, submissionNote, onSubmissionNoteChange, onSubmit, onApprove, onReject,
-}: Pick<MasterPolicyTabProps, 'status' | 'configTab' | 'quoteSnapshotTab' | 'census' | 'requirements' | 'completionSummary' | 'fundsTab' | 'proposalId'> & {
+}: Pick<MasterPolicyTabProps, 'status' | 'configTab' | 'policyStartDate' | 'quoteSnapshotTab' | 'census' | 'requirements' | 'completionSummary' | 'fundsTab' | 'proposalId'> & {
   showForm?: boolean;
   isPending?: boolean;
   isSeniorOps?: boolean;
@@ -730,7 +802,7 @@ function MasterPolicyStatusCard({
   const [mintRejectOpen, setMintRejectOpen] = useState(false);
   const [mintRejectReason, setMintRejectReason] = useState('');
   const f             = configTab?.proposalConfig.fields;
-  const effectiveDate = fmtDate(f?.effectiveDate);
+  const effectiveDate = fmtDate(policyStartDate ?? f?.effectiveDate);
   const insurer       = INSURER_MAP[quoteSnapshotTab?.schemeFamily ?? ''] ?? `Group ${quoteSnapshotTab?.schemeFamily ?? '—'}`;
   const pricedLives   = census?.priced ?? 0;
   const totalLives    = census?.total  ?? 0;
@@ -783,49 +855,9 @@ function MasterPolicyStatusCard({
         </div>
 
         {/* Card-level CTAs */}
-        {showForm && !isPending && (
-          <Button size="sm" className="h-7 text-body-sm gap-1.5" onClick={onSubmit}>
-            <Send className="size-3" /> Send for Approval
-          </Button>
-        )}
-        {isPending && !isSeniorOps && (
-          <Button size="sm" className="h-7 text-body-sm gap-1.5" disabled>
-            <Clock className="size-3" /> Pending Approval
-          </Button>
-        )}
-        {isPending && isSeniorOps && (
-          <div className="flex items-center gap-1.5">
-            {mintRejectOpen ? (
-              <>
-                <input
-                  autoFocus
-                  value={mintRejectReason}
-                  onChange={e => setMintRejectReason(e.target.value)}
-                  placeholder="Rejection reason…"
-                  className="h-7 text-body-sm rounded-md border border-input bg-background px-2 focus:outline-none focus:ring-1 focus:ring-ring w-36"
-                />
-                <Button size="sm" variant="outline" className="h-7 text-body-sm border-red-300 text-destructive-emphasis hover:bg-destructive-subtle"
-                  disabled={!mintRejectReason.trim()}
-                  onClick={() => { onReject?.(mintRejectReason.trim()); setMintRejectOpen(false); setMintRejectReason(''); }}>
-                  Confirm
-                </Button>
-                <Button size="sm" variant="ghost" className="h-7 text-body-sm" onClick={() => setMintRejectOpen(false)}>Cancel</Button>
-              </>
-            ) : (
-              <>
-                <Button size="sm" className="h-7 text-body-sm gap-1" onClick={onApprove}>
-                  <CheckCircle2 className="size-3" /> Approve
-                </Button>
-                <Button size="sm" variant="outline" className="h-7 text-body-sm gap-1 border-red-300 text-destructive-emphasis hover:bg-destructive-subtle"
-                  onClick={() => setMintRejectOpen(true)}>
-                  <XCircle className="size-3" /> Reject
-                </Button>
-              </>
-            )}
-          </div>
-        )}
-        {!showForm && !isPending && (status === 'INITIATED' || status === 'UNDER_PROCESSING') && (
-          <Button size="sm" className="h-7 text-body-sm gap-1.5" disabled>
+        {showForm && (
+          <Button size="sm" className="h-7 text-body-sm gap-1.5"
+            onClick={() => { onSubmit?.(); }}>
             <CheckCircle2 className="size-3" /> Issue Policy
           </Button>
         )}
@@ -840,44 +872,11 @@ function MasterPolicyStatusCard({
           { label: 'Lives on Cover', value: `${pricedLives} / ${totalLives}` },
         ] as { label: string; value: React.ReactNode }[]).map(({ label, value }) => (
           <div key={label} className="rounded-lg border border-border/30 bg-background/70 px-3 py-2.5 flex flex-col gap-0.5">
-            <p className="text-caption-sm font-semibold uppercase tracking-wider text-muted-foreground truncate">{label}</p>
+            <p className="text-caption-sm font-semibold uppercase tracking-wider text-muted-foreground leading-tight line-clamp-2">{label}</p>
             <p className="text-body font-semibold text-foreground leading-snug">{value}</p>
           </div>
         ))}
       </div>
-
-      {/* Inline submission form — below metric grid */}
-      {showForm && (
-        <div className="flex flex-col gap-2.5 pt-1">
-          {mintRequest?.status === 'REJECTED' && mintRequest.rejectionReason && (
-            <div className="flex items-start gap-2 px-3 py-2 rounded-lg border border-destructive-border bg-destructive-subtle text-body-sm text-destructive-emphasis">
-              <XCircle className="size-3.5 shrink-0 mt-0.5 text-red-500" />
-              <span><span className="font-medium">Previously rejected</span> by {mintRequest.checkerName}: “{mintRequest.rejectionReason}”</span>
-            </div>
-          )}
-          <div>
-            <label className="text-body-sm font-medium text-foreground block mb-1.5">Submission note <span className="text-muted-foreground font-normal">(optional)</span></label>
-            <textarea
-              value={submissionNote}
-              onChange={e => onSubmissionNoteChange?.(e.target.value)}
-              placeholder="Any context for the approver — timing constraints, special instructions, etc."
-              rows={3}
-              className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-body resize-none"
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Pending banner */}
-      {isPending && mintRequest && (
-        <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-lg border border-info-border bg-info-subtle/60 text-body-sm">
-          <Clock className="size-3.5 text-blue-600 shrink-0 mt-0.5" />
-          <div>
-            <p className="font-semibold text-blue-900">Pending issuance approval</p>
-            <p className="text-info-emphasis mt-0.5">Submitted by <span className="font-semibold">{mintRequest.makerName}</span> · awaiting Senior Ops sign-off</p>
-          </div>
-        </div>
-      )}
 
     </div>{/* end inner card */}
 
@@ -926,7 +925,7 @@ function MasterPolicyStatusCard({
                     <div className={cn('size-7 rounded-full flex items-center justify-center', isDone ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600')}>
                       {isDone ? <CheckCircle2 className="size-3.5" /> : <Clock className="size-3.5" />}
                     </div>
-                    <p className="text-caption font-medium leading-tight text-foreground">{r.label}</p>
+                    <p className="text-caption font-medium leading-tight line-clamp-2 text-foreground">{r.label}</p>
                     <div className="flex items-center justify-between gap-1">
                       {isDone
                         ? <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-medium bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border">Done</span>
@@ -1006,10 +1005,10 @@ function ReadinessGate({ reqs, mintReadiness }: { reqs: RequirementRow[]; mintRe
 // ─── Main export ──────────────────────────────────────────────────────────────
 
 export function MasterPolicyTab({
-  proposalId, employerName, status, schemeType, lob, mintReadiness,
+  proposalId, employerName, status, policyStartDate, schemeType, lob, mintReadiness,
   requirements, configTab, fundsTab, documentsTab, partiesTab,
   quoteSnapshotTab, census, completionSummary, censusTab,
-  onGoToCensus, onGoToMembers,
+  onGoToCensus, onGoToMembers, onIssued, onAllocationChange,
 }: MasterPolicyTabProps) {
   const mph    = partiesTab?.mph;
   const config = configTab?.proposalConfig;
@@ -1022,6 +1021,66 @@ export function MasterPolicyTab({
   const mintReject   = useMintStore((s) => s.reject);
   const { userId, userName, role } = useRole();
   const [submissionNote, setSubmissionNote] = useState('');
+
+  // ── Greedy member allocation based on available funds ───────────────────
+  const memberOverrides = useDataFixStore((s) => s.memberOverrides);
+  const censusReady = requirements.some(r => r.typeKey === 'CENSUS_PRICING' && (r.status === 'CLOSED' || r.status === 'WAIVED'));
+
+  const { computedAddedToPolicy, computedReadyToAdd, remainingFloat } = useMemo(() => {
+    const rawMembers = censusReady ? (censusTab?.members ?? []) : [];
+    const eff = rawMembers.map((m) => {
+      const ov = memberOverrides[m.memberRef];
+      if (!ov) return m;
+      return { ...m, route: ov.route, classification: ov.classification ?? m.classification, premium: ov.premium ?? m.premium, openItemsCount: ov.openItemsCount };
+    });
+    const isIssued = status === 'ISSUED' || status === 'COMPLETED';
+    const resolved = eff.filter(m => m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE');
+    const floatBal = fundsTab?.floatBalance ?? 0;
+    if (!isIssued || resolved.length === 0) {
+      return { computedAddedToPolicy: 0, computedReadyToAdd: 0, remainingFloat: floatBal };
+    }
+    const totalReceived = (fundsTab?.reconciliation ?? []).filter(e => e.isRealized).reduce((s, e) => s + e.amount, 0);
+    const available = totalReceived + floatBal;
+    // Sort ascending by premium to maximise the number of members added
+    const sorted = [...resolved].sort((a, b) => (a.premium ?? 0) - (b.premium ?? 0));
+    let spent = 0;
+    let added = 0;
+    for (const m of sorted) {
+      const p = m.premium ?? 0;
+      if (spent + p <= available + 0.01) { spent += p; added++; }
+    }
+    const floatUsed = Math.max(0, spent - totalReceived);
+    return {
+      computedAddedToPolicy: added,
+      computedReadyToAdd: resolved.length - added,
+      remainingFloat: Math.max(0, floatBal - floatUsed),
+    };
+  }, [censusReady, censusTab?.members, memberOverrides, status, fundsTab?.reconciliation, fundsTab?.floatBalance]);
+
+  // Bubble up remaining float so page.tsx can pass it to the Funds tab
+  useEffect(() => {
+    onAllocationChange?.(remainingFloat);
+  }, [remainingFloat, onAllocationChange]);
+
+  // ── Live lane breakdown — same logic as FundsTab, driven by census overrides ──
+  const { liveLaneBreakdown, liveBasePremium } = useMemo(() => {
+    const members = censusTab?.members;
+    if (!members?.length) return { liveLaneBreakdown: undefined, liveBasePremium: undefined };
+    const effective = members.map((m) => {
+      const ov = memberOverrides[m.memberRef];
+      if (!ov) return m;
+      return { ...m, route: ov.route, classification: ov.classification ?? m.classification, premium: ov.premium ?? m.premium };
+    });
+    const stpM  = effective.filter(m => m.route === 'RESOLVED'         && m.premium != null);
+    const nstpM = effective.filter(m => m.route === 'RESOLVED_AT_BASE' && m.premium != null);
+    if (stpM.length === 0 && nstpM.length === 0) return { liveLaneBreakdown: undefined, liveBasePremium: undefined };
+    const rows: { lane: 'STP' | 'NSTP'; label: string; lives: number; premium: number }[] = [];
+    const stpPrem  = stpM .reduce((s, m) => s + (m.premium ?? 0), 0);
+    const nstpPrem = nstpM.reduce((s, m) => s + (m.premium ?? 0), 0);
+    if (stpM.length  > 0) rows.push({ lane: 'STP',  label: 'Auto-priced (clean)', lives: stpM.length,  premium: stpPrem  });
+    if (nstpM.length > 0) rows.push({ lane: 'NSTP', label: 'Resolved at base',    lives: nstpM.length, premium: nstpPrem });
+    return { liveLaneBreakdown: rows, liveBasePremium: stpPrem + nstpPrem };
+  }, [censusTab?.members, memberOverrides]);
   const isReady      = status === 'READY_TO_ISSUE';
   const showForm     = isReady && (!mintRequest || mintRequest.status === 'REJECTED');
 
@@ -1062,6 +1121,7 @@ export function MasterPolicyTab({
         <MasterPolicyStatusCard
           status={status}
           configTab={configTab}
+          policyStartDate={policyStartDate}
           quoteSnapshotTab={quoteSnapshotTab}
           census={census}
           requirements={requirements}
@@ -1075,7 +1135,7 @@ export function MasterPolicyTab({
           submissionNote={submissionNote}
           onSubmissionNoteChange={setSubmissionNote}
           onSubmit={() => {
-            mintSubmit({
+            const req = mintSubmit({
               proposalId,
               proposalName: employerName,
               submissionNote: submissionNote.trim() || undefined,
@@ -1084,6 +1144,9 @@ export function MasterPolicyTab({
               makerRole: role,
             });
             setSubmissionNote('');
+            // Directly approve — no separate approval step
+            mintApprove(req.id, { checkerId: userId, checkerName: userName, checkerRole: role });
+            onIssued?.();
           }}
           onApprove={() => mintApprove(mintRequest!.id, { checkerId: userId, checkerName: userName, checkerRole: role })}
           onReject={(reason) => mintReject(mintRequest!.id, { checkerId: userId, checkerName: userName, checkerRole: role }, reason)}
@@ -1091,21 +1154,26 @@ export function MasterPolicyTab({
 
         {/* ── Members in Policy ─────────────────────────────────────────── */}
         <MembersInPolicySection
+          proposalId={proposalId}
           censusTab={censusTab}
-          censusReady={requirements.some(r => r.typeKey === 'CENSUS_PRICING' && (r.status === 'CLOSED' || r.status === 'WAIVED'))}
+          censusReady={censusReady}
           requirements={requirements}
           documentsTab={documentsTab}
           quoteSnapshotTab={quoteSnapshotTab}
           configTab={configTab}
+          policyStartDate={policyStartDate}
           fundsTab={fundsTab}
           census={census}
+          status={status}
           onGoToMembers={onGoToMembers}
+          addedToPolicyProp={computedAddedToPolicy}
+          readyToAddProp={computedReadyToAdd}
         />
 
         {/* ── UW Review ─────────────────────────────────────────────────── */}
         <UWReviewSection
           censusTab={censusTab}
-          censusReady={requirements.some(r => r.typeKey === 'CENSUS_PRICING' && (r.status === 'CLOSED' || r.status === 'WAIVED'))}
+          censusReady={censusReady}
           status={status}
           onGoToCensus={onGoToCensus}
           onGoToMembers={onGoToMembers}
@@ -1119,9 +1187,8 @@ export function MasterPolicyTab({
             {/* Float Account — vertical layout for narrow column */}
             {fundsTab && (() => {
               const received = (fundsTab.reconciliation ?? []).filter(e => e.isRealized).reduce((s, e) => s + e.amount, 0);
-              const billed   = fundsTab.billedAmount;
-              const float    = fundsTab.floatBalance ?? 0;
-              const still    = Math.max(0, billed - received - float);
+              const billed   = liveBasePremium ?? fundsTab.billedAmount;
+              const float    = remainingFloat;
               return (
                 <div className="rounded-xl border border-border/40" style={{ contain: 'paint' }}>
                   <div className="px-4 pt-3 pb-3 relative overflow-hidden"
@@ -1133,7 +1200,7 @@ export function MasterPolicyTab({
                       {partiesTab?.mph?.companyName && (
                         <p className="text-body-sm font-semibold text-zinc-800 leading-snug">{partiesTab.mph.companyName}</p>
                       )}
-                      <p className="text-heading font-bold tracking-tight text-zinc-800 tabular-nums mt-2">₹{float.toLocaleString('en-IN')}</p>
+                      <p className="text-heading font-bold tracking-tight text-zinc-800 tabular-nums mt-2">{fmtINR(float)}</p>
                     </div>
                   </div>
                   {/* ── Premium Bifurcation style body ── */}
@@ -1162,8 +1229,9 @@ export function MasterPolicyTab({
                               {/* Lane breakdown — STP / NSTP ≤ FCL / NSTP > FCL */}
                               <div className="pt-2.5 flex flex-col gap-1.5">
                                 {(() => {
-                                  const stpLane  = fundsTab.laneBreakdown?.find(l => l.lane === 'STP');
-                                  const nstpLane = fundsTab.laneBreakdown?.find(l => l.lane === 'NSTP');
+                                  const activeLanes = liveLaneBreakdown ?? fundsTab.laneBreakdown;
+                                  const stpLane  = activeLanes?.find(l => l.lane === 'STP');
+                                  const nstpLane = activeLanes?.find(l => l.lane === 'NSTP');
                                   const nstpBelowLives   = nstpLane ? Math.round(nstpLane.lives   * 0.65) : 0;
                                   const nstpAboveLives   = nstpLane ? nstpLane.lives   - nstpBelowLives   : 0;
                                   const nstpBelowPremium = nstpLane ? Math.round(nstpLane.premium * 0.65) : 0;

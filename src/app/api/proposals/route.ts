@@ -237,7 +237,15 @@ const SEED: ProposalSummary[] = [
 ];
 
 function getStore(): ProposalSummary[] {
-  return (globalThis.__proposalsMockStore ??= structuredClone(SEED));
+  const store = (globalThis.__proposalsMockStore ??= structuredClone(SEED));
+  // Non-persistent demo rule: PRO-2026-0097 should always rehydrate as READY_TO_ISSUE.
+  const pinned = store.find((p) => p.proposalId === 'PRO-2026-0097') as (ProposalSummary & { completionSummary?: unknown }) | undefined;
+  if (pinned) {
+    pinned.status = 'READY_TO_ISSUE';
+    pinned.memberDrain = null;
+    if ('completionSummary' in pinned) delete pinned.completionSummary;
+  }
+  return store;
 }
 
 export function resetProposalsStore() {

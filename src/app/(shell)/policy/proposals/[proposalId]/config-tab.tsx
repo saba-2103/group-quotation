@@ -40,11 +40,44 @@ interface ServicingConfig {
 interface DealConfigFields {
   effectiveDate?: string;
   originalCommencementDate?: string | null;
+  // 2. Premium Basis
+  ageDefinitionRule?: 'LAST_BIRTHDAY' | 'NEAREST_BIRTHDAY' | 'NEXT_BIRTHDAY';
+  ageFromDate?: 'MEMBER_START_DATE' | 'POLICY_START_DATE';
+  premiumType?: 'REGULAR' | 'SINGLE' | 'LIMITED';
+  memberPremiumAllocationRule?: 'DESCENDING_EMPLOYMENT_DATE' | 'FIFO' | 'ENTIRE_BATCH';
+  // 3. Currency & Tax
+  policyCurrency?: 'INR' | 'SGD' | 'USD' | 'GBP';
+  billingCurrency?: 'INR' | 'SGD' | 'USD' | 'GBP';
+  isGstApplicable?: boolean;
+  isMicroInsurance?: boolean;
+  // 4. Billing & Collection
   premiumPaymentMode?: string;
   billingFrequency?: string;
   collectionFrequency?: string;
+  premiumPaymentMethod?: 'NEFT' | 'CHEQUE' | 'RTGS' | 'CASH';
+  normalBillSendDate?: 'DUE_DATE' | 'DAYS_AFTER' | 'DAYS_BEFORE';
+  normalBillXDays?: number;
+  adjustmentBillDate?: 'DUE_DATE' | 'DAYS_AFTER';
+  adjustmentBillYDays?: number;
+  gracePeriodStartDate?: 'DUE_DATE' | 'BILLING_DATE';
+  // 5. Refunds
+  premiumRefundFormula?: 'PRORATA' | 'FULL_REFUND' | 'NO_REFUND' | 'COMPUTATION';
+  premiumRefundMethod?: 'BANK_TRANSFER' | 'CHEQUE' | 'DIGITAL_PAYMENTS' | 'DIRECT_CREDITS' | 'OTHERS';
+  // 6. Underwriting Requirements
+  isUwQuestionsApplicable?: boolean;
+  isMedicalTestApplicable?: boolean;
+  // 7. Claims Defaults
+  claimPaymentMethod?: 'BANK_TRANSFER' | 'DIRECT_CREDIT' | 'CHEQUE' | 'DIGITAL_PAYMENTS';
+  defaultClaimPayee?: 'MEMBER' | 'COMPANY' | 'SUBSIDIARY' | 'AGENT' | 'HOSPITAL' | 'MEDICAL_SERVICE_PROVIDER';
+  // 8. Renewal
+  renewalNoticeDays?: number;
+  // 9. Commission
+  commissionRates?: { planProduct: string; newBusiness: number; renewal: number }[];
+  // 10. Communication & Delivery
   ccmPreferences?: string[];
   deliveryPreferences?: string;
+  recipients?: string;
+  // 11. UW & KYC / Servicing
   beneficiaryNominationDefault?: string;
   authorisedWaiverHolders?: string[];
   kycResponsibility?: 'MPH' | 'INSURER';
@@ -450,11 +483,37 @@ export function useConfigCheckerAction(proposalId?: string) {
 // ─── Config summary state registry ───────────────────────────────────────────
 export interface ConfigSummaryState {
   effectiveDate: string;
+  originalCommencementDate: string;
+  noOrigCommencement: boolean;
+  ageDefRule: string;
+  ageFromDate: string;
+  premiumType: string;
+  memberAllocRule: string;
   premiumMode: string;
   billingFreq: string;
   collectionFreq: string;
+  paymentMethod: string;
+  normalBillSend: string;
+  normalBillX: string;
+  adjBillDate: string;
+  adjBillY: string;
+  gpStartDate: string;
+  policyCurrency: string;
+  billingCurrency: string;
+  isGst: boolean;
+  isMicro: boolean;
+  refundFormula: string;
+  refundMethod: string;
+  claimPayMethod: string;
+  claimPayee: string;
+  renewalNoticeDays: string;
+  recipients: string;
+  waiverHolders: string;
   ccmPrefs: string[];
+  commRates: { planProduct: string; newBusiness: number; renewal: number }[];
   deliveryPref: string;
+  isUwQ: boolean;
+  isMedTest: boolean;
   kycResp: string;
   renewal: string;
   coiIssuance: boolean;
@@ -465,11 +524,123 @@ export interface ConfigSummaryState {
   gracePeriod: string;
   cdFloat: string;
 }
+
+function hasText(v: string | undefined): boolean {
+  return !!v && v.trim().length > 0;
+}
+
+function hasValidCommissionRows(rows: { planProduct: string; newBusiness: number; renewal: number }[]): boolean {
+  if (!rows || rows.length === 0) return false;
+  return rows.every((r) => hasText(r.planProduct) && Number.isFinite(r.newBusiness) && Number.isFinite(r.renewal));
+}
+
+/**
+ * Strict completeness for the full Proposal Setup page.
+ * Keeps status in in-progress/amber until every user-facing field has a value.
+ */
+export function isConfigSummaryComplete(s: ConfigSummaryState): boolean {
+  return (
+    hasText(s.effectiveDate)
+    && (s.noOrigCommencement || hasText(s.originalCommencementDate))
+    && hasText(s.ageDefRule)
+    && hasText(s.ageFromDate)
+    && hasText(s.premiumType)
+    && hasText(s.memberAllocRule)
+    && hasText(s.policyCurrency)
+    && hasText(s.billingCurrency)
+    && hasText(s.premiumMode)
+    && hasText(s.billingFreq)
+    && hasText(s.collectionFreq)
+    && hasText(s.paymentMethod)
+    && hasText(s.gpStartDate)
+    && hasText(s.normalBillSend)
+    && (s.normalBillSend === 'DAYS_AFTER' || s.normalBillSend === 'DAYS_BEFORE' ? hasText(s.normalBillX) : true)
+    && hasText(s.adjBillDate)
+    && (s.adjBillDate === 'DAYS_AFTER' ? hasText(s.adjBillY) : true)
+    && hasText(s.refundFormula)
+    && hasText(s.refundMethod)
+    && hasText(s.claimPayMethod)
+    && hasText(s.claimPayee)
+    && hasText(s.renewalNoticeDays)
+    && s.ccmPrefs.length > 0
+    && hasText(s.deliveryPref)
+    && hasText(s.recipients)
+    && hasValidCommissionRows(s.commRates)
+    && hasText(s.beneficiaryDefault)
+    && hasText(s.waiverHolders)
+    && hasText(s.kycResp)
+    && hasText(s.cdFloat)
+    && hasText(s.gracePeriod)
+    && hasText(s.renewal)
+    && typeof s.isUwQ === 'boolean'
+    && typeof s.isMedTest === 'boolean'
+    && typeof s.isGst === 'boolean'
+    && typeof s.isMicro === 'boolean'
+    && typeof s.coiIssuance === 'boolean'
+    && typeof s.mpsIssuance === 'boolean'
+    && typeof s.rhlIssuance === 'boolean'
+    && typeof s.subsidiaryBilling === 'boolean'
+  );
+}
+
 const _configSummaryMap = new Map<string, ConfigSummaryState>();
 const _configSummaryListeners = new Set<() => void>();
-function setConfigSummaryState(proposalId: string, state: ConfigSummaryState) {
+export function setConfigSummaryState(proposalId: string, state: ConfigSummaryState) {
   _configSummaryMap.set(proposalId, state);
   _configSummaryListeners.forEach(fn => fn());
+}
+
+/** Eagerly seed the config summary from raw API fields without mounting ConfigTab. */
+export function seedConfigSummaryFromFields(
+  proposalId: string,
+  f: DealConfigFields,
+  sc?: ServicingConfig,
+) {
+  // Only seed if no live UI state has been written yet (don't overwrite user edits)
+  if (_configSummaryMap.has(proposalId)) return;
+  setConfigSummaryState(proposalId, {
+    effectiveDate:              f.effectiveDate ?? '',
+    originalCommencementDate:   f.originalCommencementDate ?? '',
+    noOrigCommencement:         f.originalCommencementDate === null,
+    ageDefRule:                 f.ageDefinitionRule ?? '',
+    ageFromDate:                f.ageFromDate ?? '',
+    premiumType:                f.premiumType ?? '',
+    memberAllocRule:            f.memberPremiumAllocationRule ?? '',
+    premiumMode:                f.premiumPaymentMode ?? '',
+    billingFreq:                f.billingFrequency ?? '',
+    collectionFreq:             f.collectionFrequency ?? '',
+    paymentMethod:              f.premiumPaymentMethod ?? '',
+    normalBillSend:             f.normalBillSendDate ?? '',
+    normalBillX:                f.normalBillXDays != null ? String(f.normalBillXDays) : '',
+    adjBillDate:                f.adjustmentBillDate ?? '',
+    adjBillY:                   f.adjustmentBillYDays != null ? String(f.adjustmentBillYDays) : '',
+    gpStartDate:                f.gracePeriodStartDate ?? '',
+    policyCurrency:             f.policyCurrency ?? 'INR',
+    billingCurrency:            f.billingCurrency ?? 'INR',
+    isGst:                      f.isGstApplicable ?? true,
+    isMicro:                    f.isMicroInsurance ?? false,
+    refundFormula:              f.premiumRefundFormula ?? '',
+    refundMethod:               f.premiumRefundMethod ?? '',
+    claimPayMethod:             f.claimPaymentMethod ?? '',
+    claimPayee:                 f.defaultClaimPayee ?? '',
+    renewalNoticeDays:          f.renewalNoticeDays != null ? String(f.renewalNoticeDays) : '',
+    recipients:                 f.recipients ?? '',
+    waiverHolders:              (f.authorisedWaiverHolders ?? []).join(', '),
+    ccmPrefs:                   f.ccmPreferences ?? [],
+    commRates:                  f.commissionRates ?? [{ planProduct: 'GTL — All Plans', newBusiness: 5, renewal: 3 }],
+    deliveryPref:               f.deliveryPreferences ?? '',
+    isUwQ:                      f.isUwQuestionsApplicable ?? false,
+    isMedTest:                  f.isMedicalTestApplicable ?? false,
+    kycResp:                    f.kycResponsibility ?? '',
+    renewal:                    sc?.renewal ?? '',
+    coiIssuance:                sc?.coiIssuance ?? false,
+    mpsIssuance:                sc?.mpsIssuance ?? false,
+    rhlIssuance:                sc?.rhlIssuance ?? false,
+    subsidiaryBilling:          sc?.subsidiaryBilling ?? false,
+    beneficiaryDefault:         f.beneficiaryNominationDefault ?? '',
+    gracePeriod:                sc?.gracePeriodDays != null ? String(sc.gracePeriodDays) : '',
+    cdFloat:                    sc?.cdFloatDays     != null ? String(sc.cdFloatDays)     : '',
+  });
 }
 export function useConfigSummaryState(proposalId?: string) {
   const [state, setState] = useState<ConfigSummaryState | undefined>(
@@ -490,7 +661,7 @@ export function useConfigSummaryState(proposalId?: string) {
   return state;
 }
 function DealSetupOpen({
-  initialFields, initialSigners, onSubmit, onDraftChange, rejectionReason, proposalId,
+  initialFields, initialSigners, onSubmit, onDraftChange, rejectionReason, proposalId, simulateEntryToken,
 }: {
   initialFields: DealConfigFields;
   initialSigners: SignerRecord[];
@@ -498,6 +669,7 @@ function DealSetupOpen({
   onDraftChange?: (fields: DealConfigFields, signers: SignerRecord[]) => void;
   rejectionReason?: string;
   proposalId?: string;
+  simulateEntryToken?: number;
 }) {
   const f = initialFields;
   const sc = f.servicingConfig ?? {};
@@ -505,11 +677,46 @@ function DealSetupOpen({
   const [effectiveDate,      setEffectiveDate]      = useState(f.effectiveDate ?? '');
   const [noOrigCommencement, setNoOrigCommencement] = useState(f.originalCommencementDate === null);
   const [origCommencement,   setOrigCommencement]   = useState(f.originalCommencementDate ?? '');
+  // 2. Premium Basis
+  const [ageDefRule,         setAgeDefRule]         = useState(f.ageDefinitionRule ?? '');
+  const [ageFromDate,        setAgeFromDate]        = useState(f.ageFromDate ?? '');
+  const [premiumType,        setPremiumType]        = useState(f.premiumType ?? '');
+  const [memberAllocRule,    setMemberAllocRule]    = useState(f.memberPremiumAllocationRule ?? '');
+  // 3. Currency & Tax
+  const [policyCurrency,     setPolicyCurrency]     = useState(f.policyCurrency ?? 'INR');
+  const [billingCurrency,    setBillingCurrency]    = useState(f.billingCurrency ?? 'INR');
+  const [isGst,              setIsGst]              = useState(f.isGstApplicable ?? true);
+  const [isMicro,            setIsMicro]            = useState(f.isMicroInsurance ?? false);
+  // 4. Billing
   const [premiumMode,        setPremiumMode]        = useState(f.premiumPaymentMode ?? '');
   const [billingFreq,        setBillingFreq]        = useState(f.billingFrequency ?? '');
   const [collectionFreq,     setCollectionFreq]     = useState(f.collectionFrequency ?? '');
+  const [paymentMethod,      setPaymentMethod]      = useState(f.premiumPaymentMethod ?? '');
+  const [normalBillSend,     setNormalBillSend]     = useState(f.normalBillSendDate ?? '');
+  const [normalBillX,        setNormalBillX]        = useState(f.normalBillXDays != null ? String(f.normalBillXDays) : '');
+  const [adjBillDate,        setAdjBillDate]        = useState(f.adjustmentBillDate ?? '');
+  const [adjBillY,           setAdjBillY]           = useState(f.adjustmentBillYDays != null ? String(f.adjustmentBillYDays) : '');
+  const [gpStartDate,        setGpStartDate]        = useState(f.gracePeriodStartDate ?? '');
+  // 5. Refunds
+  const [refundFormula,      setRefundFormula]      = useState(f.premiumRefundFormula ?? '');
+  const [refundMethod,       setRefundMethod]       = useState(f.premiumRefundMethod ?? '');
+  // 6. UW Requirements
+  const [isUwQ,              setIsUwQ]              = useState(f.isUwQuestionsApplicable ?? false);
+  const [isMedTest,          setIsMedTest]          = useState(f.isMedicalTestApplicable ?? false);
+  // 7. Claims
+  const [claimPayMethod,     setClaimPayMethod]     = useState(f.claimPaymentMethod ?? '');
+  const [claimPayee,         setClaimPayee]         = useState(f.defaultClaimPayee ?? '');
+  // 8. Renewal notice
+  const [renewalNoticeDays,  setRenewalNoticeDays]  = useState(f.renewalNoticeDays != null ? String(f.renewalNoticeDays) : '');
+  // 9. Commission
+  const [commRates,          setCommRates]          = useState<{planProduct:string;newBusiness:number;renewal:number}[]>(f.commissionRates ?? [
+    { planProduct: 'GTL — All Plans', newBusiness: 5, renewal: 3 },
+  ]);
+  // 10. Communication
   const [ccmPrefs,           setCcmPrefs]           = useState<string[]>(f.ccmPreferences ?? []);
   const [deliveryPref,       setDeliveryPref]       = useState(f.deliveryPreferences ?? '');
+  const [recipients,         setRecipients]         = useState(f.recipients ?? '');
+  // 11. UW & KYC
   const [beneficiaryDefault, setBeneficiaryDefault] = useState(f.beneficiaryNominationDefault ?? '');
   const [waiverHolders,      setWaiverHolders]      = useState((f.authorisedWaiverHolders ?? []).join(', '));
   const [kycResp,            setKycResp]            = useState<'MPH' | 'INSURER' | ''>(f.kycResponsibility ?? '');
@@ -524,20 +731,109 @@ function DealSetupOpen({
   const [signerFrozen,       setSignerFrozen]       = useState(false);
   const [showAddSigner,      setShowAddSigner]      = useState(false);
   const [selectedParty,      setSelectedParty]      = useState('');
+  const [isDirty,            setIsDirty]            = useState(false);
+
+  const lastSimulateTokenRef = useRef<number | undefined>(simulateEntryToken);
+  useEffect(() => {
+    if (simulateEntryToken == null) return;
+    if (lastSimulateTokenRef.current === simulateEntryToken) return;
+    lastSimulateTokenRef.current = simulateEntryToken;
+
+    setNoOrigCommencement(true);
+    setOrigCommencement('');
+    setEffectiveDate('2026-08-01');
+
+    setAgeDefRule('LAST_BIRTHDAY');
+    setAgeFromDate('POLICY_START_DATE');
+    setPremiumType('REGULAR');
+    setMemberAllocRule('DESCENDING_EMPLOYMENT_DATE');
+
+    setPolicyCurrency('INR');
+    setBillingCurrency('INR');
+    setIsGst(true);
+    setIsMicro(false);
+
+    setBillingFreq('ANNUAL');
+    setPremiumMode('ANNUAL');
+    setCollectionFreq('SAME_AS_BILLING');
+    setPaymentMethod('NEFT');
+    setGpStartDate('DUE_DATE');
+    setNormalBillSend('DUE_DATE');
+    setNormalBillX('');
+    setAdjBillDate('DUE_DATE');
+    setAdjBillY('');
+
+    setRefundFormula('PRORATA');
+    setRefundMethod('BANK_TRANSFER');
+
+    setIsUwQ(false);
+    setIsMedTest(false);
+
+    setClaimPayMethod('BANK_TRANSFER');
+    setClaimPayee('MEMBER');
+    setRenewalNoticeDays('30');
+
+    setCommRates([{ planProduct: 'GTL — All Plans', newBusiness: 5, renewal: 3 }]);
+    setCcmPrefs(['EMAIL', 'PORTAL']);
+    setDeliveryPref('EMAIL');
+    setRecipients('hr@company.com, finance@company.com');
+
+    setBeneficiaryDefault('EMPLOYEE_CHOICE');
+    setWaiverHolders('Rahul Sharma, Anjali Sinha');
+    setKycResp('MPH');
+
+    setCdFloat('30');
+    setGracePeriod('15');
+    setRenewal('AUTO');
+    setCoiIssuance(true);
+    setMpsIssuance(false);
+    setRhlIssuance(true);
+    setSubsidiaryBilling(false);
+
+    setSigners(MOCK_PARTIES.slice(0, 3));
+    setShowAddSigner(false);
+    setSelectedParty('');
+  }, [simulateEntryToken]);
 
   // Keep draft cache fresh on every field change so tab-switches don't lose work
   const onDraftChangeRef = useRef(onDraftChange);
+  const hasMountedRef    = useRef(false);
   onDraftChangeRef.current = onDraftChange;
   useEffect(() => {
+    if (!hasMountedRef.current) { hasMountedRef.current = true; return; }
+    setIsDirty(true);
     onDraftChangeRef.current?.(
       {
         effectiveDate:               effectiveDate || undefined,
         originalCommencementDate:    noOrigCommencement ? null : (origCommencement || undefined),
+        ageDefinitionRule:           (ageDefRule as DealConfigFields['ageDefinitionRule']) || undefined,
+        ageFromDate:                 (ageFromDate as DealConfigFields['ageFromDate']) || undefined,
+        premiumType:                 (premiumType as DealConfigFields['premiumType']) || undefined,
+        memberPremiumAllocationRule: (memberAllocRule as DealConfigFields['memberPremiumAllocationRule']) || undefined,
+        policyCurrency:              (policyCurrency as DealConfigFields['policyCurrency']) || undefined,
+        billingCurrency:             (billingCurrency as DealConfigFields['billingCurrency']) || undefined,
+        isGstApplicable:             isGst,
+        isMicroInsurance:            isMicro,
         premiumPaymentMode:          premiumMode || undefined,
         billingFrequency:            billingFreq || undefined,
         collectionFrequency:         collectionFreq || undefined,
+        premiumPaymentMethod:        (paymentMethod as DealConfigFields['premiumPaymentMethod']) || undefined,
+        normalBillSendDate:          (normalBillSend as DealConfigFields['normalBillSendDate']) || undefined,
+        normalBillXDays:             normalBillX ? Number(normalBillX) : undefined,
+        adjustmentBillDate:          (adjBillDate as DealConfigFields['adjustmentBillDate']) || undefined,
+        adjustmentBillYDays:         adjBillY ? Number(adjBillY) : undefined,
+        gracePeriodStartDate:        (gpStartDate as DealConfigFields['gracePeriodStartDate']) || undefined,
+        premiumRefundFormula:        (refundFormula as DealConfigFields['premiumRefundFormula']) || undefined,
+        premiumRefundMethod:         (refundMethod as DealConfigFields['premiumRefundMethod']) || undefined,
+        isUwQuestionsApplicable:     isUwQ,
+        isMedicalTestApplicable:     isMedTest,
+        claimPaymentMethod:          (claimPayMethod as DealConfigFields['claimPaymentMethod']) || undefined,
+        defaultClaimPayee:           (claimPayee as DealConfigFields['defaultClaimPayee']) || undefined,
+        renewalNoticeDays:           renewalNoticeDays ? Number(renewalNoticeDays) : undefined,
+        commissionRates:             commRates.length > 0 ? commRates : undefined,
         ccmPreferences:              ccmPrefs.length > 0 ? ccmPrefs : undefined,
         deliveryPreferences:         deliveryPref || undefined,
+        recipients:                  recipients || undefined,
         beneficiaryNominationDefault: beneficiaryDefault || undefined,
         authorisedWaiverHolders:     waiverHolders ? waiverHolders.split(',').map(s => s.trim()).filter(Boolean) : undefined,
         kycResponsibility:           kycResp || undefined,
@@ -551,8 +847,14 @@ function DealSetupOpen({
       signers,
     );
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [effectiveDate, noOrigCommencement, origCommencement, premiumMode, billingFreq,
-      collectionFreq, ccmPrefs, deliveryPref, beneficiaryDefault, waiverHolders, kycResp,
+  }, [effectiveDate, noOrigCommencement, origCommencement,
+      ageDefRule, ageFromDate, premiumType, memberAllocRule,
+      policyCurrency, billingCurrency, isGst, isMicro,
+      premiumMode, billingFreq, collectionFreq, paymentMethod,
+      normalBillSend, normalBillX, adjBillDate, adjBillY, gpStartDate,
+      refundFormula, refundMethod, isUwQ, isMedTest,
+      claimPayMethod, claimPayee, renewalNoticeDays, commRates,
+      ccmPrefs, deliveryPref, recipients, beneficiaryDefault, waiverHolders, kycResp,
       cdFloat, gracePeriod, renewal, coiIssuance, mpsIssuance, rhlIssuance, subsidiaryBilling, signers]);
 
   const availableParties = MOCK_PARTIES.filter((p) => !signers.some((s) => s.id === p.id));
@@ -573,11 +875,34 @@ function DealSetupOpen({
       {
         effectiveDate:               effectiveDate || undefined,
         originalCommencementDate:    noOrigCommencement ? null : (origCommencement || undefined),
+        ageDefinitionRule:           (ageDefRule as DealConfigFields['ageDefinitionRule']) || undefined,
+        ageFromDate:                 (ageFromDate as DealConfigFields['ageFromDate']) || undefined,
+        premiumType:                 (premiumType as DealConfigFields['premiumType']) || undefined,
+        memberPremiumAllocationRule: (memberAllocRule as DealConfigFields['memberPremiumAllocationRule']) || undefined,
+        policyCurrency:              (policyCurrency as DealConfigFields['policyCurrency']) || undefined,
+        billingCurrency:             (billingCurrency as DealConfigFields['billingCurrency']) || undefined,
+        isGstApplicable:             isGst,
+        isMicroInsurance:            isMicro,
         premiumPaymentMode:          premiumMode || undefined,
         billingFrequency:            billingFreq || undefined,
         collectionFrequency:         collectionFreq || undefined,
+        premiumPaymentMethod:        (paymentMethod as DealConfigFields['premiumPaymentMethod']) || undefined,
+        normalBillSendDate:          (normalBillSend as DealConfigFields['normalBillSendDate']) || undefined,
+        normalBillXDays:             normalBillX ? Number(normalBillX) : undefined,
+        adjustmentBillDate:          (adjBillDate as DealConfigFields['adjustmentBillDate']) || undefined,
+        adjustmentBillYDays:         adjBillY ? Number(adjBillY) : undefined,
+        gracePeriodStartDate:        (gpStartDate as DealConfigFields['gracePeriodStartDate']) || undefined,
+        premiumRefundFormula:        (refundFormula as DealConfigFields['premiumRefundFormula']) || undefined,
+        premiumRefundMethod:         (refundMethod as DealConfigFields['premiumRefundMethod']) || undefined,
+        isUwQuestionsApplicable:     isUwQ,
+        isMedicalTestApplicable:     isMedTest,
+        claimPaymentMethod:          (claimPayMethod as DealConfigFields['claimPaymentMethod']) || undefined,
+        defaultClaimPayee:           (claimPayee as DealConfigFields['defaultClaimPayee']) || undefined,
+        renewalNoticeDays:           renewalNoticeDays ? Number(renewalNoticeDays) : undefined,
+        commissionRates:             commRates.length > 0 ? commRates : undefined,
         ccmPreferences:              ccmPrefs.length > 0 ? ccmPrefs : undefined,
         deliveryPreferences:         deliveryPref || undefined,
+        recipients:                  recipients || undefined,
         beneficiaryNominationDefault: beneficiaryDefault || undefined,
         authorisedWaiverHolders:     waiverHolders ? waiverHolders.split(',').map((s) => s.trim()).filter(Boolean) : undefined,
         kycResponsibility:           kycResp || undefined,
@@ -590,29 +915,67 @@ function DealSetupOpen({
       },
       signers,
     );
+    setIsDirty(false);
   }
 
   // Register submit action for page-level header button
   useEffect(() => {
     if (!proposalId) return;
-    setConfigSubmitAction(proposalId, { canSubmit: !!effectiveDate, doSubmit: handleSubmit });
+    setConfigSubmitAction(proposalId, { canSubmit: !!effectiveDate && isDirty, doSubmit: handleSubmit });
     return () => setConfigSubmitAction(proposalId, null);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [proposalId, effectiveDate]);
+  }, [proposalId, effectiveDate, isDirty]);
 
   // Push live state to summary registry on every field change
   useEffect(() => {
     if (!proposalId) return;
     setConfigSummaryState(proposalId, {
-      effectiveDate, premiumMode, billingFreq, collectionFreq,
-      ccmPrefs, deliveryPref, kycResp, renewal,
+      effectiveDate,
+      originalCommencementDate: origCommencement,
+      noOrigCommencement,
+      ageDefRule,
+      ageFromDate,
+      premiumType,
+      memberAllocRule,
+      premiumMode,
+      billingFreq,
+      collectionFreq,
+      paymentMethod,
+      normalBillSend,
+      normalBillX,
+      adjBillDate,
+      adjBillY,
+      gpStartDate,
+      policyCurrency,
+      billingCurrency,
+      isGst,
+      isMicro,
+      refundFormula,
+      refundMethod,
+      claimPayMethod,
+      claimPayee,
+      renewalNoticeDays,
+      recipients,
+      waiverHolders,
+      ccmPrefs,
+      commRates,
+      deliveryPref,
+      isUwQ,
+      isMedTest,
+      kycResp,
+      renewal,
       coiIssuance, mpsIssuance, rhlIssuance,
       beneficiaryDefault, gracePeriod, cdFloat,
+      subsidiaryBilling,
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [proposalId, effectiveDate, premiumMode, billingFreq, collectionFreq,
-      ccmPrefs, deliveryPref, kycResp, renewal, coiIssuance, mpsIssuance, rhlIssuance,
-      beneficiaryDefault, gracePeriod, cdFloat]);
+  }, [proposalId, effectiveDate, origCommencement, noOrigCommencement, ageDefRule, ageFromDate,
+      premiumType, memberAllocRule, premiumMode, billingFreq, collectionFreq, paymentMethod,
+      normalBillSend, normalBillX, adjBillDate, adjBillY, gpStartDate, policyCurrency,
+      billingCurrency, isGst, isMicro, refundFormula, refundMethod, claimPayMethod,
+      claimPayee, renewalNoticeDays, recipients, waiverHolders, ccmPrefs, commRates,
+      deliveryPref, isUwQ, isMedTest, kycResp, renewal, coiIssuance, mpsIssuance,
+      rhlIssuance, beneficiaryDefault, gracePeriod, cdFloat, subsidiaryBilling]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -656,7 +1019,95 @@ function DealSetupOpen({
       </div>
       </div>
 
-      {/* Premium & Billing */}
+      {/* 2. Premium Basis */}
+      <div className="flex flex-col gap-3">
+        <SectionDivider label="Premium Basis" icon={CreditCard} />
+        <div className="rounded-xl border border-border/40 bg-background px-4 py-4 flex flex-col gap-4">
+          <div className="grid grid-cols-2 gap-4">
+            <FormField label="Age Definition Rule">
+              <Select value={ageDefRule} onValueChange={setAgeDefRule}>
+                <SelectTrigger className="h-10 text-body"><SelectValue placeholder="Select…" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="LAST_BIRTHDAY">Last Birthday</SelectItem>
+                  <SelectItem value="NEAREST_BIRTHDAY">Nearest Birthday</SelectItem>
+                  <SelectItem value="NEXT_BIRTHDAY">Next Birthday</SelectItem>
+                </SelectContent>
+              </Select>
+            </FormField>
+            <FormField label="Age From Date">
+              <Select value={ageFromDate} onValueChange={setAgeFromDate}>
+                <SelectTrigger className="h-10 text-body"><SelectValue placeholder="Select…" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="MEMBER_START_DATE">Member start date</SelectItem>
+                  <SelectItem value="POLICY_START_DATE">Policy start date</SelectItem>
+                </SelectContent>
+              </Select>
+            </FormField>
+            <FormField label="Premium Type">
+              <Select value={premiumType} onValueChange={v => setPremiumType(v)}>
+                <SelectTrigger className="h-10 text-body"><SelectValue placeholder="Select…" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="REGULAR">Regular</SelectItem>
+                  <SelectItem value="SINGLE">Single</SelectItem>
+                  <SelectItem value="LIMITED">Limited</SelectItem>
+                </SelectContent>
+              </Select>
+            </FormField>
+            <FormField label="Member Premium Allocation Rule">
+              <Select value={memberAllocRule} onValueChange={setMemberAllocRule}>
+                <SelectTrigger className="h-10 text-body"><SelectValue placeholder="Select…" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="DESCENDING_EMPLOYMENT_DATE">Descending sort — Employment Date</SelectItem>
+                  <SelectItem value="FIFO">FIFO (First In First Out)</SelectItem>
+                  <SelectItem value="ENTIRE_BATCH">Apply for entire batch</SelectItem>
+                </SelectContent>
+              </Select>
+            </FormField>
+          </div>
+        </div>
+      </div>
+
+      {/* 3. Currency & Tax */}
+      <div className="flex flex-col gap-3">
+        <SectionDivider label="Currency & Tax" />
+        <div className="rounded-xl border border-border/40 bg-background px-4 py-4 flex flex-col gap-4">
+          <div className="grid grid-cols-2 gap-4">
+            <FormField label="Policy Currency">
+              <Select value={policyCurrency} onValueChange={v => setPolicyCurrency(v as typeof policyCurrency)}>
+                <SelectTrigger className="h-10 text-body"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {(['INR','SGD','USD','GBP'] as const).map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </FormField>
+            <FormField label="Billing Currency">
+              <Select value={billingCurrency} onValueChange={v => setBillingCurrency(v as typeof billingCurrency)}>
+                <SelectTrigger className="h-10 text-body"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {(['INR','SGD','USD','GBP'] as const).map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </FormField>
+          </div>
+          <div className="flex flex-wrap gap-5">
+            {([
+              { label: 'GST Applicable', val: isGst, set: setIsGst },
+              { label: 'Micro-Insurance', val: isMicro, set: setIsMicro },
+            ]).map(({ label, val, set }) => (
+              <button key={label} type="button" role="switch" aria-checked={val}
+                onClick={() => set(!val)}
+                className="flex items-center gap-2.5">
+                <div className={cn('relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200', val ? 'bg-foreground' : 'bg-muted-foreground/25')}>
+                  <span className={cn('pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200', val ? 'translate-x-4' : 'translate-x-0')} />
+                </div>
+                <span className={cn('text-body-sm font-medium', val ? 'text-foreground' : 'text-muted-foreground')}>{label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* 4. Premium & Billing */}
       <div className="flex flex-col gap-3">
       <SectionDivider label="Premium & Billing" icon={CreditCard}/>
       <div className="rounded-xl border border-border/40 bg-background px-4 py-4 flex flex-col gap-5">
@@ -732,6 +1183,126 @@ function DealSetupOpen({
       </div>
       </div>
 
+      {/* Extra Billing fields — payment method, bill dates, grace period start */}
+      <div className="rounded-xl border border-border/40 bg-background px-4 py-4 flex flex-col gap-4">
+        <div className="grid grid-cols-2 gap-4">
+          <FormField label="Premium Payment Method">
+            <Select value={paymentMethod} onValueChange={v => setPaymentMethod(v)}>
+              <SelectTrigger className="h-10 text-body"><SelectValue placeholder="Select…" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="NEFT">NEFT</SelectItem>
+                <SelectItem value="CHEQUE">Cheque</SelectItem>
+                <SelectItem value="RTGS">RTGS</SelectItem>
+                <SelectItem value="CASH">Cash</SelectItem>
+              </SelectContent>
+            </Select>
+          </FormField>
+          <FormField label="Grace Period Start Date">
+            <Select value={gpStartDate} onValueChange={setGpStartDate}>
+              <SelectTrigger className="h-10 text-body"><SelectValue placeholder="Select…" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="DUE_DATE">Due Date</SelectItem>
+                <SelectItem value="BILLING_DATE">Billing Date</SelectItem>
+              </SelectContent>
+            </Select>
+          </FormField>
+          <FormField label="Normal Bill Send Date">
+            <Select value={normalBillSend} onValueChange={setNormalBillSend}>
+              <SelectTrigger className="h-10 text-body"><SelectValue placeholder="Select…" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="DUE_DATE">Due date</SelectItem>
+                <SelectItem value="DAYS_AFTER">x days after due date</SelectItem>
+                <SelectItem value="DAYS_BEFORE">x days before due date</SelectItem>
+              </SelectContent>
+            </Select>
+          </FormField>
+          {(normalBillSend === 'DAYS_AFTER' || normalBillSend === 'DAYS_BEFORE') && (
+            <FormField label="Value of x (days)">
+              <Input type="number" min={0} value={normalBillX} onChange={e => setNormalBillX(e.target.value)} placeholder="e.g. 5" className="h-10 text-body" />
+            </FormField>
+          )}
+          <FormField label="Adjustment Bill Date">
+            <Select value={adjBillDate} onValueChange={setAdjBillDate}>
+              <SelectTrigger className="h-10 text-body"><SelectValue placeholder="Select…" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="DUE_DATE">Due date</SelectItem>
+                <SelectItem value="DAYS_AFTER">y days after due date</SelectItem>
+              </SelectContent>
+            </Select>
+          </FormField>
+          {adjBillDate === 'DAYS_AFTER' && (
+            <FormField label="Value of y (days)">
+              <Input type="number" min={0} value={adjBillY} onChange={e => setAdjBillY(e.target.value)} placeholder="e.g. 3" className="h-10 text-body" />
+            </FormField>
+          )}
+        </div>
+      </div>
+
+      {/* 5. Refunds */}
+      <div className="flex flex-col gap-3">
+        <SectionDivider label="Refunds" />
+        <div className="rounded-xl border border-border/40 bg-background px-4 py-4 flex flex-col gap-4">
+          <div className="grid grid-cols-2 gap-4">
+            <FormField label="Premium Refund Formula">
+              <Select value={refundFormula} onValueChange={setRefundFormula}>
+                <SelectTrigger className="h-10 text-body"><SelectValue placeholder="Select…" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="PRORATA">Prorata</SelectItem>
+                  <SelectItem value="FULL_REFUND">Full Refund</SelectItem>
+                  <SelectItem value="NO_REFUND">No Refund</SelectItem>
+                  <SelectItem value="COMPUTATION">Computation</SelectItem>
+                </SelectContent>
+              </Select>
+            </FormField>
+            <FormField label="Premium Refund Method">
+              <Select value={refundMethod} onValueChange={setRefundMethod}>
+                <SelectTrigger className="h-10 text-body"><SelectValue placeholder="Select…" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
+                  <SelectItem value="CHEQUE">Cheque</SelectItem>
+                  <SelectItem value="DIGITAL_PAYMENTS">Digital Payments</SelectItem>
+                  <SelectItem value="DIRECT_CREDITS">Direct Credits</SelectItem>
+                  <SelectItem value="OTHERS">Others</SelectItem>
+                </SelectContent>
+              </Select>
+            </FormField>
+          </div>
+        </div>
+      </div>
+
+      {/* 7. Claims Defaults */}
+      <div className="flex flex-col gap-3">
+        <SectionDivider label="Claims Defaults" />
+        <div className="rounded-xl border border-border/40 bg-background px-4 py-4 flex flex-col gap-4">
+          <div className="grid grid-cols-2 gap-4">
+            <FormField label="Claim Payment Method">
+              <Select value={claimPayMethod} onValueChange={setClaimPayMethod}>
+                <SelectTrigger className="h-10 text-body"><SelectValue placeholder="Select…" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
+                  <SelectItem value="DIRECT_CREDIT">Direct Credit</SelectItem>
+                  <SelectItem value="CHEQUE">Cheque</SelectItem>
+                  <SelectItem value="DIGITAL_PAYMENTS">Digital Payments</SelectItem>
+                </SelectContent>
+              </Select>
+            </FormField>
+            <FormField label="Default Claim Payee">
+              <Select value={claimPayee} onValueChange={setClaimPayee}>
+                <SelectTrigger className="h-10 text-body"><SelectValue placeholder="Select…" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="MEMBER">Member</SelectItem>
+                  <SelectItem value="COMPANY">Company</SelectItem>
+                  <SelectItem value="SUBSIDIARY">Subsidiary</SelectItem>
+                  <SelectItem value="AGENT">Agent</SelectItem>
+                  <SelectItem value="HOSPITAL">Hospital</SelectItem>
+                  <SelectItem value="MEDICAL_SERVICE_PROVIDER">Medical Service Provider</SelectItem>
+                </SelectContent>
+              </Select>
+            </FormField>
+          </div>
+        </div>
+      </div>
+
       {/* Communication */}
       <div className="flex flex-col gap-3">
       <SectionDivider label="Communication & Delivery" icon={Mail}/>
@@ -777,13 +1348,62 @@ function DealSetupOpen({
             ))}
           </div>
         </FormField>
+        <FormField label="Recipients">
+          <Input value={recipients} onChange={e => setRecipients(e.target.value)}
+            placeholder="e.g. hr@company.com, finance@company.com"
+            className="h-10 text-body" />
+          <p className="text-caption text-muted-foreground mt-1">Comma-separated email addresses or party names who receive policy documents.</p>
+        </FormField>
       </div>
+      </div>
+
+      {/* 9. Commission */}
+      <div className="flex flex-col gap-3">
+        <SectionDivider label="Commission" />
+        <div className="rounded-xl border border-border/40 bg-background px-4 py-4 flex flex-col gap-3">
+          <p className="text-body-sm text-muted-foreground">Commission rate listing by plan / product. New Business % and Renewal %.</p>
+          <div className="rounded-xl border border-border/40 overflow-hidden">
+            <div className="grid grid-cols-3 px-4 py-2 bg-muted/10 border-b border-border/40 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70">
+              <span>Plan × Product</span><span className="text-center">New Business %</span><span className="text-center">Renewal %</span>
+            </div>
+            {commRates.map((row, i) => (
+              <div key={i} className="grid grid-cols-3 px-4 py-2 border-b border-border/40 last:border-0 items-center gap-3 hover:bg-muted/5">
+                <Input value={row.planProduct} onChange={e => setCommRates(r => r.map((x, j) => j === i ? { ...x, planProduct: e.target.value } : x))} className="h-8 text-body-sm" />
+                <Input type="number" min={0} max={100} step={0.5} value={row.newBusiness} onChange={e => setCommRates(r => r.map((x, j) => j === i ? { ...x, newBusiness: Number(e.target.value) } : x))} className="h-8 text-body-sm text-center" />
+                <div className="flex items-center gap-2">
+                  <Input type="number" min={0} max={100} step={0.5} value={row.renewal} onChange={e => setCommRates(r => r.map((x, j) => j === i ? { ...x, renewal: Number(e.target.value) } : x))} className="h-8 text-body-sm text-center flex-1" />
+                  <button type="button" onClick={() => setCommRates(r => r.filter((_, j) => j !== i))} className="p-1 rounded hover:bg-muted text-muted-foreground shrink-0"><Trash2 className="size-3.5" /></button>
+                </div>
+              </div>
+            ))}
+            <button type="button" onClick={() => setCommRates(r => [...r, { planProduct: '', newBusiness: 5, renewal: 3 }])}
+              className="flex items-center gap-1.5 px-4 py-2 text-body-sm text-muted-foreground hover:text-foreground hover:bg-muted/20 transition-colors w-full">
+              <Plus className="size-3.5" /> Add row
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Underwriting & KYC */}
       <div className="flex flex-col gap-3">
       <SectionDivider label="Underwriting & KYC" icon={ShieldCheck}/>
       <div className="rounded-xl border border-border/40 bg-background px-4 py-4 flex flex-col gap-4">
+        {/* 6. UW Requirements */}
+        <div className="flex flex-wrap gap-5">
+          {([
+            { label: 'Is UW Questions Applicable', val: isUwQ, set: setIsUwQ },
+            { label: 'Is Medical Test Applicable', val: isMedTest, set: setIsMedTest },
+          ]).map(({ label, val, set }) => (
+            <button key={label} type="button" role="switch" aria-checked={val}
+              onClick={() => set(!val)}
+              className="flex items-center gap-2.5">
+              <div className={cn('relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200', val ? 'bg-foreground' : 'bg-muted-foreground/25')}>
+                <span className={cn('pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200', val ? 'translate-x-4' : 'translate-x-0')} />
+              </div>
+              <span className={cn('text-body-sm font-medium', val ? 'text-foreground' : 'text-muted-foreground')}>{label}</span>
+            </button>
+          ))}
+        </div>
         <FormField label="Beneficiary Nomination Default">
           <div className="flex flex-col gap-2">
             {([
@@ -851,6 +1471,9 @@ function DealSetupOpen({
           <FormField label="Grace Period (days)">
             <Input type="number" min={0} value={gracePeriod} onChange={(e) => setGracePeriod(e.target.value)} placeholder="e.g. 15" className="h-10 text-body" />
           </FormField>
+          <FormField label="Renewal Notice Due Date (days before renewal)">
+            <Input type="number" min={0} value={renewalNoticeDays} onChange={(e) => setRenewalNoticeDays(e.target.value)} placeholder="e.g. 30" className="h-10 text-body" />
+          </FormField>
         </div>
         <FormField label="Renewal Mode">
           <div className="grid grid-cols-2 gap-2">
@@ -913,16 +1536,24 @@ function DealSetupOpen({
 export function ConfigSummaryPanel({ proposalId, proposalName }: { proposalId?: string; proposalName?: string }) {
   const s = useConfigSummaryState(proposalId);
   if (!s) return null;
-  const { effectiveDate, premiumMode, billingFreq, collectionFreq,
-          ccmPrefs, deliveryPref, kycResp, renewal,
-          coiIssuance, mpsIssuance, rhlIssuance,
-          beneficiaryDefault, gracePeriod, cdFloat } = s;
-  // All 8 required fields must be set for green
-  const allComplete = !!(effectiveDate && premiumMode && billingFreq && deliveryPref &&
-                         kycResp && renewal && beneficiaryDefault && gracePeriod);
-  // Partial: at least one of the 8 is set
-  const anyFilled   = !!(effectiveDate || premiumMode || billingFreq || deliveryPref ||
-                         kycResp || renewal || beneficiaryDefault || gracePeriod);
+  const {
+    effectiveDate, originalCommencementDate, noOrigCommencement,
+    ageDefRule, ageFromDate, premiumType, memberAllocRule,
+    premiumMode, billingFreq, collectionFreq, paymentMethod, normalBillSend, normalBillX,
+    adjBillDate, adjBillY, gpStartDate,
+    policyCurrency, billingCurrency, isGst, isMicro,
+    refundFormula, refundMethod,
+    claimPayMethod, claimPayee,
+    renewalNoticeDays,
+    recipients, waiverHolders,
+    ccmPrefs, commRates, deliveryPref,
+    isUwQ, isMedTest,
+    kycResp, renewal,
+    coiIssuance, mpsIssuance, rhlIssuance, subsidiaryBilling,
+    beneficiaryDefault, gracePeriod, cdFloat,
+  } = s;
+  // Strict: only green when every Proposal Setup field is complete.
+  const allComplete = isConfigSummaryComplete(s);
 
   // Helpers
   const hasName = !!(proposalName && proposalName.trim());
@@ -954,13 +1585,13 @@ export function ConfigSummaryPanel({ proposalId, proposalName }: { proposalId?: 
     <div className="w-72 shrink-0 border-l border-border/40 bg-muted/5 overflow-y-auto px-4 py-4">
       <div className={cn(
         'rounded-2xl border bg-card shadow-md overflow-hidden transition-colors duration-500',
-        allComplete ? 'border-emerald-600/30' : anyFilled ? 'border-amber-400/40' : 'border-border/70',
+        allComplete ? 'border-emerald-600/30' : 'border-amber-400/40',
       )}>
 
         {/* ── Header: client name ──────────────────────────────── */}
         <div className={cn(
           'px-5 pt-5 pb-4 bg-gradient-to-b transition-colors duration-500',
-          allComplete ? 'from-emerald-50/70 to-transparent' : anyFilled ? 'from-amber-50/50 to-transparent' : 'from-muted/40 to-transparent',
+          allComplete ? 'from-emerald-50/70 to-transparent' : 'from-amber-50/50 to-transparent',
         )}>
           <div className="flex items-start gap-3">
             <div className={cn(
@@ -1109,6 +1740,126 @@ export function ConfigSummaryPanel({ proposalId, proposalName }: { proposalId?: 
             </div>
           ) : <p className="text-body-sm text-muted-foreground/40">—</p>}
         </div>
+
+        <div className="h-px bg-border/40" />
+
+        {/* ── Premium Basis ───────────────────────────────────── */}
+        <div className="px-5 py-4">
+          <p className="text-micro font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Premium basis</p>
+          {(ageDefRule || ageFromDate || premiumType || memberAllocRule) ? (
+            <div className="space-y-1.5 text-caption-sm text-muted-foreground">
+              {ageDefRule && <p>Age rule: <span className="text-foreground">{fmtMode(ageDefRule)}</span></p>}
+              {ageFromDate && <p>Age from: <span className="text-foreground">{fmtMode(ageFromDate)}</span></p>}
+              {premiumType && <p>Premium type: <span className="text-foreground">{fmtMode(premiumType)}</span></p>}
+              {memberAllocRule && <p>Member allocation: <span className="text-foreground">{fmtMode(memberAllocRule)}</span></p>}
+            </div>
+          ) : <p className="text-body-sm text-muted-foreground/40">—</p>}
+        </div>
+
+        <div className="h-px bg-border/40" />
+
+        {/* ── Currency & Tax ──────────────────────────────────── */}
+        <div className="px-5 py-4">
+          <p className="text-micro font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Currency & tax</p>
+          <div className="space-y-1.5 text-caption-sm text-muted-foreground">
+            <p>Policy currency: <span className="text-foreground">{policyCurrency || '—'}</span></p>
+            <p>Billing currency: <span className="text-foreground">{billingCurrency || '—'}</span></p>
+            <p>GST: <span className="text-foreground">{isGst ? 'Applicable' : 'Not applicable'}</span></p>
+            <p>Micro insurance: <span className="text-foreground">{isMicro ? 'Yes' : 'No'}</span></p>
+          </div>
+        </div>
+
+        <div className="h-px bg-border/40" />
+
+        {/* ── Billing Rules ───────────────────────────────────── */}
+        <div className="px-5 py-4">
+          <p className="text-micro font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Billing rules</p>
+          {(paymentMethod || normalBillSend || adjBillDate || gpStartDate) ? (
+            <div className="space-y-1.5 text-caption-sm text-muted-foreground">
+              {paymentMethod && <p>Payment method: <span className="text-foreground">{fmtMode(paymentMethod)}</span></p>}
+              {normalBillSend && <p>Normal bill date: <span className="text-foreground">{fmtMode(normalBillSend)}{normalBillX ? ` (${normalBillX} days)` : ''}</span></p>}
+              {adjBillDate && <p>Adjustment bill date: <span className="text-foreground">{fmtMode(adjBillDate)}{adjBillY ? ` (${adjBillY} days)` : ''}</span></p>}
+              {gpStartDate && <p>Grace period starts from: <span className="text-foreground">{fmtMode(gpStartDate)}</span></p>}
+            </div>
+          ) : <p className="text-body-sm text-muted-foreground/40">—</p>}
+        </div>
+
+        <div className="h-px bg-border/40" />
+
+        {/* ── Refunds & Claims ───────────────────────────────── */}
+        <div className="px-5 py-4">
+          <p className="text-micro font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Refunds & claims</p>
+          {(refundFormula || refundMethod || claimPayMethod || claimPayee) ? (
+            <div className="space-y-1.5 text-caption-sm text-muted-foreground">
+              {refundFormula && <p>Refund formula: <span className="text-foreground">{fmtMode(refundFormula)}</span></p>}
+              {refundMethod && <p>Refund method: <span className="text-foreground">{fmtMode(refundMethod)}</span></p>}
+              {claimPayMethod && <p>Claim payment: <span className="text-foreground">{fmtMode(claimPayMethod)}</span></p>}
+              {claimPayee && <p>Default claim payee: <span className="text-foreground">{fmtMode(claimPayee)}</span></p>}
+            </div>
+          ) : <p className="text-body-sm text-muted-foreground/40">—</p>}
+        </div>
+
+        <div className="h-px bg-border/40" />
+
+        {/* ── UW & Control ───────────────────────────────────── */}
+        <div className="px-5 py-4">
+          <p className="text-micro font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">UW & control</p>
+          <div className="space-y-1.5 text-caption-sm text-muted-foreground">
+            <p>UW questions: <span className="text-foreground">{isUwQ ? 'Applicable' : 'Not applicable'}</span></p>
+            <p>Medical test: <span className="text-foreground">{isMedTest ? 'Applicable' : 'Not applicable'}</span></p>
+            {waiverHolders && <p>Waiver holders: <span className="text-foreground">{waiverHolders}</span></p>}
+            {renewalNoticeDays && <p>Renewal notice: <span className="text-foreground">{renewalNoticeDays} days</span></p>}
+            <p>Subsidiary billing: <span className="text-foreground">{subsidiaryBilling ? 'Enabled' : 'Disabled'}</span></p>
+          </div>
+        </div>
+
+        <div className="h-px bg-border/40" />
+
+        {/* ── Commission ─────────────────────────────────────── */}
+        <div className="px-5 py-4">
+          <p className="text-micro font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Commission</p>
+          {commRates.length > 0 ? (
+            <div className="space-y-1.5">
+              {commRates.slice(0, 3).map((r, idx) => (
+                <p key={`${r.planProduct}-${idx}`} className="text-caption-sm text-muted-foreground">
+                  <span className="text-foreground">{r.planProduct}</span>: NB {r.newBusiness}% · RN {r.renewal}%
+                </p>
+              ))}
+              {commRates.length > 3 && (
+                <p className="text-caption-sm text-muted-foreground/70">+{commRates.length - 3} more rows</p>
+              )}
+            </div>
+          ) : <p className="text-body-sm text-muted-foreground/40">—</p>}
+        </div>
+
+        <div className="h-px bg-border/40" />
+
+        {/* ── Communication ──────────────────────────────────── */}
+        <div className="px-5 py-4">
+          <p className="text-micro font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Communication</p>
+          {(ccmPrefs.length > 0 || recipients) ? (
+            <div className="space-y-1.5 text-caption-sm text-muted-foreground">
+              {ccmPrefs.length > 0 && <p>CCM: <span className="text-foreground">{ccmPrefs.join(', ')}</span></p>}
+              {recipients && <p>Recipients: <span className="text-foreground break-words">{recipients}</span></p>}
+            </div>
+          ) : <p className="text-body-sm text-muted-foreground/40">—</p>}
+        </div>
+
+        {(originalCommencementDate || noOrigCommencement) && (
+          <>
+            <div className="h-px bg-border/40" />
+            <div className="px-5 py-4">
+              <p className="text-micro font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2">Original commencement</p>
+              <p className="text-caption-sm text-muted-foreground">
+                {noOrigCommencement ? (
+                  <span className="text-foreground">New policy — no original commencement date</span>
+                ) : (
+                  <span className="text-foreground">{fmt(originalCommencementDate)}</span>
+                )}
+              </p>
+            </div>
+          </>
+        )}
 
       </div>
     </div>
@@ -1385,10 +2136,12 @@ function DealSetupSection({
   section: initial,
   proposalId,
   proposalName,
+  simulateEntryToken,
 }: {
   section: ProposalConfigSection;
   proposalId?: string;
   proposalName?: string;
+  simulateEntryToken?: number;
 }) {
   const { userId, userName, role } = useRole();
   const submitAction = useProposalConfigStore((s) => s.submit);
@@ -1451,22 +2204,14 @@ function DealSetupSection({
   return (
     <div className="flex flex-col gap-4">
       <div>
-        {isOpen    && <DealSetupOpen    initialFields={localFields} initialSigners={localSigners} onSubmit={handleSubmit}
+        <DealSetupOpen initialFields={localFields} initialSigners={localSigners} onSubmit={handleSubmit}
           proposalId={proposalId}
+          simulateEntryToken={simulateEntryToken}
           onDraftChange={(fields, signers) => {
             if (proposalId) _dealSetupDraftCache.set(proposalId, { fields, signers });
           }}
-          rejectionReason={rejectionReason} />}
-        {isPending && <DealSetupPending section={assembled} proposalId={proposalId} />}
-        {isClosed  && <DealSetupFrozen  section={assembled} />}
+          rejectionReason={rejectionReason} />
       </div>
-      {(isPending || isClosed) && (
-        <MakerCheckerStrip
-          maker={makerStamp}
-          checker={checkerStamp}
-          awaitingCheckFrom={isPending ? 'Senior Ops / Manager (Proposal)' : undefined}
-        />
-      )}
     </div>
   );
 }
@@ -1997,12 +2742,14 @@ export function ConfigTab({
   proposalId,
   proposalName,
   hideHeader,
+  simulateEntryToken,
 }: {
   configData?: ConfigTabData;
   requirements?: RequirementLookup[];
   proposalId?: string;
   proposalName?: string;
   hideHeader?: boolean;
+  simulateEntryToken?: number;
 }) {
   function reqStatus(typeKey: string): RequirementStatus {
     return requirements.find((r) => r.typeKey === typeKey)?.status ?? 'OPEN';
@@ -2040,7 +2787,7 @@ export function ConfigTab({
         )}
       </div>
       )}
-      <DealSetupSection section={configSection} proposalId={proposalId} proposalName={proposalName} />
+      <DealSetupSection section={configSection} proposalId={proposalId} proposalName={proposalName} simulateEntryToken={simulateEntryToken} />
     </div>
   );
 }

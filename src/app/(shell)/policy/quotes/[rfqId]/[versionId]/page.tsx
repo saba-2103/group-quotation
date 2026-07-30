@@ -2242,6 +2242,8 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
   const [editName, setEditName] = useState<string | null>(null);
   const [editNote, setEditNote] = useState<string | null>(null);
   const [showPlanModal, setShowPlanModal] = useState(false);
+  type LocalGroup = { key: string; name: string; lives: number; avgSA: number };
+  const [localGroups, setLocalGroups] = useState<LocalGroup[]>([]);
 
   type VersionTab = 'version-summary' | 'plans' | 'plan-allocation' | 'uw-evaluation' | 'pricing' | 'dispatch' | 'negotiation' | 'rate-card';
   const VALID_VERSION_TABS = new Set<string>(['version-summary', 'plans', 'plan-allocation', 'uw-evaluation', 'pricing', 'dispatch', 'negotiation', 'rate-card']);
@@ -2311,6 +2313,19 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
     }
     return () => { clearHref(rfqId); };
   }, [rfqId, employerName, versionId, activeVersion, setLabel, setHref, clearHref]);
+
+  // Sync localGroups from bundle headcount on mount / version change
+  useEffect(() => {
+    if (!bundle) return;
+    const grades = bundle.headcountData?.grades ?? [];
+    if (grades.length > 1) {
+      setLocalGroups(grades.map(g => ({ key: g.grade, name: g.grade, lives: g.lives, avgSA: g.avgSumAssured })));
+    } else {
+      const totalLives = bundle.headcountData?.totalLives ?? bundle.censusSummary?.totalLives ?? 0;
+      setLocalGroups([{ key: 'all', name: 'All employees', lives: totalLives, avgSA: 0 }]);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [versionId, bundle?.rfqId]);
 
   // Restore scroll
   useEffect(() => {
@@ -3352,6 +3367,77 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
       {/* ── Main split layout ──────────────────────────────────────── */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
 
+        {/* Nav sidebar — mirrors the quote detail page left nav */}
+        <div className="shrink-0 w-[220px] border-r border-border/40 flex flex-col gap-2 overflow-y-auto scrollbar-none px-3 py-4">
+          {([
+            { label: 'Overview',   keys: ['deal-summary'],                                                         isWorkflow: false },
+            { label: 'Workflow',   keys: ['quote-setup', 'documents', 'census', 'versions', 'negotiation'],        isWorkflow: true  },
+            { label: 'Issuance',   keys: ['frozen-versions'],                                                      isWorkflow: false },
+            { label: 'Others',     keys: ['history', 'notes'],                                                     isWorkflow: false },
+          ] as { label: string; keys: string[]; isWorkflow: boolean }[]).map(({ label: groupLabel, keys, isWorkflow }) => {
+            const NAV_TABS: Record<string, { label: string; icon: React.FC<{ className?: string }>; description?: string }> = {
+              'deal-summary':    { label: 'Overview',       icon: LayoutDashboard                             },
+              'quote-setup':     { label: 'Quote Setup',    icon: Settings2,      description: 'Deal configuration'  },
+              'census':          { label: 'Census',         icon: FileSpreadsheet,description: 'Member data'         },
+              'versions':        { label: 'Versions',       icon: GitPullRequest, description: 'Rates & revisions'   },
+              'negotiation':     { label: 'Negotiation',    icon: ArrowLeftRight, description: 'Broker counters'     },
+              'documents':       { label: 'Documents',      icon: Clipboard,      description: 'Supporting docs'     },
+              'history':         { label: 'History',        icon: History                                            },
+              'notes':           { label: 'Notes',          icon: NotebookPen                                        },
+              'frozen-versions': { label: 'Frozen Versions',icon: Lock                                               },
+            };
+            return (
+              <div key={groupLabel} className="flex flex-col mb-1">
+                <p className="px-3 pt-0 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60 select-none">
+                  {groupLabel}
+                </p>
+                {keys.map((key) => {
+                  const tab = NAV_TABS[key];
+                  if (!tab) return null;
+                  const isActive = key === 'versions';
+                  const iconBadgeCls = isActive
+                    ? 'bg-foreground text-background'
+                    : 'bg-muted/60 text-muted-foreground';
+                  return (
+                    <button key={key} type="button"
+                      onClick={() => router.push(`/policy/quotes/${rfqId}?tab=${key}`)}
+                      className={cn(
+                        'relative flex items-center gap-2 px-3 py-2 rounded-sm text-xs transition-colors text-left w-full',
+                        isActive
+                          ? 'text-foreground font-medium bg-border'
+                          : 'text-foreground/60 hover:bg-sidebar-accent hover:text-foreground',
+                      )}>
+                      {isWorkflow && tab.icon ? (
+                        <span className={cn('size-6 rounded-full flex items-center justify-center shrink-0 transition-colors', iconBadgeCls)}>
+                          <tab.icon className="size-3 shrink-0" aria-hidden />
+                        </span>
+                      ) : tab.icon ? (
+                        <tab.icon className="size-4 shrink-0" aria-hidden />
+                      ) : null}
+                      {isWorkflow && tab.description ? (
+                        <span className="flex-1 min-w-0 flex flex-col gap-0">
+                          <span className="truncate leading-tight">{tab.label}</span>
+                          <span className="truncate text-[10px] text-muted-foreground leading-tight font-normal">{tab.description}</span>
+                        </span>
+                      ) : (
+                        <span className="flex-1 truncate">{tab.label}</span>
+                      )}
+                      {isWorkflow && key === 'versions' && (
+                        <Clock className="size-3 shrink-0 text-amber-500" />
+                      )}
+                      {isWorkflow && key !== 'versions' && (
+                        <svg className="size-3 shrink-0 text-muted-foreground/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="3 3" strokeLinecap="round">
+                          <circle cx="12" cy="12" r="9" />
+                        </svg>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+
         {/* Left: version list — same style as negotiation tab */}
         <div className="w-56 shrink-0 border-r border-border/40 flex flex-col overflow-hidden">
           <div className="flex items-center justify-between px-4 h-[42px] shrink-0 border-b border-border/40">
@@ -3527,22 +3613,17 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
           const versionGradeAlloc: Record<string, string> = bundle.gradeAllocations?.[versionId] ?? {};
           const rCards = bundle.actuaryPricing?.rateCards?.[versionId] ?? {};
 
-          const grades = bundle.headcountData?.grades ?? [];
           const hasCensus = !!bundle.censusSummary;
           const source = hasCensus ? 'from census' : bundle.headcountData ? 'from headcount' : 'from manual';
 
-          type GroupRow = { key: string; name: string; lives: number; avgSA: number; plan: typeof vPlans[number] | null };
-          let groups: GroupRow[];
-          if (grades.length > 1) {
-            groups = grades.map((g) => {
-              const planId = versionGradeAlloc[g.grade];
-              const plan = planId ? (vPlans.find((p) => p.planId === planId) ?? null) : null;
-              return { key: g.grade, name: g.grade, lives: g.lives, avgSA: g.avgSumAssured, plan };
-            });
-          } else {
-            const totalLives = bundle.headcountData?.totalLives ?? bundle.censusSummary?.totalLives ?? 0;
-            groups = [{ key: 'all', name: 'All employees', lives: totalLives, avgSA: 0, plan: vPlans[0] ?? null }];
-          }
+          // Use localGroups state (supports Add group)
+          const groups = localGroups.map(g => ({
+            ...g,
+            plan: (() => {
+              const planId = versionGradeAlloc[g.key];
+              return planId ? (vPlans.find((p) => p.planId === planId) ?? null) : (vPlans.length === 1 && localGroups.length === 1 ? (vPlans[0] ?? null) : null);
+            })(),
+          }));
 
           const groupsWithPlan = groups.filter((g) => g.plan !== null).length;
 
@@ -3596,9 +3677,18 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
 
               <div className="rounded-xl border border-border overflow-hidden">
                 <div className="grid items-center px-4 py-2 border-b border-border/40 bg-muted/10"
-                  style={{ gridTemplateColumns: '1.6fr 1.2fr 0.7fr 0.9fr 1.1fr 0.8fr 0.9fr auto' }}>
-                  {['GROUP','PLAN','LIVES','TOTAL SA','PLAN STATUS','BASE RATE','PREMIUM','ACTION'].map((h) => (
-                    <span key={h} className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70 whitespace-nowrap">{h}</span>
+                  style={{ gridTemplateColumns: '1.5fr 1.2fr 0.6fr 0.9fr 1fr 0.7fr 0.8fr auto' }}>
+                  {[
+                    { label: 'GROUP',       cls: '' },
+                    { label: 'PLAN',        cls: '' },
+                    { label: 'LIVES',       cls: 'text-right' },
+                    { label: 'TOTAL SA',    cls: 'text-right' },
+                    { label: 'PLAN STATUS', cls: '' },
+                    { label: 'BASE RATE',   cls: 'text-right' },
+                    { label: 'PREMIUM',     cls: 'text-right' },
+                    { label: 'ACTION',      cls: '' },
+                  ].map(({ label, cls }) => (
+                    <span key={label} className={cn('text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70 whitespace-nowrap', cls)}>{label}</span>
                   ))}
                 </div>
                 <div className="divide-y divide-border/40">
@@ -3611,17 +3701,14 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                     const statusCls   = plan ? (hCls[plan.handoffStatus] ?? 'bg-muted text-muted-foreground border-border') : '';
                     return (
                       <div key={g.key} className="grid items-center px-4 py-3 hover:bg-muted/5 transition-colors"
-                        style={{ gridTemplateColumns: '1.6fr 1.2fr 0.7fr 0.9fr 1.1fr 0.8fr 0.9fr auto' }}>
+                        style={{ gridTemplateColumns: '1.5fr 1.2fr 0.6fr 0.9fr 1fr 0.7fr 0.8fr auto' }}>
                         <div className="min-w-0 pr-2">
                           <input
                             key={`name-${g.key}-${versionId}`}
                             defaultValue={g.name}
                             onBlur={(e) => {
                               const val = e.target.value.trim() || g.name;
-                              if (grades.length > 1) {
-                                const ng = grades.map(gr => gr.grade === g.key ? { ...gr, grade: val } : gr);
-                                updateBundle({ headcountData: { ...(bundle.headcountData!), grades: ng } });
-                              }
+                              setLocalGroups(prev => prev.map(r => r.key === g.key ? { ...r, name: val } : r));
                             }}
                             className="w-full h-7 rounded border border-transparent hover:border-input focus:border-ring focus:ring-[2px] focus:ring-ring/30 bg-transparent px-1.5 text-[12px] font-semibold text-foreground outline-none transition-colors"
                             placeholder="Group name" />
@@ -3638,16 +3725,11 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                         <input key={`lives-${g.key}-${versionId}`} type="number" min="0" defaultValue={g.lives}
                           onBlur={(e) => {
                             const n = parseInt(e.target.value) || 0;
-                            if (grades.length > 1) {
-                              const ng = grades.map(gr => gr.grade === g.key ? { ...gr, lives: n } : gr);
-                              updateBundle({ headcountData: { ...(bundle.headcountData!), grades: ng } });
-                            } else {
-                              updateBundle({ headcountData: { ...(bundle.headcountData ?? { grades: [], totalLives: 0 }), totalLives: n } });
-                            }
+                            setLocalGroups(prev => prev.map(r => r.key === g.key ? { ...r, lives: n } : r));
                           }}
                           className="w-full h-7 rounded border border-transparent hover:border-input focus:border-ring focus:ring-[2px] focus:ring-ring/30 bg-transparent px-1.5 text-[12px] tabular-nums text-foreground outline-none text-right transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                           placeholder="0" />
-                        <span className="text-[12px] tabular-nums text-foreground">{fmtSA(g.lives, g.avgSA)}</span>
+                        <span className="text-[12px] tabular-nums text-foreground text-right pr-2">{fmtSA(g.lives, g.avgSA)}</span>
                         <div>
                           {plan ? (
                             <span className={cn('inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold border whitespace-nowrap', statusCls)}>
@@ -3659,10 +3741,10 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                             </span>
                           )}
                         </div>
-                        <span className="text-[12px] tabular-nums text-foreground">
+                        <span className="text-[12px] tabular-nums text-foreground text-right pr-2">
                           {baseRate != null ? `${baseRate.toFixed(2)} ‰` : '—'}
                         </span>
-                        <span className="text-[12px] tabular-nums text-foreground">{fmtPrem(planPrice?.premium)}</span>
+                        <span className="text-[12px] tabular-nums text-foreground text-right pr-2">{fmtPrem(planPrice?.premium)}</span>
                         <div className="pl-2 flex items-center gap-1.5">
                           {plan ? (
                             <>
@@ -3688,11 +3770,15 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                   })}
                 </div>
                 <div className="flex items-center justify-between px-4 py-2.5 border-t border-border/40 bg-muted/5">
-                  <Button size="sm" variant="ghost" className="h-7 text-[11px] gap-1 text-muted-foreground hover:text-foreground px-2">
+                  <Button size="sm" variant="ghost" className="h-7 text-[11px] gap-1 text-muted-foreground hover:text-foreground px-2"
+                    onClick={() => {
+                      const newKey = `group-${Date.now()}`;
+                      setLocalGroups(prev => [...prev, { key: newKey, name: '', lives: 0, avgSA: 0 }]);
+                    }}>
                     <Plus className="size-3" /> Add group
                   </Button>
                   {(() => {
-                    const splitTotal = groups.reduce((s, g) => s + g.lives, 0);
+                    const splitTotal = localGroups.reduce((s, g) => s + g.lives, 0);
                     const totalLives = bundle.headcountData?.totalLives ?? bundle.censusSummary?.totalLives ?? 0;
                     return splitTotal > 0 || totalLives > 0 ? (
                       <span className={cn(

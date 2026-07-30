@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useState, useEffect } from 'react';
 import { cn } from '@/lib/utils';
+import { useInvoiceFormStore } from '@/stores/invoiceFormStore';
 
 // ─── Invoice history store (module-level, survives tab switches) ──────────────
 interface InvoiceRecord {
@@ -164,16 +165,26 @@ export function InvoicePreview({ proposalId, employerName, premium, billedAmount
   const invoiceDate = selRec
     ? new Date(selRec.raisedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
     : today;
-  const fullBase    = preview.billedAmount ?? billedAmount ?? 0;
-  const fullGwp     = fullBase > 0 ? fullBase + Math.round(fullBase * 0.18) : 0;
+
+  // Live form fields from store
+  const form = useInvoiceFormStore((s) => s.getForm(proposalId));
 
   // Compute invoice lines: always derive from selectedAmt
-  // Back-calculate base + GST from the invoice total
   const baseForLines  = Math.round(selectedAmt / 1.18);
   const gstForLines   = selectedAmt - baseForLines;
   const gwpForLines   = selectedAmt;
-  const cdReplenish   = 0; // no CD replenishment in this flow
+  const cdReplenish   = 0;
   const totalInvoice  = gwpForLines;
+
+  // Effective VAN details based on form.selectedVan
+  const vanDetails = (() => {
+    if (form.selectedVan === 'van1' && van) return van.primary;
+    if (form.selectedVan === 'van2') return { bankName: 'Secondary VAN', accountName: form.mphName || employerName, virtualAccountNo: undefined, ifsc: undefined };
+    return { bankName: 'Bharti AXA Pooled', accountName: 'Bharti AXA Life Insurance Co. Ltd.', virtualAccountNo: undefined, ifsc: undefined };
+  })();
+
+  const hsnDisplay = form.hsnCode || '997132';
+  const posDisplay = form.placeOfSupply || 'Maharashtra';
 
   const cc = 'px-3 py-2 border border-gray-200 text-body';
 
@@ -199,9 +210,10 @@ export function InvoicePreview({ proposalId, employerName, premium, billedAmount
         {/* Header */}
         <div className="flex items-start justify-between mb-8 pb-6 border-b border-gray-200">
           <div>
-            <p className="text-heading-sm font-black">ACME Insurance Co. Ltd.</p>
-            <p className="text-body-sm text-gray-500 mt-0.5">Unit 12B, 12th Floor, One BKC, Bandra Kurla Complex, Bandra East, Mumbai – 400 051</p>
-            <p className="text-body-sm text-gray-500">GSTIN: 27AAAAI1234F1Z5 · IRDAI Reg. No. 142</p>
+            <p className="text-heading-sm font-black">{form.companyName || 'Insurer Name'}</p>
+            {form.companyAddress && <p className="text-body-sm text-gray-500 mt-0.5">{form.companyAddress}</p>}
+            {form.companyBranchAddress && <p className="text-body-sm text-gray-500">{form.companyBranchAddress}</p>}
+            {form.companyGstin && <p className="text-body-sm text-gray-500">GSTIN: {form.companyGstin} · IRDAI Reg. No. 142</p>}
           </div>
           <div className="text-right">
             <p className="text-body-sm text-gray-500">Invoice No.</p>
@@ -217,11 +229,9 @@ export function InvoicePreview({ proposalId, employerName, premium, billedAmount
         {/* Bill To */}
         <div className="mb-5">
           <p className="font-semibold text-body">To,</p>
-          <p className="text-body font-semibold">{mph?.companyName ?? employerName}</p>
-          {mph?.registeredAddress && (
-            <p className="text-body-sm text-gray-500 whitespace-pre-line">{mph.registeredAddress}</p>
-          )}
-          {mph?.gstin && <p className="text-body">GST IN: {mph.gstin}</p>}
+          <p className="text-body font-semibold">{form.mphName || employerName}</p>
+          {form.mphAddress && <p className="text-body-sm text-gray-500 whitespace-pre-line">{form.mphAddress}</p>}
+          {form.mphGstin && <p className="text-body">GST IN: {form.mphGstin}</p>}
         </div>
 
         {/* Description of services */}
@@ -263,18 +273,18 @@ export function InvoicePreview({ proposalId, employerName, premium, billedAmount
           </tbody>
         </table>
         <p className="text-body-sm text-gray-500 mb-6">
-          Place of Supply: Maharashtra · Policy Inception: {fmtDate(inceptionDate)} · HSN / SAC:{' '}
-          <span className="font-semibold text-gray-800">997132</span>
+          Place of Supply: {posDisplay} · Policy Inception: {fmtDate(inceptionDate)} · HSN / SAC:{' '}
+          <span className="font-semibold text-gray-800">{hsnDisplay}</span>
         </p>
 
         {/* Payment / Bank Details */}
         <p className="font-semibold text-body mb-1">Payment Details</p>
-        {van ? (
+        {vanDetails ? (
           <div className="text-body text-gray-600 mb-6 space-y-0.5">
-            <p><span className="text-gray-900 font-medium">Account Holder:</span> {van.primary.accountName}</p>
-            <p><span className="text-gray-900 font-medium">Bank Name:</span> {van.primary.bankName}</p>
-            <p><span className="text-gray-900 font-medium">Account No.:</span> {van.primary.virtualAccountNo ?? '—'}</p>
-            <p><span className="text-gray-900 font-medium">IFSC Code:</span> {van.primary.ifsc ?? '—'}</p>
+            <p><span className="text-gray-900 font-medium">Account Holder:</span> {vanDetails.accountName}</p>
+            <p><span className="text-gray-900 font-medium">Bank Name:</span> {vanDetails.bankName}</p>
+            {vanDetails.virtualAccountNo && <p><span className="text-gray-900 font-medium">Account No.:</span> {vanDetails.virtualAccountNo}</p>}
+            {vanDetails.ifsc && <p><span className="text-gray-900 font-medium">IFSC Code:</span> {vanDetails.ifsc}</p>}
           </div>
         ) : (
           <p className="text-body text-gray-400 italic mb-6">Bank details not available.</p>
@@ -282,7 +292,7 @@ export function InvoicePreview({ proposalId, employerName, premium, billedAmount
 
         {/* Signatory */}
         <div className="pt-6 border-t border-gray-200">
-          <p className="text-body font-medium">For ACME Insurance Co. Ltd.</p>
+          <p className="text-body font-medium">For {form.companyName || 'Insurer Name'}</p>
           <div className="mt-8 mb-2 border-b border-gray-400 w-48" />
           <p className="text-body font-semibold">Authorised Signatory</p>
           <p className="text-body text-gray-500">Group Business Division</p>
@@ -331,41 +341,38 @@ export function InvoiceEditingCol({
   onGoToParties,
   onGoToCensus,
 }: InvoiceEditingColProps) {
-  // ── Form fields state ──
-  const [useBhartiAxa, setUseBhartiAxa] = useState(true);
-  const [companyName, setCompanyName] = useState('Bharti AXA Life Insurance Co. Ltd.');
-  const [companyAddress, setCompanyAddress] = useState('Unit 12B, 12th Floor, One BKC, Bandra Kurla Complex, Bandra East, Mumbai – 400 051');
-  const [companyBranchAddress, setCompanyBranchAddress] = useState('');
-  const [companyGstin, setCompanyGstin] = useState('27AAAAI1234F1Z5');
-  const [mphName, setMphName] = useState(mph?.companyName ?? '');
-  const [mphAddress, setMphAddress] = useState(mph?.registeredAddress ?? '');
-  const [mphGstin, setMphGstin] = useState(mph?.gstin ?? '');
-  const [placeOfSupply, setPlaceOfSupply] = useState('');
-  const [hsnCode, setHsnCode] = useState('997132');
-  const [selectedVan, setSelectedVan] = useState<'van1' | 'van2' | 'generic'>('van1');
+  const pid = proposalId ?? '__unknown';
+
+  // ── Persistent form store ──
+  const seedIfEmpty = useInvoiceFormStore((s) => s.seedIfEmpty);
+  const setField    = useInvoiceFormStore((s) => s.setField);
+  const form        = useInvoiceFormStore((s) => s.getForm(pid));
+
+  // Seed store from props on first render for this proposal
+  useEffect(() => {
+    seedIfEmpty(pid, {
+      mphName:    mph?.companyName       ?? '',
+      mphAddress: mph?.registeredAddress ?? '',
+      mphGstin:   mph?.gstin             ?? '',
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pid]);
 
   // ── Amount + panel state ──
-  const [amountMode, setAmountMode] = useState<'quoted' | 'calculated' | 'remaining' | 'custom'>('quoted');
-  const [customAmt, setCustomAmt] = useState('');
   const [panel, setPanel] = useState<'create' | 'history'>('create');
   const history = useInvoiceHistory(proposalId);
   const [selectedInvoiceNo, setSelectedInvoiceNoLocal] = useState<string | null>(
-    () => _selectedInvoice.get(proposalId ?? '') ?? (history[0]?.invoiceNo ?? null)
+    () => _selectedInvoice.get(pid) ?? (history[0]?.invoiceNo ?? null)
   );
 
   const setSelectedInvoiceNo = (no: string | null) => {
     setSelectedInvoiceNoLocal(no);
-    if (proposalId) setSelectedInvoice(proposalId, no);
+    setSelectedInvoice(pid, no);
   };
 
   useEffect(() => {
     if (history.length > 0 && !selectedInvoiceNo) setSelectedInvoiceNo(history[0].invoiceNo);
   }, [history, selectedInvoiceNo]);
-
-  // Sync MPH fields when prop changes
-  useEffect(() => { if (mph?.companyName) setMphName(mph.companyName); }, [mph?.companyName]);
-  useEffect(() => { if (mph?.registeredAddress) setMphAddress(mph.registeredAddress); }, [mph?.registeredAddress]);
-  useEffect(() => { if (mph?.gstin) setMphGstin(mph.gstin); }, [mph?.gstin]);
 
   const gwpInclGst    = billedAmount ? billedAmount + Math.round(billedAmount * 0.18) : 0;
   const paidAmt       = receivedAmount ?? 0;
@@ -373,16 +380,16 @@ export function InvoiceEditingCol({
   const quotedPremium = quoteSnapshot?.quotedPremium ?? 0;
 
   const invoiceAmtForMode = () => {
-    if (amountMode === 'quoted')     return quotedPremium;
-    if (amountMode === 'calculated') return gwpInclGst;
-    if (amountMode === 'remaining')  return remaining;
-    return parseFloat(customAmt.replace(/,/g, '')) || 0;
+    if (form.amountMode === 'quoted')     return quotedPremium;
+    if (form.amountMode === 'calculated') return gwpInclGst;
+    if (form.amountMode === 'remaining')  return remaining;
+    return parseFloat(form.customAmt.replace(/,/g, '')) || 0;
   };
 
   useEffect(() => {
     if (!proposalId) return;
     setPreviewState(proposalId, { amount: invoiceAmtForMode(), source: 'quote', billedAmount });
-  }, [proposalId, amountMode, customAmt, quotedPremium, gwpInclGst, remaining, billedAmount]);
+  }, [proposalId, form.amountMode, form.customAmt, quotedPremium, gwpInclGst, remaining, billedAmount]);
 
   function fmtCr(n: number) { return `₹${n.toLocaleString('en-IN')}`; }
 
@@ -438,34 +445,34 @@ export function InvoiceEditingCol({
             </div>
             <div className="px-4 py-3 flex flex-col gap-3">
               <label className="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" checked={useBhartiAxa}
+                <input type="checkbox" checked={form.useBhartiAxa}
                   onChange={(e) => {
-                    setUseBhartiAxa(e.target.checked);
-                    if (e.target.checked) setCompanyName('Bharti AXA Life Insurance Co. Ltd.');
+                    setField(pid, 'useBhartiAxa', e.target.checked);
+                    if (e.target.checked) setField(pid, 'companyName', 'Bharti AXA Life Insurance Co. Ltd.');
                   }}
                   className="accent-blue-600 size-3.5" />
                 <span className="text-body-sm text-foreground">Use company name as <strong>Bharti AXA</strong></span>
               </label>
               <div className="flex flex-col gap-1">
                 <label className={labelCls}>Company Name <span className="text-destructive">*</span></label>
-                <input className={fieldCls} value={companyName}
-                  onChange={e => { setCompanyName(e.target.value); setUseBhartiAxa(false); }}
+                <input className={fieldCls} value={form.companyName}
+                  onChange={e => { setField(pid, 'companyName', e.target.value); setField(pid, 'useBhartiAxa', false); }}
                   placeholder="Insurer company name" />
               </div>
               <div className="flex flex-col gap-1">
                 <label className={labelCls}>Company Address</label>
-                <textarea className={`${fieldCls} resize-none`} rows={2} value={companyAddress}
-                  onChange={e => setCompanyAddress(e.target.value)} placeholder="Registered address" />
+                <textarea className={`${fieldCls} resize-none`} rows={2} value={form.companyAddress}
+                  onChange={e => setField(pid, 'companyAddress', e.target.value)} placeholder="Registered address" />
               </div>
               <div className="flex flex-col gap-1">
                 <label className={labelCls}>Company Branch Address</label>
-                <input className={fieldCls} value={companyBranchAddress}
-                  onChange={e => setCompanyBranchAddress(e.target.value)} placeholder="Branch / issuing office address" />
+                <input className={fieldCls} value={form.companyBranchAddress}
+                  onChange={e => setField(pid, 'companyBranchAddress', e.target.value)} placeholder="Branch / issuing office address" />
               </div>
               <div className="flex flex-col gap-1">
                 <label className={labelCls}>Company GSTIN</label>
-                <input className={`${fieldCls} font-mono`} value={companyGstin}
-                  onChange={e => setCompanyGstin(e.target.value.toUpperCase())} placeholder="15-digit GSTIN" />
+                <input className={`${fieldCls} font-mono`} value={form.companyGstin}
+                  onChange={e => setField(pid, 'companyGstin', e.target.value.toUpperCase())} placeholder="15-digit GSTIN" />
               </div>
             </div>
           </div>
@@ -478,30 +485,30 @@ export function InvoiceEditingCol({
             <div className="px-4 py-3 flex flex-col gap-3">
               <div className="flex flex-col gap-1">
                 <label className={labelCls}>MPH Name <span className="text-destructive">*</span></label>
-                <input className={fieldCls} value={mphName}
-                  onChange={e => setMphName(e.target.value)} placeholder="Company / policyholder name" />
+                <input className={fieldCls} value={form.mphName}
+                  onChange={e => setField(pid, 'mphName', e.target.value)} placeholder="Company / policyholder name" />
               </div>
               <div className="flex flex-col gap-1">
                 <label className={labelCls}>MPH Address</label>
-                <textarea className={`${fieldCls} resize-none`} rows={2} value={mphAddress}
-                  onChange={e => setMphAddress(e.target.value)} placeholder="Registered address" />
+                <textarea className={`${fieldCls} resize-none`} rows={2} value={form.mphAddress}
+                  onChange={e => setField(pid, 'mphAddress', e.target.value)} placeholder="Registered address" />
               </div>
               <div className="flex flex-col gap-1">
                 <label className={labelCls}>MPH GSTIN</label>
-                <input className={`${fieldCls} font-mono`} value={mphGstin}
-                  onChange={e => setMphGstin(e.target.value.toUpperCase())} placeholder="15-digit GSTIN" />
+                <input className={`${fieldCls} font-mono`} value={form.mphGstin}
+                  onChange={e => setField(pid, 'mphGstin', e.target.value.toUpperCase())} placeholder="15-digit GSTIN" />
               </div>
               <div className="flex flex-col gap-1">
                 <label className={labelCls}>Place of Supply</label>
-                <input className={fieldCls} value={placeOfSupply}
-                  onChange={e => setPlaceOfSupply(e.target.value)}
+                <input className={fieldCls} value={form.placeOfSupply}
+                  onChange={e => setField(pid, 'placeOfSupply', e.target.value)}
                   placeholder="Auto from address (e.g. Maharashtra)" />
                 <p className="text-[10px] text-muted-foreground">Defaults to state from MPH address if blank.</p>
               </div>
               <div className="flex flex-col gap-1">
                 <label className={labelCls}>HSN Code / Service Account</label>
-                <input className={`${fieldCls} font-mono`} value={hsnCode}
-                  onChange={e => setHsnCode(e.target.value)} placeholder="e.g. 997132" />
+                <input className={`${fieldCls} font-mono`} value={form.hsnCode}
+                  onChange={e => setField(pid, 'hsnCode', e.target.value)} placeholder="e.g. 997132" />
               </div>
             </div>
           </div>
@@ -512,17 +519,17 @@ export function InvoiceEditingCol({
               <p className="text-body-sm font-semibold text-muted-foreground uppercase tracking-wide">Payment Account (VAN)</p>
             </div>
             <div className="p-3 flex flex-col gap-1.5">
-              {([
+              {([  
                 { key: 'van1' as const,    label: 'VAN 1',           sub: van?.primary?.bankName ?? 'Primary VAN',    acNo: van?.primary?.virtualAccountNo, ifsc: van?.primary?.ifsc },
                 { key: 'van2' as const,    label: 'VAN 2',           sub: 'Secondary VAN',                            acNo: null, ifsc: null },
                 { key: 'generic' as const, label: 'Generic Account', sub: 'Bharti AXA Pooled',                        acNo: null, ifsc: null },
               ]).map(({ key, label, sub, acNo, ifsc }) => (
                 <label key={key} className={cn(
                   'flex items-start gap-2.5 px-3 py-2.5 rounded-lg border cursor-pointer transition-colors',
-                  selectedVan === key ? 'border-blue-300 bg-info-subtle/60' : 'border-border/40 hover:bg-muted/30',
+                  form.selectedVan === key ? 'border-blue-300 bg-info-subtle/60' : 'border-border/40 hover:bg-muted/30',
                 )}>
-                  <input type="radio" name="vanMode" checked={selectedVan === key}
-                    onChange={() => setSelectedVan(key)} className="accent-blue-600 mt-0.5" />
+                  <input type="radio" name="vanMode" checked={form.selectedVan === key}
+                    onChange={() => setField(pid, 'selectedVan', key)} className="accent-blue-600 mt-0.5" />
                   <div className="flex-1 min-w-0">
                     <p className="text-body-sm font-medium text-foreground">{label}</p>
                     <p className="text-caption-sm text-muted-foreground">{sub}</p>
@@ -547,21 +554,21 @@ export function InvoiceEditingCol({
               ] as const).map(({ key, label, amount }) => (
                 <label key={key} className={cn(
                   'flex items-center gap-2.5 px-3 py-2.5 rounded-lg border cursor-pointer transition-colors',
-                  amountMode === key ? 'border-blue-300 bg-info-subtle/60' : 'border-border/40 hover:bg-muted/30',
+                  form.amountMode === key ? 'border-blue-300 bg-info-subtle/60' : 'border-border/40 hover:bg-muted/30',
                 )}>
-                  <input type="radio" name="amountMode" checked={amountMode === key}
-                    onChange={() => setAmountMode(key)} className="accent-blue-600" />
+                  <input type="radio" name="amountMode" checked={form.amountMode === key}
+                    onChange={() => setField(pid, 'amountMode', key)} className="accent-blue-600" />
                   <span className="flex-1 text-body-sm font-medium text-foreground">{label}</span>
                   {amount && <span className="text-body-sm tabular-nums text-muted-foreground">{amount}</span>}
                 </label>
               ))}
-              {amountMode === 'custom' && (
+              {form.amountMode === 'custom' && (
                 <div className="relative mt-1">
                   <IndianRupee className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
                   <input type="text" placeholder="Enter amount"
-                    value={customAmt}
+                    value={form.customAmt}
                     onChange={e => {
-                      setCustomAmt(e.target.value);
+                      setField(pid, 'customAmt', e.target.value);
                       if (proposalId) {
                         const n = parseFloat(e.target.value.replace(/,/g, '')) || 0;
                         setPreviewState(proposalId, { amount: n, source: 'quote', billedAmount });

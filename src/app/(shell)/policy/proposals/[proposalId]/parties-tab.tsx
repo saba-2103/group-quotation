@@ -1093,7 +1093,7 @@ export function PartiesTab({
   configData?: ConfigTabData;
   proposalId?: string;
   employerName?: string;
-  quoteSnapshot?: { quoteId: string; quoteVersionId: string; handoffAt: string; broker?: string; intermediaries?: { role: string; name: string; code?: string; preferred?: boolean }[]; insurer?: string; tpa?: string; productName?: string };
+  quoteSnapshot?: { quoteId: string; quoteVersionId: string; handoffAt: string; broker?: string; intermediaries?: { role: string; name: string; code?: string; preferred?: boolean }[]; insurer?: string; tpa?: string; productName?: string; salesRM?: { empId: string; name: string }; servicingRM?: { empId: string; name: string } };
   onShowVanEmail?: () => void;
   onGoToConfig?: () => void;
   kycRequirementId?: string;
@@ -1175,35 +1175,74 @@ export function PartiesTab({
             
           </div>
 
-          {/* Intermediary Details — directly below party card */}
-          {quoteSnapshot && (quoteSnapshot.broker || (quoteSnapshot.intermediaries && quoteSnapshot.intermediaries.length > 0)) && (() => {
-            // Collect intermediary list
-            const ints = quoteSnapshot.intermediaries ?? (quoteSnapshot.broker ? [{ role: 'Broker', name: quoteSnapshot.broker }] : []);
-            if (ints.length === 0) return null;
+          {/* Intermediary + Relationship Managers (RMs) — split sections */}
+          {quoteSnapshot && (() => {
+            type Card = { role: string; name: string; empId?: string; code?: string };
+            const intermediaryCards: Card[] = [];
+            const rmCards: Card[] = [];
+
+            if (quoteSnapshot.intermediaries && quoteSnapshot.intermediaries.length > 0) {
+              quoteSnapshot.intermediaries.forEach(i => intermediaryCards.push({ role: i.role, name: i.name, code: i.code }));
+            } else if (quoteSnapshot.broker) {
+              intermediaryCards.push({ role: 'Broker', name: quoteSnapshot.broker });
+            }
+
+            if (quoteSnapshot.salesRM) {
+              rmCards.push({ role: 'Sales RM', name: quoteSnapshot.salesRM.name, empId: quoteSnapshot.salesRM.empId });
+            }
+            if (quoteSnapshot.servicingRM) {
+              rmCards.push({ role: 'Servicing RM', name: quoteSnapshot.servicingRM.name, empId: quoteSnapshot.servicingRM.empId });
+            }
+
+            const renderCards = (cards: Card[]) => (
+              <div className="grid gap-3 grid-cols-4">
+                {cards.map((card, i) => {
+                  const initials = card.name.split(' ').filter(Boolean).map(n => n[0]).join('').slice(0, 2).toUpperCase();
+                  return (
+                    <div key={`${card.role}-${i}`} className="relative flex flex-col items-center gap-3 rounded-xl border border-border/40 bg-background p-5 text-center">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="absolute top-2 right-2 size-7 p-0 text-muted-foreground hover:text-foreground"
+                        aria-label={`Edit ${card.role}`}
+                      >
+                        <Pencil className="size-3.5" />
+                      </Button>
+                      <div className="size-12 rounded-full bg-muted flex items-center justify-center shrink-0">
+                        <span className="text-body font-semibold text-muted-foreground">{initials}</span>
+                      </div>
+                      <div>
+                        <p className="text-body font-semibold text-foreground leading-tight">{card.name}</p>
+                        <p className="text-body-sm text-muted-foreground mt-0.5">{card.role}</p>
+                      </div>
+                      {(card.empId || card.code) && (
+                        <div className="flex items-center justify-center gap-1.5 w-full border-t border-border/40 pt-3">
+                          <span className="font-mono text-caption font-semibold text-muted-foreground/70">{card.empId ?? card.code}</span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+
+            if (intermediaryCards.length === 0 && rmCards.length === 0) return null;
 
             return (
-              <div className="flex flex-col gap-3">
-                <p className="text-body font-semibold text-foreground">Intermediary Details</p>
-                <div className={cn('grid gap-3', ints.length > 1 ? 'grid-cols-2' : 'grid-cols-1')} style={ints.length <= 1 ? { maxWidth: 320 } : undefined}>
-                  {ints.map((int, i) => {
-                    return (
-                      <div key={i} className="rounded-lg border border-border/30 bg-muted/5 px-3 py-2.5 flex items-start gap-2 transition-colors">
-                        <div className="flex flex-col gap-0.5 flex-1 min-w-0">
-                          <p className="text-caption-sm text-muted-foreground">{int.role}</p>
-                          <p className="text-body-sm font-semibold text-foreground leading-snug">{int.name}</p>
-                          {int.code && (
-                            <p className="font-mono text-caption-sm text-muted-foreground/70 mt-0.5">{int.code}</p>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-1 shrink-0 mt-0.5">
-                          <Button variant="ghost" size="sm" className="size-7 p-0 text-muted-foreground hover:text-foreground">
-                            <Pencil className="size-3.5" />
-                          </Button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+              <div className="flex flex-col gap-5">
+                {intermediaryCards.length > 0 && (
+                  <div className="flex flex-col gap-3">
+                    <p className="text-body font-semibold text-foreground">Intermediary</p>
+                    {renderCards(intermediaryCards)}
+                  </div>
+                )}
+
+                {rmCards.length > 0 && (
+                  <div className="flex flex-col gap-3">
+                    <p className="text-body font-semibold text-foreground">Relationship Managers (RMs)</p>
+                    {renderCards(rmCards)}
+                  </div>
+                )}
               </div>
             );
           })()}

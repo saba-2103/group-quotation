@@ -25,11 +25,21 @@ export interface DataFixOutcome {
  * a DATA_FIX resolves (FIXED) or exhausts (EXHAUSTED).
  */
 export interface MemberFixOverride {
-  route: 'RESOLVED' | 'FAILED';
+  route: 'RESOLVED' | 'RESOLVED_AT_BASE' | 'FAILED';
   classification?: 'STP' | 'NSTP';
   premium?: number;
   openItemsCount: number;
   repairRoundsUsed: number;
+}
+
+interface UwApprovalSimulationInput {
+  memberRef: string;
+  premium?: number;
+}
+
+interface RepairSimulationInput {
+  memberRef: string;
+  premium?: number;
 }
 
 interface DataFixStoreState {
@@ -55,6 +65,29 @@ interface DataFixStoreState {
     cap: number,
     resultPremium?: number,
   ) => Promise<DataFixOutcome>;
+
+  /**
+   * Immediately resolve a DATA_FIX row when client-side format checks pass.
+   * This bypasses simulated re-check rounds and moves member to STP/RESOLVED.
+   */
+  resolveFixByFormat: (
+    requirementId: string,
+    memberRef: string,
+    value: string,
+    resultPremium?: number,
+  ) => DataFixOutcome;
+
+  /**
+   * Bulk simulation for UW approval: move review-lane members to
+   * RESOLVED_AT_BASE with NSTP classification.
+   */
+  simulateUwApprovalToNstpResolved: (members: UwApprovalSimulationInput[]) => void;
+
+  /**
+   * Bulk simulation for repair completion: move repair-lane members to
+   * RESOLVED with STP classification.
+   */
+  simulateRepairToStpResolved: (members: RepairSimulationInput[]) => void;
 
   getOutcome: (requirementId: string) => DataFixOutcome | undefined;
 }
@@ -143,6 +176,73 @@ export const useDataFixStore = create<DataFixStoreState>((set, get) => ({
     }
 
     return outcome;
+  },
+
+  resolveFixByFormat: (requirementId, memberRef, value, resultPremium) => {
+    const prev = get().outcomes[requirementId];
+    const roundsUsed = Math.max(1, prev?.roundsUsed ?? 0);
+    const roundsCap = prev?.roundsCap ?? 3;
+    const premium = resultPremium ?? 1_800;
+    const outcome: DataFixOutcome = {
+      phase: 'FIXED',
+      roundsUsed,
+      roundsCap,
+      lastSubmittedValue: value,
+      resultClassification: 'STP',
+      resultPremium: premium,
+    };
+
+    set((s) => ({
+      outcomes: { ...s.outcomes, [requirementId]: outcome },
+      memberOverrides: {
+        ...s.memberOverrides,
+        [memberRef]: {
+          route: 'RESOLVED',
+          classification: 'STP',
+          premium,
+          openItemsCount: 0,
+          repairRoundsUsed: roundsUsed,
+        },
+      },
+    }));
+
+    return outcome;
+  },
+
+  simulateUwApprovalToNstpResolved: (members) => {
+    if (!members.length) return;
+    set((s) => {
+      const nextOverrides = { ...s.memberOverrides };
+      for (const m of members) {
+        const prev = s.memberOverrides[m.memberRef];
+        nextOverrides[m.memberRef] = {
+          route: 'RESOLVED_AT_BASE',
+          classification: 'NSTP',
+          premium: m.premium ?? prev?.premium,
+          openItemsCount: 0,
+          repairRoundsUsed: prev?.repairRoundsUsed ?? 0,
+        };
+      }
+      return { memberOverrides: nextOverrides };
+    });
+  },
+
+  simulateRepairToStpResolved: (members) => {
+    if (!members.length) return;
+    set((s) => {
+      const nextOverrides = { ...s.memberOverrides };
+      for (const m of members) {
+        const prev = s.memberOverrides[m.memberRef];
+        nextOverrides[m.memberRef] = {
+          route: 'RESOLVED',
+          classification: 'STP',
+          premium: m.premium ?? prev?.premium ?? 1_800,
+          openItemsCount: 0,
+          repairRoundsUsed: prev?.repairRoundsUsed ?? 0,
+        };
+      }
+      return { memberOverrides: nextOverrides };
+    });
   },
 
   getOutcome: (requirementId) => get().outcomes[requirementId],

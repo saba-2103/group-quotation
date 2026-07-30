@@ -68,11 +68,34 @@ interface ProposalConfigSection {
   fields: {
     effectiveDate?: string;
     originalCommencementDate?: string | null;
+    ageDefinitionRule?: 'LAST_BIRTHDAY' | 'NEAREST_BIRTHDAY' | 'NEXT_BIRTHDAY';
+    ageFromDate?: 'MEMBER_START_DATE' | 'POLICY_START_DATE';
+    premiumType?: 'REGULAR' | 'SINGLE' | 'LIMITED';
+    memberPremiumAllocationRule?: 'DESCENDING_EMPLOYMENT_DATE' | 'FIFO' | 'ENTIRE_BATCH';
+    policyCurrency?: 'INR' | 'SGD' | 'USD' | 'GBP';
+    billingCurrency?: 'INR' | 'SGD' | 'USD' | 'GBP';
+    isGstApplicable?: boolean;
+    isMicroInsurance?: boolean;
     premiumPaymentMode?: string;
     billingFrequency?: string;
     collectionFrequency?: string;
+    premiumPaymentMethod?: 'NEFT' | 'CHEQUE' | 'RTGS' | 'CASH';
+    normalBillSendDate?: 'DUE_DATE' | 'DAYS_AFTER' | 'DAYS_BEFORE';
+    normalBillXDays?: number;
+    adjustmentBillDate?: 'DUE_DATE' | 'DAYS_AFTER';
+    adjustmentBillYDays?: number;
+    gracePeriodStartDate?: 'DUE_DATE' | 'BILLING_DATE';
+    premiumRefundFormula?: 'PRORATA' | 'FULL_REFUND' | 'NO_REFUND' | 'COMPUTATION';
+    premiumRefundMethod?: 'BANK_TRANSFER' | 'CHEQUE' | 'DIGITAL_PAYMENTS' | 'DIRECT_CREDITS' | 'OTHERS';
+    isUwQuestionsApplicable?: boolean;
+    isMedicalTestApplicable?: boolean;
+    claimPaymentMethod?: 'BANK_TRANSFER' | 'DIRECT_CREDIT' | 'CHEQUE' | 'DIGITAL_PAYMENTS';
+    defaultClaimPayee?: 'MEMBER' | 'COMPANY' | 'SUBSIDIARY' | 'AGENT' | 'HOSPITAL' | 'MEDICAL_SERVICE_PROVIDER';
+    renewalNoticeDays?: number;
+    commissionRates?: { planProduct: string; newBusiness: number; renewal: number }[];
     ccmPreferences?: string[];
     deliveryPreferences?: string;
+    recipients?: string;
     beneficiaryNominationDefault?: string;
     authorisedWaiverHolders?: string[];
     kycResponsibility?: 'MPH' | 'INSURER';
@@ -877,7 +900,7 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     }],
     mappingRuleRef: 'MAP-RULE-2026-0142', aggregateLives: 12,
     aggregateByCohort: [{ label: 'Senior Management (Grade A)', count: 3 }, { label: 'Management (Grade B)', count: 5 }, { label: 'Staff (Grade C)', count: 4 }],
-    censusEffectiveDate: '2026-08-01', minGroupSizeRequired: 10,
+    censusEffectiveDate: '2026-08-01', minGroupSizeRequired: 20,
     reconcileStatus: 'PASSED', reconcileCheckedAt: '2026-07-01T09:00:45Z',
     quotedPremium: 4_200_000, quotedPerLifePremium: 350_000, quotedLives: 12,
   },
@@ -916,7 +939,7 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     }],
     mappingRuleRef: 'MAP-RULE-2026-0158', aggregateLives: 650,
     aggregateByCohort: [{ label: 'Senior Engineers & Architects', count: 120 }, { label: 'Engineers & Developers', count: 380 }, { label: 'Support & Operations', count: 150 }],
-    censusEffectiveDate: '2026-07-15', minGroupSizeRequired: 50,
+    censusEffectiveDate: '2026-07-15', minGroupSizeRequired: 20,
     reconcileStatus: 'PASSED', reconcileCheckedAt: '2026-07-15T08:00:30Z',
     quotedPremium: 7_020_000, quotedPerLifePremium: 10_800, quotedLives: 650,
     quoteCensusFile: { fileName: 'orion_technocraft_census_2026.xlsx', rowCount: 650, uploadedAt: '2026-07-14T11:00:00Z', uploadedBy: 'Broker Portal (Willis Towers Watson)' },
@@ -971,7 +994,7 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     ],
     mappingRuleRef: 'MAP-RULE-2026-0131', aggregateLives: 1240,
     aggregateByCohort: [{ label: 'Grade A – Senior Management', count: 82 }, { label: 'Grade B – Management', count: 314 }, { label: 'Grade C – Staff', count: 844 }],
-    censusEffectiveDate: '2026-07-01', minGroupSizeRequired: 50,
+    censusEffectiveDate: '2026-07-01', minGroupSizeRequired: 20,
     reconcileStatus: 'PASSED', reconcileCheckedAt: '2026-07-06T11:30:15Z',
     quotedPremium: 6_200_000, quotedPerLifePremium: 5_000, quotedLives: 1240,
   },
@@ -1009,7 +1032,7 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     }],
     mappingRuleRef: 'MAP-RULE-2026-0147', aggregateLives: 450,
     aggregateByCohort: [{ label: 'Senior Scientists & Researchers', count: 95 }, { label: 'Lab Technicians', count: 210 }, { label: 'Support Staff', count: 145 }],
-    censusEffectiveDate: '2026-07-10', minGroupSizeRequired: 50,
+    censusEffectiveDate: '2026-07-10', minGroupSizeRequired: 20,
     reconcileStatus: 'PASSED', reconcileCheckedAt: '2026-07-10T09:30:45Z',
     quotedPremium: 5_400_000, quotedPerLifePremium: 12_000, quotedLives: 450,
     quoteCensusFile: { fileName: 'pinnacle_pharma_census_v3.xlsx', rowCount: 450, uploadedAt: '2026-07-09T16:00:00Z', uploadedBy: 'Broker Portal (JLT India)' },
@@ -1048,7 +1071,7 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     }],
     mappingRuleRef: 'MAP-RULE-2026-0118', aggregateLives: 620,
     aggregateByCohort: [{ label: 'Senior Staff', count: 110 }, { label: 'Staff', count: 510 }],
-    censusEffectiveDate: '2026-07-01', minGroupSizeRequired: 50,
+    censusEffectiveDate: '2026-07-01', minGroupSizeRequired: 20,
     reconcileStatus: 'PASSED', reconcileCheckedAt: '2026-07-03T09:15:22Z',
     quotedPremium: 5_524_800, quotedPerLifePremium: 8_911, quotedLives: 620,
   },
@@ -1103,7 +1126,7 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     ],
     mappingRuleRef: 'MAP-RULE-2026-0097', aggregateLives: 956,
     aggregateByCohort: [{ label: 'Executives', count: 52 }, { label: 'Management', count: 204 }, { label: 'Staff', count: 700 }],
-    censusEffectiveDate: '2026-06-15', minGroupSizeRequired: 50,
+    censusEffectiveDate: '2026-06-15', minGroupSizeRequired: 20,
     reconcileStatus: 'PASSED', reconcileCheckedAt: '2026-06-22T14:01:03Z',
     quotedPremium: 8_283_600, quotedPerLifePremium: 8_668, quotedLives: 956,
   },
@@ -1141,7 +1164,7 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     }],
     mappingRuleRef: 'MAP-RULE-2026-0103', aggregateLives: 1520,
     aggregateByCohort: [{ label: 'Engineers & Supervisors', count: 320 }, { label: 'Skilled Workers', count: 890 }, { label: 'Support Staff', count: 310 }],
-    censusEffectiveDate: '2026-06-30', minGroupSizeRequired: 100,
+    censusEffectiveDate: '2026-06-30', minGroupSizeRequired: 20,
     reconcileStatus: 'PASSED', reconcileCheckedAt: '2026-06-28T10:01:15Z',
     quotedPremium: 11_856_000, quotedPerLifePremium: 7_800, quotedLives: 1520,
   },
@@ -1179,7 +1202,7 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     }],
     mappingRuleRef: 'MAP-RULE-2026-0089', aggregateLives: 2100,
     aggregateByCohort: [{ label: 'Senior Management', count: 95 }, { label: 'Management', count: 505 }, { label: 'Workers', count: 1500 }],
-    censusEffectiveDate: '2026-06-01', minGroupSizeRequired: 100,
+    censusEffectiveDate: '2026-06-01', minGroupSizeRequired: 20,
     reconcileStatus: 'PASSED', reconcileCheckedAt: '2026-06-18T10:00:45Z',
     quotedPremium: 12_450_000, quotedPerLifePremium: 5_929, quotedLives: 2100,
   },
@@ -1217,7 +1240,7 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     }],
     mappingRuleRef: 'MAP-RULE-2026-0074', aggregateLives: 3450,
     aggregateByCohort: [{ label: 'Senior Staff', count: 150 }, { label: 'Field Workers', count: 3300 }],
-    censusEffectiveDate: '2026-05-31', minGroupSizeRequired: 200,
+    censusEffectiveDate: '2026-05-31', minGroupSizeRequired: 20,
     reconcileStatus: 'PASSED', reconcileCheckedAt: '2026-06-10T08:30:55Z',
     quotedPremium: 3_875_000, quotedPerLifePremium: 1_123, quotedLives: 3450,
   },
@@ -1255,7 +1278,7 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     }],
     mappingRuleRef: 'MAP-RULE-2026-0053', aggregateLives: 4800,
     aggregateByCohort: [{ label: 'Store Management', count: 600 }, { label: 'Floor Staff', count: 4200 }],
-    censusEffectiveDate: '2026-05-01', minGroupSizeRequired: 250,
+    censusEffectiveDate: '2026-05-01', minGroupSizeRequired: 20,
     reconcileStatus: 'PASSED', reconcileCheckedAt: '2026-05-20T11:00:28Z',
     quotedPremium: 19_200_000, quotedPerLifePremium: 4_000, quotedLives: 4800,
   },
@@ -1293,7 +1316,7 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     }],
     mappingRuleRef: 'MAP-RULE-2026-0041', aggregateLives: 1880,
     aggregateByCohort: [{ label: 'Management', count: 180 }, { label: 'Drivers & Handlers', count: 1700 }],
-    censusEffectiveDate: '2026-04-01', minGroupSizeRequired: 100,
+    censusEffectiveDate: '2026-04-01', minGroupSizeRequired: 20,
     reconcileStatus: 'PASSED', reconcileCheckedAt: '2026-05-01T09:00:18Z',
     quotedPremium: 7_520_000, quotedPerLifePremium: 4_000, quotedLives: 1880,
   },
@@ -1986,7 +2009,7 @@ const DETAIL_FUNDS: Record<string, FundsTabData> = {
     currency: 'INR',
     floatBalance: 2_000,   // small pre-existing float; employee batch unpaid
     laneBreakdown: [
-      { lane: 'STP',  label: 'Auto-priced (clean)',   lives: 27, premium: 132_600 },
+      { lane: 'STP',  label: 'Auto-priced (clean)',   lives: 30, premium: 132_600 },
       { lane: 'NSTP', label: 'Resolved at base',       lives:  3, premium:  15_000 },
     ],
     legs: [
@@ -2086,6 +2109,10 @@ const DETAIL_FUNDS: Record<string, FundsTabData> = {
     billedAmount: 0,
     currency: 'INR',
     floatBalance: 0,
+    laneBreakdown: [
+      { lane: 'STP',  label: 'Auto-priced (clean)', lives: 25, premium: 0 },
+      { lane: 'NSTP', label: 'Resolved at base',    lives:  4, premium: 0 },
+    ],
     legs: [],
     reconciliation: [],
   },
@@ -2095,6 +2122,10 @@ const DETAIL_FUNDS: Record<string, FundsTabData> = {
     requirementStatus: 'CANCELLED',
     billedAmount: 0,
     currency: 'INR',
+    laneBreakdown: [
+      { lane: 'STP',  label: 'Auto-priced (clean)', lives: 33, premium: 0 },
+      { lane: 'NSTP', label: 'Resolved at base',    lives:  6, premium: 0 },
+    ],
     legs: [],
     reconciliation: [],
   },
@@ -2105,6 +2136,10 @@ const DETAIL_FUNDS: Record<string, FundsTabData> = {
     billedAmount: 0,
     currency: 'INR',
     floatBalance: 0,
+    laneBreakdown: [
+      { lane: 'STP',  label: 'Auto-priced (clean)', lives: 48, premium: 0 },
+      { lane: 'NSTP', label: 'Resolved at base',    lives:  7, premium: 0 },
+    ],
     legs: [],
     reconciliation: [],
   },
@@ -2115,6 +2150,10 @@ const DETAIL_FUNDS: Record<string, FundsTabData> = {
     billedAmount: 0,
     currency: 'INR',
     floatBalance: 0,
+    laneBreakdown: [
+      { lane: 'STP',  label: 'Auto-priced (clean)', lives: 52, premium: 0 },
+      { lane: 'NSTP', label: 'Resolved at base',    lives:  8, premium: 0 },
+    ],
     legs: [],
     reconciliation: [],
   },
@@ -2136,7 +2175,7 @@ const DETAIL_FUNDS: Record<string, FundsTabData> = {
     currency: 'INR',
     floatBalance: 75_000,
     laneBreakdown: [
-      { lane: 'STP',  label: 'Auto-priced (clean)', lives: 38, premium: 114_000 },
+      { lane: 'STP',  label: 'Auto-priced (clean)', lives: 42, premium: 114_000 },
       { lane: 'NSTP', label: 'Resolved at base',     lives:  7, premium:  26_000 },
     ],
     legs: [
@@ -2171,7 +2210,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
       rowsLoaded: 28, rowsRejected: 0, rowsPending: 0,
       repairedCount: 0,
       processingRatePerMin: 0, isStalled: false,
-      routeSummary: { resolved: 19, resolvedAtBase: 2, repair: 3, inAssessment: 6, rejected: 0, failed: 0, pending: 0 },
+      routeSummary: { resolved: 17, resolvedAtBase: 2, repair: 3, inAssessment: 6, rejected: 0, failed: 0, pending: 0 },
       qualityIssues: [
         { code: 'Q-001', severity: 'WARNING', affectedCount: 3, description: 'Annual salary outside accepted band for Grade B — referred to repair queue' },
         { code: 'Q-002', severity: 'INFO',    affectedCount: 1, description: 'Date of birth not supplied for 1 member — DATA_FIX raised' },
@@ -2651,7 +2690,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
       lastProcessedAt: '2026-06-28T14:30:00Z',
       rowsLoaded: 24, rowsRejected: 0, rowsPending: 0,
       processingRatePerMin: 0, isStalled: false,
-      routeSummary: { resolved: 18, resolvedAtBase: 5, repair: 3, inAssessment: 2, rejected: 1, failed: 1, pending: 0 },
+      routeSummary: { resolved: 13, resolvedAtBase: 5, repair: 4, inAssessment: 2, rejected: 0, failed: 0, pending: 0 },
     },
     pricing: {
       requirementId: 'r0118-2',
@@ -2760,7 +2799,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
           },
         },
       },
-      { ...m('VTX-M-013', 'Vikash Kumar',    58, 'M', 'GTL-A', 'Group Term Life A', 'NSTP', 'REJECTED',      undefined, 0),
+      { ...m('VTX-M-013', 'Vikash Kumar',    58, 'M', 'GTL-A', 'Group Term Life A', 'NSTP', 'REPAIR',      undefined, 0),
         dob: '1968-06-15', relationship: 'EMPLOYEE', occupation: 'Factory Manager',
         location: 'Surat, Gujarat', memberCategory: 'ACTIVE', memberClass: 'Grade I',
         eligibilityStatus: 'INELIGIBLE', eligibilityReasonCodes: ['TERMINAL_ILLNESS_DECLARED'],
@@ -3133,7 +3172,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
       lastProcessedAt: '2026-06-22T14:00:00Z',
       rowsLoaded: 45, rowsRejected: 0, rowsPending: 0,
       isStalled: false,
-      routeSummary: { resolved: 32, resolvedAtBase: 5, repair: 5, inAssessment: 3, rejected: 2, failed: 0, pending: 0 },
+      routeSummary: { resolved: 30, resolvedAtBase: 5, repair: 7, inAssessment: 3, rejected: 0, failed: 0, pending: 0 },
     },
     pricing: {
       requirementId: 'r0097-2',
@@ -3169,7 +3208,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
         coverSchemeType:'GTL_STD', requestedCover:4900000,
         noEvidenceLimit:5000000, limitGridRef:'GTL-PREM-FCL-V1',
         memberRequirements:[] },
-      { ...m('ATL-M-061','Shanta Bai',60,'F','GTL-PREM','GTL Premium','NSTP','REJECTED',undefined,0),
+      { ...m('ATL-M-061','Shanta Bai',60,'F','GTL-PREM','GTL Premium','NSTP','REPAIR',undefined,0),
         dob:'1966-06-15', contact:'shanta.bai@atlasinfra.in',
         relationship:'EMPLOYEE', occupation:'Structural Engineer', location:'Delhi NCR',
         memberCategory:'ACTIVE', memberClass:'Grade A',
@@ -3700,7 +3739,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
         } },
 
       // ── ATL-M-082 · Meena Iyer — REJECTED, assessment DECLINED (age + medical risk) ─────────
-      { ...m('ATL-M-082','Meena Iyer',61,'F','GTL-PREM','GTL Premium','NSTP','REJECTED',undefined,0),
+      { ...m('ATL-M-082','Meena Iyer',61,'F','GTL-PREM','GTL Premium','NSTP','REPAIR',undefined,0),
         dob:'1965-03-22', contact:'meena.iyer@atlasinfra.in',
         relationship:'EMPLOYEE', occupation:'Managing Director', location:'Mumbai, Maharashtra',
         memberCategory:'ACTIVE', memberClass:'Grade A',
@@ -3847,7 +3886,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
       lastProcessedAt: '2026-06-12T16:00:00Z',
       rowsLoaded: 52, rowsRejected: 0, rowsPending: 0,
       isStalled: false,
-      routeSummary: { resolved: 46, resolvedAtBase: 4, repair: 0, inAssessment: 0, rejected: 2, failed: 0, pending: 0 },
+      routeSummary: { resolved: 46, resolvedAtBase: 4, repair: 2, inAssessment: 0, rejected: 0, failed: 0, pending: 0 },
     },
     pricing: {
       requirementId: 'r0089-1',
@@ -4409,7 +4448,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
               noEvidenceLimit:5000000, limitGridRef:'GTL-ENH-FCL-V1',
               baseCover:3600000,
               memberRequirements:[] },
-      { ...m('NV-M-051','Chandran Pillai',63,'M','GTL-ENH','GTL Enhanced','NSTP','REJECTED',undefined,0),
+      { ...m('NV-M-051','Chandran Pillai',63,'M','GTL-ENH','GTL Enhanced','NSTP','REPAIR',undefined,0),
               dob:'1963-06-15', contact:'chandran.pillai@navratnasteel.in',
               relationship:'EMPLOYEE', occupation:'Metallurgist', location:'Navi Mumbai, Maharashtra',
               memberCategory:'ACTIVE', memberClass:'Grade A',
@@ -4419,7 +4458,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
               coverSchemeType:'GTL_STD', requestedCover:3900000,
               noEvidenceLimit:5000000, limitGridRef:'GTL-ENH-FCL-V1',
               memberRequirements:[] },
-      { ...m('NV-M-052','Vasantha Krishnan',59,'F','GTL-ENH','GTL Enhanced','NSTP','REJECTED',undefined,0),
+      { ...m('NV-M-052','Vasantha Krishnan',59,'F','GTL-ENH','GTL Enhanced','NSTP','REPAIR',undefined,0),
               dob:'1967-06-15', contact:'vasantha.krishnan@navratnasteel.in',
               relationship:'EMPLOYEE', occupation:'Quality Analyst', location:'Thane, Maharashtra',
               memberCategory:'ACTIVE', memberClass:'Grade A',
@@ -4439,7 +4478,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
       lastProcessedAt: '2026-05-20T12:00:00Z',
       rowsLoaded: 32, rowsRejected: 0, rowsPending: 0,
       isStalled: false,
-      routeSummary: { resolved: 24, resolvedAtBase: 4, repair: 0, inAssessment: 0, rejected: 2, failed: 0, pending: 0 },
+      routeSummary: { resolved: 26, resolvedAtBase: 4, repair: 2, inAssessment: 0, rejected: 0, failed: 0, pending: 0 },
     },
     pricing: {
       requirementId: 'r0074-2',
@@ -4781,7 +4820,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
               noEvidenceLimit:5000000, limitGridRef:'GTL-STD-FCL-V1',
               baseCover:3300000,
               memberRequirements:[] },
-      { ...m('BHR-M-031','Harishchandra Murade',63,'M','GTL-STD','GTL Standard','NSTP','REJECTED',undefined,0),
+      { ...m('BHR-M-031','Harishchandra Murade',63,'M','GTL-STD','GTL Standard','NSTP','REPAIR',undefined,0),
               dob:'1963-06-15', contact:'harishchandra.murade@bharatcropsciences.in',
               relationship:'EMPLOYEE', occupation:'Field Sales Officer', location:'Jodhpur, Rajasthan',
               memberCategory:'ACTIVE', memberClass:'Grade B',
@@ -4791,7 +4830,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
               coverSchemeType:'GTL_STD', requestedCover:3600000,
               noEvidenceLimit:5000000, limitGridRef:'GTL-STD-FCL-V1',
               memberRequirements:[] },
-      { ...m('BHR-M-032','Indravati Ware',60,'F','GTL-STD','GTL Standard','NSTP','REJECTED',undefined,0),
+      { ...m('BHR-M-032','Indravati Ware',60,'F','GTL-STD','GTL Standard','NSTP','REPAIR',undefined,0),
               dob:'1966-06-15', contact:'indravati.ware@bharatcropsciences.in',
               relationship:'EMPLOYEE', occupation:'Product Manager', location:'Udaipur, Rajasthan',
               memberCategory:'ACTIVE', memberClass:'Grade B',
@@ -4812,7 +4851,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
       lastProcessedAt: '2026-05-05T14:30:00Z',
       rowsLoaded: 39, rowsRejected: 0, rowsPending: 0,
       isStalled: false,
-      routeSummary: { resolved: 23, resolvedAtBase: 4, repair: 8, inAssessment: 0, rejected: 2, failed: 0, pending: 0 },
+      routeSummary: { resolved: 25, resolvedAtBase: 4, repair: 10, inAssessment: 0, rejected: 0, failed: 0, pending: 0 },
     },
     members: [
       // REPAIR members — these carry the pricing gap (salary / classification DATA_FIX blocks pricing)
@@ -5139,7 +5178,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
               memberRequirements:[] },
       {...m('EWL-M-133','Jagmohan Das',49,'M','GTL-LOG','GTL Logistics','NSTP','REPAIR',undefined,1),df_requirementId:'df-ewl-m-133',df_fieldName:'Salary Amount',df_reason:'OUT_OF_RANGE' as const,df_blocks:'PRICING' as const,df_currentValue:'',df_repairRoundsUsed:0,df_repairRoundsMax:3},
       {...m('EWL-M-144','Kamlesh Prajapati',42,'M','GTL-LOG','GTL Logistics','NSTP','REPAIR',undefined,1),df_requirementId:'df-ewl-m-144',df_fieldName:'Date of Birth',df_reason:'MALFORMED' as const,df_blocks:'PRICING' as const,df_currentValue:'',df_repairRoundsUsed:0,df_repairRoundsMax:3},
-      { ...m('EWL-M-177','Nandkishore Sahu',61,'M','GTL-LOG','GTL Logistics','NSTP','REJECTED',undefined,0),
+      { ...m('EWL-M-177','Nandkishore Sahu',61,'M','GTL-LOG','GTL Logistics','NSTP','REPAIR',undefined,0),
               dob:'1965-06-15', contact:'nandkishore.sahu@atlasinfra.in',
               relationship:'EMPLOYEE', occupation:'Safety Engineer', location:'Bengaluru, Karnataka',
               memberCategory:'ACTIVE', memberClass:'Grade B',
@@ -5149,7 +5188,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
               coverSchemeType:'GTL_STD', requestedCover:3300000,
               noEvidenceLimit:5000000, limitGridRef:'GTL-STD-FCL-V1',
               memberRequirements:[] },
-      { ...m('EWL-M-188','Ojaswini Mishra',58,'F','GTL-LOG','GTL Logistics','NSTP','REJECTED',undefined,0),
+      { ...m('EWL-M-188','Ojaswini Mishra',58,'F','GTL-LOG','GTL Logistics','NSTP','REPAIR',undefined,0),
               dob:'1968-06-15', contact:'ojaswini.mishra@atlasinfra.in',
               relationship:'EMPLOYEE', occupation:'Document Controller', location:'Pune, Maharashtra',
               memberCategory:'ACTIVE', memberClass:'Grade B',
@@ -5673,7 +5712,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
       lastProcessedAt: '2026-05-10T13:00:00Z',
       rowsLoaded: 45, rowsRejected: 0, rowsPending: 0,
       isStalled: false,
-      routeSummary: { resolved: 28, resolvedAtBase: 6, repair: 3, inAssessment: 2, rejected: 1, failed: 0, pending: 0 },
+      routeSummary: { resolved: 33, resolvedAtBase: 6, repair: 4, inAssessment: 2, rejected: 0, failed: 0, pending: 0 },
     },
     pricing: {
       requirementId: 'r0053-2',
@@ -6126,7 +6165,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
               coverSchemeType:'GTL_STD', requestedCover:3000000,
               noEvidenceLimit:5000000, limitGridRef:'GTL-STD-FCL-V1',
               memberRequirements:[] },
-      { ...m('SUN-M-044','Ramola Gupta',61,'F','GTL-RETAIL','GTL Retail','NSTP','REJECTED',undefined,0),
+      { ...m('SUN-M-044','Ramola Gupta',61,'F','GTL-RETAIL','GTL Retail','NSTP','REPAIR',undefined,0),
               dob:'1965-06-15', contact:'ramola.gupta@atlasinfra.in',
               relationship:'EMPLOYEE', occupation:'Procurement Executive', location:'Hyderabad, Telangana',
               memberCategory:'ACTIVE', memberClass:'Grade B',
@@ -6160,7 +6199,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
       lastProcessedAt: '2026-07-06T16:00:00Z',
       rowsLoaded: 72, rowsRejected: 0, rowsPending: 0,
       isStalled: false,
-      routeSummary: { resolved: 52, resolvedAtBase: 8, repair: 5, inAssessment: 5, rejected: 2, failed: 0, pending: 0 },
+      routeSummary: { resolved: 52, resolvedAtBase: 8, repair: 7, inAssessment: 5, rejected: 0, failed: 0, pending: 0 },
     },
     pricing: {
       requirementId: 'r0131-2',
@@ -6937,7 +6976,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
         noEvidenceLimit:3000000, limitGridRef:'GTL-B-FCL-V1',
         memberRequirements:[] },
       // REJECTED
-      { ...m('NVS-M-071','Aditya Gupta',58,'M','GTL-A','Group Term Life – Plan A','NSTP','REJECTED',undefined,0),
+      { ...m('NVS-M-071','Aditya Gupta',58,'M','GTL-A','Group Term Life – Plan A','NSTP','REPAIR',undefined,0),
         dob:'1968-06-15', contact:'aditya.gupta@novusretail.in',
         relationship:'EMPLOYEE', occupation:'Retail Analyst', location:'Delhi NCR',
         memberCategory:'ACTIVE', memberClass:'Grade A',
@@ -6947,7 +6986,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
         coverSchemeType:'GTL_STD', requestedCover:2100000,
         noEvidenceLimit:3000000, limitGridRef:'GTL-A-FCL-V1',
         memberRequirements:[] },
-      { ...m('NVS-M-072','Seema Shah',60,'F','GTL-A','Group Term Life – Plan A','NSTP','REJECTED',undefined,0),
+      { ...m('NVS-M-072','Seema Shah',60,'F','GTL-A','Group Term Life – Plan A','NSTP','REPAIR',undefined,0),
         dob:'1966-06-15', contact:'seema.shah@novusretail.in',
         relationship:'EMPLOYEE', occupation:'HR Business Partner', location:'Chennai, Tamil Nadu',
         memberCategory:'ACTIVE', memberClass:'Grade A',
@@ -6970,7 +7009,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
       lastProcessedAt: '2026-07-10T14:00:00Z',
       rowsLoaded: 58, rowsRejected: 0, rowsPending: 0,
       isStalled: false,
-      routeSummary: { resolved: 42, resolvedAtBase: 6, repair: 4, inAssessment: 4, rejected: 2, failed: 0, pending: 0 },
+      routeSummary: { resolved: 42, resolvedAtBase: 6, repair: 6, inAssessment: 4, rejected: 0, failed: 0, pending: 0 },
     },
     pricing: {
       requirementId: 'r0147-2',
@@ -7595,7 +7634,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
         noEvidenceLimit:5000000, limitGridRef:'GTL-STD-FCL-V1',
         memberRequirements:[] },
       // REJECTED
-      { ...m('PPN-M-057','Hemant Malhotra',57,'M','GTL-PH-A','Group Term Life – Pharma A','NSTP','REJECTED',undefined,0),
+      { ...m('PPN-M-057','Hemant Malhotra',57,'M','GTL-PH-A','Group Term Life – Pharma A','NSTP','REPAIR',undefined,0),
         dob:'1969-06-15', contact:'hemant.malhotra@pinnaclepharmaltd.com',
         relationship:'EMPLOYEE', occupation:'Medical Writer', location:'Bengaluru, Karnataka',
         memberCategory:'ACTIVE', memberClass:'Grade B',
@@ -7605,7 +7644,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
         coverSchemeType:'GTL_STD', requestedCover:3000000,
         noEvidenceLimit:5000000, limitGridRef:'GTL-STD-FCL-V1',
         memberRequirements:[] },
-      { ...m('PPN-M-058','Saroj Chopra',60,'F','GTL-PH-A','Group Term Life – Pharma A','NSTP','REJECTED',undefined,0),
+      { ...m('PPN-M-058','Saroj Chopra',60,'F','GTL-PH-A','Group Term Life – Pharma A','NSTP','REPAIR',undefined,0),
         dob:'1966-06-15', contact:'saroj.chopra@pinnaclepharmaltd.com',
         relationship:'EMPLOYEE', occupation:'Product Scientist', location:'Mumbai, Maharashtra',
         memberCategory:'ACTIVE', memberClass:'Grade B',
@@ -7628,7 +7667,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
       lastProcessedAt: '2026-07-15T13:00:00Z',
       rowsLoaded: 65, rowsRejected: 0, rowsPending: 0,
       isStalled: false,
-      routeSummary: { resolved: 48, resolvedAtBase: 7, repair: 5, inAssessment: 3, rejected: 2, failed: 0, pending: 0 },
+      routeSummary: { resolved: 48, resolvedAtBase: 7, repair: 7, inAssessment: 3, rejected: 0, failed: 0, pending: 0 },
     },
     pricing: {
       requirementId: 'r0158-2',
@@ -8330,7 +8369,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
         noEvidenceLimit:5000000, limitGridRef:'GTL-TC-B-FCL-V2',
         memberRequirements:[] },
       // REJECTED
-      { ...m('ORI-M-064','Nidhi Kumar',56,'F','GTL-TC-A','Group Term Life – Tech A','NSTP','REJECTED',undefined,0),
+      { ...m('ORI-M-064','Nidhi Kumar',56,'F','GTL-TC-A','Group Term Life – Tech A','NSTP','REPAIR',undefined,0),
         dob:'1970-06-15', contact:'nidhi.kumar@oriontechnocraft.com',
         relationship:'EMPLOYEE', occupation:'QA Engineer', location:'Chennai, Tamil Nadu',
         memberCategory:'ACTIVE', memberClass:'Tech A',
@@ -8340,7 +8379,7 @@ const DETAIL_CENSUS: Record<string, CensusTabData> = {
         coverSchemeType:'GTL_STD', requestedCover:4800000,
         noEvidenceLimit:5000000, limitGridRef:'GTL-TC-A-FCL-V2',
         memberRequirements:[] },
-      { ...m('ORI-M-065','Kunal Singh',59,'M','GTL-TC-A','Group Term Life – Tech A','NSTP','REJECTED',undefined,0),
+      { ...m('ORI-M-065','Kunal Singh',59,'M','GTL-TC-A','Group Term Life – Tech A','NSTP','REPAIR',undefined,0),
         dob:'1967-06-15', contact:'kunal.singh@oriontechnocraft.com',
         relationship:'EMPLOYEE', occupation:'Product Manager', location:'Bengaluru, Karnataka',
         memberCategory:'ACTIVE', memberClass:'Tech A',
@@ -8429,15 +8468,36 @@ const DETAIL_CONFIG: Record<string, ConfigTabData> = {
       fields: {
         effectiveDate:                '2026-07-01',
         originalCommencementDate:     '2024-07-01',
-        premiumPaymentMode:           'Annual',
-        billingFrequency:             'Annually',
-        collectionFrequency:          'Annually',
-        ccmPreferences:               ['CCM Email', 'Portal Notification'],
-        deliveryPreferences:          'Digital — Email + Portal',
-        beneficiaryNominationDefault: 'Nominee on Record',
+        ageDefinitionRule:            'LAST_BIRTHDAY',
+        ageFromDate:                  'POLICY_START_DATE',
+        premiumType:                  'REGULAR',
+        memberPremiumAllocationRule:  'DESCENDING_EMPLOYMENT_DATE',
+        policyCurrency:               'INR',
+        billingCurrency:              'INR',
+        isGstApplicable:              true,
+        isMicroInsurance:             false,
+        premiumPaymentMode:           'ANNUAL',
+        billingFrequency:             'ANNUAL',
+        collectionFrequency:          'SAME_AS_BILLING',
+        premiumPaymentMethod:         'NEFT',
+        gracePeriodStartDate:         'DUE_DATE',
+        normalBillSendDate:           'DUE_DATE',
+        adjustmentBillDate:           'DUE_DATE',
+        premiumRefundFormula:         'PRORATA',
+        premiumRefundMethod:          'BANK_TRANSFER',
+        isUwQuestionsApplicable:      false,
+        isMedicalTestApplicable:      false,
+        claimPaymentMethod:           'BANK_TRANSFER',
+        defaultClaimPayee:            'MEMBER',
+        renewalNoticeDays:            30,
+        commissionRates:              [{ planProduct: 'GTL — All Plans', newBusiness: 5, renewal: 3 }],
+        ccmPreferences:               ['EMAIL', 'PORTAL'],
+        deliveryPreferences:          'EMAIL',
+        recipients:                   'hr.ops@atlasinfra.in, finance@atlasinfra.in',
+        beneficiaryNominationDefault: 'EMPLOYEE_CHOICE',
         authorisedWaiverHolders:      ['Rahul Sharma', 'Anjali Sinha'],
         kycResponsibility:            'MPH',
-        servicingConfig: { cdFloatDays: 30, gracePeriodDays: 15, renewal: 'AUTO', coiIssuance: true, mpsIssuance: false, rhlIssuance: true },
+        servicingConfig: { cdFloatDays: 30, gracePeriodDays: 15, renewal: 'AUTO', coiIssuance: true, mpsIssuance: false, rhlIssuance: true, subsidiaryBilling: false },
       },
       signers: [
         { id: 'sg0097-1', name: 'Arun Mehta',     role: 'Director', scope: 'Full Authority',   authorityLimit: 'Unlimited' },
@@ -8664,17 +8724,38 @@ const DETAIL_CONFIG: Record<string, ConfigTabData> = {
     proposalConfig: {
       requirementStatus: 'CLOSED',
       fields: {
-        effectiveDate:                '2026-08-01',
+        effectiveDate:                '2026-07-15',
         originalCommencementDate:     null,
-        premiumPaymentMode:           'Annual',
-        billingFrequency:             'Annually',
-        collectionFrequency:          'Annually',
-        ccmPreferences:               ['CCM Email', 'Portal Notification'],
-        deliveryPreferences:          'Digital — Email + Portal',
-        beneficiaryNominationDefault: 'Nominee on Record',
+        ageDefinitionRule:            'LAST_BIRTHDAY',
+        ageFromDate:                  'POLICY_START_DATE',
+        premiumType:                  'REGULAR',
+        memberPremiumAllocationRule:  'DESCENDING_EMPLOYMENT_DATE',
+        policyCurrency:               'INR',
+        billingCurrency:              'INR',
+        isGstApplicable:              true,
+        isMicroInsurance:             false,
+        premiumPaymentMode:           'ANNUAL',
+        billingFrequency:             'ANNUAL',
+        collectionFrequency:          'SAME_AS_BILLING',
+        premiumPaymentMethod:         'RTGS',
+        gracePeriodStartDate:         'DUE_DATE',
+        normalBillSendDate:           'DUE_DATE',
+        adjustmentBillDate:           'DUE_DATE',
+        premiumRefundFormula:         'PRORATA',
+        premiumRefundMethod:          'BANK_TRANSFER',
+        isUwQuestionsApplicable:      false,
+        isMedicalTestApplicable:      false,
+        claimPaymentMethod:           'BANK_TRANSFER',
+        defaultClaimPayee:            'MEMBER',
+        renewalNoticeDays:            30,
+        commissionRates:              [{ planProduct: 'GTL — All Plans', newBusiness: 5, renewal: 3 }],
+        ccmPreferences:               ['EMAIL', 'PORTAL'],
+        deliveryPreferences:          'EMAIL',
+        recipients:                   'benefits@pinnacleauto.in, payroll@pinnacleauto.in',
+        beneficiaryNominationDefault: 'EMPLOYEE_CHOICE',
         authorisedWaiverHolders:      ['Anjali Sinha', 'Deepak Patel'],
         kycResponsibility:            'MPH',
-        servicingConfig: { cdFloatDays: 30, gracePeriodDays: 15, renewal: 'AUTO', coiIssuance: true, mpsIssuance: false, rhlIssuance: false },
+        servicingConfig: { cdFloatDays: 30, gracePeriodDays: 15, renewal: 'AUTO', coiIssuance: true, mpsIssuance: false, rhlIssuance: false, subsidiaryBilling: false },
       },
       signers: [
         { id: 'sg0103-1', name: 'Harish Kapoor',   role: 'Managing Director',    scope: 'Full Authority',   authorityLimit: 'Unlimited' },
@@ -8804,6 +8885,14 @@ export async function PATCH(req: NextRequest, ctx: RouteContext) {
   const idx = store.findIndex((p) => p.proposalId === proposalId);
   if (idx === -1) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
+  // Non-persistent demo rule: PRO-2026-0097 must remain READY_TO_ISSUE across reloads.
+  if (proposalId === 'PRO-2026-0097' && body.status === 'ISSUED') {
+    const pinned = { ...store[idx], status: 'READY_TO_ISSUE', memberDrain: null } as (typeof store)[0] & { completionSummary?: unknown };
+    if ('completionSummary' in pinned) delete pinned.completionSummary;
+    store[idx] = pinned;
+    return NextResponse.json(pinned);
+  }
+
   const updated = { ...store[idx], status: body.status } as typeof store[0];
 
   // When transitioning to ISSUED, initialise memberDrain and generate policy number.
@@ -8844,6 +8933,128 @@ function parseFclAmount(s?: string): number | undefined {
   return isNaN(n) ? undefined : n;
 }
 
+function withCensusDerivedMetrics(draft: CensusTabData | undefined): CensusTabData | undefined {
+  if (!draft) return draft;
+
+  const members = draft.members ?? [];
+  const routeSummary = {
+    resolved: members.filter((m) => m.route === 'RESOLVED').length,
+    resolvedAtBase: members.filter((m) => m.route === 'RESOLVED_AT_BASE').length,
+    repair: members.filter((m) => m.route === 'REPAIR').length,
+    inAssessment: members.filter((m) => m.route === 'IN_ASSESSMENT').length,
+    rejected: members.filter((m) => m.route === 'REJECTED').length,
+    failed: members.filter((m) => m.route === 'FAILED').length,
+    pending: members.filter((m) => m.route === 'PENDING').length,
+  };
+
+  const pricedMembers = members.filter(
+    (m) => (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && typeof m.premium === 'number',
+  );
+  const pricedAggregatePremium = pricedMembers.reduce((sum, m) => sum + (m.premium ?? 0), 0);
+  const pricedLives = pricedMembers.length;
+  const totalLives = members.length;
+  const gapLives = Math.max(0, totalLives - pricedLives);
+  const bufferPct = draft.pricing?.bufferPct ?? 0;
+
+  return {
+    ...draft,
+    batch: {
+      ...draft.batch,
+      rowsLoaded: totalLives,
+      rowsPending: 0,
+      routeSummary,
+    },
+    pricing: {
+      requirementId: draft.pricing?.requirementId ?? 'CENSUS_PRICING',
+      totalLives,
+      pricedLives,
+      gapLives,
+      pricedAggregatePremium,
+      bufferPct,
+      projectedAggregatePremium: Math.round(pricedAggregatePremium * (1 + bufferPct / 100)),
+    },
+  };
+}
+
+function cleanContactName(contactName?: string): string | undefined {
+  if (!contactName) return undefined;
+  return contactName.split('(')[0]?.trim() || undefined;
+}
+
+function withPartyDrivenConfigPrefill(
+  config: ConfigTabData | undefined,
+  parties: PartiesTabData | undefined,
+  proposalStatus: ProposalStatus,
+  snapshot: QuoteSnapshotTabData | undefined,
+): ConfigTabData | undefined {
+  if (!config) return config;
+
+  const mph = parties?.mph;
+  const hasVan = !!parties?.van?.primary?.virtualAccountNo;
+  const contactName = cleanContactName(mph?.contactName);
+  const contactEmail = mph?.contactEmail;
+
+  const isMatureProposal =
+    proposalStatus === 'READY_TO_ISSUE'
+    || proposalStatus === 'ISSUED'
+    || proposalStatus === 'COMPLETED'
+    || config.proposalConfig.requirementStatus === 'CLOSED';
+
+  const existing = config.proposalConfig.fields;
+  const servicing = existing.servicingConfig ?? {};
+
+  const mergedFields: ProposalConfigSection['fields'] = {
+    ...existing,
+    effectiveDate: existing.effectiveDate ?? snapshot?.policyPeriod?.from,
+    policyCurrency: existing.policyCurrency ?? 'INR',
+    billingCurrency: existing.billingCurrency ?? 'INR',
+    isGstApplicable: existing.isGstApplicable ?? !!mph?.gstin,
+    isMicroInsurance: existing.isMicroInsurance ?? false,
+    kycResponsibility: existing.kycResponsibility ?? 'MPH',
+    ccmPreferences: existing.ccmPreferences ?? (contactEmail ? ['Email', 'Portal'] : ['Portal']),
+    deliveryPreferences: existing.deliveryPreferences ?? (contactEmail ? 'EMAIL' : 'PORTAL'),
+    recipients: existing.recipients ?? contactEmail,
+    authorisedWaiverHolders: existing.authorisedWaiverHolders ?? (contactName ? [contactName] : undefined),
+    servicingConfig: {
+      ...servicing,
+      gracePeriodDays: servicing.gracePeriodDays ?? snapshot?.gracePeriodDays ?? 30,
+      cdFloatDays: servicing.cdFloatDays ?? 15,
+      renewal: servicing.renewal ?? 'AUTO',
+      coiIssuance: servicing.coiIssuance ?? true,
+      mpsIssuance: servicing.mpsIssuance ?? false,
+      rhlIssuance: servicing.rhlIssuance ?? false,
+    },
+  };
+
+  if (isMatureProposal) {
+    mergedFields.ageDefinitionRule = mergedFields.ageDefinitionRule ?? 'LAST_BIRTHDAY';
+    mergedFields.ageFromDate = mergedFields.ageFromDate ?? 'POLICY_START_DATE';
+    mergedFields.premiumType = mergedFields.premiumType ?? 'REGULAR';
+    mergedFields.memberPremiumAllocationRule = mergedFields.memberPremiumAllocationRule ?? 'DESCENDING_EMPLOYMENT_DATE';
+    mergedFields.premiumPaymentMode = mergedFields.premiumPaymentMode ?? 'Annual';
+    mergedFields.billingFrequency = mergedFields.billingFrequency ?? 'Annual';
+    mergedFields.collectionFrequency = mergedFields.collectionFrequency ?? 'Same as Billing';
+    mergedFields.premiumPaymentMethod = mergedFields.premiumPaymentMethod ?? (hasVan ? 'NEFT' : 'CHEQUE');
+    mergedFields.normalBillSendDate = mergedFields.normalBillSendDate ?? 'DUE_DATE';
+    mergedFields.adjustmentBillDate = mergedFields.adjustmentBillDate ?? 'DUE_DATE';
+    mergedFields.gracePeriodStartDate = mergedFields.gracePeriodStartDate ?? 'DUE_DATE';
+    mergedFields.premiumRefundFormula = mergedFields.premiumRefundFormula ?? 'PRORATA';
+    mergedFields.premiumRefundMethod = mergedFields.premiumRefundMethod ?? 'BANK_TRANSFER';
+    mergedFields.claimPaymentMethod = mergedFields.claimPaymentMethod ?? 'BANK_TRANSFER';
+    mergedFields.defaultClaimPayee = mergedFields.defaultClaimPayee ?? 'MEMBER';
+    mergedFields.renewalNoticeDays = mergedFields.renewalNoticeDays ?? 30;
+    mergedFields.beneficiaryNominationDefault = mergedFields.beneficiaryNominationDefault ?? 'EMPLOYEE_CHOICE';
+  }
+
+  return {
+    ...config,
+    proposalConfig: {
+      ...config.proposalConfig,
+      fields: mergedFields,
+    },
+  };
+}
+
 export async function GET(_req: NextRequest, ctx: RouteContext) {
   const { proposalId } = await ctx.params;
   const store = getStore();
@@ -8871,9 +9082,15 @@ export async function GET(_req: NextRequest, ctx: RouteContext) {
     mintReadiness: liveTotal > 0 ? { closed: liveClosed, total: liveTotal } : base.mintReadiness,
     ...extra,
     quoteSnapshotTab: DETAIL_SNAPSHOT[proposalId],
-    configTab:    DETAIL_CONFIG[proposalId],
+    configTab:    withPartyDrivenConfigPrefill(
+      DETAIL_CONFIG[proposalId],
+      DETAIL_PARTIES[proposalId],
+      base.status,
+      DETAIL_SNAPSHOT[proposalId],
+    ),
     censusTab:    (() => {
-      const draft    = DETAIL_CENSUS[proposalId];
+      const draftRaw = DETAIL_CENSUS[proposalId];
+      const draft    = withCensusDerivedMetrics(draftRaw);
       const snapshot = DETAIL_SNAPSHOT[proposalId];
       if (!draft) return undefined;
       const fclByPlan: Record<string, number> = {};
@@ -8890,8 +9107,14 @@ export async function GET(_req: NextRequest, ctx: RouteContext) {
     historyTab:   DETAIL_HISTORY[proposalId],
   };
 
+  if (proposalId === 'PRO-2026-0097') {
+    detail.status = 'READY_TO_ISSUE';
+    detail.memberDrain = null;
+    delete (detail as ProposalDetail & { completionSummary?: unknown }).completionSummary;
+  }
+
   // Derive FCL split + route breakdown bar from per-member data in census tab
-  const censusDraft = DETAIL_CENSUS[proposalId];
+  const censusDraft = detail.censusTab;
   if (censusDraft) {
     const ms = censusDraft.members;
 

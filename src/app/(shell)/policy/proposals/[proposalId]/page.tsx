@@ -20,7 +20,7 @@ import type { RequirementRow, AuditEntry, DomainSummary } from './overview-tab';
 import { ProposalSideNav } from './side-nav';
 import type { TabKey as SideNavTabKey } from './side-nav';
 import type { ConfigTabData, ConsentSection } from './config-tab';
-import { ConfigTab, ConsentSectionPanel, useConfigSubmitAction, useConfigCheckerAction, useConsentDraft, ConfigSummaryPanel } from './config-tab';
+import { ConfigTab, ConsentSectionPanel, useConfigCheckerAction, useConsentDraft, ConfigSummaryPanel, useConfigSummaryState, isConfigSummaryComplete, seedConfigSummaryFromFields } from './config-tab';
 import { RequirementsTab } from './requirements-tab';
 import { CensusTab } from './census-tab';
 import type { CensusTabData } from './census-tab';
@@ -270,10 +270,7 @@ export default function ProposalDetailPage() {
   const configStoreItem = useProposalConfigStore((s) =>
     proposal ? s.items[proposal.proposalId] : undefined
   );
-  // Config form submit action — exposed for the Proposal Setup header button
-  const configSubmitAction = useConfigSubmitAction(proposal?.proposalId);
-  // Checker approve/reject actions — exposed for the Proposal Setup header
-  const configCheckerAction = useConfigCheckerAction(proposal?.proposalId);
+  const configSummaryState = useConfigSummaryState(proposal?.proposalId);
   const [rejectReason, setRejectReason] = useState('');
   const [showRejectInput, setShowRejectInput] = useState(false);
   // Consent/declarations draft — drives the Declarations tab milestone
@@ -314,8 +311,17 @@ export default function ProposalDetailPage() {
         .catch(() => {});
     }, 200);
   };
+  const handleIssued = () => {
+    setProposal(prev => prev ? { ...prev, status: 'ISSUED' } : prev);
+    if (proposalId !== 'PRO-2026-0097') {
+      refetchProposal();
+    }
+  };
   // Census phase — drives milestone override
   const [censusPhase, setCensusPhase] = useState<'empty' | 'column-mapping' | 'streaming' | 'populated'>('empty');
+  const [configSimulateEntryToken, setConfigSimulateEntryToken] = useState(0);
+  // Float remaining after greedy member allocation (set by MasterPolicyTab, consumed by FundsTab)
+  const [allocatedFloat, setAllocatedFloat] = useState<number | undefined>(undefined);
 
   function handleGoToPayments() { setTab('funds'); }
   function handleGoToCensus()   { setTab('census'); }
@@ -354,22 +360,42 @@ export default function ProposalDetailPage() {
       if (r.typeKey === 'DOCUMENT_COLLECTION') {
         // Prefer live UI state from DocumentsTab's row state machine
         if (localDocsAllClosed !== null) {
-          return localDocsAllClosed ? { ...r, status: 'CLOSED' as const } : r;
+          return localDocsAllClosed
+            ? { ...r, status: 'CLOSED' as const }
+            : { ...r, status: 'IN_PROGRESS' as const };
         }
-        // Fallback for initial render (before DocumentsTab mounts): use seeded data
+        // Fallback for initial render (before DocumentsTab mounts): strict closure only.
+        // CLOSED only when every required doc is effectively closed:
+        // - approved explicitly, or
+        // - auto-approved flow (approvalPolicy='none') with collected/uploaded evidence.
         if (proposal.documentsTab) {
           const localUploads = docUploads[r.id] ?? [];
           const pack  = proposal.documentsTab.requiredPack;
           const docs  = proposal.documentsTab.documents;
           if (pack.length > 0) {
-            const allCovered = pack.every((item) =>
-              docs.some((d) => d.typeKey === item.typeKey && (d.status === 'COLLECTED' || d.status === 'APPROVED'))
-              || localUploads.some((u) => u.docTypeKey === item.typeKey)
-            );
-            if (allCovered) return { ...r, status: 'CLOSED' as const };
+            const allStrictlyClosed = pack.every((item) => {
+              const policy = item.approvalPolicy ?? 'senior_ops';
+              const seededApproved = item.status === 'APPROVED';
+              const hasApprovedDoc = docs.some((d) => d.typeKey === item.typeKey && d.status === 'APPROVED');
+
+              if (seededApproved || hasApprovedDoc) return true;
+
+              if (policy === 'none') {
+                const seededCollected = item.status === 'COLLECTED';
+                const hasCollectedDoc = docs.some((d) => d.typeKey === item.typeKey && d.status === 'COLLECTED');
+                const hasLocalUpload = localUploads.some((u) => u.docTypeKey === item.typeKey);
+                return seededCollected || hasCollectedDoc || hasLocalUpload;
+              }
+
+              return false;
+            });
+            return allStrictlyClosed
+              ? { ...r, status: 'CLOSED' as const }
+              : { ...r, status: 'IN_PROGRESS' as const };
           } else if (localUploads.length > 0) {
-            return { ...r, status: 'CLOSED' as const };
+            return { ...r, status: 'IN_PROGRESS' as const };
           }
+          return { ...r, status: 'IN_PROGRESS' as const };
         }
       }
 
@@ -430,7 +456,13 @@ export default function ProposalDetailPage() {
     fetch(`/api/proposals/${proposalId}`)
       .then(async (res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        setProposal(await res.json() as ProposalSummary);
+        const data = await res.json() as ProposalSummary;
+        setProposal(data);
+        // Eagerly seed config summary so the nav shows correct colour without needing ConfigTab to mount
+        if (data.configTab?.proposalConfig?.fields) {
+          const f = data.configTab.proposalConfig.fields;
+          seedConfigSummaryFromFields(data.proposalId, f, f.servicingConfig);
+        }
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Failed to load.'))
       .finally(() => setLoading(false));
@@ -487,9 +519,13 @@ export default function ProposalDetailPage() {
     if (anyDone) return 'IN_PROGRESS' as const;
     return _kycFromReq;
   })();
+  // Keep metadata row Proposal Setup gate aligned with Overview/left-nav strict completeness.
+  const _configGateStrict = configSummaryState && isConfigSummaryComplete(configSummaryState)
+    ? 'CLOSED'
+    : 'IN_PROGRESS';
   const _gateStatuses = [
     _kycGate,
-    _gateStatus('PROPOSAL_CONFIG'),
+    _configGateStrict,
     _gateStatus('CENSUS_PRICING'),
     _gateStatus('FUNDS_RECEIPT'),
     _gateStatus('DOCUMENT_COLLECTION'),
@@ -500,6 +536,10 @@ export default function ProposalDetailPage() {
   const openReqCount = requirements.filter(
     (r) => r.status === 'OPEN' || r.status === 'IN_PROGRESS' || r.status === 'EVIDENCE_SUBMITTED'
   ).length;
+
+  // Proposal Setup remains amber/in-progress until the full page is complete.
+  const configAllComplete = configSummaryState ? isConfigSummaryComplete(configSummaryState) : false;
+  const configMilestone = configAllComplete ? 'COMPLETED' : 'IN_PROGRESS';
 
   // Pre-issued = can still be withdrawn or rejected
   const isPreIssued = proposal.status === 'INITIATED'
@@ -600,7 +640,7 @@ export default function ProposalDetailPage() {
                 }, 80);
               }}
             >
-              <span className="text-caption-sm text-muted-foreground">Mint</span>
+              <span className="text-caption-sm text-muted-foreground">Requirements for policy issuance</span>
               <div className="flex items-center gap-0.5">
                 {_gateStatuses.map((s, i) => (
                   <div
@@ -647,6 +687,7 @@ export default function ProposalDetailPage() {
             return 'NOT_STARTED';
           })()}
           overrides={{
+            config: configMilestone,
             census: censusPhase !== 'empty'
               ? (censusPhase === 'populated' && requirements.every(r => !['CENSUS_PRICING'].includes(r.typeKey) || r.status === 'CLOSED' || r.status === 'WAIVED')
                   ? 'COMPLETED' : 'IN_PROGRESS')
@@ -671,9 +712,12 @@ export default function ProposalDetailPage() {
                     quoteVersionId: proposal.quoteSnapshotTab.quoteVersionId,
                     handoffAt: proposal.quoteSnapshotTab.handoffAt,
                     broker: proposal.quoteSnapshotTab.broker,
+                    intermediaries: proposal.quoteSnapshotTab.intermediaries,
                     insurer: proposal.quoteSnapshotTab.insurer,
                     tpa: proposal.quoteSnapshotTab.tpa,
                     productName: proposal.quoteSnapshotTab.productName,
+                    salesRM: proposal.quoteSnapshotTab.salesRM,
+                    servicingRM: proposal.quoteSnapshotTab.servicingRM,
                   } : undefined}
                   onShowVanEmail={() => setShowVanEmail(true)}
                   kycRequirementId={requirements.find(r => r.typeKey === 'KYC_VERIFICATION')?.id}
@@ -750,6 +794,8 @@ export default function ProposalDetailPage() {
                 proposalId={proposal.proposalId}
                 clientName={proposal.partiesTab?.mph?.companyName ?? proposal.employerName}
                 partyRef={proposal.partiesTab?.mph?.partyRef}
+                floatOverride={allocatedFloat}
+                censusTabData={proposal.censusTab}
               />
             </div>
           ) : activeTab === 'history' ? (
@@ -761,10 +807,15 @@ export default function ProposalDetailPage() {
               proposalId={proposal.proposalId}
               employerName={proposal.employerName}
               status={proposal.status}
+              policyStartDate={configSummaryState?.effectiveDate ?? proposal.configTab?.proposalConfig.fields?.effectiveDate}
               schemeType={proposal.schemeType}
               lob={proposal.lob}
               mintReadiness={proposal.mintReadiness}
-              requirements={requirements}
+              requirements={requirements.map((r) =>
+                r.typeKey === 'PROPOSAL_CONFIG'
+                  ? { ...r, status: (configAllComplete ? 'CLOSED' : 'IN_PROGRESS') as RequirementRow['status'] }
+                  : r,
+              )}
               configTab={proposal.configTab}
               fundsTab={proposal.fundsTab}
               documentsTab={proposal.documentsTab}
@@ -778,13 +829,17 @@ export default function ProposalDetailPage() {
               } : undefined}
               onGoToCensus={() => setTab('census')}
               onGoToMembers={() => setTab('members')}
+              onIssued={handleIssued}
+              onAllocationChange={(v) => setAllocatedFloat(v)}
             />
           ) : activeTab === 'members' ? (
             <MembersTab
               censusTab={proposal.censusTab}
               proposalId={proposal.proposalId}
               onGoToCensus={() => setTab('census')}
+              onGoToPolicy={() => setTab('policy')}
               censusReady={requirements.some(r => r.typeKey === 'CENSUS_PRICING' && (r.status === 'CLOSED' || r.status === 'WAIVED'))}
+              isPolicyIssued={proposal.status === 'ISSUED' || proposal.status === 'COMPLETED'}
             />
           ) : activeTab === 'config' ? (
             <div className="flex flex-1 min-h-0 overflow-hidden">
@@ -792,62 +847,25 @@ export default function ProposalDetailPage() {
                 {/* Fixed header */}
                 <div className="shrink-0 bg-background px-4 pt-4 pb-3 border-b border-border/40 flex items-center justify-between">
                   <p className="text-body font-semibold text-foreground">Proposal Setup</p>
-                  {/* State-aware right slot */}
-                  {configStoreItem?.status === 'APPROVED' ? (
-                    <span className="inline-flex items-center gap-1.5 text-caption font-medium px-2.5 py-1 rounded-lg border bg-success-subtle text-success-emphasis border-success-border">
-                      <CheckCircle2 className="size-3" /> Approved
-                    </span>
-                  ) : configCheckerAction ? (
-                    <div className="flex items-center gap-2">
-                      {showRejectInput ? (
-                        <>
-                          <input
-                            autoFocus
-                            type="text"
-                            value={rejectReason}
-                            onChange={e => setRejectReason(e.target.value)}
-                            placeholder="Rejection reason…"
-                            className="h-7 text-body-sm rounded-md border border-input bg-background px-2 focus:outline-none focus:ring-1 focus:ring-ring w-52"
-                          />
-                          <Button size="sm" variant="outline" className="h-7 text-body-sm border-red-300 text-destructive-emphasis hover:bg-destructive-subtle" disabled={!rejectReason.trim()}
-                            onClick={() => { configCheckerAction.onReject(rejectReason); setShowRejectInput(false); setRejectReason(''); }}>
-                            Confirm Reject
-                          </Button>
-                          <Button size="sm" variant="ghost" className="h-7 text-body-sm" onClick={() => { setShowRejectInput(false); setRejectReason(''); }}>
-                            Cancel
-                          </Button>
-                        </>
-                      ) : (
-                        <>
-                          <Button size="sm" className="h-7 text-body-sm gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white" onClick={configCheckerAction.onApprove}>
-                            <CheckCircle2 className="size-3.5" /> Approve
-                          </Button>
-                          <Button size="sm" variant="outline" className="h-7 text-body-sm border-red-300 text-destructive-emphasis hover:bg-destructive-subtle" onClick={() => setShowRejectInput(true)}>
-                            Reject
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  ) : configStoreItem?.status === 'AWAITING_CHECK' ? (
-                    <span className="inline-flex items-center gap-1.5 text-caption font-medium px-2.5 py-1 rounded-lg border bg-warning-subtle text-warning-emphasis border-warning-border">
-                      <Clock className="size-3" /> Awaiting Sign-off
-                    </span>
-                  ) : configSubmitAction ? (
-                    <Button size="sm" disabled={!configSubmitAction.canSubmit} onClick={configSubmitAction.doSubmit} className="h-7 text-body-sm gap-1.5">
-                      <Send className="size-3.5" /> Submit for Sign-off
-                    </Button>
-                  ) : proposal.configTab?.proposalConfig.snapshotFrozen ? (
-                    <span className="inline-flex items-center gap-1.5 text-caption font-medium px-2.5 py-1 rounded-lg border bg-success-subtle text-success-emphasis border-success-border">
-                      <Lock className="size-3" />
-                      Approved &amp; Frozen{proposal.configTab.proposalConfig.snapshotFrozenAt
-                        ? ` · ${new Date(proposal.configTab.proposalConfig.snapshotFrozenAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`
-                        : ''}
-                    </span>
-                  ) : null}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 text-body-sm"
+                    onClick={() => setConfigSimulateEntryToken((n) => n + 1)}
+                  >
+                    Simulate Entry
+                  </Button>
                 </div>
                 {/* Scrollable content */}
                 <div ref={scrollContainerRef} className="flex-1 min-h-0 overflow-y-auto px-4 py-4">
-                  <ConfigTab configData={proposal.configTab} requirements={requirements} proposalId={proposal.proposalId} proposalName={proposal.employerName} hideHeader />
+                  <ConfigTab
+                    configData={proposal.configTab}
+                    requirements={requirements}
+                    proposalId={proposal.proposalId}
+                    proposalName={proposal.employerName}
+                    hideHeader
+                    simulateEntryToken={configSimulateEntryToken}
+                  />
                 </div>
               </div>
               <ConfigSummaryPanel proposalId={proposal.proposalId} proposalName={proposal.employerName} />
@@ -886,7 +904,11 @@ export default function ProposalDetailPage() {
               mintReadiness:       proposal.mintReadiness,
               memberDrain:         proposal.memberDrain,
               memberDrainIsStalled: proposal.memberDrainIsStalled,
-              requirements:        requirements,
+              requirements:        requirements.map((r) =>
+                r.typeKey === 'PROPOSAL_CONFIG'
+                  ? { ...r, status: (configAllComplete ? 'CLOSED' : 'IN_PROGRESS') as RequirementRow['status'] }
+                  : r,
+              ),
               auditLog:            proposal.auditLog ?? [],
               domain: {
                 ...(proposal.domain ?? {

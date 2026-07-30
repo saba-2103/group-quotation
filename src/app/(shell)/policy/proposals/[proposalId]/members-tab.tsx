@@ -15,8 +15,11 @@ export interface MembersTabProps {
   censusTab?: CensusTabData;
   proposalId?: string;
   onGoToCensus?: () => void;
+  onGoToPolicy?: () => void;
   /** True only when CENSUS_PRICING requirement is CLOSED/WAIVED — gates the member table */
   censusReady?: boolean;
+  /** Members can be viewed only after policy issuance */
+  isPolicyIssued?: boolean;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -78,8 +81,8 @@ function coiStatus(m: CensusMember): string | null {
 function applyFilter(m: CensusMember, filter: MemberFilter): boolean {
   switch (filter) {
     case 'ALL':        return true;
-    case 'STP':        return m.classification === 'STP';
-    case 'NSTP':       return m.classification === 'NSTP';
+    case 'STP':        return (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && m.classification === 'STP';
+    case 'NSTP':       return (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && m.classification === 'NSTP';
     case 'ABOVE_FCL':  return !!m.excessStatus;
     case 'UW_DECIDED': return !!m.uwDisposition;
     case 'HELD':       return !!m.blockingDependency;
@@ -89,7 +92,14 @@ function applyFilter(m: CensusMember, filter: MemberFilter): boolean {
 
 // ─── Members tab ──────────────────────────────────────────────────────────────
 
-export function MembersTab({ censusTab, proposalId, onGoToCensus, censusReady = false }: MembersTabProps) {
+export function MembersTab({
+  censusTab,
+  proposalId,
+  onGoToCensus,
+  onGoToPolicy,
+  censusReady = false,
+  isPolicyIssued = false,
+}: MembersTabProps) {
   const router = useRouter();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<MemberFilter>('ALL');
@@ -107,18 +117,36 @@ export function MembersTab({ censusTab, proposalId, onGoToCensus, censusReady = 
   }
   const allMembers = censusTab?.members ?? [];
 
-  // Show empty state if census hasn't been priced yet
-  const showEmpty = !censusReady || allMembers.length === 0;
+  // Mirror Census tab's lane counting logic so members-strip metrics stay aligned across proposals.
+  const laneCounts = useMemo(() => {
+    const rs = censusTab?.batch?.routeSummary;
+    const total = censusTab?.batch?.rowsLoaded ?? allMembers.length;
+    if (rs) {
+      const repair = rs.repair + rs.failed + rs.pending;
+      const stp = Math.max(0, total - (rs.resolvedAtBase + rs.inAssessment + repair + rs.rejected));
+      return { total, stp, nstp: rs.resolvedAtBase };
+    }
+    const resolved = allMembers.filter(m => m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE');
+    const stp = resolved.filter(m => m.classification === 'STP').length;
+    const nstp = resolved.filter(m => m.classification === 'NSTP').length;
+    return { total: allMembers.length, stp, nstp };
+  }, [censusTab?.batch?.routeSummary, censusTab?.batch?.rowsLoaded, allMembers]);
+
+  // Members are visible only once census is ready and policy is issued.
+  const showTable = censusReady && isPolicyIssued && allMembers.length > 0;
+  const showNoCensusEmpty = !censusReady;
+  const showNotIssuedEmpty = censusReady && !isPolicyIssued;
+  const showNoMembersEmpty = censusReady && isPolicyIssued && allMembers.length === 0;
 
   const counts = useMemo(() => ({
-    ALL:        allMembers.length,
-    STP:        allMembers.filter(m => applyFilter(m, 'STP')).length,
-    NSTP:       allMembers.filter(m => applyFilter(m, 'NSTP')).length,
+    ALL:        laneCounts.total,
+    STP:        laneCounts.stp,
+    NSTP:       laneCounts.nstp,
     ABOVE_FCL:  allMembers.filter(m => applyFilter(m, 'ABOVE_FCL')).length,
     UW_DECIDED: allMembers.filter(m => applyFilter(m, 'UW_DECIDED')).length,
     HELD:       allMembers.filter(m => applyFilter(m, 'HELD')).length,
     COI_READY:  allMembers.filter(m => applyFilter(m, 'COI_READY')).length,
-  }), [allMembers]);
+  }), [allMembers, laneCounts]);
 
   const filterDefs: { key: MemberFilter; label: string; count: number }[] = [
     { key: 'ALL',        label: 'All members',      count: counts.ALL        },
@@ -165,7 +193,7 @@ export function MembersTab({ censusTab, proposalId, onGoToCensus, censusReady = 
     return list;
   }, [allMembers, filter, routeFilter, search, sortBy]);
 
-  if (showEmpty) {
+  if (!showTable) {
     return (
       <div className="flex flex-col h-full">
         <div className="shrink-0 bg-background px-4 pt-4 pb-3 border-b border-border/40 flex items-center justify-between">
@@ -177,13 +205,30 @@ export function MembersTab({ censusTab, proposalId, onGoToCensus, censusReady = 
           </div>
           <div>
             <p className="text-body font-semibold text-foreground">No members yet</p>
-            <p className="text-body-sm text-muted-foreground mt-1 max-w-xs">
-              Upload and price a census first. Once members are priced, they'll appear here.
-            </p>
+            {showNoCensusEmpty && (
+              <p className="text-body-sm text-muted-foreground mt-1 max-w-xs">
+                Upload and price a census first. Once members are priced, they'll appear here.
+              </p>
+            )}
+            {showNotIssuedEmpty && (
+              <p className="text-body-sm text-muted-foreground mt-1 max-w-xs">
+                Census is uploaded. Members will appear here once the master policy is issued.
+              </p>
+            )}
+            {showNoMembersEmpty && (
+              <p className="text-body-sm text-muted-foreground mt-1 max-w-xs">
+                No members are available for this policy yet.
+              </p>
+            )}
           </div>
-          {onGoToCensus && (
+          {showNoCensusEmpty && onGoToCensus && (
             <Button size="sm" variant="outline" onClick={onGoToCensus} className="gap-1.5">
               Go to Census &amp; Members →
+            </Button>
+          )}
+          {showNotIssuedEmpty && onGoToPolicy && (
+            <Button size="sm" variant="outline" onClick={onGoToPolicy} className="gap-1.5">
+              Go to Master Policy Issuance →
             </Button>
           )}
         </div>
@@ -217,9 +262,6 @@ export function MembersTab({ censusTab, proposalId, onGoToCensus, censusReady = 
         <div className="flex items-center gap-2 shrink-0">
           <Button size="sm" variant="outline" className="h-7 text-body-sm gap-1.5 text-muted-foreground">
             <Download className="size-3" /> COI Bundle
-          </Button>
-          <Button size="sm" variant="outline" className="h-7 text-body-sm gap-1.5 text-muted-foreground">
-            <Download className="size-3" /> UW Referral CSV
           </Button>
         </div>
       </div>
@@ -374,9 +416,22 @@ export function MembersTab({ censusTab, proposalId, onGoToCensus, censusReady = 
                     </div>
                     <div className="px-3 py-3 w-16 shrink-0 flex justify-center">
                       {coi
-                        ? <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-medium',
-                            coi === 'Sent' ? 'bg-success-alt-subtle text-success-alt-emphasis border-success-alt-border' : 'bg-muted text-muted-foreground border-border/40',
-                          )}>{coi}</span>
+                        ? coi === 'Sent'
+                          ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-6 px-2 text-caption-sm gap-1"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <Download className="size-3" /> COI
+                            </Button>
+                          )
+                          : (
+                            <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-medium bg-muted text-muted-foreground border-border/40')}>
+                              {coi}
+                            </span>
+                          )
                         : <Minus className="size-3 text-muted-foreground/40" />}
                     </div>
                     <div className="px-3 py-3 w-14 shrink-0 flex justify-center">

@@ -11,7 +11,9 @@ import {
 import { cn } from '@/lib/utils';
 import { useRole } from '@/hooks/useRole';
 import { useShortfallStore } from '@/stores/shortfallStore';
+import { useDataFixStore } from '@/stores/dataFixStore';
 import { Button } from '@/components/ui/button';
+import type { CensusTabData } from './census-tab';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -871,7 +873,7 @@ function PremiumLanePanel({ billedAmount, currency, status, exceptionClose, lane
 // ─── Float account card ───────────────────────────────────────────────────────
 
 function FloatAccountCard({
-  floatBalance, billedAmount, receivedAmount, currency, clientName, partyRef, requirementStatus, reconciliation,
+  floatBalance, billedAmount, receivedAmount, currency, clientName, partyRef, requirementStatus, reconciliation, floatOverride,
 }: {
   floatBalance: number;
   billedAmount: number;
@@ -881,9 +883,11 @@ function FloatAccountCard({
   partyRef?: string;
   requirementStatus: FundsReqStatus;
   reconciliation?: ReconciliationEntry[];
+  floatOverride?: number;
 }) {
-  const applied        = Math.min(floatBalance, Math.max(0, billedAmount - receivedAmount));
-  const stillToCollect = Math.max(0, billedAmount - receivedAmount - floatBalance);
+  const effectiveFloat  = floatOverride !== undefined ? floatOverride : floatBalance;
+  const applied        = Math.min(effectiveFloat, Math.max(0, billedAmount - receivedAmount));
+  const stillToCollect = Math.max(0, billedAmount - receivedAmount - effectiveFloat);
   const isRealized     = requirementStatus === 'CLOSED';
   const [showStatement, setShowStatement] = useState(false);
 
@@ -907,18 +911,8 @@ function FloatAccountCard({
         <div className="relative flex flex-col items-end shrink-0 gap-2">
           <div className="text-right">
             <p className="text-caption-sm font-medium text-zinc-500 uppercase tracking-wider mb-0.5">Balance</p>
-            <p className="text-heading-lg font-bold tracking-tight text-zinc-800 tabular-nums">{fmtINR(floatBalance)}</p>
+            <p className="text-heading-lg font-bold tracking-tight text-zinc-800 tabular-nums">{fmtINR(effectiveFloat)}</p>
           </div>
-          {/* Overall requirement realized badge — distinct from per-transaction matched */}
-          <span className={cn(
-            'inline-flex items-center gap-1 text-caption-sm font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full border',
-            isRealized
-              ? 'bg-success-subtle text-success-emphasis border-success-border'
-              : 'bg-white/60 text-zinc-500 border-zinc-300',
-          )}>
-            {isRealized ? <CheckCircle2 className="size-2.5" /> : <Clock className="size-2.5" />}
-            Requirement: {isRealized ? 'Realized' : 'Pending'}
-          </span>
         </div>
       </div>
 
@@ -1167,19 +1161,51 @@ function TransactionRegisterCard({ reconciliation }: { reconciliation: Reconcili
 
 // ─── Main export ──────────────────────────────────────────────────────────────
 
-export function FundsTab({ fundsData, proposalId, clientName, partyRef }: {
+export function FundsTab({ fundsData, proposalId, clientName, partyRef, floatOverride, censusTabData }: {
   fundsData?: FundsTabData;
   proposalId?: string;
   clientName?: string;
   partyRef?: string;
+  /** When provided, overrides the float balance (e.g. after member allocation on Policy tab) */
+  floatOverride?: number;
+  /** Live census member data — used to compute up-to-date lane breakdown */
+  censusTabData?: CensusTabData;
 }) {
   const shortfallRequests = useShortfallStore((s) => s.requests);
+  const memberOverrides   = useDataFixStore((s) => s.memberOverrides);
   const shortfallApproved = useMemo(
     () => Object.values(shortfallRequests).some(
       r => r.proposalId === (proposalId ?? '') && r.status === 'APPROVED',
     ),
     [shortfallRequests, proposalId],
   );
+
+  // ── Live lane breakdown derived from census members + repair/review overrides ──
+  const liveLaneBreakdown = useMemo(() => {
+    const members = censusTabData?.members;
+    if (!members?.length) return undefined;
+    // Apply store overrides on top of seeded member routes/premiums
+    const effective = members.map((m) => {
+      const ov = memberOverrides[m.memberRef];
+      if (!ov) return m;
+      return { ...m, route: ov.route, classification: ov.classification ?? m.classification, premium: ov.premium ?? m.premium };
+    });
+    // Only include resolved members with a known premium
+    const stpMembers  = effective.filter(m => (m.route === 'RESOLVED')           && m.premium != null);
+    const nstpMembers = effective.filter(m => (m.route === 'RESOLVED_AT_BASE')   && m.premium != null);
+    const stpPremium  = stpMembers .reduce((s, m) => s + (m.premium ?? 0), 0);
+    const nstpPremium = nstpMembers.reduce((s, m) => s + (m.premium ?? 0), 0);
+    if (stpMembers.length === 0 && nstpMembers.length === 0) return undefined;
+    const rows: { lane: 'STP' | 'NSTP'; label: string; lives: number; premium: number }[] = [];
+    if (stpMembers.length  > 0) rows.push({ lane: 'STP',  label: 'Auto-priced (clean)',  lives: stpMembers.length,  premium: stpPremium  });
+    if (nstpMembers.length > 0) rows.push({ lane: 'NSTP', label: 'Resolved at base', lives: nstpMembers.length, premium: nstpPremium });
+    return rows;
+  }, [censusTabData?.members, memberOverrides]);
+
+  const liveBasePremium = useMemo(() => {
+    if (!liveLaneBreakdown) return undefined;
+    return liveLaneBreakdown.reduce((s, r) => s + r.premium, 0);
+  }, [liveLaneBreakdown]);
 
   if (!fundsData || fundsData.requirementStatus === 'BLOCKED') {
     return (
@@ -1201,6 +1227,7 @@ export function FundsTab({ fundsData, proposalId, clientName, partyRef }: {
     .filter(e => e.isRealized)
     .reduce((s, e) => s + e.amount, 0);
   const floatBalance       = fundsData.floatBalance ?? 0;
+  const effectiveFundsFloat = floatOverride !== undefined ? floatOverride : floatBalance;
   const effectiveStatus: FundsDisplayStatus = shortfallApproved ? 'CLOSED_EXCEPTION' : fundsData.requirementStatus;
 
   return (
@@ -1219,6 +1246,7 @@ export function FundsTab({ fundsData, proposalId, clientName, partyRef }: {
           {/* 1. Float Account Card */}
           <FloatAccountCard
             floatBalance={floatBalance}
+            floatOverride={effectiveFundsFloat}
             billedAmount={fundsData.billedAmount}
             receivedAmount={receivedAmount}
             currency={fundsData.currency}
@@ -1249,11 +1277,11 @@ export function FundsTab({ fundsData, proposalId, clientName, partyRef }: {
         {/* Right: scrollable column */}
         <div className="w-[30%] shrink-0 overflow-y-auto pl-4 py-4">
           <PremiumLanePanel
-            billedAmount={fundsData.billedAmount}
+            billedAmount={liveBasePremium ?? fundsData.billedAmount}
             currency={fundsData.currency}
             status={effectiveStatus}
             exceptionClose={shortfallApproved}
-            laneBreakdown={fundsData.laneBreakdown}
+            laneBreakdown={liveLaneBreakdown ?? fundsData.laneBreakdown}
             receivedAmount={receivedAmount}
           />
         </div>

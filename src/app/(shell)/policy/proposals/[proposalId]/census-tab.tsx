@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect, useRef, useImperativeHandle } from 'react';
+import { useCensusPricingInputStore } from '@/stores/censusPricingInputStore';
 import { useRouter } from 'next/navigation';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
@@ -91,6 +92,8 @@ export interface CensusTabData {
   fclByPlan?: Record<string, number>;
 }
 
+type InlineRepairValidation = { ok: true } | { ok: false; message: string };
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function relTime(iso: string): string {
@@ -116,6 +119,79 @@ function fmtINRFull(n: number): string {
 
 function isException(m: CensusMember): boolean {
   return m.route !== 'RESOLVED' || m.classification !== 'STP' || m.openItemsCount > 0;
+}
+
+function isValidCalendarDate(day: number, month: number, year: number): boolean {
+  if (year < 1900 || year > 2100) return false;
+  if (month < 1 || month > 12) return false;
+  if (day < 1 || day > 31) return false;
+  const d = new Date(year, month - 1, day);
+  return d.getFullYear() === year && d.getMonth() === month - 1 && d.getDate() === day;
+}
+
+function validateInlineRepairValue(fieldName: string | undefined, rawValue: string): InlineRepairValidation {
+  const value = rawValue.trim();
+  if (!value) return { ok: false, message: 'Value is required.' };
+
+  const field = (fieldName ?? '').toLowerCase();
+
+  if (field.includes('date') || field.includes('dob') || field.includes('birth')) {
+    const ymd = value.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);
+    if (ymd) {
+      const year = Number(ymd[1]);
+      const month = Number(ymd[2]);
+      const day = Number(ymd[3]);
+      return isValidCalendarDate(day, month, year)
+        ? { ok: true }
+        : { ok: false, message: 'Invalid date. Use a real calendar date.' };
+    }
+    const dmy = value.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2}|\d{4})$/);
+    if (dmy) {
+      const day = Number(dmy[1]);
+      const month = Number(dmy[2]);
+      const yearRaw = Number(dmy[3]);
+      const year = yearRaw < 100 ? 2000 + yearRaw : yearRaw;
+      return isValidCalendarDate(day, month, year)
+        ? { ok: true }
+        : { ok: false, message: 'Invalid date. Use DD/MM/YYYY or YYYY-MM-DD.' };
+    }
+    return { ok: false, message: 'Use DD/MM/YYYY or YYYY-MM-DD.' };
+  }
+
+  if (
+    field.includes('salary') || field.includes('amount') || field.includes('sum')
+    || field.includes('premium') || field.includes('cover')
+  ) {
+    return /^₹?\s?\d[\d,]*(\.\d{1,2})?$/.test(value)
+      ? { ok: true }
+      : { ok: false, message: 'Enter a numeric amount (e.g. 5000000 or ₹50,00,000).' };
+  }
+
+  if (field.includes('email')) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+      ? { ok: true }
+      : { ok: false, message: 'Enter a valid email format.' };
+  }
+
+  if (field.includes('mobile') || field.includes('phone') || field.includes('contact')) {
+    return /^\+?\d{10,15}$/.test(value.replace(/[\s()-]/g, ''))
+      ? { ok: true }
+      : { ok: false, message: 'Enter a valid phone number format.' };
+  }
+
+  if (field.includes('gender')) {
+    return /^(M|F|O|MALE|FEMALE|OTHER)$/i.test(value)
+      ? { ok: true }
+      : { ok: false, message: 'Use M, F, O, Male, Female, or Other.' };
+  }
+
+  if (field.includes('id') || field.includes('code') || field.includes('plan') || field.includes('occupation')) {
+    return /^[A-Za-z0-9_\-/. ]{2,}$/.test(value)
+      ? { ok: true }
+      : { ok: false, message: 'Use letters/numbers and common separators only.' };
+  }
+
+  return { ok: true };
 }
 
 function uwElapsed(iso: string): { text: string; isOverdue: boolean } {
@@ -246,6 +322,9 @@ const titleCase = (s: string) => s.replace(/_/g, ' ').replace(/\b\w/g, c => c.to
 function ColumnMappingPanel({ fileNames, onConfirm, onCancel, onReadyChange }: {
   fileNames: string[]; onConfirm: () => void; onCancel: () => void; onReadyChange?: (ready: boolean) => void;
 }) {
+  const DATE_FORMATS = ['DD/MM/YYYY', 'MM/DD/YYYY', 'DD-MM-YYYY', 'MM-DD-YYYY', 'DD-MMM-YYYY', 'DD/MMM/YYYY', 'YYYY-MM-DD'];
+  const DATE_KEYS = new Set(['dob']);
+
   const makeInitialMapping = () => Object.fromEntries(
     SCHEMA_COLS.map(sc => {
       const exact = FILE_HEADERS.find(h => h === sc.key);
@@ -262,6 +341,7 @@ function ColumnMappingPanel({ fileNames, onConfirm, onCancel, onReadyChange }: {
   const [confirmedKeys, setConfirmedKeys] = useState<Record<string, Set<string>>>(
     () => Object.fromEntries(fileNames.map(fn => [fn, makeInitialConfirmed()]))
   );
+  const [dateFormats, setDateFormats] = useState<Record<string, string>>({});
   const [selectedFile] = useState(fileNames[0]);
 
   const mapping   = mappings[selectedFile]      ?? makeInitialMapping();
@@ -272,14 +352,47 @@ function ColumnMappingPanel({ fileNames, onConfirm, onCancel, onReadyChange }: {
   const confirmKey = (key: string) =>
     setConfirmedKeys(prev => ({ ...prev, [selectedFile]: new Set([...(prev[selectedFile] ?? makeInitialConfirmed()), key]) }));
 
-  // Classify columns
-  const needsConfirm   = SCHEMA_COLS.filter(sc => { const v = mapping[sc.key]; return !!v && v !== '__none__' && !confirmed.has(sc.key); });
-  const autoMapped     = SCHEMA_COLS.filter(sc => { const v = mapping[sc.key]; return !!v && v !== '__none__' && confirmed.has(sc.key); });
-  const unmappedCols   = SCHEMA_COLS.filter(sc => { const v = mapping[sc.key]; return !v || v === '__none__'; });
-  const unmappedReq    = unmappedCols.filter(sc => sc.required);
-  const allReady       = needsConfirm.length === 0 && unmappedReq.length === 0;
+  const needsConfirm = SCHEMA_COLS.filter(sc => { const v = mapping[sc.key]; return !!v && v !== '__none__' && !confirmed.has(sc.key); });
+  const autoMapped   = SCHEMA_COLS.filter(sc => { const v = mapping[sc.key]; return !!v && v !== '__none__' && confirmed.has(sc.key); });
+  const unmappedCols = SCHEMA_COLS.filter(sc => { const v = mapping[sc.key]; return !v || v === '__none__'; });
+  const unmappedReq  = unmappedCols.filter(sc => sc.required);
+  const allReady     = needsConfirm.length === 0 && unmappedReq.length === 0;
 
   useEffect(() => { onReadyChange?.(allReady); }, [allReady, onReadyChange]);
+
+  // Content-based validators: return true if the preview data looks valid for the field
+  const FIELD_VALIDATORS: Record<string, (vals: string[]) => boolean> = {
+    // Date: must match a date-like pattern (digits + separator)
+    dob: (vals) => vals.every(v => /^\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}$/.test(v.trim())),
+    // Numeric amounts: digits with optional commas/periods/spaces
+    sum_assured:   (vals) => vals.every(v => /^[\d,. ]+$/.test(v.trim())),
+    annual_salary: (vals) => vals.every(v => /^[\d,. ]+$/.test(v.trim())),
+    // Gender: single letter or full word only
+    gender: (vals) => vals.every(v => /^(m|f|male|female|M|F|MALE|FEMALE|Male|Female|Other|OTHER)$/.test(v.trim())),
+    // Name fields: only letters, spaces, hyphens (no digits, no ID-like patterns)
+    first_name:       (vals) => vals.every(v => /^[A-Za-z][A-Za-z\s'.,-]*$/.test(v.trim()) && !/\d/.test(v)),
+    last_name:        (vals) => vals.every(v => /^[A-Za-z][A-Za-z\s'.,-]*$/.test(v.trim()) && !/\d/.test(v)),
+    nominee_name:     (vals) => vals.every(v => /^[A-Za-z][A-Za-z\s'.,-]*$/.test(v.trim()) && !/\d/.test(v)),
+    // Relation: letters only, no digits
+    nominee_relation: (vals) => vals.every(v => /^[A-Za-z\s]+$/.test(v.trim()) && !/\d/.test(v)),
+    // Occupation: letters + spaces, no pure digits or IDs
+    occupation: (vals) => vals.every(v => /^[A-Za-z\s/&(),-]+$/.test(v.trim())),
+    // Flexible: any non-empty value accepted
+    member_ref: (_vals) => true,
+    plan_code:  (_vals) => true,
+  };
+
+  function getStatus(sc: typeof SCHEMA_COLS[0]) {
+    const v = mapping[sc.key];
+    if (!v || v === '__none__') return sc.required ? 'UNMAPPED_REQ' : 'UNMAPPED_OPT';
+    if (!confirmed.has(sc.key)) return 'NEEDS_CONFIRM';
+    if (DATE_KEYS.has(sc.key) && !dateFormats[sc.key]) return 'INVALID_FORMAT';
+    // Content validation: check preview values against expected data type
+    const previewVals = SAMPLE_FILE_ROWS.slice(0, 2).map(r => r[v]).filter(Boolean);
+    const validator = FIELD_VALIDATORS[sc.key];
+    if (validator && previewVals.length > 0 && !validator(previewVals)) return 'INVALID_FORMAT';
+    return 'MAPPED';
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -287,140 +400,104 @@ function ColumnMappingPanel({ fileNames, onConfirm, onCancel, onReadyChange }: {
       <div className="w-full rounded-xl border border-border/40 px-4 py-3 flex items-center gap-3 bg-muted/20">
         <FileText className="size-3.5 shrink-0 opacity-50" />
         <span className="flex-1 min-w-0 text-body-sm font-medium text-foreground truncate">{selectedFile}</span>
-        <Button size="sm" variant="ghost" className="h-7 text-body-sm gap-1.5 shrink-0 text-muted-foreground hover:text-foreground"
-          onClick={onCancel}>
+        <Button size="sm" variant="ghost" className="h-7 text-body-sm gap-1.5 shrink-0 text-muted-foreground hover:text-foreground" onClick={onCancel}>
           <RefreshCw className="size-3" /> Replace
         </Button>
       </div>
 
       {/* Metric cards */}
       <div className="grid grid-cols-4 gap-3">
-        <div className="rounded-lg border border-border/60 bg-card px-3 py-2.5">
-          <p className="text-caption-sm font-medium uppercase tracking-wider text-muted-foreground">Total columns</p>
-          <p className="mt-1 text-heading-lg font-bold tabular-nums text-foreground">{FILE_HEADERS.length}</p>
-        </div>
-        <div className="rounded-lg border border-border/60 bg-card px-3 py-2.5">
-          <p className="text-caption-sm font-medium uppercase tracking-wider text-muted-foreground">Auto-mapped</p>
-          <p className="mt-1 text-heading-lg font-bold tabular-nums text-success-emphasis">{autoMapped.length}</p>
-        </div>
-        <div className="rounded-lg border border-border/60 bg-card px-3 py-2.5">
-          <p className="text-caption-sm font-medium uppercase tracking-wider text-muted-foreground">Needs confirm</p>
-          <p className={`mt-1 text-heading-lg font-bold tabular-nums ${needsConfirm.length > 0 ? 'text-amber-600' : 'text-muted-foreground'}`}>{needsConfirm.length}</p>
-        </div>
-        <div className="rounded-lg border border-border/60 bg-card px-3 py-2.5">
-          <p className="text-caption-sm font-medium uppercase tracking-wider text-muted-foreground">Unmapped</p>
-          <p className={`mt-1 text-heading-lg font-bold tabular-nums ${unmappedReq.length > 0 ? 'text-red-600' : 'text-muted-foreground'}`}>{unmappedCols.length}</p>
-        </div>
+        {[
+          { label: 'Total columns',  value: FILE_HEADERS.length,   cls: 'text-foreground' },
+          { label: 'Auto-mapped',    value: autoMapped.length,     cls: 'text-success-emphasis' },
+          { label: 'Needs confirm',  value: needsConfirm.length,   cls: needsConfirm.length > 0 ? 'text-amber-600' : 'text-muted-foreground' },
+          { label: 'Unmapped',       value: unmappedCols.length,   cls: unmappedReq.length > 0 ? 'text-red-600' : 'text-muted-foreground' },
+        ].map(({ label, value, cls }) => (
+          <div key={label} className="rounded-lg border border-border/60 bg-card px-3 py-2.5">
+            <p className="text-caption-sm font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
+            <p className={`mt-1 text-heading-lg font-bold tabular-nums ${cls}`}>{value}</p>
+          </div>
+        ))}
       </div>
 
-      <div className="flex flex-col gap-5">
-        {/* Needs confirmation */}
-        {needsConfirm.length > 0 && (
-          <div>
-            <div className="flex items-center gap-2 mb-2.5">
-              <AlertCircle className="size-3.5 text-amber-500 shrink-0" />
-              <p className="text-caption font-medium uppercase tracking-wider text-foreground">Needs confirmation</p>
-              <span className="text-caption-sm text-muted-foreground">Suggested mapping. Confirm or override.</span>
-              <span className="ml-auto text-caption-sm font-bold text-warning-emphasis bg-warning-subtle border border-warning-border px-1.5 py-0.5 rounded-full shrink-0">{needsConfirm.length}</span>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              {needsConfirm.map(sc => {
-                const val = mapping[sc.key];
-                return (
-                  <div key={sc.key} className="flex items-center gap-3 rounded-lg px-3 py-2.5 border border-warning-border bg-warning-subtle/30">
-                    <div className="w-[30%] shrink-0">
-                      <p className="text-body-sm font-semibold text-foreground truncate">{sc.label}</p>
-                    </div>
-                    <ArrowRight className="size-3.5 text-muted-foreground shrink-0" />
-                    <Select
-                      value={val || '__none__'}
-                      onValueChange={v => setMapping(prev => ({ ...prev, [sc.key]: v }))}
+      {/* Mapping table — Pazcare style */}
+      <div className="rounded-xl border border-border/40 overflow-hidden">
+        <table className="w-full text-body-sm">
+          <thead>
+            <tr className="bg-muted/30 border-b border-border/30">
+              {['Required Fields', 'Preview Information', 'Uploaded Columns', 'Format', 'Status'].map(h => (
+                <th key={h} className="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wide whitespace-nowrap text-muted-foreground">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border/30 bg-background">
+            {SCHEMA_COLS.map((sc) => {
+              const v      = mapping[sc.key];
+              const mapped = v && v !== '__none__';
+              const status = getStatus(sc);
+              const previewVals = SAMPLE_FILE_ROWS.slice(0, 2).map(r => (mapped ? r[v] : null)).filter(Boolean);
+              const isDate = DATE_KEYS.has(sc.key);
+              const fmt    = dateFormats[sc.key] ?? '';
+
+              const invalidHint = DATE_KEYS.has(sc.key)
+                ? 'Date values do not match\nthe selected format'
+                : `Column data doesn't look like\n"${sc.label}" values`;
+
+              const statusEl = {
+                MAPPED:         <span className="inline-flex items-center gap-1 text-caption-sm font-semibold text-green-600"><CheckCircle2 className="size-3.5" /> Mapped</span>,
+                NEEDS_CONFIRM: (
+                  <div className="inline-flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1 text-caption-sm font-semibold text-amber-600"><AlertCircle className="size-3.5" /> Needs confirm</span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-6 px-2 text-[11px]"
+                      onClick={() => confirmKey(sc.key)}
                     >
-                      <SelectTrigger className="w-52 shrink-0 h-8 text-body-sm border-amber-300">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="__none__">— Not mapped —</SelectItem>
-                        {FILE_HEADERS.map(h => <SelectItem key={h} value={h}>{titleCase(h)}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                    {sc.required && (
-                      <span className="text-micro font-bold px-1.5 py-0.5 bg-destructive-subtle text-red-600 border border-destructive-border rounded shrink-0">REQUIRED</span>
-                    )}
-                    <Button size="sm" variant="outline"
-                      className="ml-auto h-7 text-caption gap-1 border-amber-300 text-warning-emphasis hover:bg-warning-subtle"
-                      onClick={() => confirmKey(sc.key)}>
-                      <CheckCircle2 className="size-3" /> Confirm
+                      Confirm
                     </Button>
                   </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Unmapped columns */}
-        {unmappedCols.length > 0 && (
-          <div>
-            <div className="flex items-center gap-2 mb-2.5">
-              <AlertCircle className="size-3.5 text-red-500 shrink-0" />
-              <p className="text-caption font-medium uppercase tracking-wider text-foreground">Unmapped columns</p>
-              <span className="ml-auto text-caption-sm font-bold text-destructive-emphasis bg-destructive-subtle border border-destructive-border px-1.5 py-0.5 rounded-full shrink-0">{unmappedCols.length}</span>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              {unmappedCols.map(sc => (
-                <div key={sc.key} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 border ${sc.required ? 'border-destructive-border bg-destructive-subtle/20' : 'border-border/40 bg-muted/10'}`}>
-                  <div className="w-[30%] shrink-0">
-                    <p className="text-body-sm font-semibold text-foreground">{sc.label}</p>
+                ),
+                INVALID_FORMAT: (
+                  <div className="flex flex-col gap-0.5">
+                    <span className="inline-flex items-center gap-1 text-caption-sm font-semibold text-red-600"><AlertCircle className="size-3.5" /> Invalid format</span>
+                    <span className="text-[10px] text-red-500 leading-tight whitespace-pre-line">{invalidHint}</span>
                   </div>
-                  <ArrowRight className="size-3.5 text-muted-foreground shrink-0" />
-                  <Select
-                    value={mapping[sc.key] || '__none__'}
-                    onValueChange={v => {
-                      setMapping(prev => ({ ...prev, [sc.key]: v }));
-                      if (v && v !== '__none__') confirmKey(sc.key);
-                    }}
-                  >
-                    <SelectTrigger className={`w-52 shrink-0 h-8 text-body-sm ${sc.required ? 'border-red-300' : ''}`}>
-                      <SelectValue placeholder="— pick source column —" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="__none__">— pick source column —</SelectItem>
-                      {FILE_HEADERS.map(h => <SelectItem key={h} value={h}>{titleCase(h)}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                  {sc.required && (
-                    <span className="text-micro font-bold px-1.5 py-0.5 bg-destructive-subtle text-red-600 border border-destructive-border rounded shrink-0">REQUIRED</span>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+                ),
+                UNMAPPED_REQ:   <span className="inline-flex items-center gap-1 text-caption-sm font-semibold text-red-600"><AlertCircle className="size-3.5" /> Unmapped</span>,
+                UNMAPPED_OPT:   <span className="text-caption-sm text-muted-foreground">—</span>,
+              }[status] ?? null;
 
-        {/* Auto-mapped */}
-        {autoMapped.length > 0 && (
-          <div>
-            <div className="flex items-center gap-2 mb-2.5">
-              <CheckCircle2 className="size-3.5 text-green-600 shrink-0" />
-              <p className="text-caption font-medium uppercase tracking-wider text-foreground">Mapped</p>
-              <span className="text-caption-sm text-muted-foreground">Confirmed column mappings.</span>
-              <span className="ml-auto text-caption-sm font-bold text-success-emphasis bg-success-subtle border border-success-border px-1.5 py-0.5 rounded-full shrink-0">{autoMapped.length}</span>
-            </div>
-            <div className="flex flex-col gap-1">
-              {autoMapped.map(sc => {
-                const val = mapping[sc.key];
-                return (
-                  <div key={sc.key} className="flex items-center gap-3 rounded-lg px-3 py-2.5 border border-border/30 bg-background">
-                    <div className="w-[30%] shrink-0">
-                      <p className="text-body-sm font-semibold text-foreground truncate">{sc.label}</p>
+              const rowBg = status === 'NEEDS_CONFIRM' ? 'bg-amber-50/40' : status === 'UNMAPPED_REQ' || status === 'INVALID_FORMAT' ? 'bg-red-50/30' : '';
+
+              return (
+                <tr key={sc.key} className={cn('hover:bg-muted/10 transition-colors', rowBg)}>
+                  {/* Pazcare field name */}
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <div className="flex flex-col gap-0.5">
+                      <span className="font-medium text-foreground">{sc.label}</span>
+                      {sc.required && <span className="text-[10px] font-bold text-red-500 uppercase tracking-wide">Required</span>}
                     </div>
-                    <ArrowRight className="size-3.5 text-muted-foreground/60 shrink-0" />
+                  </td>
+
+                  {/* Preview (2 sample values) */}
+                  <td className="px-4 py-3">
+                    <div className="flex flex-col gap-0.5 text-caption-sm text-muted-foreground tabular-nums">
+                      {previewVals.length > 0
+                        ? previewVals.map((val, i) => <span key={i}>{val}</span>)
+                        : <span className="italic">—</span>}
+                    </div>
+                  </td>
+
+                  {/* Excel column dropdown */}
+                  <td className="px-4 py-3 whitespace-nowrap">
                     <Select
-                      value={val || '__none__'}
-                      onValueChange={v => {
-                        setMapping(prev => ({ ...prev, [sc.key]: v }));
-                        if (!v || v === '__none__') {
+                      value={v || '__none__'}
+                      onValueChange={nv => {
+                        setMapping(prev => ({ ...prev, [sc.key]: nv }));
+                        if (nv && nv !== '__none__') confirmKey(sc.key);
+                        else {
                           setConfirmedKeys(prev => {
                             const next = new Set(prev[selectedFile] ?? makeInitialConfirmed());
                             next.delete(sc.key);
@@ -429,69 +506,41 @@ function ColumnMappingPanel({ fileNames, onConfirm, onCancel, onReadyChange }: {
                         }
                       }}
                     >
-                      <SelectTrigger className="w-52 shrink-0 h-8 text-body-sm">
-                        <SelectValue />
+                      <SelectTrigger className={cn('w-40 h-8 text-body-sm',
+                        status === 'NEEDS_CONFIRM' ? 'border-amber-300' : status === 'UNMAPPED_REQ' ? 'border-red-300' : '')}>
+                        <SelectValue placeholder="Select a field" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="__none__">— Not mapped —</SelectItem>
+                        <SelectItem value="__none__">Select a field</SelectItem>
                         {FILE_HEADERS.map(h => <SelectItem key={h} value={h}>{titleCase(h)}</SelectItem>)}
                       </SelectContent>
                     </Select>
-                    {sc.required && (
-                      <span className="text-micro font-bold px-1.5 py-0.5 bg-slate-100 text-slate-500 border border-slate-200 rounded shrink-0">REQUIRED</span>
-                    )}
-                    <span className="ml-auto flex items-center gap-1 text-caption-sm font-semibold text-success-emphasis shrink-0">
-                      <CheckCircle2 className="size-3" /> Confirmed
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </div>
+                  </td>
 
-      {/* ── Data Preview ── */}
-      {(() => {
-        // Build ordered list of [targetLabel, sourceColumn] for all mapped columns
-        const mappedPairs = SCHEMA_COLS
-          .map(sc => ({ label: sc.label, src: mapping[sc.key] }))
-          .filter(p => p.src && p.src !== '__none__');
-        if (mappedPairs.length === 0) return null;
-        return (
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-2">
-              <p className="text-caption font-semibold uppercase tracking-wider text-foreground">Data Preview</p>
-              <span className="text-caption-sm text-muted-foreground">First 3 rows · reflects current mapping</span>
-            </div>
-            <div className="rounded-xl border border-border/40 overflow-x-auto bg-background">
-              <table className="w-full text-caption">
-                <thead>
-                  <tr className="bg-muted/30 border-b border-border/30">
-                    {mappedPairs.map(({ label, src }, ci) => (
-                      <th key={ci} className="px-3 py-2 text-left font-semibold text-foreground whitespace-nowrap">
-                        {label}
-                        <p className="text-micro font-normal text-muted-foreground font-mono mt-0.5">{src}</p>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/20">
-                  {SAMPLE_FILE_ROWS.map((row, i) => (
-                    <tr key={i} className="hover:bg-muted/10 transition-colors">
-                      {mappedPairs.map(({ src }, ci) => (
-                        <td key={ci} className="px-3 py-2 text-muted-foreground whitespace-nowrap tabular-nums">
-                          {row[src] ?? <span className="text-red-400 italic">—</span>}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        );
-      })()}
+                  {/* Format (N/A or date format picker) */}
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    {isDate && mapped ? (
+                      <Select value={fmt || ''} onValueChange={f => { setDateFormats(prev => ({ ...prev, [sc.key]: f })); }}>
+                        <SelectTrigger className={cn('w-36 h-8 text-body-sm', !fmt ? 'border-red-300' : '')}>
+                          <SelectValue placeholder="MM-DD-YYYY" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {DATE_FORMATS.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <span className="text-caption-sm text-muted-foreground">N/A</span>
+                    )}
+                  </td>
+
+                  {/* Status */}
+                  <td className="px-4 py-3">{statusEl}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -656,7 +705,7 @@ function CensusQualityCard({ batch, isLoading }: { batch?: CensusBatch; isLoadin
 // ─── FCL split bar ────────────────────────────────────────────────────────────
 
 type BucketFilter = 'all' | 'stp' | 'nstp' | 'refer' | 'repair' | 'rejected'
-  | 'repair_missing' | 'repair_malformed'
+  | 'repair_missing' | 'repair_malformed' | 'repair_other'
   | 'review_out_of_range' | 'review_age' | 'review_sa';
 
 export function FclSplitBar({ members, fclByPlan, isLoading, activeFilter, onFilterChange, laneFilter = 'all' }: {
@@ -905,9 +954,24 @@ function UwDecisionsStrip({ members, proposalId, isLoading }: {
 
 // ─── Virtualized roster ───────────────────────────────────────────────────────
 
-export function VirtualizedRoster({ members, totalRosterSize, proposalId, isLoading }: {
+export function VirtualizedRoster({
+  members,
+  totalRosterSize,
+  proposalId,
+  isLoading,
+  laneFilter = 'all',
+  inlineRepairEdits,
+  inlineRepairErrors,
+  onInlineRepairEdit,
+  onInlineRepairSubmit,
+}: {
   members: CensusMember[]; totalRosterSize: number;
   proposalId?: string; isLoading?: boolean;
+  laneFilter?: 'all' | 'pricing' | 'repair' | 'review';
+  inlineRepairEdits?: Record<string, string>;
+  inlineRepairErrors?: Record<string, string>;
+  onInlineRepairEdit?: (memberRef: string, value: string) => void;
+  onInlineRepairSubmit?: (member: CensusMember) => void;
 }) {
   const router    = useRouter();
   const parentRef = useRef<HTMLDivElement>(null);
@@ -945,60 +1009,242 @@ export function VirtualizedRoster({ members, totalRosterSize, proposalId, isLoad
     );
   }
 
-  if (members.length === 0) return null;
-
   const HEADER_H = 40;
+  const TABLE_VIEWPORT_H = 8 * ROW_H + HEADER_H;
+  const isPricingLane      = laneFilter === 'pricing';
+  const isRepairLane       = laneFilter === 'repair';
+  const isReviewLane       = laneFilter === 'review';
+  const useReferenceLayout = isPricingLane || isRepairLane || isReviewLane;
 
   return (
     <div className="rounded-2xl border border-border/40 bg-background overflow-hidden flex flex-col shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
       {/* Single container handles both x and y scroll — header is sticky inside it */}
       <div ref={parentRef} className="overflow-x-auto overflow-y-auto"
-        style={{ height: Math.min(members.length * ROW_H + HEADER_H, 8 * ROW_H + HEADER_H) }}>
+        style={{ height: TABLE_VIEWPORT_H, minHeight: TABLE_VIEWPORT_H, maxHeight: TABLE_VIEWPORT_H }}>
         {/* Sticky header */}
         <div className="sticky top-0 z-10 flex items-center gap-0 bg-muted border-b border-border/40 text-caption font-medium uppercase tracking-wider text-muted-foreground min-w-max">
-          <div className="px-3 py-2.5 flex-1 min-w-[100px]">Name / Identity</div>
-          <div className="px-3 py-2.5 w-16 shrink-0">Plan</div>
-          <div className="px-3 py-2.5 w-12 shrink-0 text-center">Class</div>
-          <div className="px-3 py-2.5 w-28 shrink-0">Route</div>
-          <div className="px-3 py-2.5 w-28 shrink-0">Excess</div>
-          <div className="px-3 py-2.5 w-20 shrink-0 text-right">Premium</div>
-          <div className="px-3 py-2.5 w-14 shrink-0 text-center">Open</div>
-          <div className="w-6 shrink-0" />
+          {useReferenceLayout ? (
+            <>
+              <div className="px-3 py-2.5 flex-1 min-w-[150px] sticky left-0 z-20 bg-muted">Member</div>
+              <div className="px-3 py-2.5 w-16 shrink-0">Rel</div>
+              <div className="px-3 py-2.5 w-12 shrink-0">Age</div>
+              <div className="px-3 py-2.5 w-20 shrink-0">Plan</div>
+              <div className="px-3 py-2.5 w-20 shrink-0 text-right">SI</div>
+              <div className="px-3 py-2.5 w-20 shrink-0 text-right">Rate /1000</div>
+              <div className="px-3 py-2.5 w-20 shrink-0 text-right">Premium</div>
+              <div className="px-3 py-2.5 w-36 shrink-0">Lane / STP</div>
+              <div className="px-3 py-2.5 w-24 shrink-0 text-right">Action</div>
+            </>
+          ) : (
+            <>
+              <div className="px-3 py-2.5 flex-1 min-w-[100px]">Name / Identity</div>
+              <div className="px-3 py-2.5 w-16 shrink-0">Plan</div>
+              <div className="px-3 py-2.5 w-12 shrink-0 text-center">Class</div>
+              <div className="px-3 py-2.5 w-28 shrink-0">Route</div>
+              <div className="px-3 py-2.5 w-28 shrink-0">Excess</div>
+              <div className="px-3 py-2.5 w-20 shrink-0 text-right">Premium</div>
+              <div className="px-3 py-2.5 w-28 shrink-0 text-center">Open</div>
+              <div className="w-6 shrink-0" />
+            </>
+          )}
         </div>
-        {/* Virtual rows */}
-        <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
-          {virtualizer.getVirtualItems().map(vRow => {
+        {/* Virtual rows / empty state */}
+        {members.length === 0 ? (
+          <div
+            className="flex items-center justify-center text-center text-body-sm text-muted-foreground"
+            style={{ height: TABLE_VIEWPORT_H - HEADER_H }}
+          >
+            No members available in this lane.
+          </div>
+        ) : (
+          <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
+            {virtualizer.getVirtualItems().map(vRow => {
             const m = members[vRow.index];
+            const mAny = m as CensusMember & { relation?: string; relationship?: string; requestedCover?: number };
+            const relation = mAny.relation ?? mAny.relationship ?? '-';
+            const siValue = m.coverUnderReview ?? mAny.requestedCover ?? null;
+            const ratePerThousand = (m.premium != null && siValue && siValue > 0)
+              ? Number(((m.premium * 1000) / siValue).toFixed(1))
+              : null;
             return (
               <div key={vRow.key} data-index={vRow.index} ref={virtualizer.measureElement}
                 style={{ position: 'absolute', top: 0, left: 0, width: '100%', transform: `translateY(${vRow.start}px)` }}
-                className="flex items-center gap-0 border-b border-border/40 last:border-b-0 hover:bg-muted/40 cursor-pointer transition-colors group"
+                className="group relative flex items-center gap-0 border-b border-border/40 last:border-b-0 bg-background hover:bg-[#f9f9fa] cursor-pointer transition-colors"
                 onClick={() => proposalId && router.push(`/policy/proposals/${proposalId}/members/${m.memberRef}?from=census`)}>
-                <div className="px-3 py-2 flex-1 min-w-[100px] min-w-0">
-                  <p className="text-body-sm font-medium text-foreground truncate">{m.name}</p>
-                  <p className="text-caption-sm text-muted-foreground">{m.memberRef} · {m.gender} · {m.age}y</p>
-                </div>
-                <div className="px-3 py-2 w-16 shrink-0">
-                  <p className="text-body-sm font-medium text-foreground">{m.planCode}</p>
-                </div>
-                <div className="px-3 py-2 w-12 shrink-0 flex justify-center">
-                  <ClassificationChip cls={m.classification} />
-                </div>
-                <div className="px-3 py-2 w-28 shrink-0"><RouteChip route={m.route} /></div>
-                <div className="px-3 py-2 w-28 shrink-0">
-                  {m.excessStatus ? <ExcessStatusChip status={m.excessStatus} /> : <Minus className="size-3 text-muted-foreground/40" />}
-                </div>
-                <div className="px-3 py-2 w-20 shrink-0 text-right tabular-nums text-body-sm font-medium text-foreground">
-                  {m.premium != null ? fmtINR(m.premium) : <Minus className="size-3 text-muted-foreground/50 ml-auto" />}
-                </div>
-                <div className="px-3 py-2 w-14 shrink-0 flex justify-center"><OpenItemsBadge count={m.openItemsCount} /></div>
-                <div className="w-6 shrink-0 flex justify-center">
-                  <ChevronRight className="size-3.5 text-muted-foreground/30 group-hover:text-muted-foreground transition-colors" />
-                </div>
+                {isPricingLane ? (
+                  <>
+                    <div className="px-3 py-2 flex-1 min-w-[150px] min-w-0 sticky left-0 z-10 bg-background group-hover:bg-[#f9f9fa] transition-colors">
+                      <p className="text-body-sm font-medium text-foreground truncate">{m.name}</p>
+                      <p className="text-caption-sm text-muted-foreground">{m.memberRef}</p>
+                    </div>
+                    <div className="px-3 py-2 w-16 shrink-0 text-body-sm text-foreground">{relation}</div>
+                    <div className="px-3 py-2 w-12 shrink-0 text-body-sm text-foreground">{m.age}</div>
+                    <div className="px-3 py-2 w-20 shrink-0 text-body-sm font-semibold text-foreground uppercase tracking-wide">{m.planCode}</div>
+                    <div className="px-3 py-2 w-20 shrink-0 text-right tabular-nums text-body-sm text-foreground">
+                      {siValue != null ? fmtINR(siValue) : <Minus className="size-3 text-muted-foreground/50 ml-auto" />}
+                    </div>
+                    <div className="px-3 py-2 w-20 shrink-0 text-right tabular-nums text-body-sm text-foreground">
+                      {ratePerThousand != null ? ratePerThousand.toFixed(1) : <Minus className="size-3 text-muted-foreground/50 ml-auto" />}
+                    </div>
+                    <div className="px-3 py-2 w-20 shrink-0 text-right tabular-nums text-body-sm font-medium text-foreground">
+                      {m.premium != null ? fmtINR(m.premium) : <Minus className="size-3 text-muted-foreground/50 ml-auto" />}
+                    </div>
+                    <div className="px-3 py-2 w-36 shrink-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-medium bg-success-subtle text-success-emphasis border-success-border">Pricing</span>
+                        <ClassificationChip cls={m.classification} />
+                      </div>
+                    </div>
+                    <div className="px-3 py-2 w-24 shrink-0 text-right" />
+                  </>
+                ) : isReviewLane ? (
+                  <>
+                    <div className="px-3 py-2 flex-1 min-w-[150px] min-w-0 sticky left-0 z-10 bg-background group-hover:bg-[#f9f9fa] transition-colors">
+                      <p className="text-body-sm font-medium text-foreground truncate">{m.name}</p>
+                      <p className="text-caption-sm text-muted-foreground">{m.memberRef}</p>
+                    </div>
+                    <div className="px-3 py-2 w-16 shrink-0 text-body-sm text-foreground">{relation}</div>
+                    <div className="px-3 py-2 w-12 shrink-0 text-body-sm text-foreground">{m.age}</div>
+                    <div className="px-3 py-2 w-20 shrink-0 text-body-sm font-semibold text-foreground uppercase tracking-wide">{m.planCode}</div>
+                    <div className="px-3 py-2 w-20 shrink-0 text-right tabular-nums text-body-sm text-foreground">
+                      {siValue != null ? fmtINR(siValue) : <Minus className="size-3 text-muted-foreground/50 ml-auto" />}
+                    </div>
+                    <div className="px-3 py-2 w-20 shrink-0 text-right tabular-nums text-body-sm text-foreground">
+                      {ratePerThousand != null ? ratePerThousand.toFixed(1) : <Minus className="size-3 text-muted-foreground/50 ml-auto" />}
+                    </div>
+                    <div className="px-3 py-2 w-20 shrink-0 text-right tabular-nums text-body-sm font-medium text-foreground">
+                      {m.premium != null ? fmtINR(m.premium) : <Minus className="size-3 text-muted-foreground/50 ml-auto" />}
+                    </div>
+                    <div className="px-3 py-2 w-36 shrink-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-bold tracking-wide bg-info-subtle text-info-foreground border-info-border">REVIEW</span>
+                        <span className="text-caption-sm text-muted-foreground">
+                          {m.df_blocks === 'CLASSIFICATION' ? 'Age above limit'
+                            : (m.df_blocks === 'PRICING' || m.df_blocks === 'BOTH') ? 'SA above plan max'
+                            : m.df_reason === 'OUT_OF_RANGE' ? 'Out of range'
+                            : m.df_fieldName ?? ''}
+                        </span>
+                        <span className="text-caption-sm font-semibold text-muted-foreground">
+                          {m.df_blocks === 'CLASSIFICATION' ? '→ UW' : '→ EXCEPTION'}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="px-3 py-2 w-24 shrink-0 text-right" />
+                  </>
+                ) : isRepairLane ? (
+                  <>
+                    <div className="px-3 py-2 flex-1 min-w-[150px] min-w-0 sticky left-0 z-10 bg-background group-hover:bg-[#f9f9fa] transition-colors">
+                      <p className="text-body-sm font-medium text-foreground truncate">{m.name || <span className="italic text-muted-foreground">— missing —</span>}</p>
+                      <p className="text-caption-sm text-muted-foreground">{m.memberRef}</p>
+                    </div>
+                    <div className="px-3 py-2 w-16 shrink-0 text-body-sm text-foreground">{relation}</div>
+                    <div className="px-3 py-2 w-12 shrink-0 text-body-sm text-foreground">
+                      {m.age ?? <Minus className="size-3 text-muted-foreground/50" />}
+                    </div>
+                    <div className="px-3 py-2 w-20 shrink-0 text-body-sm font-semibold text-foreground uppercase tracking-wide">{m.planCode}</div>
+                    <div className="px-3 py-2 w-20 shrink-0 text-right tabular-nums text-body-sm text-foreground">
+                      {siValue != null
+                        ? fmtINR(siValue)
+                        : <span className="text-warning-foreground font-medium text-caption-sm">missing</span>}
+                    </div>
+                    <div className="px-3 py-2 w-20 shrink-0 text-right tabular-nums text-body-sm text-foreground">
+                      {ratePerThousand != null ? ratePerThousand.toFixed(1) : <Minus className="size-3 text-muted-foreground/50 ml-auto" />}
+                    </div>
+                    <div className="px-3 py-2 w-20 shrink-0 text-right tabular-nums text-body-sm font-medium text-foreground">
+                      {m.premium != null ? fmtINR(m.premium) : <Minus className="size-3 text-muted-foreground/50 ml-auto" />}
+                    </div>
+                    <div className="px-3 py-2 w-36 shrink-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-bold tracking-wide bg-warning-subtle text-warning-foreground border-warning-border">REPAIR</span>
+                        {m.df_fieldName && (
+                          <span className="text-caption-sm text-muted-foreground">{m.df_fieldName} {m.df_reason === 'MISSING' ? 'missing' : m.df_reason === 'MALFORMED' ? 'invalid' : ''}</span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="px-3 py-2 w-24 shrink-0 flex justify-end" onClick={e => e.stopPropagation()}>
+                      <div className="w-full flex flex-col items-end gap-1">
+                        <input
+                          type="text"
+                          value={inlineRepairEdits?.[m.memberRef] ?? ''}
+                          onChange={(e) => onInlineRepairEdit?.(m.memberRef, e.target.value)}
+                          onBlur={() => onInlineRepairSubmit?.(m)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              onInlineRepairSubmit?.(m);
+                            }
+                          }}
+                          placeholder={m.df_fieldName ? `Fix ${m.df_fieldName}` : 'Fix value'}
+                          className={cn(
+                            'h-7 w-full rounded border bg-warning-subtle/50 px-2 text-caption-sm text-foreground focus:outline-none focus:ring-1 focus:ring-amber-400',
+                            inlineRepairErrors?.[m.memberRef] ? 'border-destructive-border' : 'border-amber-300',
+                          )}
+                          aria-label={`Repair value for ${m.memberRef}`}
+                        />
+                        {inlineRepairErrors?.[m.memberRef] && (
+                          <p className="w-full text-left text-caption-sm text-destructive-emphasis">{inlineRepairErrors[m.memberRef]}</p>
+                        )}
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="px-3 py-2 flex-1 min-w-[100px] min-w-0">
+                      <p className="text-body-sm font-medium text-foreground truncate">{m.name}</p>
+                      <p className="text-caption-sm text-muted-foreground">{m.memberRef} · {m.gender} · {m.age}y</p>
+                    </div>
+                    <div className="px-3 py-2 w-16 shrink-0">
+                      <p className="text-body-sm font-medium text-foreground">{m.planCode}</p>
+                    </div>
+                    <div className="px-3 py-2 w-12 shrink-0 flex justify-center">
+                      <ClassificationChip cls={m.classification} />
+                    </div>
+                    <div className="px-3 py-2 w-28 shrink-0"><RouteChip route={m.route} /></div>
+                    <div className="px-3 py-2 w-28 shrink-0">
+                      {m.excessStatus ? <ExcessStatusChip status={m.excessStatus} /> : <Minus className="size-3 text-muted-foreground/40" />}
+                    </div>
+                    <div className="px-3 py-2 w-20 shrink-0 text-right tabular-nums text-body-sm font-medium text-foreground">
+                      {m.premium != null ? fmtINR(m.premium) : <Minus className="size-3 text-muted-foreground/50 ml-auto" />}
+                    </div>
+                    <div className="px-3 py-2 w-28 shrink-0 flex justify-center">
+                      {(m.route === 'REPAIR' || m.route === 'PENDING' || m.route === 'FAILED') ? (
+                        <div className="w-full flex flex-col gap-1" onClick={(e) => e.stopPropagation()}>
+                          <input
+                            type="text"
+                            value={inlineRepairEdits?.[m.memberRef] ?? ''}
+                            onChange={(e) => onInlineRepairEdit?.(m.memberRef, e.target.value)}
+                            onBlur={() => onInlineRepairSubmit?.(m)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                onInlineRepairSubmit?.(m);
+                              }
+                            }}
+                            placeholder={m.df_fieldName ? `Fix ${m.df_fieldName}` : 'Fix value'}
+                            className={cn(
+                              'h-7 w-full rounded border bg-warning-subtle/50 px-2 text-caption-sm text-foreground focus:outline-none focus:ring-1 focus:ring-amber-400',
+                              inlineRepairErrors?.[m.memberRef] ? 'border-destructive-border' : 'border-amber-300',
+                            )}
+                            aria-label={`Repair value for ${m.memberRef}`}
+                          />
+                          {inlineRepairErrors?.[m.memberRef] && (
+                            <p className="text-caption-sm text-destructive-emphasis">{inlineRepairErrors[m.memberRef]}</p>
+                          )}
+                        </div>
+                      ) : <OpenItemsBadge count={m.openItemsCount} />}
+                    </div>
+                    <div className="w-6 shrink-0 flex justify-center">
+                      <ChevronRight className="size-3.5 text-muted-foreground/30 group-hover:text-muted-foreground transition-colors" />
+                    </div>
+                  </>
+                )}
               </div>
             );
-          })}
-        </div>
+            })}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -1580,8 +1826,10 @@ interface StreamState {
 function useMockStream(batchRef: string | null, _fileName: string | null): StreamState | null {
   const [state, setState] = useState<StreamState | null>(null);
   const stallHandled = useRef(false);
+  const stallTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    let isActive = true;
     if (!batchRef) { setState(null); stallHandled.current = false; return; }
     const startedAt = new Date().toISOString();
     stallHandled.current = false;
@@ -1593,7 +1841,12 @@ function useMockStream(batchRef: string | null, _fileName: string | null): Strea
         const pct    = loaded / MOCK_TOTAL;
         if (pct >= 0.60 && pct < 0.62 && !stallHandled.current) {
           stallHandled.current = true;
-          setTimeout(() => setState(s => s ? { ...s, isStalled: false } : s), 800);
+          if (stallTimeoutRef.current) clearTimeout(stallTimeoutRef.current);
+          stallTimeoutRef.current = setTimeout(() => {
+            if (!isActive) return;
+            setState(s => s ? { ...s, isStalled: false } : s);
+            stallTimeoutRef.current = null;
+          }, 800);
           return { ...prev, isStalled: true };
         }
         if (prev.isStalled) return prev;
@@ -1607,7 +1860,14 @@ function useMockStream(batchRef: string | null, _fileName: string | null): Strea
         return { ...prev, rowsLoaded: newLoaded, rowsRejected: newRej, processingRate: rate, lastUpdatedAt: new Date().toISOString(), isDone };
       });
     }, 100);
-    return () => clearInterval(id);
+    return () => {
+      isActive = false;
+      clearInterval(id);
+      if (stallTimeoutRef.current) {
+        clearTimeout(stallTimeoutRef.current);
+        stallTimeoutRef.current = null;
+      }
+    };
   }, [batchRef]);
 
   return state;
@@ -1671,8 +1931,15 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
 }) {
   const { role } = useRole();
   const router = useRouter();
-  const [repairInput, setRepairInput] = useState('');
-  const [reviewInput, setReviewInput] = useState('');
+
+  // Persist pricing inputs across tab switches (clears only on browser reload)
+  const _pid = proposalId ?? '__unknown';
+  const storeRepairInput = useCensusPricingInputStore((s) => s.inputs[_pid]?.repairInput ?? '');
+  const storeReviewInput = useCensusPricingInputStore((s) => s.inputs[_pid]?.reviewInput ?? '');
+  const setRepairInput   = useCensusPricingInputStore((s) => s.setRepairInput);
+  const setReviewInput   = useCensusPricingInputStore((s) => s.setReviewInput);
+  const repairInput = storeRepairInput;
+  const reviewInput = storeReviewInput;
 
   // Underwriter sees UW-only worklist — skip the full state machine
   if (role === 'UNDERWRITER') {
@@ -1700,7 +1967,10 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
   const [exceptionsOnly, setExceptionsOnly] = useState(false);
   const [bucketFilter, setBucketFilter]     = useState<BucketFilter>('all');
   const [repairFilter, setRepairFilter]     = useState<RepairFilterKey>('ALL');
-  const [laneFilter, setLaneFilter]         = useState<'all' | 'pricing' | 'repair' | 'review'>('all');
+  const [laneFilter, setLaneFilter]         = useState<'all' | 'pricing' | 'repair' | 'review'>('pricing');
+  const [inlineRepairEdits, setInlineRepairEdits] = useState<Record<string, string>>({});
+  const [inlineRepairErrors, setInlineRepairErrors] = useState<Record<string, string>>({});
+  const repairUploadRef = useRef<HTMLInputElement>(null);
   const emptyDropzoneRef = useRef<{ open: () => void }>(null);
   const [dropzoneQueueCount, setDropzoneQueueCount] = useState(0);
   const [mappingReady, setMappingReady] = useState(false);
@@ -1730,6 +2000,9 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
 
   // Apply DATA_FIX store overrides to member routes
   const memberOverrides = useDataFixStore(s => s.memberOverrides);
+  const resolveFixByFormat = useDataFixStore(s => s.resolveFixByFormat);
+  const simulateUwApprovalToNstpResolved = useDataFixStore(s => s.simulateUwApprovalToNstpResolved);
+  const simulateRepairToStpResolved = useDataFixStore(s => s.simulateRepairToStpResolved);
   const activeMembers = useMemo<CensusMember[]>(() => {
     const raw = censusData?.members ?? MOCK_MEMBERS_WITH_REPAIR;
     if (Object.keys(memberOverrides).length === 0) return raw;
@@ -1742,6 +2015,15 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
 
   const filteredRoster = useMemo(() => {
     let list = exceptionsOnly ? activeMembers.filter(isException) : activeMembers;
+    if (laneFilter === 'pricing' && bucketFilter === 'all') {
+      list = list.filter(m => m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE');
+    }
+    if (laneFilter === 'repair' && bucketFilter === 'all') {
+      list = list.filter(m => m.route === 'REPAIR' || m.route === 'PENDING' || m.route === 'FAILED');
+    }
+    if (laneFilter === 'review' && bucketFilter === 'all') {
+      list = list.filter(m => m.route === 'IN_ASSESSMENT');
+    }
     // Bucket filter from card selection
     if (bucketFilter !== 'all') {
       list = list.filter(m => {
@@ -1752,6 +2034,7 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
         if (bucketFilter === 'rejected')          return m.route === 'REJECTED';
         if (bucketFilter === 'repair_missing')    return m.df_reason === 'MISSING';
         if (bucketFilter === 'repair_malformed')  return m.df_reason === 'MALFORMED';
+        if (bucketFilter === 'repair_other')      return (m.route === 'REPAIR' || m.route === 'PENDING' || m.route === 'FAILED') && m.df_reason !== 'MISSING' && m.df_reason !== 'MALFORMED';
         if (bucketFilter === 'review_out_of_range') return m.df_reason === 'OUT_OF_RANGE';
         if (bucketFilter === 'review_age')        return m.df_blocks === 'CLASSIFICATION';
         if (bucketFilter === 'review_sa')         return m.df_blocks === 'PRICING' || m.df_blocks === 'BOTH';
@@ -1764,7 +2047,89 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
         (m.route.toLowerCase().includes(q)));
     }
     return [...list].sort((a,b) => ROUTE_URGENCY[a.route] - ROUTE_URGENCY[b.route]);
-  }, [activeMembers, exceptionsOnly, search, bucketFilter]);
+  }, [activeMembers, exceptionsOnly, search, bucketFilter, laneFilter]);
+
+  function downloadRepairCsv() {
+    const repairRows = activeMembers.filter(m => m.route === 'REPAIR' || m.route === 'PENDING' || m.route === 'FAILED');
+    const header = ['member_ref', 'name', 'field', 'reason', 'current_value', 'corrected_value'];
+    const rows = repairRows.map(m => [
+      m.memberRef,
+      m.name,
+      m.df_fieldName ?? '',
+      m.df_reason ?? '',
+      m.df_currentValue ?? '',
+      inlineRepairEdits[m.memberRef] ?? '',
+    ]);
+    const esc = (v: string) => `"${String(v).replace(/"/g, '""')}"`;
+    const csv = [header, ...rows].map(r => r.map(v => esc(String(v))).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `repair_sheet_${proposalId ?? 'proposal'}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function uploadRepairCsv(file: File) {
+    const text = await file.text();
+    const lines = text.split(/\r?\n/).filter(Boolean);
+    if (lines.length < 2) return;
+    const parseRow = (line: string) => {
+      const out: string[] = [];
+      let cur = '';
+      let inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQ = !inQ;
+        } else if (ch === ',' && !inQ) {
+          out.push(cur);
+          cur = '';
+        } else cur += ch;
+      }
+      out.push(cur);
+      return out.map(v => v.trim());
+    };
+
+    const headers = parseRow(lines[0]).map(h => h.toLowerCase());
+    const refIdx = headers.findIndex(h => h === 'member_ref' || h === 'memberref' || h === 'member id');
+    const valueIdx = headers.findIndex(h => h === 'corrected_value' || h === 'corrected value' || h === 'value' || h === 'fix_value');
+    if (refIdx === -1 || valueIdx === -1) return;
+
+    const next: Record<string, string> = {};
+    for (let i = 1; i < lines.length; i++) {
+      const cols = parseRow(lines[i]);
+      const ref = cols[refIdx];
+      const value = cols[valueIdx] ?? '';
+      if (ref) next[ref] = value;
+    }
+    setInlineRepairEdits(prev => ({ ...prev, ...next }));
+  }
+
+  function applyInlineRepair(member: CensusMember) {
+    const memberRef = member.memberRef;
+    const value = (inlineRepairEdits[memberRef] ?? '').trim();
+    const validation = validateInlineRepairValue(member.df_fieldName, value);
+    if (!validation.ok) {
+      setInlineRepairErrors(prev => ({ ...prev, [memberRef]: validation.message }));
+      return;
+    }
+
+    const requirementId = member.df_requirementId ?? `inline-${memberRef}`;
+    resolveFixByFormat(requirementId, memberRef, value, member.premium ?? undefined);
+    setInlineRepairErrors(prev => {
+      const next = { ...prev };
+      delete next[memberRef];
+      return next;
+    });
+    setInlineRepairEdits(prev => {
+      const next = { ...prev };
+      delete next[memberRef];
+      return next;
+    });
+  }
 
   // Compute per-bucket premium totals for the single consolidated pricing panel
   const premiumBifurcation = useMemo<PremiumBifurcation>(() => ({
@@ -1798,7 +2163,9 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
       };
     }
     const base = censusData.pricing;
-    const fixedOverrides = Object.values(memberOverrides).filter(ov => ov.route === 'RESOLVED');
+    const fixedOverrides = Object.values(memberOverrides).filter(
+      (ov) => ov.route === 'RESOLVED' || ov.route === 'RESOLVED_AT_BASE',
+    );
     const additionalPricedLives = fixedOverrides.length;
     const additionalPremium     = fixedOverrides.reduce((s, ov) => s + (ov.premium ?? 0), 0);
     if (additionalPricedLives === 0) return base;
@@ -1811,6 +2178,44 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
       projectedAggregatePremium: newAggregate * (1 + base.bufferPct / 100),
     };
   }, [censusData?.pricing, memberOverrides, batchRef, activeMembers]);
+
+  const repairCountForPricing = useMemo(
+    () => activeMembers.filter((m) => m.route === 'REPAIR' || m.route === 'PENDING' || m.route === 'FAILED').length,
+    [activeMembers],
+  );
+  const reviewCountForPricing = useMemo(
+    () => activeMembers.filter((m) => m.route === 'IN_ASSESSMENT').length,
+    [activeMembers],
+  );
+
+  const repairInputEffective = useMemo(() => {
+    if (repairCountForPricing === 0) return '0';
+    return repairInput;
+  }, [repairInput, repairCountForPricing]);
+
+  const reviewInputEffective = useMemo(() => {
+    if (reviewCountForPricing === 0) return '0';
+    return reviewInput;
+  }, [reviewInput, reviewCountForPricing]);
+
+  const repairAmountEffective = useMemo(
+    () => parseFloat(repairInputEffective.replace(/,/g, '')) || 0,
+    [repairInputEffective],
+  );
+  const reviewAmountEffective = useMemo(
+    () => parseFloat(reviewInputEffective.replace(/,/g, '')) || 0,
+    [reviewInputEffective],
+  );
+
+  const pricingActionsDisabled = useMemo(() => {
+    const needsRepairInput = repairCountForPricing > 0;
+    const needsReviewInput = reviewCountForPricing > 0;
+
+    const hasRepairInput = repairInputEffective.trim().length > 0;
+    const hasReviewInput = reviewInputEffective.trim().length > 0;
+
+    return (needsRepairInput && !hasRepairInput) || (needsReviewInput && !hasReviewInput);
+  }, [repairCountForPricing, reviewCountForPricing, repairInputEffective, reviewInputEffective]);
 
   // ── STATE 1: Empty ─────────────────────────────────────────────────────────
   if (phase === 'empty') {
@@ -1948,6 +2353,35 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
   const displayMembers = isStreaming ? risingMembers : filteredRoster;
   const totalRosterSz  = activeBatch.rowsLoaded;
 
+  // Use batch summary as the lane count source of truth for census cards.
+  const summaryCounts = useMemo(() => {
+    if (!isStreaming) {
+      const total = activeMembers.length;
+      const stp = activeMembers.filter(
+        (m) => (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && m.classification === 'STP',
+      ).length;
+      const nstp = activeMembers.filter(
+        (m) => (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && m.classification === 'NSTP',
+      ).length;
+      const review = activeMembers.filter((m) => m.route === 'IN_ASSESSMENT').length;
+      const repair = activeMembers.filter((m) => m.route === 'REPAIR' || m.route === 'FAILED' || m.route === 'PENDING').length;
+      const rejected = activeMembers.filter((m) => m.route === 'REJECTED').length;
+      return { total, stp, nstp, review, repair, rejected };
+    }
+
+    const rs = activeBatch.routeSummary;
+    const repair = rs.repair + rs.failed + rs.pending;
+    const stp = Math.max(0, activeBatch.rowsLoaded - (rs.resolvedAtBase + rs.inAssessment + repair + rs.rejected));
+    return {
+      total: activeBatch.rowsLoaded,
+      stp,
+      nstp: rs.resolvedAtBase,
+      review: rs.inAssessment,
+      repair,
+      rejected: rs.rejected,
+    };
+  }, [activeBatch, activeMembers, isStreaming]);
+
   // Per-section loading gates: sections that need the full batch go dark until done
   const batchComplete  = !isStreaming;
 
@@ -2026,107 +2460,238 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
 
           {/* ── Lane cards ──────────────────────────────────────────── */}
           {(() => {
-            const stpCt      = activeMembers.filter(m => (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && m.classification === 'STP').length;
-            const nstpCt     = activeMembers.filter(m => (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && m.classification === 'NSTP').length;
+            const stpCt      = summaryCounts.stp;
+            const nstpCt     = summaryCounts.nstp;
             const pricedCt   = stpCt + nstpCt;
-            const repairCt   = activeMembers.filter(m => m.route === 'REPAIR' || m.route === 'PENDING' || m.route === 'FAILED').length;
-            const referCt    = activeMembers.filter(m => m.route === 'IN_ASSESSMENT').length;
-            const missingCt  = activeMembers.filter(m => m.df_reason === 'MISSING').length;
-            const malformedCt = activeMembers.filter(m => m.df_reason === 'MALFORMED').length;
+            const repairCt   = summaryCounts.repair;
+            const referCt    = summaryCounts.review;
+            const repairScoped = activeMembers.filter(m => m.route === 'REPAIR' || m.route === 'PENDING' || m.route === 'FAILED');
+            const missingCt  = repairScoped.filter(m => m.df_reason === 'MISSING').length;
+            const malformedCt = repairScoped.filter(m => m.df_reason === 'MALFORMED').length;
             const otherRepairCt = Math.max(0, repairCt - missingCt - malformedCt);
             const ageBreachCt = activeMembers.filter(m => m.df_blocks === 'CLASSIFICATION').length;
             const saBreachCt  = activeMembers.filter(m => m.df_blocks === 'PRICING' || m.df_blocks === 'BOTH').length;
+            const otherReviewCt = Math.max(0, referCt - ageBreachCt - saBreachCt);
             const fcl = censusData?.fclByPlan ? Object.values(censusData.fclByPlan)[0] : null;
             const stpPct  = pricedCt > 0 ? Math.round((stpCt  / pricedCt) * 100) : 0;
             const nstpPct = pricedCt > 0 ? Math.round((nstpCt / pricedCt) * 100) : 0;
+            const repairMissingPct = repairCt > 0 ? Math.round((missingCt / repairCt) * 100) : 0;
+            const repairMalformedPct = repairCt > 0 ? Math.round((malformedCt / repairCt) * 100) : 0;
+            const repairOtherPct = repairCt > 0 ? Math.max(0, 100 - repairMissingPct - repairMalformedPct) : 0;
+            const reviewAgePct = referCt > 0 ? Math.round((ageBreachCt / referCt) * 100) : 0;
+            const reviewSaPct = referCt > 0 ? Math.round((saBreachCt / referCt) * 100) : 0;
+            const reviewOtherPct = referCt > 0 ? Math.max(0, 100 - reviewAgePct - reviewSaPct) : 0;
             return (
               <div className="grid grid-cols-3 gap-3 pt-0.5 px-0.5">
                 {/* Pricing lane */}
                 <button type="button"
-                  onClick={() => { setLaneFilter(laneFilter === 'pricing' ? 'all' : 'pricing'); setBucketFilter('all'); }}
-                  className={cn('text-left border rounded-xl p-4 transition-all',
+                  onClick={() => { setLaneFilter('pricing'); setBucketFilter('all'); }}
+                  className={cn('flex flex-col rounded-xl border overflow-hidden transition-all text-left bg-background',
                     laneFilter === 'pricing'
-                      ? 'border-emerald-400/60 ring-1 ring-emerald-400 shadow-sm bg-card'
-                      : 'border-border hover:bg-muted/30 bg-card')}>
-                  <div className="flex items-center justify-between mb-1">
-                    <div className={cn('flex items-center gap-1.5 text-[12px] font-semibold', laneFilter === 'pricing' ? 'text-emerald-600' : 'text-emerald-600')}>
+                      ? 'border-emerald-400/60 bg-emerald-50/40 hover:border-emerald-400/70'
+                      : 'border-emerald-300/50 hover:bg-emerald-50/20 hover:border-emerald-400/65')}>
+                  <div className="flex items-center gap-2.5 px-3.5 py-2.5">
+                    <div className="size-6 rounded-full flex items-center justify-center text-caption font-bold shrink-0 bg-emerald-500 text-white">
                       <IndianRupee className="size-3.5" aria-hidden />
-                      Pricing lane
                     </div>
-                    <span className="text-[22px] leading-none font-bold tabular-nums text-emerald-600">{pricedCt}</span>
+                    <p className="text-body font-semibold flex-1 min-w-0 truncate text-foreground">Pricing lane</p>
+                    <span className="text-heading-sm leading-none font-bold tabular-nums text-emerald-600">{pricedCt}</span>
                   </div>
-                  <p className="text-[9.5px] uppercase tracking-widest text-muted-foreground font-semibold mb-2.5">Valid rows · ready for quote</p>
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-[10px] uppercase tracking-widest font-bold">
+                  <div className="border-t border-border/20 px-3.5 pt-3 pb-3 flex flex-col gap-2.5 flex-1">
+                    <p className="text-micro uppercase tracking-widest text-muted-foreground font-semibold">Valid rows · ready for quote</p>
+                    <div className="flex items-center justify-between text-caption uppercase tracking-wide font-semibold">
                       <span className="text-emerald-600">STP {stpCt}</span>
                       {fcl && <span className="text-muted-foreground">FCL {fmtINR(fcl)}</span>}
                       <span className="text-teal-600">NSTP {nstpCt}</span>
                     </div>
-                    <div className="h-1.5 rounded-full overflow-hidden bg-muted flex">
+                    <div className="h-2 rounded-full overflow-hidden bg-muted flex">
                       <div className="bg-emerald-500 transition-all" style={{ width: `${stpPct}%` }} />
                       <div className="bg-teal-400 transition-all" style={{ width: `${nstpPct}%` }} />
+                    </div>
+                  </div>
+                  <div className="border-t border-border/20 mt-auto">
+                    <div className="flex items-center divide-x divide-border/40">
+                      <div className="flex flex-col items-center flex-1 bg-muted/20 py-1.5">
+                        <span className="text-caption font-semibold tabular-nums text-foreground leading-tight">{stpCt}</span>
+                        <span className="text-micro text-muted-foreground uppercase tracking-wide mt-0.5">STP</span>
+                      </div>
+                      <div className="flex flex-col items-center flex-1 bg-muted/20 py-1.5">
+                        <span className="text-caption font-semibold tabular-nums text-foreground leading-tight">{nstpCt}</span>
+                        <span className="text-micro text-muted-foreground uppercase tracking-wide mt-0.5">NSTP</span>
+                      </div>
+                      <div className="flex flex-col items-center flex-1 bg-muted/20 py-1.5">
+                        <span className="text-caption font-semibold tabular-nums text-foreground leading-tight">{fcl ? fmtINR(fcl) : 'NA'}</span>
+                        <span className="text-micro text-muted-foreground uppercase tracking-wide mt-0.5">FCL</span>
+                      </div>
                     </div>
                   </div>
                 </button>
 
                 {/* Repair lane */}
                 <button type="button"
-                  onClick={() => { setLaneFilter(laneFilter === 'repair' ? 'all' : 'repair'); setBucketFilter('repair'); }}
-                  className={cn('text-left border rounded-xl p-4 transition-all',
+                  onClick={() => { setLaneFilter('repair'); setBucketFilter('repair'); }}
+                  className={cn('flex flex-col rounded-xl border overflow-hidden transition-all text-left bg-background',
                     laneFilter === 'repair'
-                      ? 'border-orange-400/60 ring-1 ring-orange-400 shadow-sm bg-card'
-                      : 'border-border hover:bg-muted/30 bg-card')}>
-                  <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center gap-1.5 text-[12px] font-semibold text-orange-600">
+                      ? 'border-orange-400/60 bg-orange-50/40 hover:border-orange-400/70'
+                      : 'border-orange-300/50 hover:bg-orange-50/20 hover:border-orange-400/65')}>
+                  <div className="flex items-center gap-2.5 px-3.5 py-2.5">
+                    <div className="size-6 rounded-full flex items-center justify-center text-caption font-bold shrink-0 bg-orange-500 text-white">
                       <Wrench className="size-3.5" aria-hidden />
-                      Repair lane
                     </div>
-                    <span className="text-[22px] leading-none font-bold tabular-nums text-orange-600">{repairCt}</span>
+                    <p className="text-body font-semibold flex-1 min-w-0 truncate text-foreground">Repair lane</p>
+                    <span className="text-heading-sm leading-none font-bold tabular-nums text-orange-600">{repairCt}</span>
                   </div>
-                  <p className="text-[9.5px] uppercase tracking-widest text-muted-foreground font-semibold mb-2">Blocker field missing / invalid</p>
-                  <div className="space-y-1 text-[11px] text-muted-foreground">
-                    {missingCt > 0   && <div className="flex justify-between"><span>Field missing</span><span className="tabular-nums">{missingCt}</span></div>}
-                    {malformedCt > 0 && <div className="flex justify-between"><span>Wrong format</span><span className="tabular-nums">{malformedCt}</span></div>}
-                    {otherRepairCt > 0 && <div className="flex justify-between"><span>Other</span><span className="tabular-nums">{otherRepairCt}</span></div>}
-                    {repairCt === 0  && <span className="text-muted-foreground/50 italic">No repair items</span>}
+                  <div className="border-t border-border/20 px-3.5 pt-3 pb-3 flex flex-col gap-2.5 flex-1">
+                    <p className="text-micro uppercase tracking-widest text-muted-foreground font-semibold">Blocker field missing / invalid</p>
+                    <div className="h-2 rounded-full overflow-hidden bg-muted flex">
+                      <div className="bg-orange-400 transition-all" style={{ width: `${repairMissingPct}%` }} />
+                      <div className="bg-amber-400 transition-all" style={{ width: `${repairMalformedPct}%` }} />
+                      <div className="bg-zinc-400 transition-all" style={{ width: `${repairOtherPct}%` }} />
+                    </div>
+                  </div>
+                  <div className="border-t border-border/20 mt-auto">
+                    <div className="flex items-center divide-x divide-border/40">
+                      <div className="flex flex-col items-center flex-1 bg-muted/20 py-1.5">
+                        <span className="text-caption font-semibold tabular-nums text-foreground leading-tight">{missingCt}</span>
+                        <span className="text-micro text-muted-foreground uppercase tracking-wide mt-0.5">Missing</span>
+                      </div>
+                      <div className="flex flex-col items-center flex-1 bg-muted/20 py-1.5">
+                        <span className="text-caption font-semibold tabular-nums text-foreground leading-tight">{malformedCt}</span>
+                        <span className="text-micro text-muted-foreground uppercase tracking-wide mt-0.5">Format</span>
+                      </div>
+                      <div className="flex flex-col items-center flex-1 bg-muted/20 py-1.5">
+                        <span className="text-caption font-semibold tabular-nums text-foreground leading-tight">{otherRepairCt}</span>
+                        <span className="text-micro text-muted-foreground uppercase tracking-wide mt-0.5">Other</span>
+                      </div>
+                    </div>
                   </div>
                 </button>
 
                 {/* Review lane */}
                 <button type="button"
-                  onClick={() => { setLaneFilter(laneFilter === 'review' ? 'all' : 'review'); setBucketFilter('refer'); }}
-                  className={cn('text-left border rounded-xl p-4 transition-all',
+                  onClick={() => { setLaneFilter('review'); setBucketFilter('refer'); }}
+                  className={cn('flex flex-col rounded-xl border overflow-hidden transition-all text-left bg-background',
                     laneFilter === 'review'
-                      ? 'border-blue-400/60 ring-1 ring-blue-400 shadow-sm bg-card'
-                      : 'border-border hover:bg-muted/30 bg-card')}>
-                  <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center gap-1.5 text-[12px] font-semibold text-blue-600">
+                      ? 'border-blue-400/60 bg-blue-50/40 hover:border-blue-400/70'
+                      : 'border-blue-300/50 hover:bg-blue-50/20 hover:border-blue-400/65')}>
+                  <div className="flex items-center gap-2.5 px-3.5 py-2.5">
+                    <div className="size-6 rounded-full flex items-center justify-center text-caption font-bold shrink-0 bg-blue-500 text-white">
                       <Eye className="size-3.5" aria-hidden />
-                      Review lane
                     </div>
-                    <span className="text-[22px] leading-none font-bold tabular-nums text-blue-600">{referCt}</span>
+                    <p className="text-body font-semibold flex-1 min-w-0 truncate text-foreground">Review lane</p>
+                    <span className="text-heading-sm leading-none font-bold tabular-nums text-blue-600">{referCt}</span>
                   </div>
-                  <p className="text-[9.5px] uppercase tracking-widest text-muted-foreground font-semibold mb-2">Policy-logic breach · routes per config</p>
-                  <div className="space-y-1 text-[11px] text-muted-foreground">
-                    {ageBreachCt > 0 && <div className="flex justify-between"><span>Age above allowed limit</span><span className="tabular-nums">{ageBreachCt} → UW</span></div>}
-                    {saBreachCt > 0  && <div className="flex justify-between"><span>SA above plan max</span><span className="tabular-nums">{saBreachCt} → EXCEPTION</span></div>}
-                    {referCt === 0   && <span className="text-muted-foreground/50 italic">No review items</span>}
+                  <div className="border-t border-border/20 px-3.5 pt-3 pb-3 flex flex-col gap-2.5 flex-1">
+                    <p className="text-micro uppercase tracking-widest text-muted-foreground font-semibold">Policy-logic breach · routes per config</p>
+                    <div className="h-2 rounded-full overflow-hidden bg-muted flex">
+                      <div className="bg-blue-500 transition-all" style={{ width: `${reviewAgePct}%` }} />
+                      <div className="bg-indigo-400 transition-all" style={{ width: `${reviewSaPct}%` }} />
+                      <div className="bg-slate-400 transition-all" style={{ width: `${reviewOtherPct}%` }} />
+                    </div>
+                  </div>
+                  <div className="border-t border-border/20 mt-auto">
+                    <div className="flex items-center divide-x divide-border/40">
+                      <div className="flex flex-col items-center flex-1 bg-muted/20 py-1.5">
+                        <span className="text-caption font-semibold tabular-nums text-foreground leading-tight">{ageBreachCt}</span>
+                        <span className="text-micro text-muted-foreground uppercase tracking-wide mt-0.5">Age</span>
+                      </div>
+                      <div className="flex flex-col items-center flex-1 bg-muted/20 py-1.5">
+                        <span className="text-caption font-semibold tabular-nums text-foreground leading-tight">{saBreachCt}</span>
+                        <span className="text-micro text-muted-foreground uppercase tracking-wide mt-0.5">SA</span>
+                      </div>
+                      <div className="flex flex-col items-center flex-1 bg-muted/20 py-1.5">
+                        <span className="text-caption font-semibold tabular-nums text-foreground leading-tight">{otherReviewCt}</span>
+                        <span className="text-micro text-muted-foreground uppercase tracking-wide mt-0.5">Other</span>
+                      </div>
+                    </div>
                   </div>
                 </button>
               </div>
             );
           })()}
 
+          {/* ── Lane header (above search) ─────────────────────────────── */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <p className="text-body font-semibold text-foreground">
+                {laneFilter === 'pricing'
+                  ? 'Pricing lane'
+                  : laneFilter === 'repair'
+                  ? 'Repair lane'
+                  : laneFilter === 'review'
+                  ? 'Review lane'
+                  : 'Full Member Roster'}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap justify-end">
+              {laneFilter === 'review' && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-8 shrink-0 text-body-sm"
+                  disabled={activeMembers.filter(m => m.route === 'IN_ASSESSMENT').length === 0}
+                  onClick={() => {
+                    const reviewMembers = activeMembers.filter(m => m.route === 'IN_ASSESSMENT');
+                    simulateUwApprovalToNstpResolved(
+                      reviewMembers.map((m) => ({ memberRef: m.memberRef, premium: m.premium ?? undefined })),
+                    );
+                  }}
+                >
+                  Simulate UW Approval
+                </Button>
+              )}
+              {laneFilter === 'repair' && (
+                <>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-8 shrink-0 text-body-sm"
+                    disabled={activeMembers.filter(m => m.route === 'REPAIR' || m.route === 'PENDING' || m.route === 'FAILED').length === 0}
+                    onClick={() => {
+                      const repairMembers = activeMembers.filter(
+                        (m) => m.route === 'REPAIR' || m.route === 'PENDING' || m.route === 'FAILED',
+                      );
+                      simulateRepairToStpResolved(
+                        repairMembers.map((m) => ({ memberRef: m.memberRef, premium: m.premium ?? undefined })),
+                      );
+                    }}
+                  >
+                    Simulate Repair
+                  </Button>
+                  <Button size="sm" variant="outline" className="h-8 shrink-0 text-body-sm gap-1.5" onClick={downloadRepairCsv}>
+                    <Download className="size-3.5" /> Download repair file
+                  </Button>
+                  <Button size="sm" variant="outline" className="h-8 shrink-0 text-body-sm gap-1.5" onClick={() => repairUploadRef.current?.click()}>
+                    <UploadCloud className="size-3.5" /> Upload repaired file
+                  </Button>
+                </>
+              )}
+            </div>
+            <input
+              ref={repairUploadRef}
+              type="file"
+              accept=".csv"
+              className="sr-only"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (f) await uploadRepairCsv(f);
+                e.target.value = '';
+              }}
+            />
+          </div>
+
           {/* ── Search + filter dropdown ────────────────────────────────── */}
           {(() => {
-            const total = activeMembers.length;
-            const stpCt      = activeMembers.filter(m => (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && m.classification === 'STP').length;
-            const nstpCt     = activeMembers.filter(m => (m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE') && m.classification === 'NSTP').length;
+            const total = summaryCounts.total;
+            const stpCt      = summaryCounts.stp;
+            const nstpCt     = summaryCounts.nstp;
             const referCt    = activeMembers.filter(m => m.route === 'IN_ASSESSMENT').length;
-            const repairCt   = activeMembers.filter(m => m.route === 'REPAIR' || m.route === 'PENDING' || m.route === 'FAILED').length;
-            const rejectedCt = activeMembers.filter(m => m.route === 'REJECTED').length;
-            const missingCt  = activeMembers.filter(m => m.df_reason === 'MISSING').length;
-            const malformedCt = activeMembers.filter(m => m.df_reason === 'MALFORMED').length;
+            const repairScoped = activeMembers.filter(m => m.route === 'REPAIR' || m.route === 'PENDING' || m.route === 'FAILED');
+            const repairCt   = repairScoped.length;
+            const rejectedCt = summaryCounts.rejected;
+            const missingCt  = repairScoped.filter(m => m.df_reason === 'MISSING').length;
+            const malformedCt = repairScoped.filter(m => m.df_reason === 'MALFORMED').length;
+            const otherRepairCt = Math.max(0, repairCt - missingCt - malformedCt);
             const oorCt      = activeMembers.filter(m => m.df_reason === 'OUT_OF_RANGE').length;
             const ageCt      = activeMembers.filter(m => m.df_blocks === 'CLASSIFICATION').length;
             const saCt       = activeMembers.filter(m => m.df_blocks === 'PRICING' || m.df_blocks === 'BOTH').length;
@@ -2143,6 +2708,7 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
                   { value: 'repair',           label: 'All',                      count: repairCt },
                   { value: 'repair_missing',   label: 'Mandatory Fields Missing', count: missingCt },
                   { value: 'repair_malformed', label: 'Wrong Format',             count: malformedCt },
+                  { value: 'repair_other',     label: 'Other Issues',             count: otherRepairCt },
                 ]
               : laneFilter === 'review'
               ? [
@@ -2191,6 +2757,19 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
               totalRosterSize={totalRosterSz}
               proposalId={proposalId}
               isLoading={isStreaming && displayMembers.length === 0}
+              laneFilter={laneFilter}
+              inlineRepairEdits={inlineRepairEdits}
+              inlineRepairErrors={inlineRepairErrors}
+              onInlineRepairEdit={(memberRef, value) => {
+                setInlineRepairEdits(prev => ({ ...prev, [memberRef]: value }));
+                setInlineRepairErrors(prev => {
+                  if (!prev[memberRef]) return prev;
+                  const next = { ...prev };
+                  delete next[memberRef];
+                  return next;
+                });
+              }}
+              onInlineRepairSubmit={applyInlineRepair}
             />
           )}
           {activeView === 'repair' && null}
@@ -2206,69 +2785,59 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
               <h3 className="text-body font-semibold text-foreground">{livePricing.gapLives === 0 ? 'Final GWP' : 'Provisional GWP'}</h3>
               {/* Hero */}
               <div className="flex flex-col gap-1 mb-1">
-                  {(() => {
-                    const repairRecovered = Object.values(memberOverrides).filter(ov => ov.route === 'RESOLVED').reduce((s, ov) => s + (ov.premium ?? 0), 0);
-                    const reviewApproved  = premiumBifurcation.referredTotal;
-                    const repairAmt  = repairRecovered > 0 ? repairRecovered : (parseFloat(repairInput.replace(/,/g,'')) || 0);
-                    const reviewAmt  = reviewApproved  > 0 ? reviewApproved  : (parseFloat(reviewInput.replace(/,/g,'')) || 0);
-                    const totalBase  = livePricing.pricedAggregatePremium + repairAmt + reviewAmt;
-                    return (
-                      <>
-                        <span className="text-display font-bold tabular-nums text-foreground leading-none">
-                          {fmtINRFull(Math.round(totalBase * 1.18))}
-                        </span>
-                        <p className="text-caption-sm text-muted-foreground leading-snug mt-0.5">
-                          {livePricing.pricedLives} priced lives · GST @ 18% incl.{livePricing.gapLives > 0 && <> · <span className="text-amber-600">{livePricing.gapLives} gap</span></>}
-                        </p>
-                      </>
-                    );
-                  })()}
+                {(() => {
+                  const totalBase = livePricing.pricedAggregatePremium + repairAmountEffective + reviewAmountEffective;
+                  return (
+                    <>
+                      <span className="text-display font-bold tabular-nums text-foreground leading-none">
+                        {fmtINRFull(Math.round(totalBase * 1.18))}
+                      </span>
+                      <p className="text-caption-sm text-muted-foreground leading-snug mt-0.5">
+                        {livePricing.pricedLives} priced lives · GST @ 18% incl.{livePricing.gapLives > 0 && <> · <span className="text-amber-600">{livePricing.gapLives} gap</span></>}
+                      </p>
+                    </>
+                  );
+                })()}
               </div>
 
               {/* Line items */}
               <div className="border-t border-border/30 pt-2.5 flex flex-col gap-1.5">
                 {(() => {
-                  const repairRecovered = Object.values(memberOverrides).filter(ov => ov.route === 'RESOLVED').reduce((s, ov) => s + (ov.premium ?? 0), 0);
-                  const reviewApproved  = premiumBifurcation.referredTotal;
-                  const repairCount     = activeMembers.filter(m => m.route === 'REPAIR' || m.route === 'FAILED').length;
-                  const referCount      = activeMembers.filter(m => m.route === 'IN_ASSESSMENT').length;
-                  const repairAmt       = repairRecovered > 0 ? repairRecovered : (parseFloat(repairInput.replace(/,/g,'')) || 0);
-                  const reviewAmt       = reviewApproved  > 0 ? reviewApproved  : (parseFloat(reviewInput.replace(/,/g,'')) || 0);
-                  const totalBase       = livePricing.pricedAggregatePremium + repairAmt + reviewAmt;
+                  const totalBase = livePricing.pricedAggregatePremium + repairAmountEffective + reviewAmountEffective;
                   return (
                     <>
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-caption text-muted-foreground">Pricing lane · {livePricing.pricedLives} lives</span>
                         <span className="text-caption tabular-nums font-medium text-foreground">{fmtINRFull(livePricing.pricedAggregatePremium)}</span>
                       </div>
-                      {(repairCount > 0 || repairRecovered > 0) && (
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-caption text-muted-foreground shrink-0">Repair · {repairCount} lives</span>
-                          {repairRecovered > 0
-                            ? <span className="text-caption tabular-nums font-medium text-foreground">{fmtINRFull(repairRecovered)}</span>
-                            : <input
-                                type="text"
-                                value={repairInput}
-                                onChange={e => setRepairInput(e.target.value)}
-                                placeholder="₹ amount"
-                                className="w-24 text-right text-caption tabular-nums border border-input rounded px-1.5 py-0.5 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
-                              />}
-                        </div>
-                      )}
-                      {(referCount > 0 || reviewApproved > 0) && (
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-caption text-muted-foreground shrink-0">Review · {referCount} lives</span>
-                          {reviewApproved > 0
-                            ? <span className="text-caption tabular-nums font-medium text-foreground">{fmtINRFull(reviewApproved)}</span>
-                            : <input
-                                type="text"
-                                value={reviewInput}
-                                onChange={e => setReviewInput(e.target.value)}
-                                placeholder="₹ amount"
-                                className="w-24 text-right text-caption tabular-nums border border-input rounded px-1.5 py-0.5 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
-                              />}
-                        </div>
-                      )}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-caption text-muted-foreground shrink-0">Repair · {repairCountForPricing} lives</span>
+                        {repairCountForPricing > 0 ? (
+                          <input
+                            type="text"
+                            value={repairInputEffective}
+                            onChange={e => setRepairInput(_pid, e.target.value)}
+                            placeholder="₹ amount"
+                            className="w-24 text-right text-caption tabular-nums border border-input rounded px-1.5 py-0.5 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                          />
+                        ) : (
+                          <span className="text-caption tabular-nums font-medium text-foreground">₹0</span>
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-caption text-muted-foreground shrink-0">Review · {reviewCountForPricing} lives</span>
+                        {reviewCountForPricing > 0 ? (
+                          <input
+                            type="text"
+                            value={reviewInputEffective}
+                            onChange={e => setReviewInput(_pid, e.target.value)}
+                            placeholder="₹ amount"
+                            className="w-24 text-right text-caption tabular-nums border border-input rounded px-1.5 py-0.5 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                          />
+                        ) : (
+                          <span className="text-caption tabular-nums font-medium text-foreground">₹0</span>
+                        )}
+                      </div>
 
                       {/* Base + GST */}
                       <div className="border-t border-dashed border-border/40 mt-2 pt-2.5 flex flex-col gap-1.5">
@@ -2294,10 +2863,11 @@ export function CensusTab({ censusData, proposalId, quoteSnapshot, onPhaseChange
 
               {/* Raise Invoice */}
               <div className="border-t border-border/30 mt-2 pt-3 flex flex-col gap-2">
-                <Button variant="outline" className="w-full h-9 text-body-sm gap-1.5 text-muted-foreground">
+                <Button variant="outline" className="w-full h-9 text-body-sm gap-1.5 text-muted-foreground" disabled={pricingActionsDisabled}>
                   <Download className="size-3.5" /> GWP Breakdown (.xlsx)
                 </Button>
                 <Button className="w-full h-9 text-body-sm gap-1.5"
+                  disabled={pricingActionsDisabled}
                   onClick={() => router.push(`/policy/proposals/${proposalId}?tab=invoice`)}>
                   <FileText className="size-3.5" /> Raise Premium Invoice
                 </Button>

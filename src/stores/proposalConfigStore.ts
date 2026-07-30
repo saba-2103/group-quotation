@@ -14,11 +14,44 @@ interface ServicingConfig {
 export interface DealConfigFieldsSnapshot {
   effectiveDate?: string;
   originalCommencementDate?: string | null;
+  // Premium Basis
+  ageDefinitionRule?: string;
+  ageFromDate?: string;
+  premiumType?: string;
+  memberPremiumAllocationRule?: string;
+  // Currency & Tax
+  policyCurrency?: string;
+  billingCurrency?: string;
+  isGstApplicable?: boolean;
+  isMicroInsurance?: boolean;
+  // Billing
   premiumPaymentMode?: string;
   billingFrequency?: string;
   collectionFrequency?: string;
+  premiumPaymentMethod?: string;
+  normalBillSendDate?: string;
+  normalBillXDays?: number;
+  adjustmentBillDate?: string;
+  adjustmentBillYDays?: number;
+  gracePeriodStartDate?: string;
+  // Refunds
+  premiumRefundFormula?: string;
+  premiumRefundMethod?: string;
+  // UW Requirements
+  isUwQuestionsApplicable?: boolean;
+  isMedicalTestApplicable?: boolean;
+  // Claims
+  claimPaymentMethod?: string;
+  defaultClaimPayee?: string;
+  // Renewal
+  renewalNoticeDays?: number;
+  // Commission
+  commissionRates?: { planProduct: string; newBusiness: number; renewal: number }[];
+  // Communication
   ccmPreferences?: string[];
   deliveryPreferences?: string;
+  recipients?: string;
+  // UW & KYC / Servicing
   beneficiaryNominationDefault?: string;
   authorisedWaiverHolders?: string[];
   kycResponsibility?: 'MPH' | 'INSURER';
@@ -92,6 +125,40 @@ interface ProposalConfigStoreState {
 // PRO-2026-0118 (Vertex Steelworks) pre-loaded as awaiting sign-off from SENIOR_OPS.
 // Maker is Riley Ops (usr-ops-001); SENIOR_OPS (Priya Mehta, senior-ops) can act on it.
 
+const RICH_FIELDS_ANNUAL: DealConfigFieldsSnapshot = {
+  ageDefinitionRule:           'LAST_BIRTHDAY',
+  ageFromDate:                 'MEMBER_START_DATE',
+  premiumType:                 'REGULAR',
+  memberPremiumAllocationRule: 'FIFO',
+  policyCurrency:              'INR',
+  billingCurrency:             'INR',
+  isGstApplicable:             true,
+  isMicroInsurance:            false,
+  billingFrequency:            'ANNUAL',
+  premiumPaymentMode:          'ANNUAL',
+  collectionFrequency:         'SAME_AS_BILLING',
+  premiumPaymentMethod:        'NEFT',
+  normalBillSendDate:          'DUE_DATE',
+  adjustmentBillDate:          'DUE_DATE',
+  gracePeriodStartDate:        'DUE_DATE',
+  premiumRefundFormula:        'PRORATA',
+  premiumRefundMethod:         'BANK_TRANSFER',
+  isUwQuestionsApplicable:     false,
+  isMedicalTestApplicable:     false,
+  claimPaymentMethod:          'BANK_TRANSFER',
+  defaultClaimPayee:           'MEMBER',
+  renewalNoticeDays:           30,
+  ccmPreferences:              ['EMAIL'],
+  deliveryPreferences:         'EMAIL',
+  recipients:                  'hr@company.com',
+  beneficiaryNominationDefault:'EMPLOYEE_CHOICE',
+  kycResponsibility:           'MPH',
+  servicingConfig: {
+    cdFloatDays: 15, gracePeriodDays: 30, renewal: 'AUTO',
+    coiIssuance: true, mpsIssuance: false, rhlIssuance: false,
+  },
+};
+
 const DEMO_SEED: Record<string, DealSetupPendingItem> = {
   'PRO-2026-0118': {
     proposalId:   'PRO-2026-0118',
@@ -102,28 +169,71 @@ const DEMO_SEED: Record<string, DealSetupPendingItem> = {
     submittedAt:  '2026-07-05T14:30:00Z',
     status:       'AWAITING_CHECK',
     fields: {
-      effectiveDate:                '2026-08-01',
-      originalCommencementDate:     null,
-      premiumPaymentMode:           'Annual',
-      billingFrequency:             'Annually',
-      collectionFrequency:          'Annually',
-      ccmPreferences:               ['CCM Email'],
-      deliveryPreferences:          'Digital — Email',
-      beneficiaryNominationDefault: 'Legal Heir',
-      authorisedWaiverHolders:      ['Priya Mehta'],
-      kycResponsibility:            'MPH',
-      servicingConfig: {
-        cdFloatDays:     30,
-        gracePeriodDays: 30,
-        renewal:         'MANUAL',
-        coiIssuance:     true,
-        mpsIssuance:     false,
-        rhlIssuance:     false,
-      },
+      ...RICH_FIELDS_ANNUAL,
+      effectiveDate:               '2026-10-01',
+      originalCommencementDate:    null,
+      premiumPaymentMethod:        'NEFT',
+      claimPaymentMethod:          'DIRECT_CREDIT',
+      defaultClaimPayee:           'COMPANY',
+      isUwQuestionsApplicable:     true,
+      isMedicalTestApplicable:     true,
+      renewalNoticeDays:           45,
+      servicingConfig: { cdFloatDays: 30, gracePeriodDays: 30, renewal: 'MANUAL', coiIssuance: true, mpsIssuance: false, rhlIssuance: false },
     },
     signers: [
       { id: 'sg0118-1', name: 'Rajiv Kumar', role: 'Managing Director', scope: 'Full Authority', authorityLimit: 'Unlimited' },
       { id: 'sg0118-2', name: 'Anita Singh', role: 'CFO',               scope: 'Financial',      authorityLimit: '₹75L'     },
+    ],
+  },
+  'PRO-2026-0097': {
+    proposalId:   'PRO-2026-0097',
+    proposalName: 'Aerotek Logistics Ltd',
+    makerId:      'usr-ops-002',
+    makerName:    'Rahul Sharma',
+    makerRole:    'Policy Ops',
+    submittedAt:  '2026-06-25T09:00:00Z',
+    status:       'APPROVED',
+    checkerId:    'usr-ops-003', checkerName: 'Anjali Sinha', checkerRole: 'Senior Ops',
+    checkedAt:    '2026-06-26T11:00:00Z',
+    fields: {
+      ...RICH_FIELDS_ANNUAL,
+      effectiveDate:            '2026-10-01',
+      originalCommencementDate: '2025-10-01',
+      billingFrequency:         'ANNUAL',
+      premiumPaymentMethod:     'RTGS',
+      renewalNoticeDays:        30,
+      servicingConfig: { cdFloatDays: 15, gracePeriodDays: 30, renewal: 'AUTO', coiIssuance: true, mpsIssuance: true, rhlIssuance: false },
+    },
+    signers: [
+      { id: 'sg0097-1', name: 'Rajan Pillai',  role: 'Director, HR',  scope: 'Policy Acceptance', authorityLimit: 'Unlimited' },
+      { id: 'sg0097-2', name: 'Vikram Anand',  role: 'CFO',           scope: 'Premium Authority', authorityLimit: '₹1 Crore'  },
+      { id: 'sg0097-3', name: 'Sita Krishnan', role: 'CEO',           scope: 'Full Authority',    authorityLimit: 'Unlimited' },
+    ],
+  },
+  'PRO-2026-0142': {
+    proposalId:   'PRO-2026-0142',
+    proposalName: 'Meridian Financial Services Pvt Ltd',
+    makerId:      'usr-ops-001',
+    makerName:    'Riley Ops',
+    makerRole:    'Policy Ops',
+    submittedAt:  '2026-07-02T10:00:00Z',
+    status:       'APPROVED',
+    checkerId:    'usr-ops-003', checkerName: 'Anjali Sinha', checkerRole: 'Senior Ops',
+    checkedAt:    '2026-07-03T09:00:00Z',
+    fields: {
+      ...RICH_FIELDS_ANNUAL,
+      effectiveDate:            '2026-08-01',
+      originalCommencementDate: null,
+      billingFrequency:         'QUARTERLY',
+      premiumPaymentMethod:     'NEFT',
+      claimPaymentMethod:       'DIGITAL_PAYMENTS',
+      renewalNoticeDays:        21,
+      recipients:               'finance@meridian.in, hr@meridian.in',
+      servicingConfig: { cdFloatDays: 15, gracePeriodDays: 15, renewal: 'AUTO', coiIssuance: true, mpsIssuance: false, rhlIssuance: false },
+    },
+    signers: [
+      { id: 'sg0142-1', name: 'Priya Mehta',  role: 'CFO',            scope: 'Premium Authority', authorityLimit: '₹50 Lakh' },
+      { id: 'sg0142-2', name: 'Suresh Babu',  role: 'HR Director',    scope: 'Policy Acceptance', authorityLimit: 'Unlimited'},
     ],
   },
 };

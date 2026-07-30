@@ -146,6 +146,10 @@ export const useMintStore = create<MintStoreState>((set, get) => ({
       ],
     }));
 
+    // Keep PRO-2026-0097 non-persistent: show issued in-session only.
+    // On full reload, it should rehydrate from seed data as READY_TO_ISSUE.
+    if (req.proposalId === 'PRO-2026-0097') return;
+
     // Update proposal status to ISSUED in the mock API store
     await fetch(`/api/proposals/${req.proposalId}`, {
       method:  'PATCH',
