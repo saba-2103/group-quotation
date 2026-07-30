@@ -7,6 +7,8 @@ import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useInvoiceFormStore } from '@/stores/invoiceFormStore';
+import { useProposalInvoiceAmountStore } from '@/stores/proposalInvoiceAmountStore';
+import { useProposalGwpStore } from '@/stores/proposalGwpStore';
 
 // ─── Invoice history store (module-level, survives tab switches) ──────────────
 interface InvoiceRecord {
@@ -379,12 +381,25 @@ export function InvoiceEditingCol({
 
   const gwpInclGst    = billedAmount ? billedAmount + Math.round(billedAmount * 0.18) : 0;
   const paidAmt       = receivedAmount ?? 0;
-  const remaining     = Math.max(0, (billedAmount ?? 0) - paidAmt - (floatBalance ?? 0));
+  const invoiceAmountSnapshot = useProposalInvoiceAmountStore((s) => s.byProposalId[pid]);
+  const fallbackRemaining = Math.max(0, gwpInclGst - paidAmt - (floatBalance ?? 0));
+  const remaining = invoiceAmountSnapshot
+    ? Math.max(0, Math.round(invoiceAmountSnapshot.toBeCollected))
+    : fallbackRemaining;
   const quotedPremium = quoteSnapshot?.quotedPremium ?? 0;
+  const gwpSnapshot = useProposalGwpStore((s) => s.byProposalId[pid]);
+  const calculatedAmount = gwpSnapshot?.amountInclGst != null && gwpSnapshot.amountInclGst > 0
+    ? Math.round(gwpSnapshot.amountInclGst)
+    : 0;
+  const calculatedLabel = gwpSnapshot?.kind === 'provisional'
+    ? 'Provisional GWP'
+    : gwpSnapshot?.kind === 'final'
+      ? 'Final GWP'
+      : 'GWP';
 
   const invoiceAmtForMode = () => {
     if (form.amountMode === 'quoted')     return quotedPremium;
-    if (form.amountMode === 'calculated') return gwpInclGst;
+    if (form.amountMode === 'calculated') return calculatedAmount;
     if (form.amountMode === 'remaining')  return remaining;
     return parseFloat(form.customAmt.replace(/,/g, '')) || 0;
   };
@@ -396,8 +411,16 @@ export function InvoiceEditingCol({
 
     const mode = searchParams.get('invAmountMode');
     const amtParam = searchParams.get('invCustomAmt');
-    const key = `${mode ?? ''}|${amtParam ?? ''}|${searchParams.get('invSource') ?? ''}`;
+    const key = `${mode ?? ''}|${amtParam ?? ''}`;
     if (lastPrefillKeyRef.current === key) return;
+
+    if (mode === 'calculated') {
+      setField(pid, 'amountMode', 'calculated');
+    }
+
+    if (mode === 'remaining') {
+      setField(pid, 'amountMode', 'remaining');
+    }
 
     if (mode === 'custom') {
       setField(pid, 'amountMode', 'custom');
@@ -416,7 +439,7 @@ export function InvoiceEditingCol({
   useEffect(() => {
     if (!proposalId) return;
     setPreviewState(proposalId, { amount: invoiceAmtForMode(), source: 'quote', billedAmount });
-  }, [proposalId, form.amountMode, form.customAmt, quotedPremium, gwpInclGst, remaining, billedAmount]);
+  }, [proposalId, form.amountMode, form.customAmt, quotedPremium, calculatedAmount, remaining, billedAmount]);
 
   function fmtCr(n: number) { return `₹${n.toLocaleString('en-IN')}`; }
 
@@ -575,7 +598,7 @@ export function InvoiceEditingCol({
             <div className="p-3 flex flex-col gap-1.5">
               {([
                 { key: 'quoted' as const,     label: 'Quoted Premium',          amount: quotedPremium > 0 ? fmtCr(quotedPremium) : undefined },
-                { key: 'calculated' as const, label: 'Total Calculated Premium', amount: gwpInclGst > 0 ? `${fmtCr(gwpInclGst)} incl. GST` : undefined },
+                { key: 'calculated' as const, label: calculatedLabel,            amount: calculatedAmount > 0 ? `${fmtCr(calculatedAmount)} incl. GST` : undefined },
                 { key: 'remaining' as const,  label: 'To be Collected',          amount: remaining > 0 ? `${fmtCr(remaining)} incl. GST` : (remaining === 0 && gwpInclGst > 0 ? '✓ Nil' : undefined) },
                 { key: 'custom' as const,     label: 'Custom',                   amount: undefined },
               ] as const).map(({ key, label, amount }) => (

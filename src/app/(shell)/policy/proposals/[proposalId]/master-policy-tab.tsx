@@ -4,6 +4,7 @@ import { useMemo, useState, useEffect } from 'react';
 import { useMintStore } from '@/stores/mintStore';
 import { useDataFixStore } from '@/stores/dataFixStore';
 import { useCensusPricingInputStore } from '@/stores/censusPricingInputStore';
+import { useProposalInvoiceAmountStore } from '@/stores/proposalInvoiceAmountStore';
 import { useRole } from '@/hooks/useRole';
 import {
   CheckCircle2, Clock, XCircle, ShieldCheck, ShieldAlert, ShieldX,
@@ -690,7 +691,7 @@ function PolicyPremiumPanel({
     .reduce((s, e) => s + e.amount, 0);
 
   const floatBalance  = fundsTab.floatBalance ?? 0;
-  const shortfall     = Math.max(0, basePremium - totalReceived);
+  const shortfall     = Math.max(0, totalGWP - totalReceived);
   const toBeCollected = Math.max(0, shortfall - floatBalance);
 
   const stpLane  = fundsTab.laneBreakdown?.find(l => l.lane === 'STP');
@@ -1020,6 +1021,7 @@ export function MasterPolicyTab({
   const mintSubmit   = useMintStore((s) => s.submit);
   const mintApprove  = useMintStore((s) => s.approve);
   const mintReject   = useMintStore((s) => s.reject);
+  const setInvoiceAmountSnapshot = useProposalInvoiceAmountStore((s) => s.setSnapshot);
   const { userId, userName, role } = useRole();
   const [submissionNote, setSubmissionNote] = useState('');
 
@@ -1101,6 +1103,21 @@ export function MasterPolicyTab({
     .filter(e => e.isRealized).reduce((s, e) => s + e.amount, 0);
 
   const approvedDocs = (documentsTab?.documents ?? []).filter(d => d.status === 'APPROVED');
+
+  useEffect(() => {
+    const billed = Math.max(0, liveBasePremium ?? fundsTab?.billedAmount ?? 0);
+    const gst = Math.round(billed * 0.18);
+    const totalGwpInclGst = billed + gst;
+    const toBeCollected = Math.max(0, totalGwpInclGst - totalReceived - remainingFloat);
+    setInvoiceAmountSnapshot(proposalId, {
+      toBeCollected,
+      basePremium: billed,
+      totalGwpInclGst,
+      realizedAmount: totalReceived,
+      floatAvailable: remainingFloat,
+      updatedAt: new Date().toISOString(),
+    });
+  }, [proposalId, liveBasePremium, fundsTab?.billedAmount, totalReceived, remainingFloat, setInvoiceAmountSnapshot]);
 
   const policyRef = completionSummary?.policyRef
     ?? (status === 'ISSUED' || status === 'READY_TO_ISSUE' ? 'Pending issuance' : '—');
@@ -1321,7 +1338,7 @@ export function MasterPolicyTab({
 
                           {/* Shortfall — separate row */}
                           {(() => {
-                            const shortfall = Math.max(0, billed - received);
+                            const shortfall = Math.max(0, totalGWP - received);
                             return (
                               <div className="px-4 py-2.5 flex items-center justify-between gap-2 border-t border-border/30">
                                 <span className="text-body-sm font-semibold text-foreground">Shortfall</span>
@@ -1344,7 +1361,9 @@ export function MasterPolicyTab({
 
                   {/* To be collected — final box + CTA */}
                   {(() => {
-                    const toCollect = Math.max(0, billed - received - float);
+                    const gst = Math.round(billed * 0.18);
+                    const totalGWP = billed + gst;
+                    const toCollect = Math.max(0, totalGWP - received - float);
                     return (
                       <>
                         <div className={cn(
@@ -1360,7 +1379,7 @@ export function MasterPolicyTab({
                         </div>
                         {toCollect > 0 && proposalId && (
                           <a
-                            href={`/policy/proposals/${proposalId}?tab=invoice&amount=${toCollect}`}
+                            href={`/policy/proposals/${proposalId}?tab=invoice&invAmountMode=remaining`}
                             className="mx-3 mb-3 mt-4 flex items-center justify-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-3 py-2 text-body-sm font-semibold hover:bg-primary/90 transition-colors"
                           >
                             <FileText className="size-3.5 shrink-0" />

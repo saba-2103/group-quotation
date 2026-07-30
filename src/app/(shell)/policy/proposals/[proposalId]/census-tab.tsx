@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useEffect, useRef, useImperativeHandle } from 'react';
 import { useCensusPricingInputStore } from '@/stores/censusPricingInputStore';
+import { useProposalGwpStore } from '@/stores/proposalGwpStore';
 import { useRouter } from 'next/navigation';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
@@ -1957,6 +1958,7 @@ function CensusTabMain({ censusData, proposalId, quoteSnapshot, onPhaseChange }:
   onPhaseChange?: (phase: 'empty' | 'column-mapping' | 'streaming' | 'populated') => void;
 }) {
   const router = useRouter();
+  const setGwpSnapshot = useProposalGwpStore((s) => s.setSnapshot);
 
   // Persist pricing inputs across tab switches (clears only on browser reload)
   const _pid = proposalId ?? '__unknown';
@@ -2235,6 +2237,34 @@ function CensusTabMain({ censusData, proposalId, quoteSnapshot, onPhaseChange }:
 
     return (needsRepairInput && !hasRepairInput) || (needsReviewInput && !hasReviewInput);
   }, [repairCountForPricing, reviewCountForPricing, repairInputEffective, reviewInputEffective]);
+
+  // Keep proposal GWP snapshot in sync with census pricing in real time.
+  useEffect(() => {
+    if (!proposalId) return;
+
+    if (!livePricing) {
+      setGwpSnapshot(proposalId, {
+        kind: 'gwp',
+        amountInclGst: null,
+        updatedAt: new Date().toISOString(),
+      });
+      return;
+    }
+
+    const totalBase = livePricing.pricedAggregatePremium + repairAmountEffective + reviewAmountEffective;
+    const amountInclGst = totalBase > 0 ? Math.round(totalBase * 1.18) : null;
+    const kind = amountInclGst == null
+      ? 'gwp'
+      : livePricing.gapLives === 0
+        ? 'final'
+        : 'provisional';
+
+    setGwpSnapshot(proposalId, {
+      kind,
+      amountInclGst,
+      updatedAt: new Date().toISOString(),
+    });
+  }, [proposalId, livePricing, repairAmountEffective, reviewAmountEffective, setGwpSnapshot]);
 
   // ── All remaining derived state & hooks must be declared BEFORE any early
   //    returns so hook call count is identical on every render.
@@ -2891,15 +2921,7 @@ function CensusTabMain({ censusData, proposalId, quoteSnapshot, onPhaseChange }:
                 <Button className="w-full h-9 text-body-sm gap-1.5"
                   disabled={pricingActionsDisabled}
                   onClick={() => {
-                    const provisionalGwpInclGst = Math.round(
-                      (livePricing.pricedAggregatePremium + repairAmountEffective + reviewAmountEffective) * 1.18
-                    );
-                    const params = new URLSearchParams({
-                      tab: 'invoice',
-                      invAmountMode: 'custom',
-                      invCustomAmt: String(provisionalGwpInclGst),
-                      invSource: 'provisional-gwp',
-                    });
+                    const params = new URLSearchParams({ tab: 'invoice', invAmountMode: 'calculated' });
                     router.push(`/policy/proposals/${proposalId}?${params.toString()}`);
                   }}>
                   <FileText className="size-3.5" /> Raise Premium Invoice

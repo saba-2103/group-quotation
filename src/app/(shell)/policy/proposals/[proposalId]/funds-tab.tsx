@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import {
   AlertTriangle, CheckCircle2, Lock, ShieldAlert,
   Building2, Briefcase, Layers, Users, User, Package,
-  X, Info, Clock, XCircle, Banknote, PlusCircle, ArrowDownLeft,
+  X, Info, Clock, XCircle, Banknote, ArrowDownLeft,
   ChevronDown, ChevronUp, Download, FileText,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -13,6 +13,7 @@ import { useRole } from '@/hooks/useRole';
 import { useShortfallStore } from '@/stores/shortfallStore';
 import { useDataFixStore } from '@/stores/dataFixStore';
 import { useCensusPricingInputStore } from '@/stores/censusPricingInputStore';
+import { useProposalGwpStore } from '@/stores/proposalGwpStore';
 import { Button } from '@/components/ui/button';
 import type { CensusTabData } from './census-tab';
 
@@ -763,6 +764,7 @@ function PremiumLanePanel({ billedAmount, currency, status, exceptionClose, lane
 }) {
   const router     = useRouter();
   const { proposalId } = useParams<{ proposalId: string }>();
+  const setGwpSnapshot = useProposalGwpStore((s) => s.setSnapshot);
   // Derive live status: if no gap, mark as Completed; otherwise fall back to API status
   const liveStatus: FundsDisplayStatus = (!hasGap && billedAmount > 0) ? 'CLOSED' : status;
   const sc         = REQ_STATUS_CFG[liveStatus];
@@ -771,6 +773,15 @@ function PremiumLanePanel({ billedAmount, currency, status, exceptionClose, lane
   const gst         = Math.round(basePremium * 0.18);
   const totalGWP    = basePremium + gst;
   const totalLives  = laneBreakdown?.reduce((s, l) => s + l.lives, 0) ?? 0;
+
+  useEffect(() => {
+    if (!proposalId) return;
+    setGwpSnapshot(proposalId, {
+      kind: billedAmount > 0 ? (hasGap ? 'provisional' : 'final') : 'gwp',
+      amountInclGst: billedAmount > 0 ? totalGWP : null,
+      updatedAt: new Date().toISOString(),
+    });
+  }, [proposalId, billedAmount, hasGap, totalGWP, setGwpSnapshot]);
 
   return (
     <div className="rounded-xl border border-border/40 px-4 py-3 flex flex-col gap-3 bg-card">
@@ -869,12 +880,7 @@ function PremiumLanePanel({ billedAmount, currency, status, exceptionClose, lane
         </Button>
         <Button className="w-full h-9 text-body-sm gap-1.5" disabled={billedAmount === 0}
           onClick={() => {
-            const params = new URLSearchParams({
-              tab: 'invoice',
-              invAmountMode: 'custom',
-              invCustomAmt: String(totalGWP),
-              invSource: hasGap ? 'provisional-gwp' : 'final-gwp',
-            });
+            const params = new URLSearchParams({ tab: 'invoice', invAmountMode: 'calculated' });
             router.push(`/policy/proposals/${proposalId}?${params.toString()}`);
           }}>
           <FileText className="size-3.5" /> Raise Premium Invoice
@@ -899,9 +905,13 @@ function FloatAccountCard({
   reconciliation?: ReconciliationEntry[];
   floatOverride?: number;
 }) {
+  const router = useRouter();
+  const { proposalId } = useParams<{ proposalId: string }>();
+  const gst = Math.round(billedAmount * 0.18);
+  const totalGwp = billedAmount + gst;
   const effectiveFloat  = floatOverride !== undefined ? floatOverride : floatBalance;
-  const applied        = Math.min(effectiveFloat, Math.max(0, billedAmount - receivedAmount));
-  const stillToCollect = Math.max(0, billedAmount - receivedAmount - effectiveFloat);
+  const applied        = Math.min(effectiveFloat, Math.max(0, totalGwp - receivedAmount));
+  const stillToCollect = Math.max(0, totalGwp - receivedAmount - effectiveFloat);
   const isRealized     = requirementStatus === 'CLOSED';
   const [showStatement, setShowStatement] = useState(false);
 
@@ -952,9 +962,15 @@ function FloatAccountCard({
           <button
             type="button"
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-background text-body-sm font-medium text-foreground hover:bg-muted/40 transition-colors whitespace-nowrap"
+            onClick={() => {
+              if (!proposalId) return;
+              const params = new URLSearchParams({ tab: 'invoice', invAmountMode: 'custom' });
+              if (stillToCollect > 0) params.set('invCustomAmt', String(Math.round(stillToCollect)));
+              router.push(`/policy/proposals/${proposalId}?${params.toString()}`);
+            }}
           >
-            <PlusCircle className="size-3.5" />
-            Add Balance
+            <FileText className="size-3.5" />
+            Raise Invoice
           </button>
           {stillToCollect > 0 && (
             <button
