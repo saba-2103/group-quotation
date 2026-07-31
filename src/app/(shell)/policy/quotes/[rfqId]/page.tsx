@@ -722,28 +722,34 @@ function VersionOverviewCard({
               {isActive ? 'Editing' : isFrozen ? 'Frozen' : 'Draft'}
             </span>
           </div>
-          <select
+          <Select
             value={version.status}
             disabled={isFrozen}
-            onChange={(e) => {
+            onValueChange={(val) => {
               if (!bundle) return;
               updateBundle({
                 quoteVersions: bundle.quoteVersions.map((v) =>
-                  v.id === version.id ? { ...v, status: e.target.value as VersionStatus } : v
+                  v.id === version.id ? { ...v, status: val as VersionStatus } : v
                 ),
               });
             }}
-            title={isFrozen ? 'Frozen version can\'t change status' : undefined}
-            className={cn(
-              'h-8 px-2.5 pr-7 text-[10px] font-bold uppercase tracking-wider rounded-md border focus:outline-none cursor-pointer',
-              STATUS_SELECT_CLS[version.status] ?? 'border-slate-300/60 bg-slate-100 text-slate-700',
-              isFrozen && 'cursor-not-allowed opacity-90',
-            )}
           >
-            {STATUS_OPTIONS.map(o => (
-              <option key={o.value} value={o.value}>{o.label}</option>
-            ))}
-          </select>
+            <SelectTrigger
+              title={isFrozen ? 'Frozen version can\'t change status' : undefined}
+              className={cn(
+                'h-8 px-2.5 text-[10px] font-bold uppercase tracking-wider rounded-md border focus:outline-none cursor-pointer w-auto gap-1',
+                STATUS_SELECT_CLS[version.status] ?? 'border-slate-300/60 bg-slate-100 text-slate-700',
+                isFrozen && 'cursor-not-allowed opacity-90',
+              )}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {STATUS_OPTIONS.map(o => (
+                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <div className="flex items-center gap-1.5">
           <p className="text-base font-bold text-foreground leading-snug">{version.name}</p>
@@ -772,23 +778,6 @@ function VersionOverviewCard({
           </div>
           <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">Benefits</p>
         </div>
-      </div>
-
-      {/* FCL */}
-      <div className="px-4 py-2 border-b border-border/40 flex items-center justify-between gap-2">
-        <span className="text-[11px] text-muted-foreground shrink-0">Reinsurer FCL</span>
-        <select
-          value={fclOption}
-          onChange={(e) => setFclOption(e.target.value)}
-          className="h-8 text-[11px] max-w-[200px] rounded-md border border-input bg-background px-2 focus:outline-none focus:ring-1 focus:ring-ring"
-        >
-          <option value="INHERIT">Inherit (None — all to reinsurer)</option>
-          <option value="50L">₹50 L</option>
-          <option value="1CR">₹1 Cr</option>
-          <option value="2CR">₹2 Cr</option>
-          <option value="5CR">₹5 Cr</option>
-          <option value="CUSTOM">Custom (set on plan)</option>
-        </select>
       </div>
 
       {/* Pricing */}
@@ -1477,6 +1466,8 @@ interface QuoteSetupFields {
   schemeType:        string;
   participationType: string;
   psd:               string;  // Policy Start Date
+  mphLinked:         boolean; // client/MPH linked or created
+  industryFilled:    boolean; // industry & workforce section filled
 }
 const _quoteSetupMap = new Map<string, QuoteSetupFields>();
 const _quoteSetupListeners = new Set<() => void>();
@@ -1488,6 +1479,7 @@ function setQuoteSetupField<K extends keyof QuoteSetupFields>(
   const prev = _quoteSetupMap.get(rfqId) ?? {
     chain: null, salesPerson: '', servicingRm: '', intSearch: '',
     productName: '', schemeType: '', participationType: '', psd: '',
+    mphLinked: false, industryFilled: false,
   };
   _quoteSetupMap.set(rfqId, { ...prev, [key]: value });
   _quoteSetupListeners.forEach(fn => fn());
@@ -1499,6 +1491,7 @@ function seedQuoteSetupIfEmpty(rfqId: string, fields: Partial<QuoteSetupFields>)
   const defaults: QuoteSetupFields = {
     chain: null, salesPerson: '', servicingRm: '', intSearch: '',
     productName: '', schemeType: '', participationType: '', psd: '',
+    mphLinked: false, industryFilled: false,
   };
   _quoteSetupMap.set(rfqId, { ...defaults, ...fields });
   _quoteSetupListeners.forEach(fn => fn());
@@ -1512,6 +1505,7 @@ function hydrateQuoteSetupMissing(rfqId: string, fields: Partial<QuoteSetupField
   const defaults: QuoteSetupFields = {
     chain: null, salesPerson: '', servicingRm: '', intSearch: '',
     productName: '', schemeType: '', participationType: '', psd: '',
+    mphLinked: false, industryFilled: false,
   };
   const prev = _quoteSetupMap.get(rfqId) ?? defaults;
   const next: QuoteSetupFields = {
@@ -1523,24 +1517,26 @@ function hydrateQuoteSetupMissing(rfqId: string, fields: Partial<QuoteSetupField
     schemeType: prev.schemeType.trim() !== '' ? prev.schemeType : (fields.schemeType ?? ''),
     participationType: prev.participationType.trim() !== '' ? prev.participationType : (fields.participationType ?? ''),
     psd: prev.psd.trim() !== '' ? prev.psd : (fields.psd ?? ''),
+    mphLinked: prev.mphLinked || (fields.mphLinked ?? false),
+    industryFilled: prev.industryFilled || (fields.industryFilled ?? false),
   };
   _quoteSetupMap.set(rfqId, next);
   _quoteSetupListeners.forEach(fn => fn());
 }
 function useQuoteSetupState(rfqId: string): QuoteSetupFields | undefined {
-  const [state, setState] = React.useState<QuoteSetupFields | undefined>(() => _quoteSetupMap.get(rfqId));
+  const [, forceUpdate] = React.useReducer((x: number) => x + 1, 0);
   React.useEffect(() => {
-    const h = () => setState(_quoteSetupMap.get(rfqId));
-    _quoteSetupListeners.add(h);
-    return () => { _quoteSetupListeners.delete(h); };
+    _quoteSetupListeners.add(forceUpdate);
+    return () => { _quoteSetupListeners.delete(forceUpdate); };
   }, [rfqId]);
-  return state;
+  return _quoteSetupMap.get(rfqId);
 }
 function quoteSetupStatus(s: QuoteSetupFields | undefined): 'ok' | 'warn' | undefined {
   if (!s) return undefined;
-  const anyFilled = s.chain != null || !!s.salesPerson || !!s.servicingRm || !!s.productName || !!s.schemeType || !!s.participationType || !!s.psd;
+  const anyFilled = s.chain != null || !!s.salesPerson || !!s.servicingRm || !!s.productName || !!s.schemeType || !!s.participationType || !!s.psd || s.mphLinked || s.industryFilled;
   if (!anyFilled) return undefined;
   const allFilled =
+    s.mphLinked &&
     s.chain != null &&
     s.salesPerson.trim() !== '' &&
     s.servicingRm.trim() !== '' &&
@@ -1548,23 +1544,25 @@ function quoteSetupStatus(s: QuoteSetupFields | undefined): 'ok' | 'warn' | unde
     s.productName !== '' &&
     s.schemeType !== '' &&
     s.participationType !== '' &&
-    s.psd !== '';
+    s.psd !== '' &&
+    s.industryFilled;
   return allFilled ? 'ok' : 'warn';
 }
 
 // ─── QuoteSetupMphSection ─────────────────────────────────────────────────────
 
 const QUOTE_PARTY_REGISTRY = [
-  { partyRef: 'PTY-1001', companyName: 'Novus Retail Pvt. Ltd.',          gstin: '27AABCN5678G1ZR', industry: 'Retail',         city: 'Mumbai'    },
-  { partyRef: 'PTY-1002', companyName: 'Atlas Infrastructure Ltd.',        gstin: '07AABCA1234F1ZP', industry: 'Infrastructure', city: 'Delhi'     },
-  { partyRef: 'PTY-1003', companyName: 'Meridian Textiles Ltd',            gstin: '24AABCM4567H1ZQ', industry: 'Textiles',       city: 'Surat'     },
-  { partyRef: 'PTY-1004', companyName: 'Meridian Financial Services',      gstin: '27AABCM9012J1ZS', industry: 'Finance',        city: 'Mumbai'    },
-  { partyRef: 'PTY-1005', companyName: 'Pinnacle Pharma Research Ltd.',    gstin: '27AABCP1111F1ZA', industry: 'Pharma',         city: 'Pune'      },
-  { partyRef: 'PTY-1006', companyName: 'Vertex Steelworks Pvt Ltd',        gstin: '24AABCV8901K1ZT', industry: 'Steel',          city: 'Surat'     },
+  { partyRef: 'PTY-1001', companyName: 'Atlas Infrastructure Ltd',         gstin: '07AABCA1234F1ZP', industry: 'Infrastructure', city: 'Delhi'     },
+  { partyRef: 'PTY-1002', companyName: 'Meridian Pharma India Ltd',        gstin: '27AABCM9012J1ZS', industry: 'Pharma',         city: 'Mumbai'    },
+  { partyRef: 'PTY-1003', companyName: 'Pinnacle Freight Corp',            gstin: '27AABCP2345K1ZB', industry: 'Logistics',      city: 'Mumbai'    },
+  { partyRef: 'PTY-1004', companyName: 'Vertex Steelworks Pvt Ltd',        gstin: '24AABCV8901K1ZT', industry: 'Steel',          city: 'Surat'     },
+  { partyRef: 'PTY-1005', companyName: 'Meridian Textiles Ltd',            gstin: '24AABCM4567H1ZQ', industry: 'Textiles',       city: 'Surat'     },
+  { partyRef: 'PTY-1006', companyName: 'Meridian Financial Services',      gstin: '27AABCM4012J1ZS', industry: 'Finance',        city: 'Mumbai'    },
   { partyRef: 'PTY-1007', companyName: 'Orion Technocraft Ltd',            gstin: '29AABCO3456L1ZU', industry: 'Technology',     city: 'Bengaluru' },
   { partyRef: 'PTY-1008', companyName: 'Brightstar Logistics Pvt Ltd',     gstin: '27AABCB2345M1ZV', industry: 'Logistics',      city: 'Mumbai'    },
   { partyRef: 'PTY-1009', companyName: 'TechNova Systems India Ltd',       gstin: '36AABCT6789N1ZW', industry: 'Technology',     city: 'Hyderabad' },
   { partyRef: 'PTY-1010', companyName: 'Envirocare Solutions Pvt Ltd',     gstin: '33AABCE1234P1ZX', industry: 'Environment',    city: 'Chennai'   },
+  { partyRef: 'PTY-1011', companyName: 'Novus Retail Pvt Ltd',              gstin: '27AABCN5678G1ZR', industry: 'Retail',          city: 'Mumbai'    },
 ];
 type QuotePartyEntry = typeof QUOTE_PARTY_REGISTRY[0];
 
@@ -1585,11 +1583,45 @@ function useMphState(rfqId: string): [MphState, (s: MphState) => void] {
   return [state, set];
 }
 
-function QuoteSetupMphSection({ rfqId: _rfqId }: { rfqId: string }) {
-  const [mode, setMode] = React.useState<'idle' | 'new-pending' | 'new-created' | 'linked'>('idle');
-  const [linkedParty, setLinkedParty] = React.useState<QuotePartyEntry | null>(null);
+function QuoteSetupMphSection({ rfqId: _rfqId, employerName: _employerName }: { rfqId: string; employerName: string }) {
+  // Auto-link if employerName matches a party in the registry
+  const autoLinked = React.useMemo(() => {
+    if (!_employerName) return null;
+    return QUOTE_PARTY_REGISTRY.find(p => p.companyName === _employerName) ?? null;
+  }, [_employerName]);
+
+  const [mode, setMode] = React.useState<'idle' | 'new-pending' | 'new-created' | 'linked'>(() => autoLinked ? 'linked' : 'idle');
+  const [linkedParty, setLinkedParty] = React.useState<QuotePartyEntry | null>(autoLinked);
   const [query, setQuery] = React.useState('');
   const [dropdownOpen, setDropdownOpen] = React.useState(false);
+
+  // Write MPH linked status to quote-setup registry
+  React.useEffect(() => {
+    setQuoteSetupField(_rfqId, 'mphLinked', mode === 'linked' || mode === 'new-created');
+  }, [_rfqId, mode]);
+
+  // Sync when employerName arrives after initial mount (async bundle fetch)
+  React.useEffect(() => {
+    if (autoLinked && mode === 'idle') {
+      setLinkedParty(autoLinked);
+      setMode('linked');
+    }
+  }, [autoLinked]);
+
+  // Simulate entry: auto-link client from bundle
+  React.useEffect(() => {
+    const handler = (e: Event) => {
+      const { bundle } = (e as CustomEvent).detail;
+      const name = bundle?.employerName;
+      if (!name) return;
+      const match = QUOTE_PARTY_REGISTRY.find(p => p.companyName === name);
+      if (match) { setLinkedParty(match); setMode('linked'); }
+      else { setNewName(name); setMode('new-pending'); }
+    };
+    window.addEventListener('simulate-quote-setup', handler);
+    return () => window.removeEventListener('simulate-quote-setup', handler);
+  }, []);
+
   const [newName, setNewName] = React.useState('');
   const [newGstin, setNewGstin] = React.useState('');
   const [creating, setCreating] = React.useState(false);
@@ -1661,8 +1693,7 @@ function QuoteSetupMphSection({ rfqId: _rfqId }: { rfqId: string }) {
               </Button>
             ) : (
               <div className="flex items-center gap-1">
-                <Button variant="secondary" size="sm" className="h-7 text-xs gap-1.5"
-                  onClick={() => setMode(isCreated ? 'new-pending' : 'new-pending')}>
+                <Button variant="secondary" size="sm" className="h-7 text-xs gap-1.5">
                   <Pencil className="size-3" /> Edit
                 </Button>
                 <Button variant="ghost" size="sm" className="h-7 text-xs gap-1 text-muted-foreground hover:text-foreground" onClick={handleReset}>
@@ -1826,14 +1857,12 @@ function QuoteCensusRevamp() {
   const [censusMode, setCensusMode] = React.useState<'headcount' | 'upload' | null>(null);
   const [uploadStep, setUploadStep] = React.useState<1|2|3|4>(1);
   const [totalLives, setTotalLives] = React.useState(0);
-  const [totalSA, setTotalSA] = React.useState(0);
   const [declared, setDeclared] = React.useState(false);
   const [uploadedFile, setUploadedFile] = React.useState<string | null>(null);
   const [colMap, setColMap] = React.useState<Record<string, string>>(COL_MAP_DEFAULT);
   const [excluded, setExcluded] = React.useState(new Set<string>());
   const [search, setSearch] = React.useState('');
 
-  const avgSA = totalLives > 0 ? Math.round(totalSA / totalLives) : 0;
   const clsLabel = totalLives >= 500 ? 'Large Clients · >500 Lives' : totalLives >= 100 ? 'Mid Corporate · 100–500 Lives' : 'SME · <100 Lives';
   const clsCls = totalLives >= 500 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : totalLives >= 100 ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-blue-50 text-blue-700 border-blue-200';
   const filtered = MOCK_CENSUS_MEMBERS.filter(m => !search || [m.empId, m.name, m.grade, m.city].some(v => v.toLowerCase().includes(search.toLowerCase())));
@@ -1888,27 +1917,16 @@ function QuoteCensusRevamp() {
       {censusMode === 'headcount' && (
         <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-4">
           <div>
-            <p className="text-sm font-semibold text-foreground">Total lives &amp; total sum assured</p>
+            <p className="text-sm font-semibold text-foreground">Total lives</p>
             <p className="text-xs text-muted-foreground mt-0.5">
               Only the aggregate is captured here. Grade-level and age-band splits are collected at the <strong>version creation</strong> step, so each pricing strategy can slice the population differently.
             </p>
           </div>
           <div className="rounded-lg border border-border bg-muted/5 p-3 grid grid-cols-3 gap-3">
-            {[
-              { label: 'Total Lives', value: totalLives || '', onChange: (v: string) => setTotalLives(Number(v)), readOnly: false },
-              { label: 'Total Sum Assured (₹)', value: totalSA || '', onChange: (v: string) => setTotalSA(Number(v)), readOnly: false },
-            ].map(({ label, value, onChange, readOnly }) => (
-              <div key={label} className="flex flex-col gap-1.5">
-                <label className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</label>
-                <input type="number" min={0} value={value} onChange={e => onChange(e.target.value)} readOnly={readOnly}
-                  className="h-10 rounded-md border border-input bg-background px-3 text-right text-sm font-semibold tabular-nums focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50" />
-              </div>
-            ))}
             <div className="flex flex-col gap-1.5">
-              <label className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Avg SA / Life (Derived)</label>
-              <div className="h-10 rounded-md border border-input bg-muted/30 px-3 flex items-center justify-end text-sm font-semibold tabular-nums">
-                {avgSA > 0 ? `₹${avgSA.toLocaleString('en-IN')}` : '—'}
-              </div>
+              <label className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Total Lives</label>
+              <input type="number" min={0} value={totalLives || ''} onChange={e => setTotalLives(Number(e.target.value))}
+                className="h-10 rounded-md border border-input bg-background px-3 text-right text-sm font-semibold tabular-nums focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50" />
             </div>
           </div>
           {totalLives > 0 && (
@@ -1984,10 +2002,12 @@ function QuoteCensusRevamp() {
                       <span className="text-xs text-muted-foreground w-28 shrink-0">
                         {field}{required && <span className="text-destructive ml-0.5">*</span>}
                       </span>
-                      <select value={mapped} onChange={e => setColMap(m => ({ ...m, [field]: e.target.value }))}
-                        className="flex-1 h-8 rounded-md border border-input bg-background px-2 text-sm focus:outline-none focus:border-ring transition-colors">
-                        {[...SAMPLE_COLUMNS, '— unmapped —'].map(c => <option key={c}>{c}</option>)}
-                      </select>
+                      <Select value={mapped} onValueChange={(val) => setColMap(m => ({ ...m, [field]: val }))}>
+                        <SelectTrigger className="flex-1 h-8 text-sm"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {[...SAMPLE_COLUMNS, '— unmapped —'].map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
                     </div>
                   );
                 })}
@@ -2138,12 +2158,12 @@ function QuoteSetupPolicySection() {
   const { rfqId } = useParams<{ rfqId: string }>();
   const { bundle } = useRfqBundle();
   const seededBundle = bundle as (RfqBundle & { productName?: string; policyTerm?: string }) | null;
-  const [productType, setProductType] = React.useState('Group Term Life (GTL)');
-  const [productName, setProductName] = React.useState(seededBundle?.productName ?? '');
+  const [productType, setProductType] = React.useState('GTL');
+  const [productName, setProductName] = React.useState(seededBundle?.productName ?? 'GTL_STANDARD');
   const [rtc, setRtc] = React.useState('GTL');
-  const [schemeType, setSchemeType] = React.useState(bundle?.schemeType ?? '');
-  const [participationType, setParticipationType] = React.useState(bundle?.participationType ?? '');
-  const [businessType, setBusinessType] = React.useState(bundle?.businessType ?? '');
+  const [schemeType, setSchemeType] = React.useState(bundle?.schemeType ?? 'EMPLOYER_OBLIGATORY');
+  const [participationType, setParticipationType] = React.useState(bundle?.participationType ?? 'COMPULSORY');
+  const [businessType, setBusinessType] = React.useState(bundle?.businessType ?? 'NEW');
   const [psd, setPsd] = React.useState(bundle?.effectiveDate ?? '');
   const [policyTerm, setPolicyTerm] = React.useState(seededBundle?.policyTerm ?? '1 year');
 
@@ -2152,6 +2172,22 @@ function QuoteSetupPolicySection() {
   React.useEffect(() => { setQuoteSetupField(rfqId, 'schemeType', schemeType); }, [rfqId, schemeType]);
   React.useEffect(() => { setQuoteSetupField(rfqId, 'participationType', participationType); }, [rfqId, participationType]);
   React.useEffect(() => { setQuoteSetupField(rfqId, 'psd', psd); }, [rfqId, psd]);
+
+  // Simulate entry: fill policy fields
+  React.useEffect(() => {
+    const handler = (e: Event) => {
+      const { bundle: b } = (e as CustomEvent).detail;
+      setProductType('GTL');
+      setProductName('GTL_STANDARD');
+      setSchemeType(b?.schemeType ?? 'EMPLOYER_OBLIGATORY');
+      setParticipationType(b?.participationType ?? 'COMPULSORY');
+      setBusinessType(b?.businessType ?? 'NEW');
+      setPsd(b?.effectiveDate ?? '2026-08-01');
+      setPolicyTerm('1 year');
+    };
+    window.addEventListener('simulate-quote-setup', handler);
+    return () => window.removeEventListener('simulate-quote-setup', handler);
+  }, []);
 
   // Auto-compute policy end date: PSD + 12 months - 1 day
   const ped = React.useMemo(() => {
@@ -2181,56 +2217,58 @@ function QuoteSetupPolicySection() {
         <div className="grid grid-cols-3 gap-3">
           <div className="flex flex-col gap-1.5">
             <label className={labelCls}>Product Type <span className="text-destructive">*</span></label>
-            <select value={productType} onChange={e => setProductType(e.target.value)} className={selectCls}>
-              <option value="GTL">Group Term Life (GTL)</option>
-              <option value="GCL">Group Credit Life (GCL)</option>
-            </select>
+            <Select value={productType} onValueChange={setProductType}>
+              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="GTL">Group Term Life (GTL)</SelectItem>
+                <SelectItem value="GCL">Group Credit Life (GCL)</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <div className="flex flex-col gap-1.5">
             <label className={labelCls}>Product Name <span className="text-destructive">*</span></label>
-            <select value={productName} onChange={e => setProductName(e.target.value)} className={selectCls}>
-              <option value="">— select —</option>
-              <option value="GTL_MICRO">Bharti AXA Life Group Term Micro Insurance Plan</option>
-              <option value="GTL_PMJJBY">Bharti AXA Life Pradhan Mantri Jeevan Jyoti Bima Yojana</option>
-              <option value="GTL_STANDARD">Bharti AXA Life Group Term Insurance Plan</option>
-              <option value="GTL_EE">Bharti AXA Life Group Term Life Employer-Employee</option>
-            </select>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label className={labelCls}>Risk Term Classification</label>
-            <select value={rtc} onChange={e => setRtc(e.target.value)} className={selectCls}>
-              <option value="GTL">GTL</option>
-              <option value="GPA">GPA</option>
-              <option value="GMC">GMC</option>
-              <option value="PARENTAL">Parental</option>
-            </select>
+            <Select value={productName} onValueChange={setProductName}>
+              <SelectTrigger className="h-9"><SelectValue placeholder="— select —" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="GTL_MICRO">Bharti AXA Life Group Term Micro Insurance Plan</SelectItem>
+                <SelectItem value="GTL_PMJJBY">Bharti AXA Life Pradhan Mantri Jeevan Jyoti Bima Yojana</SelectItem>
+                <SelectItem value="GTL_STANDARD">Bharti AXA Life Group Term Insurance Plan</SelectItem>
+                <SelectItem value="GTL_EE">Bharti AXA Life Group Term Life Employer-Employee</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <div className="flex flex-col gap-1.5">
             <label className={labelCls}>Scheme Type <span className="text-destructive">*</span></label>
-            <select value={schemeType} onChange={e => setSchemeType(e.target.value)} className={selectCls}>
-              <option value="">— select —</option>
-              <option value="EMPLOYER_OBLIGATORY">Employer Obligatory</option>
-              <option value="EMPLOYER_VOLUNTARY">Employer Voluntary</option>
-              <option value="AFFINITY">Affinity</option>
-              <option value="MICRO">Micro</option>
-            </select>
+            <Select value={schemeType} onValueChange={setSchemeType}>
+              <SelectTrigger className="h-9"><SelectValue placeholder="— select —" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="EMPLOYER_OBLIGATORY">Employer Obligatory</SelectItem>
+                <SelectItem value="EMPLOYER_VOLUNTARY">Employer Voluntary</SelectItem>
+                <SelectItem value="AFFINITY">Affinity</SelectItem>
+                <SelectItem value="MICRO">Micro</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <div className="flex flex-col gap-1.5">
             <label className={labelCls}>Participation Type <span className="text-destructive">*</span></label>
-            <select value={participationType} onChange={e => setParticipationType(e.target.value)} className={selectCls}>
-              <option value="">— select —</option>
-              <option value="COMPULSORY">Compulsory</option>
-              <option value="VOLUNTARY">Voluntary</option>
-            </select>
+            <Select value={participationType} onValueChange={setParticipationType}>
+              <SelectTrigger className="h-9"><SelectValue placeholder="— select —" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="COMPULSORY">Compulsory</SelectItem>
+                <SelectItem value="VOLUNTARY">Voluntary</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <div className="flex flex-col gap-1.5">
             <label className={labelCls}>Business Type <span className="text-destructive">*</span></label>
-            <select value={businessType} onChange={e => setBusinessType(e.target.value)} className={selectCls}>
-              <option value="">— select —</option>
-              <option value="NEW">New</option>
-              <option value="TAKEOVER">Takeover</option>
-              <option value="RENEWAL">Renewal</option>
-            </select>
+            <Select value={businessType} onValueChange={setBusinessType}>
+              <SelectTrigger className="h-9"><SelectValue placeholder="— select —" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="NEW">New</SelectItem>
+                <SelectItem value="TAKEOVER">Takeover</SelectItem>
+                <SelectItem value="RENEWAL">Renewal</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
       </div>
@@ -2272,6 +2310,18 @@ function QuoteSetupPolicySection() {
 
 // ─── QuoteSetupIntermediarySection ───────────────────────────────────────────
 
+const INTERMEDIARY_REGISTRY = [
+  { partyRef: 'IMD-1001', name: 'Marsh India Insurance Brokers',     imdCode: 'IMD10021', type: 'Broker',          city: 'Mumbai'    },
+  { partyRef: 'IMD-1002', name: 'Willis Towers Watson India',        imdCode: 'IMD10034', type: 'Broker',          city: 'Mumbai'    },
+  { partyRef: 'IMD-1003', name: 'Aon India Insurance Brokers',       imdCode: 'IMD10045', type: 'Broker',          city: 'Delhi'     },
+  { partyRef: 'IMD-1004', name: 'Gallagher Insurance Brokers',       imdCode: 'IMD10058', type: 'Broker',          city: 'Bengaluru' },
+  { partyRef: 'IMD-1005', name: 'Howden Insurance Brokers India',    imdCode: 'IMD10067', type: 'Broker',          city: 'Chennai'   },
+  { partyRef: 'IMD-1006', name: 'ICICI Prudential Insurance',        imdCode: 'IMD20011', type: 'Corporate Agent', city: 'Mumbai'    },
+  { partyRef: 'IMD-1007', name: 'HDFC Bank Insurance Desk',          imdCode: 'IMD30005', type: 'Bank',            city: 'Mumbai'    },
+  { partyRef: 'IMD-1008', name: 'Tata AIA Life Agent Network',       imdCode: 'IMD40012', type: 'Agent',           city: 'Pune'      },
+];
+type IntermediaryEntry = typeof INTERMEDIARY_REGISTRY[0];
+
 function QuoteSetupIntermediarySection() {
   const { rfqId } = useParams<{ rfqId: string }>();
   const { bundle } = useRfqBundle();
@@ -2280,25 +2330,268 @@ function QuoteSetupIntermediarySection() {
       ? (bundle.intermediaryType === IntermediaryType.DIRECT ? 'direct' : 'intermediated')
       : null;
 
+  // Auto-link if broker name from seed matches an intermediary in registry
+  const autoLinkedInt = React.useMemo(() => {
+    if (!bundle?.brokerName) return null;
+    return INTERMEDIARY_REGISTRY.find(p => p.name === bundle.brokerName) ?? null;
+  }, [bundle?.brokerName]);
+
   const [chain, setChain] = React.useState<'direct' | 'intermediated' | null>(seededChain);
-  const [intType, setIntType] = React.useState('Broker');
-  const [intSearch, setIntSearch] = React.useState(
-    seededChain === 'intermediated' ? (bundle?.brokerName ?? '') : ''
+  const [intMode, setIntMode] = React.useState<'idle' | 'new-pending' | 'new-created' | 'linked'>(() =>
+    seededChain === 'intermediated' && autoLinkedInt ? 'linked' : (seededChain === 'intermediated' && bundle?.brokerName ? 'linked' : 'idle')
   );
+  const [linkedInt, setLinkedInt] = React.useState<IntermediaryEntry | null>(autoLinkedInt);
+  const [intType, setIntType] = React.useState(autoLinkedInt?.type ?? 'Broker');
+  const [intSearch, setIntSearch] = React.useState('');
+  const [intDropdownOpen, setIntDropdownOpen] = React.useState(false);
   const [intCode, setIntCode] = React.useState('');
+  const [newIntName, setNewIntName] = React.useState('');
+  const [newIntImd, setNewIntImd] = React.useState('');
+  const [intCreating, setIntCreating] = React.useState(false);
+  const [intCreatedRef, setIntCreatedRef] = React.useState('');
+  const intInputRef = React.useRef<HTMLInputElement>(null);
+
   const [salesPerson, setSalesPerson] = React.useState(bundle?.salesOwner?.name ?? '');
   const [servicingRm, setServicingRm] = React.useState(
     (bundle as (RfqBundle & { servicingRmName?: string }) | null)?.servicingRmName ?? ''
   );
 
+  // Simulate entry: auto-fill intermediary from bundle
+  React.useEffect(() => {
+    const handler = (e: Event) => {
+      const { bundle: b } = (e as CustomEvent).detail;
+      if (!b) return;
+      // Chain
+      if (b.brokerName) {
+        setChain('intermediated');
+        const match = INTERMEDIARY_REGISTRY.find(p => p.name === b.brokerName);
+        if (match) { setLinkedInt(match); setIntType(match.type); setIntCode(match.imdCode); setIntMode('linked'); }
+        else { setNewIntName(b.brokerName); setIntMode('new-pending'); }
+      } else {
+        setChain('direct');
+      }
+      // Team
+      if (b.salesOwner?.name) setSalesPerson(b.salesOwner.name);
+      else setSalesPerson('Priya Sharma (EMP-10231)');
+      setServicingRm('Ankit Verma (EMP-10455)');
+    };
+    window.addEventListener('simulate-quote-setup', handler);
+    return () => window.removeEventListener('simulate-quote-setup', handler);
+  }, []);
+
   // Write to registry on every change
   React.useEffect(() => { setQuoteSetupField(rfqId, 'chain', chain); }, [rfqId, chain]);
   React.useEffect(() => { setQuoteSetupField(rfqId, 'salesPerson', salesPerson); }, [rfqId, salesPerson]);
   React.useEffect(() => { setQuoteSetupField(rfqId, 'servicingRm', servicingRm); }, [rfqId, servicingRm]);
-  React.useEffect(() => { setQuoteSetupField(rfqId, 'intSearch', chain === 'intermediated' ? intSearch : ''); }, [rfqId, chain, intSearch]);
+  React.useEffect(() => {
+    setQuoteSetupField(rfqId, 'intSearch', chain === 'intermediated' ? (linkedInt?.name ?? newIntName ?? intSearch) : '');
+  }, [rfqId, chain, linkedInt, newIntName, intSearch]);
+
+  const intMatches = intSearch.length >= 2
+    ? INTERMEDIARY_REGISTRY.filter(p =>
+        p.name.toLowerCase().includes(intSearch.toLowerCase()) ||
+        p.imdCode.toLowerCase().includes(intSearch.toLowerCase())
+      ).slice(0, 6)
+    : [];
+
+  const handleIntSelect = (p: IntermediaryEntry) => {
+    setLinkedInt(p);
+    setIntType(p.type);
+    setIntCode(p.imdCode);
+    setIntMode('linked');
+    setIntDropdownOpen(false);
+  };
+
+  const handleIntUseNew = () => {
+    setNewIntName(intSearch);
+    setIntMode('new-pending');
+    setIntDropdownOpen(false);
+  };
+
+  const handleIntCreate = async () => {
+    setIntCreating(true);
+    await new Promise(r => setTimeout(r, 700));
+    const ref = `IMD-${Math.floor(2000 + Math.random() * 7000)}`;
+    setIntCreatedRef(ref);
+    setIntMode('new-created');
+    setIntCreating(false);
+  };
+
+  const handleIntReset = () => {
+    setIntMode('idle');
+    setIntSearch('');
+    setLinkedInt(null);
+    setNewIntName('');
+    setNewIntImd('');
+    setIntCode('');
+    setIntCreatedRef('');
+    setTimeout(() => intInputRef.current?.focus(), 50);
+  };
 
   const labelCls = 'text-[11px] font-semibold uppercase tracking-wide text-muted-foreground';
   const inputCls = 'w-full h-9 rounded-md border border-input bg-transparent px-3 text-sm focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 transition-[color,box-shadow] placeholder:text-muted-foreground/50';
+
+  // ── Intermediary linked / new-pending / new-created card ──
+  const renderIntermediaryLinkedCard = () => {
+    const isLinked = intMode === 'linked';
+    const isNewPending = intMode === 'new-pending';
+    const isCreated = intMode === 'new-created';
+
+    const displayName = isLinked ? (linkedInt?.name ?? bundle?.brokerName ?? '') : newIntName;
+    const displayImd = isLinked ? (linkedInt?.imdCode ?? '') : newIntImd;
+    const ref = isLinked ? (linkedInt?.partyRef ?? '') : intCreatedRef;
+    const canCreate = newIntName.trim().length > 0;
+
+    return (
+      <div className="rounded-xl border border-border bg-card px-4 py-3.5 flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-semibold text-foreground">Intermediary details</p>
+          {isNewPending ? (
+            <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5"
+              disabled={!canCreate || intCreating} onClick={handleIntCreate}>
+              {intCreating && <Loader2 className="size-3 animate-spin" />}
+              Create
+            </Button>
+          ) : (
+            <div className="flex items-center gap-1">
+              <Button variant="secondary" size="sm" className="h-7 text-xs gap-1.5">
+                <Pencil className="size-3" /> Edit
+              </Button>
+              <Button variant="ghost" size="sm" className="h-7 text-xs gap-1 text-muted-foreground hover:text-foreground" onClick={handleIntReset}>
+                Change <ArrowRight className="size-3" />
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {/* Status indicator */}
+        {(isLinked || isCreated) && (
+          <div className="flex items-center gap-2 px-3 py-2 rounded-md border border-emerald-200 bg-emerald-50/60">
+            <Link2 className="size-3.5 text-emerald-600 shrink-0" />
+            <span className="text-sm font-medium text-emerald-800 flex-1">
+              {isLinked ? 'Linked to Party' : 'Created'}
+            </span>
+            <span className="font-mono text-xs text-emerald-700 bg-white border border-emerald-200 px-1.5 py-0.5 rounded">{ref}</span>
+          </div>
+        )}
+        {isNewPending && (
+          <div className="flex items-center gap-2 px-3 py-2 rounded-md border border-amber-200 bg-amber-50/60">
+            <AlertCircle className="size-3.5 text-amber-600 shrink-0" />
+            <span className="text-sm font-medium text-amber-800 flex-1">New Intermediary</span>
+            <span className="text-xs text-amber-600">Not in Party — fill details to create</span>
+          </div>
+        )}
+
+        {/* Type + Name + IMD Code fields */}
+        <div className="grid grid-cols-2 gap-3">
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-medium text-muted-foreground">Intermediary Type</label>
+            {isNewPending ? (
+              <Select value={intType} onValueChange={setIntType}>
+                <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {['Broker', 'Agent', 'Corporate Agent', 'Bank'].map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            ) : (
+              <div className="h-9 rounded-md border border-input bg-muted/30 px-3 flex items-center text-sm text-foreground">
+                {isLinked ? (linkedInt?.type ?? intType) : intType}
+              </div>
+            )}
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-medium text-muted-foreground">
+              IMD Code {isNewPending && <span className="font-normal normal-case text-muted-foreground/70">(optional)</span>}
+            </label>
+            {isNewPending ? (
+              <input type="text" value={newIntImd} onChange={e => setNewIntImd(e.target.value)}
+                placeholder="e.g. IMD10021"
+                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm font-mono tracking-wider focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 transition-[color,box-shadow]" />
+            ) : (
+              <div className="h-9 rounded-md border border-input bg-muted/30 px-3 flex items-center text-sm font-mono text-foreground tracking-wide">
+                {displayImd || <span className="text-muted-foreground italic font-sans font-normal tracking-normal">—</span>}
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label className="text-xs font-medium text-muted-foreground">
+            Intermediary Name {isNewPending && <span className="text-destructive">*</span>}
+          </label>
+          {isNewPending ? (
+            <input type="text" value={newIntName} onChange={e => setNewIntName(e.target.value)}
+              className="h-9 rounded-md border border-input bg-transparent px-3 text-sm focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 transition-[color,box-shadow]" />
+          ) : (
+            <div className="h-9 rounded-md border border-input bg-muted/30 px-3 flex items-center text-sm text-foreground select-all">
+              {displayName}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  // ── Intermediary search (idle mode) ──
+  const renderIntermediarySearch = () => (
+    <div className="rounded-xl border border-border bg-card px-4 py-3.5 flex flex-col gap-3">
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-semibold text-foreground">Intermediary details</p>
+        <Button variant="ghost" size="sm" className="h-7 text-xs gap-1 text-muted-foreground hover:text-foreground">
+          View all intermediaries <ArrowRight className="size-3" />
+        </Button>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="flex flex-col gap-1.5">
+          <label className={labelCls}>Intermediary Type <span className="text-destructive">*</span></label>
+          <Select value={intType} onValueChange={setIntType}>
+            <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {['Broker', 'Agent', 'Corporate Agent', 'Bank'].map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label className={labelCls}>Search by Name or IMD Code <span className="text-destructive">*</span></label>
+          <div className="relative">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+            <input
+              ref={intInputRef}
+              type="text" value={intSearch}
+              onChange={e => { setIntSearch(e.target.value); setIntDropdownOpen(true); }}
+              onFocus={() => setIntDropdownOpen(true)}
+              onBlur={() => setTimeout(() => setIntDropdownOpen(false), 150)}
+              placeholder="e.g. Marsh India / IMD10021"
+              className={cn(inputCls, 'pl-8')} />
+            {intDropdownOpen && intSearch.length >= 2 && (
+              <div className="absolute top-full left-0 right-0 mt-1 rounded-md border border-border bg-popover shadow-md z-20 overflow-hidden">
+                {intMatches.length > 0 ? (
+                  intMatches.map(p => (
+                    <button key={p.partyRef} type="button" onMouseDown={() => handleIntSelect(p)}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground transition-colors border-b border-border/30 last:border-0">
+                      <Link2 className="size-3.5 text-muted-foreground shrink-0" />
+                      <span className="font-medium text-foreground flex-1">{p.name}</span>
+                      <span className="text-xs text-muted-foreground font-mono">{p.imdCode}</span>
+                    </button>
+                  ))
+                ) : (
+                  <button type="button" onMouseDown={handleIntUseNew}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground transition-colors">
+                    <Plus className="size-3.5 text-muted-foreground shrink-0" />
+                    <span className="text-foreground">Use <strong>&quot;{intSearch}&quot;</strong> as new intermediary</span>
+                    <span className="text-xs text-muted-foreground ml-auto">no Party match</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+      <p className="text-[11px] text-muted-foreground flex items-start gap-1.5">
+        <Info className="size-3 shrink-0 mt-0.5" />
+        If the intermediary is already in Party, pick it (IMD auto-fills). Otherwise just capture the name — IMD can be added later.
+      </p>
+    </div>
+  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -2332,40 +2625,7 @@ function QuoteSetupIntermediarySection() {
 
         {/* Intermediary details — shown when Intermediated is selected */}
         {chain === 'intermediated' && (
-          <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-4">
-            <p className="text-sm font-semibold text-foreground">Intermediary details</p>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <label className={labelCls}>Intermediary Type <span className="text-destructive">*</span></label>
-                <select value={intType} onChange={e => setIntType(e.target.value)}
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:border-ring focus:ring-[3px] focus:ring-ring/50 transition-[color,box-shadow]">
-                  {['Broker', 'Agent', 'Corporate Agent', 'Bank'].map(o => <option key={o}>{o}</option>)}
-                </select>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label className={labelCls}>Search by Name or IMD Code <span className="text-destructive">*</span></label>
-                <div className="relative">
-                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-                  <input type="text" value={intSearch} onChange={e => setIntSearch(e.target.value)}
-                    placeholder="e.g. Marsh India / IMD10021"
-                    className={cn(inputCls, 'pl-8')} />
-                </div>
-              </div>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className={labelCls}>
-                Intermediary Code
-                <span className="ml-1 font-normal normal-case text-muted-foreground/70">(optional — not in Party)</span>
-              </label>
-              <input type="text" value={intCode} onChange={e => setIntCode(e.target.value)}
-                placeholder="Add later — name is enough"
-                className={cn(inputCls, 'max-w-xs')} />
-            </div>
-            <p className="text-[11px] text-muted-foreground flex items-start gap-1.5">
-              <Info className="size-3 shrink-0 mt-0.5" />
-              If the intermediary is already in Party, pick it (IMD auto-fills). Otherwise just capture the name — IMD can be added later.
-            </p>
-          </div>
+          intMode === 'idle' ? renderIntermediarySearch() : renderIntermediaryLinkedCard()
         )}
       </div>
 
@@ -2436,6 +2696,7 @@ const SUBSIDIARY_REGISTRY: SubsidiaryOption[] = [
 ];
 
 function QuoteSetupSubsidiariesSection() {
+  const [enabled, setEnabled] = React.useState(false);
   const [rows, setRows] = React.useState<SubRow[]>([
     { id: Math.random().toString(36).slice(2), name: '', code: '', location: '' },
   ]);
@@ -2512,17 +2773,32 @@ function QuoteSetupSubsidiariesSection() {
   );
 
   return (
-    <div className="flex flex-col gap-3">
-      <div>
-        <div className="flex items-center gap-2">
-          <h3 className="text-sm font-semibold text-foreground">Subsidiaries &amp; Locations</h3>
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground bg-muted px-2 py-0.5 rounded-full">Optional</span>
+    <div className="rounded-xl border border-border bg-card px-4 py-3.5 flex flex-col gap-3">
+      {/* Card header — always visible */}
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-foreground">Subsidiaries &amp; Locations</h3>
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground bg-muted px-2 py-0.5 rounded-full">Optional</span>
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">
+            {enabled
+              ? 'Search and select an existing subsidiary in real time, or create a new one if it does not exist.'
+              : 'Enable to add subsidiaries or locations to this quote.'}
+          </p>
         </div>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          Search and select an existing subsidiary in real time, or create a new one if it does not exist.
-        </p>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={enabled}
+          onClick={() => setEnabled(v => !v)}
+          className={`shrink-0 mt-0.5 relative inline-flex h-5 w-9 items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${enabled ? 'bg-primary' : 'bg-input'}`}
+        >
+          <span className={`pointer-events-none block h-4 w-4 rounded-full bg-white shadow-sm ring-0 transition-transform ${enabled ? 'translate-x-4' : 'translate-x-0'}`} />
+        </button>
       </div>
 
+      {enabled && (<>
       {/* Column header row */}
       <div className="grid gap-2 px-1" style={{ gridTemplateColumns: '2fr 1fr 1fr auto' }}>
         <span className="text-[11px] font-semibold text-foreground uppercase tracking-wide">Name <span className="text-destructive">*</span></span>
@@ -2611,6 +2887,7 @@ function QuoteSetupSubsidiariesSection() {
       <p className="text-[11px] text-muted-foreground">
         Select an existing subsidiary from search results, or create a new one and continue.
       </p>
+      </>)}
     </div>
   );
 }
@@ -2805,7 +3082,7 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
             {/* Header band */}
             <div className="px-4 pt-4 pb-3 bg-gradient-to-br from-slate-50 to-card border-b border-border/40">
               <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground mb-2">Client Details</p>
-              <p className="text-xl font-bold text-foreground leading-tight tracking-tight">{bundle.employerName}</p>
+              <p className="text-xl font-bold text-foreground leading-tight tracking-tight">{bundle.employerName || 'New Quote'}</p>
               {bundle.effectiveDate && (
                 <div className="flex items-center gap-1.5 mt-1.5">
                   <CalendarDays className="size-3 text-muted-foreground/60 shrink-0" />
@@ -3229,6 +3506,275 @@ function KeyDataTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onA
   );
 }
 
+// ─── QuoteSetupIndustrySection ─────────────────────────────────────────────────
+
+const INDUSTRY_OPTIONS = [
+  'BFSI',
+  'IT / ITES',
+  'Manufacturing',
+  'Pharma & Healthcare',
+  'Retail & E-commerce',
+  'Telecom',
+  'Energy & Utilities',
+  'Logistics & Transport',
+  'Media & Entertainment',
+  'Education',
+  'Real Estate & Construction',
+  'Hospitality & Travel',
+  'Professional Services',
+  'Government / PSU',
+  'NGO / Non-profit',
+  'Manufacturing (Textiles)',
+  'Other',
+];
+
+const HAZARD_OPTIONS: { value: HazardClass; label: string; hint?: string }[] = [
+  { value: 'LOW',     label: 'Low',     hint: 'IT, services, finance' },
+  { value: 'MEDIUM',  label: 'Medium',  hint: 'retail, pharma, education' },
+  { value: 'HIGH',    label: 'High',    hint: 'manufacturing, logistics, hospitality' },
+  { value: 'SPECIAL', label: 'Special', hint: 'mining, oil & gas, aviation, defence' },
+];
+
+function QuoteSetupIndustrySection() {
+  const { rfqId } = useParams<{ rfqId: string }>();
+  const { bundle, updateBundle } = useRfqBundle();
+  if (!bundle) return null;
+
+  const seed = bundle.mphProfile;
+  const [industry,       setIndustry]       = useState(seed?.industry ?? bundle.industry ?? '');
+  const [lives,          setLivesRaw]       = useState<string>(String(seed?.lives ?? bundle.censusSummary?.totalLives ?? ''));
+  const [whiteCollarPct, setWhiteCollarPct] = useState<number>(seed?.whiteCollarPct ?? 100);
+  const [zones,          setZonesRaw]       = useState<string>(String(seed?.zones ?? 1));
+  const [hazardClass,    setHazardClass]    = useState<HazardClass>(seed?.hazardClass ?? 'LOW');
+  const [hazardousRoles, setHazardousRoles] = useState<boolean>(seed?.hazardousRoles ?? false);
+  const [saving,         setSaving]         = useState(false);
+
+  // Write industry filled status to quote-setup registry
+  React.useEffect(() => {
+    const filled = industry.trim() !== '' && lives.trim() !== '' && parseInt(lives, 10) > 0;
+    setQuoteSetupField(rfqId, 'industryFilled', filled);
+  }, [rfqId, industry, lives]);
+
+  // Simulate entry: fill industry from bundle
+  React.useEffect(() => {
+    const INDUSTRY_MAP: Record<string, { ind: string; lives: number; wc: number; hz: HazardClass }> = {
+      'Atlas Infrastructure Ltd':      { ind: 'Infrastructure & Construction', lives: 1240, wc: 35, hz: 'HIGH' },
+      'Meridian Pharma India Ltd':     { ind: 'Pharma & Healthcare', lives: 860, wc: 72, hz: 'LOW' },
+      'Pinnacle Freight Corp':         { ind: 'Logistics & Transportation', lives: 520, wc: 40, hz: 'MEDIUM' },
+      'Novus Retail Pvt Ltd':          { ind: 'Retail & Consumer Goods', lives: 310, wc: 85, hz: 'LOW' },
+      'Vertex Steelworks Pvt Ltd':     { ind: 'Steel & Heavy Manufacturing', lives: 2100, wc: 25, hz: 'HIGH' },
+      'TechNova Systems India Ltd':    { ind: 'Information Technology', lives: 450, wc: 95, hz: 'LOW' },
+    };
+    const handler = (e: Event) => {
+      const { bundle: b } = (e as CustomEvent).detail;
+      const mapped = INDUSTRY_MAP[b?.employerName ?? ''];
+      if (mapped) {
+        setIndustry(mapped.ind);
+        setLivesRaw(String(mapped.lives));
+        setWhiteCollarPct(mapped.wc);
+        setHazardClass(mapped.hz);
+        setHazardousRoles(mapped.hz === 'HIGH' || mapped.hz === 'SPECIAL');
+        setZonesRaw(mapped.lives > 1000 ? '3' : mapped.lives > 500 ? '2' : '1');
+      } else {
+        setIndustry('Manufacturing');
+        setLivesRaw('500');
+        setWhiteCollarPct(60);
+        setHazardClass('MEDIUM');
+        setZonesRaw('2');
+      }
+    };
+    window.addEventListener('simulate-quote-setup', handler);
+    return () => window.removeEventListener('simulate-quote-setup', handler);
+  }, []);
+
+  const livesNum  = parseInt(lives, 10) || 0;
+  const zonesNum  = parseInt(zones, 10) || 1;
+  const blueCollarPct = Math.max(0, 100 - whiteCollarPct);
+  const businessType  = String(bundle.businessType ?? 'NEW');
+
+  const segmentBand: MphSegmentBand = livesNum < 100 ? 'SME' : livesNum <= 500 ? 'MID_CORPORATE' : 'CORPORATE';
+  const segmentLabel =
+    segmentBand === 'SME'          ? 'SME'
+    : segmentBand === 'MID_CORPORATE' ? 'Mid Corporate'
+    : 'Large Clients';
+  const segmentLivesHint =
+    segmentBand === 'SME'          ? '<100 Lives'
+    : segmentBand === 'MID_CORPORATE' ? '100–500 Lives'
+    : '>500 Lives';
+  const segmentColor =
+    segmentBand === 'SME'          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+    : segmentBand === 'MID_CORPORATE' ? 'bg-purple-50 text-purple-700 border-purple-200'
+    : 'bg-blue-50 text-blue-700 border-blue-200';
+
+  const highBump = hazardClass === 'HIGH' || hazardClass === 'SPECIAL';
+
+  const handleBlurSave = async () => {
+    setSaving(true);
+    try {
+      const mphProfile: MphProfile = {
+        industry,
+        lives: livesNum,
+        whiteCollarPct,
+        blueCollarPct,
+        zones: zonesNum,
+        hazardClass,
+        hazardousRoles,
+        businessType,
+        segmentBand,
+      };
+      const updated = await updateRfq(bundle.rfqId, { mphProfile });
+      const stamped = (updated as RfqBundle & { mphAppetite?: MphAppetite }).mphAppetite;
+      updateBundle({ mphProfile, ...(stamped ? { mphAppetite: stamped } : {}) });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const labelCls = 'text-[11px] font-semibold uppercase tracking-wide text-muted-foreground mb-1 block';
+  const inputCls = 'w-full h-9 rounded-md border border-input bg-transparent px-3 text-sm tabular-nums focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 transition-[color,box-shadow] placeholder:text-muted-foreground/40';
+
+  return (
+    <div className="rounded-xl border border-border bg-card px-4 py-3.5 flex flex-col gap-4">
+      {/* Header */}
+      <div className="flex items-center gap-2">
+        <h3 className="text-sm font-semibold text-foreground">Industry &amp; Workforce</h3>
+        {saving && <Loader2 className="size-3 animate-spin text-muted-foreground" />}
+      </div>
+
+      {/* 2-column grid */}
+      <div className="grid grid-cols-2 gap-x-4 gap-y-3.5">
+
+        {/* Industry */}
+        <div>
+          <label className={labelCls}>Industry</label>
+          <Select value={industry} onValueChange={(v) => { setIndustry(v); }}>
+            <SelectTrigger className="h-9 text-sm">
+              <SelectValue placeholder="— select —" />
+            </SelectTrigger>
+            <SelectContent>
+              {INDUSTRY_OPTIONS.map((opt) => (
+                <SelectItem key={opt} value={opt}>{opt}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Lives */}
+        <div>
+          <label className={labelCls}>Lives</label>
+          <input
+            inputMode="numeric"
+            className={inputCls}
+            placeholder="0"
+            value={lives}
+            onChange={(e) => setLivesRaw(e.target.value.replace(/\D/g, ''))}
+            onBlur={handleBlurSave}
+          />
+        </div>
+
+        {/* White Collar % */}
+        <div>
+          <label className={labelCls}>White collar %</label>
+          <input
+            inputMode="numeric"
+            className={inputCls}
+            value={whiteCollarPct}
+            onChange={(e) => {
+              const v = Math.min(100, Math.max(0, parseInt(e.target.value.replace(/\D/g, ''), 10) || 0));
+              setWhiteCollarPct(v);
+            }}
+            onBlur={handleBlurSave}
+          />
+          <p className="text-[11px] text-muted-foreground mt-1">Blue collar {blueCollarPct}% (derived)</p>
+        </div>
+
+        {/* Locations / Zones */}
+        <div>
+          <label className={labelCls}>Locations / Zones</label>
+          <input
+            inputMode="numeric"
+            className={inputCls}
+            placeholder="1"
+            value={zones}
+            onChange={(e) => setZonesRaw(e.target.value.replace(/\D/g, ''))}
+            onBlur={handleBlurSave}
+          />
+        </div>
+
+        {/* Enterprise Classification — full width */}
+        <div className="col-span-2">
+          <label className={labelCls}>Enterprise classification</label>
+          <div className={`h-9 rounded-md border px-3 flex items-center justify-between text-sm ${segmentColor}`}>
+            <span className="font-semibold">{segmentLabel}</span>
+            <span className="text-[11px] opacity-80 tabular-nums">{segmentLivesHint}</span>
+          </div>
+          <p className="text-[11px] text-muted-foreground mt-1">
+            Auto-derived from lives — &lt;100 SME · 100–500 Mid Corporate · &gt;500 Large Clients.
+          </p>
+        </div>
+      </div>
+
+      {/* Sector Hazard Class */}
+      <div>
+        <label className={labelCls}>Sector hazard class</label>
+        <Select value={hazardClass} onValueChange={(v) => { setHazardClass(v as HazardClass); handleBlurSave(); }}>
+          <SelectTrigger className="h-9 text-sm">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {HAZARD_OPTIONS.map(({ value, label, hint }) => (
+              <SelectItem key={value} value={value}>
+                {label}{hint ? ` — ${hint}` : ''}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {highBump && (
+          <p className="text-[11px] font-semibold text-amber-700 uppercase tracking-wide mt-1">
+            HIGH / SPECIAL auto-bump the case to a senior referral band.
+          </p>
+        )}
+      </div>
+
+      {/* Hazardous roles */}
+      <label className="flex items-center gap-3 rounded-md border border-border px-3 py-2.5 cursor-pointer hover:bg-muted/30 transition-colors">
+        <input
+          type="checkbox"
+          className="h-4 w-4 accent-primary"
+          checked={hazardousRoles}
+          onChange={(e) => { setHazardousRoles(e.target.checked); handleBlurSave(); }}
+        />
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-foreground">Hazardous roles present</p>
+          <p className="text-[11.5px] text-muted-foreground">
+            e.g. field staff at heights, with machinery, or driving duties — forces an actuary referral.
+          </p>
+        </div>
+      </label>
+
+      {/* Client segmentation summary */}
+      <div className="rounded-md border border-border bg-muted/30 p-4">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-semibold text-foreground">Client segmentation</p>
+          <span className={`text-[11px] font-semibold px-2 py-1 rounded border whitespace-nowrap ${segmentColor}`}>
+            {segmentLabel} · {segmentLivesHint}
+          </span>
+        </div>
+        <div className="mt-3">
+          <div className="flex items-center justify-between text-[10.5px] uppercase tracking-wide text-muted-foreground font-semibold">
+            <span>White collar {whiteCollarPct}%</span>
+            <span>Blue collar {blueCollarPct}%</span>
+          </div>
+          <div className="mt-1 h-2 rounded-full bg-muted overflow-hidden flex">
+            <div className="h-full bg-sky-500 transition-all" style={{ width: `${whiteCollarPct}%` }} />
+            <div className="h-full bg-indigo-500 transition-all" style={{ width: `${blueCollarPct}%` }} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ─── MphCategorizationTab ──────────────────────────────────────────────────────────────────────────────
 
 function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: boolean; onAutoEditTriggered?: () => void }) {
@@ -3423,7 +3969,7 @@ function MphCategorizationTab({ autoEdit, onAutoEditTriggered }: { autoEdit?: bo
             {/* Header block — always shown (wizard data) */}
             <div className="px-5 pt-5 pb-4 bg-gradient-to-br from-slate-50 to-card border-b border-border/40">
               <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground mb-1.5">MPH Profile</p>
-              <p className="text-base font-bold text-foreground leading-tight truncate">{bundle.employerName}</p>
+              <p className="text-base font-bold text-foreground leading-tight truncate">{bundle.employerName || 'New Quote'}</p>
               <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                 <span className="text-xs text-muted-foreground truncate">{industry || '—'}</span>
                 <span className="w-1 h-1 rounded-full bg-border shrink-0" />
@@ -5914,16 +6460,36 @@ function DealCockpitTab({ onSwitchTab }: { onSwitchTab: (tab: 'versions' | 'mph'
             <GitPullRequest className="size-7 text-muted-foreground/30" />
             <p className="text-sm text-muted-foreground">No version yet — create the first version</p>
           </div>
-        ) : (
-          <RfqActiveVersionCard
-            version={featuredVersion}
-            priceEntry={featuredPriceRun}
-            planNames={bundle.plans.filter((p) => p.quoteVersionId === featuredVersion.id).map((p) => p.name)}
-            uwPath={bundle.mphAppetite?.uwAuthorityBand}
-            pricingPath={fmtFclPattern(bundle.fclPolicy.byVersion[featuredVersion.id] ?? bundle.fclPolicy.quoteDefault)}
-            onOpen={() => router.push(`/policy/quotes/${bundle.rfqId}/${featuredVersion.id}`)}
-          />
-        )}
+        ) : (() => {
+          const vVersionPlans = bundle.plans.filter((p) => p.quoteVersionId === featuredVersion.id);
+          const vPriceRun = bundle.actuaryPricing?.byVersion?.[featuredVersion.id] ?? null;
+          const fclOverride = featuredVersion.fclPatternOverride;
+          const fclDefault = bundle.fclPolicy.quoteDefault;
+          const fclLabel = fclOverride
+            ? fclOverride
+            : `Inherit (${fclDefault === 'NONE' ? 'None — all to reinsurer' : fclDefault})`;
+          return (
+            <div className="w-72">
+              <VersionOverviewCard
+                version={featuredVersion}
+                rfqId={bundle.rfqId}
+                isActive
+                versionPlans={vVersionPlans}
+                priceRun={vPriceRun ? {
+                  finalPremiumInclGst: vPriceRun.finalPremiumInclGst,
+                  perLifePremium: vPriceRun.perLifePremium,
+                  breakEvenFloor: vPriceRun.breakEvenFloor,
+                  lives: vPriceRun.lives,
+                } : undefined}
+                fclLabel={fclLabel}
+                bufferPct={bundle.mphAppetite?.maxDiscountPct ?? 0}
+                isCreating={false}
+                onOpen={() => router.push(`/policy/quotes/${bundle.rfqId}/${featuredVersion.id}`)}
+                onDuplicate={() => {}}
+              />
+            </div>
+          );
+        })()}
       </div>
 
       {/* ── Section 3: Routing Verdict ───────────────────────────────────── */}
@@ -6559,8 +7125,9 @@ function Rfq2DetailInner() {
   } = bundle;
 
   // Keep quote-setup tab status aligned with seeded RFQ data.
-  // Missing fields are hydrated without overriding user-entered values.
-  useEffect(() => {
+  // Missing fields are hydrated synchronously so the sidebar shows status on first paint.
+  const _hydrateKey = `${rfqId}|${bundle.intermediaryType}|${bundle.salesOwner?.name}|${bundle.brokerName}|${bundle.lob}|${bundle.schemeType}|${bundle.participationType}|${bundle.effectiveDate}|${(bundle as RfqBundle & { servicingRmName?: string }).servicingRmName}|${(bundle as RfqBundle & { productName?: string }).productName}`;
+  React.useMemo(() => {
     const seeded = bundle as RfqBundle & { servicingRmName?: string; productName?: string };
     const chain: 'direct' | 'intermediated' | null =
       seeded.intermediaryType
@@ -6575,19 +7142,11 @@ function Rfq2DetailInner() {
       schemeType: seeded.schemeType ? String(seeded.schemeType) : '',
       participationType: seeded.participationType ? String(seeded.participationType) : '',
       psd: seeded.effectiveDate ?? '',
+      mphLinked: !!seeded.employerName && QUOTE_PARTY_REGISTRY.some(p => p.companyName === seeded.employerName),
+      industryFilled: !!(seeded.mphProfile?.industry && (seeded.mphProfile?.lives ?? 0) > 0),
     });
-  }, [
-    rfqId,
-    bundle.intermediaryType,
-    bundle.salesOwner?.name,
-    bundle.brokerName,
-    bundle.lob,
-    bundle.schemeType,
-    bundle.participationType,
-    bundle.effectiveDate,
-    (bundle as RfqBundle & { servicingRmName?: string }).servicingRmName,
-    (bundle as RfqBundle & { productName?: string }).productName,
-  ]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [_hydrateKey]);
 
   // Profitability map
   const profitability = computeVersionProfitability(bundle);
@@ -6680,7 +7239,7 @@ function Rfq2DetailInner() {
 
   // Enrich BreadcrumbBar with employer name for the rfqId segment
   useEffect(() => {
-    setLabel(rfqId, `${rfqId.toUpperCase()} · ${employerName}`);
+    setLabel(rfqId, `${rfqId.toUpperCase()}${employerName ? ` · ${employerName}` : ''}`);
   }, [rfqId, employerName, setLabel]);
 
   // Inject selected version name into breadcrumb
@@ -6708,8 +7267,19 @@ function Rfq2DetailInner() {
 
   // Tab completion status — 'ok' = filled, 'warn' = expected but missing, undefined = optional/info
   const qsState = useQuoteSetupState(rfqId);
+  const censusStatus: 'ok' | 'warn' | undefined = (() => {
+    const hasMembers = (members?.length ?? 0) > 0;
+    const hasLives = (censusSummary?.totalLives ?? 0) > 0;
+    const hasHeadcount = ((bundle as RfqBundle & { headcountData?: { totalLives?: number } }).headcountData?.totalLives ?? 0) > 0;
+    if (!hasMembers && !hasLives && !hasHeadcount) return undefined;
+    // Green: full member roster with good quality census
+    if (hasMembers && censusSummary?.quality?.trafficLight === CensusQuality.G) return 'ok';
+    // Yellow: headcount or partial data exists
+    return 'warn';
+  })();
   const tabStatus: Partial<Record<typeof middleTab, 'ok' | 'warn'>> = {
     versions:            quoteVersions.some(v => v.status !== VersionStatus.DRAFT) ? 'ok' : 'warn',
+    census:              censusStatus,
     documents:           (documents?.length ?? 0) > 0 ? 'ok' : undefined,
     'deal-summary':      undefined,
     'quote-setup':       quoteSetupStatus(qsState),
@@ -6723,7 +7293,7 @@ function Rfq2DetailInner() {
         <div className="flex items-start gap-2 px-4 py-3">
           <div className="flex-1 min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-              {employerName}
+              {employerName || 'New Quote'}
             </h1>
             <p className="text-sm text-muted-foreground mt-0.5">
               {rfqId.toUpperCase()}
@@ -6876,8 +7446,9 @@ function Rfq2DetailInner() {
             <div className="flex flex-col flex-1 min-h-0">
               <div className="shrink-0 bg-background px-4 pt-4 pb-3 border-b border-border/40 flex items-center justify-between">
                 <p className="text-body font-semibold text-foreground">Quote Setup</p>
-                <Button variant="default" size="sm" className="h-7 text-xs gap-1.5" disabled>
-                  Save
+                <Button variant="ghost" size="sm" className="h-7 text-xs gap-1.5 text-muted-foreground"
+                  onClick={() => window.dispatchEvent(new CustomEvent('simulate-quote-setup', { detail: { rfqId, bundle } }))}>
+                  <Sparkles className="size-3" /> Simulate Entry
                 </Button>
               </div>
               <div className="flex flex-1 min-h-0 overflow-hidden">
@@ -6902,16 +7473,9 @@ function Rfq2DetailInner() {
                 <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4">
                   {qsSection === 'client' && (
                     <div className="flex flex-col gap-5">
-                      <QuoteSetupMphSection rfqId={rfqId} />
-                      <div className="rounded-xl border border-border bg-card px-4 py-3.5 flex flex-col gap-3">
-                        <QuoteSetupSubsidiariesSection />
-                      </div>
-                      <div className="rounded-xl border border-border bg-card px-4 py-3.5 flex flex-col gap-3">
-                        <div className="flex items-center justify-between">
-                          <h3 className="text-sm font-semibold text-foreground">Industry &amp; Workforce</h3>
-                        </div>
-                        <MphCategorizationTab />
-                      </div>
+                      <QuoteSetupMphSection rfqId={rfqId} employerName={employerName} />
+                      <QuoteSetupSubsidiariesSection />
+                      <QuoteSetupIndustrySection />
                     </div>
                   )}
                   {qsSection === 'intermediary' && (
@@ -7327,6 +7891,67 @@ function Rfq2DetailInner() {
                               })()}
                             </div>
                           </div>
+
+                          {/* ── Deviations to Actuary / UW ── */}
+                          {(() => {
+                            const versionPlanIds = vPlans.map(p => p.planId);
+                            const vDeviations = (bundle.deviations ?? []).filter(d => versionPlanIds.includes(d.planId));
+                            if (vDeviations.length === 0) return null;
+                            const byPlan = vPlans
+                              .map(p => ({ plan: p, devs: vDeviations.filter(d => d.planId === p.planId) }))
+                              .filter(g => g.devs.length > 0);
+                            const severityForKind = (k: string) => {
+                              if (k === 'EXCLUSION' || k === 'BENEFIT') return 'HIGH';
+                              if (k === 'SI_CAP' || k === 'ELIGIBILITY_OVERRIDE' || k === 'PRICING') return 'MEDIUM';
+                              return 'LOW';
+                            };
+                            const severityCls = (s: string) =>
+                              s === 'HIGH' ? 'bg-rose-500/15 text-rose-700' : s === 'MEDIUM' ? 'bg-amber-500/15 text-amber-800' : 'bg-blue-500/15 text-blue-700';
+                            const kindLabel = (k: string) => {
+                              const map: Record<string, string> = { SI_CAP: 'FCL', EXCLUSION: 'COVERAGE', BENEFIT: 'COVERAGE', ELIGIBILITY_OVERRIDE: 'ELIGIBILITY', PRICING: 'PRICING', WAITING_PERIOD: 'WAITING', OTHER: 'OTHER' };
+                              return map[k] ?? k;
+                            };
+                            const stageCls = (s: string) =>
+                              s === 'APPROVED' ? 'text-emerald-700' : s === 'REJECTED' ? 'text-rose-700' : 'text-muted-foreground';
+                            const stageLabel = (s: string) =>
+                              s === 'PENDING_UW' ? 'PENDING' : s;
+
+                            return (
+                              <div className="rounded-xl border border-border overflow-hidden">
+                                <div className="px-4 py-3 border-b border-border/40 bg-muted/10 flex items-center gap-2">
+                                  <AlertTriangle className="size-4 text-amber-600 shrink-0" />
+                                  <h3 className="text-sm font-semibold text-foreground">Deviations to Actuary / UW</h3>
+                                  <span className="ml-auto text-[11px] text-muted-foreground">{vDeviations.length} raised across this version</span>
+                                </div>
+                                <div className="divide-y divide-border/40">
+                                  {byPlan.map(({ plan, devs }) => (
+                                    <div key={plan.planId} className="px-4 py-3">
+                                      <p className="text-[12px] font-semibold mb-2">
+                                        {plan.name} <span className="text-[11px] text-muted-foreground font-normal">· {devs.length} deviation{devs.length !== 1 ? 's' : ''}</span>
+                                      </p>
+                                      <ul className="space-y-1.5">
+                                        {devs.map(d => {
+                                          const sev = severityForKind(d.kind);
+                                          return (
+                                            <li key={d.id} className="flex items-start gap-2 text-[12px]">
+                                              <span className={cn('text-[9.5px] uppercase font-bold px-1.5 py-0.5 rounded shrink-0', severityCls(sev))}>{sev}</span>
+                                              <span className="text-[10.5px] uppercase font-bold tracking-wide text-muted-foreground shrink-0 mt-0.5">{kindLabel(d.kind)}</span>
+                                              <div className="min-w-0 flex-1">
+                                                <p className="text-foreground">{d.itemLabel}</p>
+                                                {d.reason && <p className="text-[11px] text-muted-foreground italic mt-0.5">&ldquo;{d.reason}&rdquo;</p>}
+                                              </div>
+                                              <span className={cn('ml-auto text-[10.5px] shrink-0 font-medium uppercase', stageCls(d.approvalStage))}>{stageLabel(d.approvalStage)}</span>
+                                            </li>
+                                          );
+                                        })}
+                                      </ul>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            );
+                          })()}
+
                         </div>
                       );
                     })()}
@@ -7566,7 +8191,7 @@ function Rfq2DetailInner() {
             </div>
           </div>
           ) : (
-          <div className={cn("flex-1 min-h-0 overflow-y-auto", middleTab !== 'negotiation' && middleTab !== 'frozen-versions' && "px-4 py-4")}>
+          <div className={cn("flex-1 min-h-0 overflow-y-auto", middleTab !== 'negotiation' && middleTab !== 'frozen-versions' && middleTab !== 'census' && middleTab !== 'documents' && "px-4 py-4")}>
             {middleTab === 'quote-info' && (
               <KeyDataTab autoEdit={pendingEditTab === 'quote-info'} onAutoEditTriggered={() => setPendingEditTab(null)} />
             )}
@@ -7584,13 +8209,27 @@ function Rfq2DetailInner() {
             )}
 
             {/* Census — always mounted, hidden when not active to preserve state across tab switches */}
-            <div className={middleTab === 'census' ? 'contents' : 'hidden'}>
-              <QuoteCensusRevamp />
+            <div className={middleTab === 'census' ? 'flex flex-col flex-1 min-h-0' : 'hidden'}>
+              <div className="shrink-0 bg-background px-4 pt-4 pb-3 border-b border-border/40 flex items-center justify-between">
+                <p className="text-body font-semibold text-foreground">Census</p>
+              </div>
+              <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4">
+                <QuoteCensusRevamp />
+              </div>
             </div>
 
             {middleTab === 'deal-summary' && <DealCockpitTab onSwitchTab={(tab, edit) => { setMiddleTab(tab); if (edit) setPendingEditTab(tab); }} />}
 
-            {middleTab === 'documents' && <DocumentsTab />}
+            {middleTab === 'documents' && (
+              <div className="flex flex-col flex-1 min-h-0">
+                <div className="shrink-0 bg-background px-4 pt-4 pb-3 border-b border-border/40 flex items-center justify-between">
+                  <p className="text-body font-semibold text-foreground">Documents</p>
+                </div>
+                <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4">
+                  <DocumentsTab />
+                </div>
+              </div>
+            )}
 
             {middleTab === 'history' && <HistoryTab historyData={{ entries: [], totalCount: 0 }} localEntries={[]} />}
 

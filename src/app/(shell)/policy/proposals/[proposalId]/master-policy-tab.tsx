@@ -5,6 +5,7 @@ import { useMintStore } from '@/stores/mintStore';
 import { useDataFixStore } from '@/stores/dataFixStore';
 import { useCensusPricingInputStore } from '@/stores/censusPricingInputStore';
 import { useProposalInvoiceAmountStore } from '@/stores/proposalInvoiceAmountStore';
+import { useProposalRaisedInvoiceStore } from '@/stores/proposalRaisedInvoiceStore';
 import { useRole } from '@/hooks/useRole';
 import {
   CheckCircle2, Clock, XCircle, ShieldCheck, ShieldAlert, ShieldX,
@@ -1022,6 +1023,7 @@ export function MasterPolicyTab({
   const mintApprove  = useMintStore((s) => s.approve);
   const mintReject   = useMintStore((s) => s.reject);
   const setInvoiceAmountSnapshot = useProposalInvoiceAmountStore((s) => s.setSnapshot);
+  const raisedInvoiceTotal = useProposalRaisedInvoiceStore((s) => s.totals[proposalId] ?? 0);
   const { userId, userName, role } = useRole();
   const [submissionNote, setSubmissionNote] = useState('');
 
@@ -1038,7 +1040,7 @@ export function MasterPolicyTab({
     });
     const isIssued = status === 'ISSUED' || status === 'COMPLETED';
     const resolved = eff.filter(m => m.route === 'RESOLVED' || m.route === 'RESOLVED_AT_BASE');
-    const floatBal = fundsTab?.floatBalance ?? 0;
+    const floatBal = (fundsTab?.floatBalance ?? 0) + raisedInvoiceTotal;
     if (!isIssued || resolved.length === 0) {
       return { computedAddedToPolicy: 0, computedReadyToAdd: 0, remainingFloat: floatBal };
     }
@@ -1058,7 +1060,7 @@ export function MasterPolicyTab({
       computedReadyToAdd: resolved.length - added,
       remainingFloat: Math.max(0, floatBal - floatUsed),
     };
-  }, [censusReady, censusTab?.members, memberOverrides, status, fundsTab?.reconciliation, fundsTab?.floatBalance]);
+  }, [censusReady, censusTab?.members, memberOverrides, status, fundsTab?.reconciliation, fundsTab?.floatBalance, raisedInvoiceTotal]);
 
   // Bubble up remaining float so page.tsx can pass it to the Funds tab
   useEffect(() => {

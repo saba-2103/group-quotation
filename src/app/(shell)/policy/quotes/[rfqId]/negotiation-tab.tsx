@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { useRfqBundle } from '@/context/RfqBundleContext';
+import { VersionStatus } from '@/lib/types';
 import type { Plan, QuoteVersion } from '@/lib/types';
 
 type DeskTab = 'uw' | 'actuary';
@@ -36,6 +37,21 @@ function uid() {
 function deskLabel(desk: DeskTab) {
   return desk === 'uw' ? 'UW' : 'Actuary';
 }
+
+const VERSION_STATUS_META: Record<VersionStatus, { label: string; className: string }> = {
+  [VersionStatus.DRAFT]:             { label: 'Draft',             className: 'bg-slate-100 text-slate-700 border-slate-200' },
+  [VersionStatus.UW_REFERRED]:       { label: 'UW Referred',       className: 'bg-amber-50 text-amber-700 border-amber-200' },
+  [VersionStatus.EVALUATED]:         { label: 'Evaluated',         className: 'bg-blue-50 text-blue-700 border-blue-200' },
+  [VersionStatus.PRICING_REQUESTED]: { label: 'Pricing Requested', className: 'bg-amber-50 text-amber-700 border-amber-200' },
+  [VersionStatus.RATED]:             { label: 'Rated',             className: 'bg-blue-50 text-blue-700 border-blue-200' },
+  [VersionStatus.SUBMITTED]:         { label: 'Submitted',         className: 'bg-blue-50 text-blue-700 border-blue-200' },
+  [VersionStatus.SHARED]:            { label: 'Sent to Client',    className: 'bg-blue-50 text-blue-700 border-blue-200' },
+  [VersionStatus.SENT_TO_CLIENT]:    { label: 'Sent to Client',    className: 'bg-blue-50 text-blue-700 border-blue-200' },
+  [VersionStatus.SELECTED]:          { label: 'Selected',          className: 'bg-amber-50 text-amber-700 border-amber-200' },
+  [VersionStatus.FROZEN]:            { label: 'Frozen',            className: 'bg-green-50 text-green-700 border-green-200' },
+  [VersionStatus.ARCHIVED]:          { label: 'Archived',          className: 'bg-gray-100 text-gray-500 border-gray-200' },
+  [VersionStatus.WITHDRAWN]:         { label: 'Withdrawn',         className: 'bg-rose-50 text-rose-700 border-rose-200' },
+};
 
 export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { rfqId: string; versionId: string }) {
   const { bundle } = useRfqBundle();
@@ -150,6 +166,8 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
             const uwCount = noteCountForVersion(version.id, 'uw');
             const actuaryCount = noteCountForVersion(version.id, 'actuary');
             const added = isInCart(version.id, activeDesk);
+            const vStatus = version.status;
+            const statusMeta = VERSION_STATUS_META[vStatus];
 
             return (
               <button
@@ -157,17 +175,24 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
                 type="button"
                 onClick={() => setActiveVersionId(version.id)}
                 className={cn(
-                  cardBase,
-                  'w-full p-3 text-left transition-colors',
-                  isActive ? 'bg-border border-foreground/20' : 'hover:bg-muted/30',
+                  'rounded-lg border px-3 py-2 flex flex-col gap-1 w-full text-left cursor-pointer transition-shadow hover:shadow-sm',
+                  isActive ? 'bg-accent border-border' : 'bg-card border-border/60',
                 )}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-foreground truncate">V{version.versionNo} · {version.name}</p>
-                  <span className="text-[10px] text-muted-foreground shrink-0">{deskLabel(activeDesk)}</span>
+                <div className="flex items-center justify-between">
+                  <span className={cn(
+                    'inline-flex items-center justify-center px-2 py-0.5 rounded-md text-[11px] font-semibold shrink-0',
+                    isActive ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
+                  )}>V{version.versionNo}</span>
+                  {statusMeta && (
+                    <span className={cn('inline-flex items-center justify-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold shrink-0', statusMeta.className)}>
+                      {statusMeta.label}
+                    </span>
+                  )}
                 </div>
+                <p className="text-xs font-medium text-foreground leading-tight truncate">{version.name}</p>
 
-                <div className="mt-1.5 flex items-center justify-between gap-2">
+                <div className="mt-1 flex items-center justify-between gap-2">
                   <p className="text-[10px] text-muted-foreground tabular-nums">
                     UW ({uwCount}) · Actuary ({actuaryCount})
                   </p>

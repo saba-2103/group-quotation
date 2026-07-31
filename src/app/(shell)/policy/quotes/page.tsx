@@ -7,8 +7,11 @@ import {
   CirclePlus, FolderOpen, AlertCircle, RefreshCw,
   LayoutList, FilePen, FileText, FileCheck2, FileX2, FileWarning,
   Search, ChevronsUpDown, ArrowUp, ArrowDown, Ellipsis, ChevronLeft, ChevronRight,
-  Columns3, Copy, Ban, AlertTriangle, Layers,
+  Columns3, Copy, Ban, AlertTriangle, Layers, Link2, Plus, Loader2,
 } from 'lucide-react';
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
+} from '@/components/ui/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,7 +34,7 @@ import { useRole } from '@/hooks/useRole';
 import { canCreateRfq } from '@/lib/permissions';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { getRfqs } from '@/lib/api/quotation-client';
-import { RfqStatus, LobType, type RfqBase, type QuoteVersion, CensusQuality, VersionStatus, BusinessType, IntermediaryType } from '@/lib/types';
+import { RfqStatus, LobType, type RfqBase, type QuoteVersion, CensusQuality, VersionStatus, BusinessType, IntermediaryType, SchemeType, ParticipationType, SchemeUsage, SumAssuredBasis, CoverPattern, TermBasis, LivesCovered } from '@/lib/types';
 
 const STATUS_LABELS: Record<RfqStatus, string> = {
   [RfqStatus.DATA_PENDING]: 'Data Pending',
@@ -255,6 +258,208 @@ function hasButtonAction(rfq: RfqBase): boolean {
   return expiryDays !== null && expiryDays <= 7;
 }
 
+// ─── New Quote Modal — Party Search ───────────────────────────────────────────
+
+const NEW_QUOTE_PARTY_REGISTRY = [
+  { partyRef: 'PTY-1001', companyName: 'Atlas Infrastructure Ltd',         gstin: '07AABCA1234F1ZP', industry: 'Infrastructure', city: 'Delhi'     },
+  { partyRef: 'PTY-1002', companyName: 'Meridian Pharma India Ltd',        gstin: '27AABCM9012J1ZS', industry: 'Pharma',         city: 'Mumbai'    },
+  { partyRef: 'PTY-1003', companyName: 'Pinnacle Freight Corp',            gstin: '27AABCP2345K1ZB', industry: 'Logistics',      city: 'Mumbai'    },
+  { partyRef: 'PTY-1004', companyName: 'Vertex Steelworks Pvt Ltd',        gstin: '24AABCV8901K1ZT', industry: 'Steel',          city: 'Surat'     },
+  { partyRef: 'PTY-1005', companyName: 'Meridian Textiles Ltd',            gstin: '24AABCM4567H1ZQ', industry: 'Textiles',       city: 'Surat'     },
+  { partyRef: 'PTY-1006', companyName: 'Meridian Financial Services',      gstin: '27AABCM4012J1ZS', industry: 'Finance',        city: 'Mumbai'    },
+  { partyRef: 'PTY-1007', companyName: 'Orion Technocraft Ltd',            gstin: '29AABCO3456L1ZU', industry: 'Technology',     city: 'Bengaluru' },
+  { partyRef: 'PTY-1008', companyName: 'Brightstar Logistics Pvt Ltd',     gstin: '27AABCB2345M1ZV', industry: 'Logistics',      city: 'Mumbai'    },
+  { partyRef: 'PTY-1009', companyName: 'TechNova Systems India Ltd',       gstin: '36AABCT6789N1ZW', industry: 'Technology',     city: 'Hyderabad' },
+  { partyRef: 'PTY-1010', companyName: 'Envirocare Solutions Pvt Ltd',     gstin: '33AABCE1234P1ZX', industry: 'Environment',    city: 'Chennai'   },
+  { partyRef: 'PTY-1011', companyName: 'Novus Retail Pvt Ltd',             gstin: '27AABCN5678G1ZR', industry: 'Retail',          city: 'Mumbai'    },
+];
+type NQParty = typeof NEW_QUOTE_PARTY_REGISTRY[0];
+
+function NewQuoteModal({ open, onOpenChange, onCreated }: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  onCreated: (clientName: string) => void;
+}) {
+  const [query, setQuery] = useState('');
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [selectedParty, setSelectedParty] = useState<NQParty | null>(null);
+  const [newName, setNewName] = useState('');
+  const [newGstin, setNewGstin] = useState('');
+  const [mode, setMode] = useState<'search' | 'selected' | 'new'>('search');
+  const [creating, setCreating] = useState(false);
+
+  const matches = query.length >= 2
+    ? NEW_QUOTE_PARTY_REGISTRY.filter(p => p.companyName.toLowerCase().includes(query.toLowerCase())).slice(0, 7)
+    : [];
+
+  const handleSelect = (p: NQParty) => {
+    setSelectedParty(p);
+    setMode('selected');
+    setDropdownOpen(false);
+  };
+
+  const handleUseNew = () => {
+    setNewName(query);
+    setMode('new');
+    setDropdownOpen(false);
+  };
+
+  const handleCreate = async () => {
+    setCreating(true);
+    await new Promise(r => setTimeout(r, 500));
+    const name = mode === 'selected' ? (selectedParty?.companyName ?? '') : newName;
+    onCreated(name);
+    setCreating(false);
+    // Reset state
+    setQuery('');
+    setSelectedParty(null);
+    setNewName('');
+    setNewGstin('');
+    setMode('search');
+  };
+
+  const handleReset = () => {
+    setMode('search');
+    setQuery('');
+    setSelectedParty(null);
+    setNewName('');
+    setNewGstin('');
+  };
+
+  // Reset state when dialog closes
+  useEffect(() => {
+    if (!open) {
+      setQuery('');
+      setSelectedParty(null);
+      setNewName('');
+      setNewGstin('');
+      setMode('search');
+      setCreating(false);
+    }
+  }, [open]);
+
+  const canCreate = mode === 'selected' || (mode === 'new' && newName.trim().length > 0);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Create New Quote</DialogTitle>
+          <DialogDescription>Select or create a client to start a new quote.</DialogDescription>
+        </DialogHeader>
+
+        <div className="flex flex-col gap-4 pt-2">
+          {mode === 'search' && (
+            <div className="flex flex-col gap-3">
+              <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Search Client / MPH
+              </label>
+              <div className="relative">
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+                <input
+                  type="text"
+                  value={query}
+                  onChange={e => { setQuery(e.target.value); setDropdownOpen(true); }}
+                  onFocus={() => setDropdownOpen(true)}
+                  onBlur={() => setTimeout(() => setDropdownOpen(false), 150)}
+                  placeholder="e.g. TechNova, Meridian, Atlas..."
+                  className="w-full h-10 rounded-md border border-input bg-transparent pl-8 pr-3 py-1 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 transition-[color,box-shadow]"
+                  autoFocus
+                />
+                {dropdownOpen && query.length >= 2 && (
+                  <div className="absolute top-full left-0 right-0 mt-1 rounded-md border border-border bg-popover shadow-md z-50 overflow-hidden">
+                    {matches.length > 0 ? (
+                      matches.map(p => (
+                        <button
+                          key={p.partyRef} type="button" onMouseDown={() => handleSelect(p)}
+                          className="w-full flex items-center gap-2.5 px-3 py-2.5 text-left text-sm hover:bg-accent hover:text-accent-foreground transition-colors border-b border-border/30 last:border-0"
+                        >
+                          <Link2 className="size-3.5 text-muted-foreground shrink-0" />
+                          <div className="flex-1 min-w-0">
+                            <span className="font-medium text-foreground">{p.companyName}</span>
+                            <span className="text-xs text-muted-foreground ml-2">{p.city}</span>
+                          </div>
+                          <span className="text-xs text-muted-foreground font-mono">{p.partyRef}</span>
+                        </button>
+                      ))
+                    ) : (
+                      <button
+                        type="button" onMouseDown={handleUseNew}
+                        className="w-full flex items-center gap-2.5 px-3 py-2.5 text-left text-sm hover:bg-accent hover:text-accent-foreground transition-colors"
+                      >
+                        <Plus className="size-3.5 text-muted-foreground shrink-0" />
+                        <span className="text-foreground">Create <strong>&quot;{query}&quot;</strong> as new client</span>
+                        <span className="text-xs text-muted-foreground ml-auto">no Party match</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {mode === 'selected' && selectedParty && (
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center gap-2 px-3 py-2 rounded-md border border-emerald-200 bg-emerald-50/60">
+                <Link2 className="size-3.5 text-emerald-600 shrink-0" />
+                <span className="text-sm font-medium text-emerald-800 flex-1">Linked to Party</span>
+                <span className="font-mono text-xs text-emerald-700 bg-white border border-emerald-200 px-1.5 py-0.5 rounded">{selectedParty.partyRef}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs text-muted-foreground">Client Name</span>
+                  <span className="text-sm font-medium">{selectedParty.companyName}</span>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs text-muted-foreground">GSTIN</span>
+                  <span className="text-sm font-mono">{selectedParty.gstin}</span>
+                </div>
+              </div>
+              <button type="button" onClick={handleReset}
+                className="text-xs text-muted-foreground hover:text-foreground transition-colors self-start">
+                ← Change client
+              </button>
+            </div>
+          )}
+
+          {mode === 'new' && (
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center gap-2 px-3 py-2 rounded-md border border-amber-200 bg-amber-50/60">
+                <AlertCircle className="size-3.5 text-amber-600 shrink-0" />
+                <span className="text-sm font-medium text-amber-800 flex-1">New Client</span>
+                <span className="text-xs text-amber-600">Not in Party</span>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-medium text-muted-foreground">Client Name <span className="text-destructive">*</span></label>
+                <input type="text" value={newName} onChange={e => setNewName(e.target.value)}
+                  className="h-9 rounded-md border border-input bg-transparent px-3 text-sm focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 transition-[color,box-shadow]" />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-medium text-muted-foreground">GSTIN <span className="font-normal text-muted-foreground/70">(optional)</span></label>
+                <input type="text" value={newGstin} onChange={e => setNewGstin(e.target.value.toUpperCase())}
+                  placeholder="15-character GSTIN" maxLength={15}
+                  className="h-9 rounded-md border border-input bg-transparent px-3 text-sm font-mono tracking-wider focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 transition-[color,box-shadow]" />
+              </div>
+              <button type="button" onClick={handleReset}
+                className="text-xs text-muted-foreground hover:text-foreground transition-colors self-start">
+                ← Change client
+              </button>
+            </div>
+          )}
+
+          {/* CTA */}
+          <div className="flex justify-end pt-2 border-t border-border/40">
+            <Button disabled={!canCreate || creating} onClick={handleCreate} className="gap-1.5">
+              {creating && <Loader2 className="size-4 animate-spin" />}
+              Create Quote
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 // ─── Kanban board columns (lifecycle order) ───────────────────────────────────
 
 const KANBAN_COLUMNS: { status: RfqStatus; label: string; color: string }[] = [
@@ -361,6 +566,7 @@ export default function Rfq2ListPage() {
   const [rfqs, setRfqs] = useState<RfqBase[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showNewQuoteModal, setShowNewQuoteModal] = useState(false);
 
   const [search, setSearch] = useState('');
   const [tabFilter, setTabFilter] = useState<QuoteTabFilter>('ALL');
@@ -396,6 +602,50 @@ export default function Rfq2ListPage() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  // Handle new quote creation from modal
+  const handleNewQuoteCreated = useCallback(async (clientName: string) => {
+    try {
+      const res = await fetch('/api/rfqs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ employerName: clientName }),
+      });
+      const { rfqId } = await res.json();
+      // Add to local list so it appears immediately
+      const now = new Date().toISOString();
+      const newRfq: RfqBase = {
+        rfqId,
+        employerName: clientName,
+        statusStage: RfqStatus.DATA_PENDING,
+        businessType: BusinessType.NEW,
+        schemeType: SchemeType.EMPLOYER_OBLIGATORY,
+        lob: LobType.GTL,
+        participationType: ParticipationType.COMPULSORY,
+        schemeUsage: SchemeUsage.EMPLOYER_EMPLOYEE,
+        sumAssuredBasis: SumAssuredBasis.FLAT,
+        coverPattern: CoverPattern.LEVEL,
+        termBasis: TermBasis.POLICY_YEAR,
+        livesCovered: LivesCovered.MEMBER_ONLY,
+        policyConfig: { gracePeriodDays: 30, billingFrequency: 'ANNUAL', collectionMethod: 'NEFT', subsidiariesEnabled: false },
+        defaultPlanStructure: { planType: 'FLAT', bands: [] },
+        activeVersionId: `v1-${rfqId}`,
+        quoteVersions: [{ id: `v1-${rfqId}`, versionNo: 1, name: 'Version 1', status: VersionStatus.DRAFT, plans: [], createdAt: now, updatedAt: now }],
+        negotiationLog: [],
+        gradeAllocations: {},
+        actuaryPricing: { status: 'NOT_STARTED' },
+        fclPolicy: { type: 'NONE' },
+        updatedAt: now,
+        createdAt: now,
+      };
+      setRfqs(prev => [newRfq, ...prev]);
+      setShowNewQuoteModal(false);
+      router.push(`/policy/quotes/${rfqId}?tab=quote-setup`);
+    } catch {
+      // Fallback — just close modal
+      setShowNewQuoteModal(false);
+    }
+  }, [router]);
 
   const needsAttentionCount = useMemo(
     () => rfqs.filter(hasButtonAction).length,
@@ -466,7 +716,7 @@ export default function Rfq2ListPage() {
           subtitle="Manage group insurance quote lifecycle end-to-end."
           actions={
             canCreateRfq(currentRole, salesLevel) ? (
-              <Button size="sm" onClick={() => { window.location.href = '/policy/quotes/rfq-d006'; }} className="gap-1.5">
+              <Button size="sm" onClick={() => setShowNewQuoteModal(true)} className="gap-1.5">
                 <CirclePlus className="size-4" /> New Quote
               </Button>
             ) : undefined
@@ -767,6 +1017,13 @@ export default function Rfq2ListPage() {
           </div>
         )}
       </div>
+
+      {/* New Quote Modal */}
+      <NewQuoteModal
+        open={showNewQuoteModal}
+        onOpenChange={setShowNewQuoteModal}
+        onCreated={handleNewQuoteCreated}
+      />
     </div>
   );
 }

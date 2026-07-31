@@ -14,6 +14,7 @@ import { useShortfallStore } from '@/stores/shortfallStore';
 import { useDataFixStore } from '@/stores/dataFixStore';
 import { useCensusPricingInputStore } from '@/stores/censusPricingInputStore';
 import { useProposalGwpStore } from '@/stores/proposalGwpStore';
+import { useProposalRaisedInvoiceStore } from '@/stores/proposalRaisedInvoiceStore';
 import { Button } from '@/components/ui/button';
 import type { CensusTabData } from './census-tab';
 
@@ -907,9 +908,11 @@ function FloatAccountCard({
 }) {
   const router = useRouter();
   const { proposalId } = useParams<{ proposalId: string }>();
+  const raisedTotal = useProposalRaisedInvoiceStore((s) => s.totals[proposalId ?? ''] ?? 0);
   const gst = Math.round(billedAmount * 0.18);
   const totalGwp = billedAmount + gst;
-  const effectiveFloat  = floatOverride !== undefined ? floatOverride : floatBalance;
+  const baseFloat = floatOverride !== undefined ? floatOverride : floatBalance;
+  const effectiveFloat  = baseFloat + raisedTotal;
   const applied        = Math.min(effectiveFloat, Math.max(0, totalGwp - receivedAmount));
   const stillToCollect = Math.max(0, totalGwp - receivedAmount - effectiveFloat);
   const isRealized     = requirementStatus === 'CLOSED';

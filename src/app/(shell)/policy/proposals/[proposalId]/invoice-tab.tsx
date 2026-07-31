@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { useInvoiceFormStore } from '@/stores/invoiceFormStore';
 import { useProposalInvoiceAmountStore } from '@/stores/proposalInvoiceAmountStore';
 import { useProposalGwpStore } from '@/stores/proposalGwpStore';
+import { useProposalRaisedInvoiceStore } from '@/stores/proposalRaisedInvoiceStore';
 
 // ─── Invoice history store (module-level, survives tab switches) ──────────────
 interface InvoiceRecord {
@@ -352,6 +353,7 @@ export function InvoiceEditingCol({
   const setField    = useInvoiceFormStore((s) => s.setField);
   const form        = useInvoiceFormStore((s) => s.getForm(pid));
   const lastPrefillKeyRef = useRef<string>('');
+  const addRaisedInvoice = useProposalRaisedInvoiceStore((s) => s.add);
 
   // Seed store from props on first render for this proposal
   useEffect(() => {
@@ -639,15 +641,17 @@ export function InvoiceEditingCol({
           disabled={!partyLinked || !quoteSnapshot}
           onClick={() => {
             if (!proposalId || !partyLinked || !quoteSnapshot) return;
+            const amt = invoiceAmtForMode();
             const seq = (_invoiceHistory.get(proposalId)?.length ?? 0) + 1;
             const newInvoiceNo = `ACM${proposalId.replace('PRO-', '').replace(/-/g, '')}-${String(seq).padStart(2, '0')}`;
             pushInvoice(proposalId, {
               invoiceNo: newInvoiceNo,
               raisedAt: new Date().toISOString(),
-              amount: invoiceAmtForMode(),
+              amount: amt,
               source: 'quote',
               status: 'PENDING',
             });
+            if (amt > 0) addRaisedInvoice(proposalId, amt);
             setSelectedInvoiceNo(newInvoiceNo);
             setPanel('history');
           }}

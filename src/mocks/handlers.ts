@@ -63,7 +63,7 @@ const rfqs: Record<string, RfqBase> = {
   'rfq-d001': {
     rfqId: 'rfq-d001',
     employerName: 'Atlas Infrastructure Ltd',
-    industry: 'Infrastructure & Construction',
+    industry: 'Real Estate & Construction',
     statusStage: RfqStatus.QUOTE_GENERATED,
     businessType: BusinessType.NEW,
     schemeType: SchemeType.EMPLOYER_OBLIGATORY,
@@ -71,7 +71,7 @@ const rfqs: Record<string, RfqBase> = {
     participationType: ParticipationType.COMPULSORY,
     schemeUsage: SchemeUsage.EMPLOYER_EMPLOYEE,
     intermediaryType: IntermediaryType.BROKER,
-    brokerName: 'Aon India',
+    brokerName: 'Aon India Insurance Brokers',
     intermediaryCode: 'BRK-201',
     quoteSegment: QuoteSegment.LARGE,
     effectiveDate: '2026-10-01',
@@ -89,7 +89,7 @@ const rfqs: Record<string, RfqBase> = {
     activeVersionId: 'v11-d001',
     mphAppetite: { category: 'Large Corporate', maxDiscountPct: 12, uwAuthorityBand: 'SALES_L3', preapprovedCardRef: 'APP-2026-GTL-LC-001', source: 'engine-server' as const, evaluatedAt: '2026-06-01T09:00:00Z' },
     mphProfile: {
-      industry: 'Infrastructure & Construction',
+      industry: 'Real Estate & Construction',
       lives: 956,
       whiteCollarPct: 70,
       blueCollarPct: 30,
@@ -236,7 +236,7 @@ const rfqs: Record<string, RfqBase> = {
   'rfq-d002': {
     rfqId: 'rfq-d002',
     employerName: 'Meridian Pharma India Ltd',
-    industry: 'Pharmaceuticals & Life Sciences',
+    industry: 'Pharma & Healthcare',
     statusStage: RfqStatus.PRICING_REQUESTED,
     businessType: BusinessType.NEW,
     schemeType: SchemeType.EMPLOYER_OBLIGATORY,
@@ -244,7 +244,7 @@ const rfqs: Record<string, RfqBase> = {
     participationType: ParticipationType.COMPULSORY,
     schemeUsage: SchemeUsage.EMPLOYER_EMPLOYEE,
     intermediaryType: IntermediaryType.BROKER,
-    brokerName: 'Marsh India',
+    brokerName: 'Marsh India Insurance Brokers',
     intermediaryCode: 'BRK-312',
     quoteSegment: QuoteSegment.MEDIUM,
     effectiveDate: '2026-10-01',
@@ -257,7 +257,7 @@ const rfqs: Record<string, RfqBase> = {
     activeVersionId: 'v1-d002',
     mphAppetite: { category: 'Mid-market', maxDiscountPct: 10, uwAuthorityBand: 'Sales (straight-through)', source: 'engine-server' as const, evaluatedAt: '2026-06-28T09:00:00Z' },
     mphProfile: {
-      industry: 'Pharmaceuticals & Life Sciences',
+      industry: 'Pharma & Healthcare',
       lives: 312,
       whiteCollarPct: 90,
       blueCollarPct: 10,
@@ -303,7 +303,7 @@ const rfqs: Record<string, RfqBase> = {
     participationType: ParticipationType.COMPULSORY,
     schemeUsage: SchemeUsage.EMPLOYER_EMPLOYEE,
     intermediaryType: IntermediaryType.BROKER,
-    brokerName: 'WTW India',
+    brokerName: 'Willis Towers Watson India',
     intermediaryCode: 'BRK-445',
     quoteSegment: QuoteSegment.MEDIUM,
     effectiveDate: '2026-11-01',
@@ -354,23 +354,25 @@ const rfqs: Record<string, RfqBase> = {
   'rfq-d004': {
     rfqId: 'rfq-d004',
     employerName: 'Novus Retail Pvt Ltd',
-    industry: 'Retail & Consumer Goods',
+    industry: undefined,
     statusStage: RfqStatus.DATA_PENDING,
     businessType: BusinessType.NEW,
-    schemeType: SchemeType.EMPLOYER_OBLIGATORY,
+    schemeType: undefined,
     lob: LobType.GTL,
-    participationType: ParticipationType.COMPULSORY,
-    schemeUsage: SchemeUsage.EMPLOYER_EMPLOYEE,
-    brokerName: 'Gallagher India',
-    quoteSegment: QuoteSegment.MEDIUM,
-    effectiveDate: '2026-10-01',
+    participationType: undefined,
+    schemeUsage: undefined,
+    brokerName: undefined,
+    quoteSegment: undefined,
+    effectiveDate: undefined,
     policyConfig: { gracePeriodDays: 30, billingFrequency: 'ANNUAL', collectionMethod: 'DIRECT', subsidiariesEnabled: false },
-    defaultPlanStructure: { planStructure: PlanStructure.MULTI_PLAN, sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, gradeMapping: true, defaultPlanCount: 2, pricingBasis: PricingBasis.MANUAL },
-    sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE,
-    coverPattern: CoverPattern.LEVEL,
-    termBasis: TermBasis.POLICY_YEAR,
-    livesCovered: LivesCovered.MEMBER_ONLY,
-    activeVersionId: 'v1-d004',
+    defaultPlanStructure: { planStructure: PlanStructure.SINGLE_PLAN, sumAssuredBasis: SumAssuredBasis.FLAT, gradeMapping: false, defaultPlanCount: 1, pricingBasis: PricingBasis.BLEND },
+    sumAssuredBasis: undefined,
+    coverPattern: undefined,
+    termBasis: undefined,
+    livesCovered: undefined,
+    activeVersionId: undefined,
+    mphAppetite: undefined,
+    mphProfile: undefined,
     quoteVersions: [
       { id: 'v1-d004', versionNo: 1, name: 'Version 1', status: VersionStatus.DRAFT, createdAt: '2026-07-01T08:00:00Z' },
     ],
@@ -390,7 +392,7 @@ const rfqs: Record<string, RfqBase> = {
   'rfq-d005': {
     rfqId: 'rfq-d005',
     employerName: 'Vertex Steelworks Pvt Ltd',
-    industry: 'Steel & Heavy Manufacturing',
+    industry: 'Manufacturing',
     statusStage: RfqStatus.FINAL,
     businessType: BusinessType.NEW,
     schemeType: SchemeType.EMPLOYER_OBLIGATORY,
@@ -398,7 +400,7 @@ const rfqs: Record<string, RfqBase> = {
     participationType: ParticipationType.COMPULSORY,
     schemeUsage: SchemeUsage.EMPLOYER_EMPLOYEE,
     intermediaryType: IntermediaryType.BROKER,
-    brokerName: 'Marsh India',
+    brokerName: 'Marsh India Insurance Brokers',
     intermediaryCode: 'BRK-512',
     quoteSegment: QuoteSegment.MEDIUM,
     effectiveDate: '2026-10-01',
@@ -416,7 +418,7 @@ const rfqs: Record<string, RfqBase> = {
     activeVersionId: 'v1-d005',
     mphAppetite: { category: 'Mid-market', maxDiscountPct: 10, uwAuthorityBand: 'Underwriting L2 (senior)', source: 'engine-server' as const, evaluatedAt: '2026-06-05T09:00:00Z' },
     mphProfile: {
-      industry: 'Steel & Heavy Manufacturing',
+      industry: 'Manufacturing',
       lives: 428,
       whiteCollarPct: 35,
       blueCollarPct: 65,
@@ -498,7 +500,7 @@ const rfqs: Record<string, RfqBase> = {
   // ── New Quote — empty shell, no data filled in yet ────────────────────────────
   'rfq-d006': {
     rfqId: 'rfq-d006',
-    employerName: '',
+    employerName: 'TechNova Systems India Ltd',
     industry: undefined,
     statusStage: RfqStatus.DATA_PENDING,
     businessType: BusinessType.NEW,
@@ -672,7 +674,18 @@ const handoffs: Record<string, HandoffTask> = {
 };
 
 const deviations: Record<string, Deviation[]> = {
-
+  'rfq-d002': [
+    { id: 'dev-d002-1', rfqId: 'rfq-d002', planId: 'plan-r2-a', scope: DeviationScope.WHOLE_PLAN, kind: DeviationKind.SI_CAP, itemLabel: 'FCL Override', baselineValue: '₹50,00,000 (Corporate Shield B cap)', negotiatedValue: '₹1,00,00,000', reason: 'Client requested higher coverage for staff', approvalStage: DeviationApprovalStage.PENDING_UW, approvalHistory: [], createdBy: 'sales-user-001', createdAt: '2026-07-10T09:00:00Z', updatedAt: '2026-07-10T09:00:00Z' },
+    { id: 'dev-d002-2', rfqId: 'rfq-d002', planId: 'plan-r2-a', scope: DeviationScope.WHOLE_PLAN, kind: DeviationKind.EXCLUSION, itemLabel: 'War & Terrorism removed', baselineValue: 'Included', negotiatedValue: 'Excluded', reason: 'Broker counter — standard market practice', approvalStage: DeviationApprovalStage.PENDING_UW, approvalHistory: [], createdBy: 'sales-user-001', createdAt: '2026-07-10T10:00:00Z', updatedAt: '2026-07-10T10:00:00Z' },
+    { id: 'dev-d002-3', rfqId: 'rfq-d002', planId: 'plan-r2-a', scope: DeviationScope.WHOLE_PLAN, kind: DeviationKind.EXCLUSION, itemLabel: 'Suicide within 12 months removed', baselineValue: 'Excluded first 12 months', negotiatedValue: 'No exclusion', reason: 'Broker counter — employee welfare', approvalStage: DeviationApprovalStage.PENDING_UW, approvalHistory: [], createdBy: 'sales-user-001', createdAt: '2026-07-10T10:30:00Z', updatedAt: '2026-07-10T10:30:00Z' },
+    { id: 'dev-d002-4', rfqId: 'rfq-d002', planId: 'plan-r2-a', scope: DeviationScope.WHOLE_PLAN, kind: DeviationKind.ELIGIBILITY_OVERRIDE, itemLabel: 'Max entry age override', baselineValue: '60 years', negotiatedValue: '65 years', reason: 'Pharma sector — older workforce retention', scopeDetail: 'Whole plan', approvalStage: DeviationApprovalStage.PENDING_UW, approvalHistory: [], createdBy: 'sales-user-001', createdAt: '2026-07-11T08:00:00Z', updatedAt: '2026-07-11T08:00:00Z' },
+    { id: 'dev-d002-5', rfqId: 'rfq-d002', planId: 'plan-r2-b', scope: DeviationScope.WHOLE_PLAN, kind: DeviationKind.EXCLUSION, itemLabel: 'War & Terrorism removed', baselineValue: 'Included', negotiatedValue: 'Excluded', reason: 'Broker counter — standard market practice', approvalStage: DeviationApprovalStage.PENDING_UW, approvalHistory: [], createdBy: 'sales-user-001', createdAt: '2026-07-10T10:00:00Z', updatedAt: '2026-07-10T10:00:00Z' },
+    { id: 'dev-d002-6', rfqId: 'rfq-d002', planId: 'plan-r2-b', scope: DeviationScope.WHOLE_PLAN, kind: DeviationKind.EXCLUSION, itemLabel: 'Suicide within 12 months removed', baselineValue: 'Excluded first 12 months', negotiatedValue: 'No exclusion', reason: 'Broker counter — employee welfare', approvalStage: DeviationApprovalStage.PENDING_UW, approvalHistory: [], createdBy: 'sales-user-001', createdAt: '2026-07-10T10:30:00Z', updatedAt: '2026-07-10T10:30:00Z' },
+  ],
+  'rfq-d001': [
+    { id: 'dev-d001-1', rfqId: 'rfq-d001', planId: 'plan-r1-a', scope: DeviationScope.WHOLE_PLAN, kind: DeviationKind.SI_CAP, itemLabel: 'FCL Override — Infra risk', baselineValue: '₹50,00,000', negotiatedValue: '₹2,00,00,000', reason: 'High-risk infrastructure project — client mandatory', approvalStage: DeviationApprovalStage.APPROVED, approvalHistory: [{ stage: DeviationApprovalStage.APPROVED, by: 'UW Head', at: '2026-07-05T14:00:00Z', note: 'Approved with loading' }], createdBy: 'sales-user-002', createdAt: '2026-07-03T09:00:00Z', updatedAt: '2026-07-05T14:00:00Z' },
+    { id: 'dev-d001-2', rfqId: 'rfq-d001', planId: 'plan-r1-a', scope: DeviationScope.WHOLE_PLAN, kind: DeviationKind.BENEFIT, itemLabel: 'Accidental Death Benefit 2×', baselineValue: '1× SA', negotiatedValue: '2× SA', reason: 'Construction workers — high accident risk', approvalStage: DeviationApprovalStage.APPROVED, approvalHistory: [{ stage: DeviationApprovalStage.APPROVED, by: 'UW Head', at: '2026-07-05T14:00:00Z', note: 'Approved' }], createdBy: 'sales-user-002', createdAt: '2026-07-03T09:30:00Z', updatedAt: '2026-07-05T14:00:00Z' },
+  ],
 };
 
 // ─── Proposals (list served by Next.js API route via passthrough) ─────────────
@@ -745,6 +758,7 @@ function buildBundle(rfqId: string): RfqBundle {
     subsidiaries: subsForRfq(rfqId),
     documents: docsForRfq(rfqId),
     claimsExperience: claimsExp[rfqId],
+    deviations: deviations[rfqId] ?? [],
   };
 }
 

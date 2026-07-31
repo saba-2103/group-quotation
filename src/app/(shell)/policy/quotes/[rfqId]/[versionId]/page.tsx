@@ -68,6 +68,7 @@ import {
   CirclePlus,
   Wrench,
   Sparkles,
+  Search,
   X,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -2242,6 +2243,8 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
   const [editName, setEditName] = useState<string | null>(null);
   const [editNote, setEditNote] = useState<string | null>(null);
   const [showPlanModal, setShowPlanModal] = useState(false);
+  const [tplSearch, setTplSearch] = useState('');
+  const [tplFilter, setTplFilter] = useState<'all' | 'flat' | 'salary' | 'grade'>('all');
   type LocalGroup = { key: string; name: string; lives: number; avgSA: number };
   const [localGroups, setLocalGroups] = useState<LocalGroup[]>([]);
 
@@ -3442,64 +3445,38 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
         <div className="w-56 shrink-0 border-r border-border/40 flex flex-col overflow-hidden">
           <div className="flex items-center justify-between px-4 h-[42px] shrink-0 border-b border-border/40">
             <h3 className="text-xs font-semibold text-foreground">Versions</h3>
-            <span className="text-[10px] text-muted-foreground tabular-nums">{quoteVersions.length}</span>
+            <div className="flex items-center gap-1">
+              <button onClick={() => setSortAsc(!sortAsc)} className="inline-flex items-center justify-center size-6 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground transition-colors">
+                {sortAsc ? <ArrowDown01 className="size-3.5" /> : <ArrowDown10 className="size-3.5" />}
+              </button>
+              <button onClick={() => router.push(`/policy/quotes/${rfqId}/${versionId}?tab=version-summary`)} className="inline-flex items-center justify-center size-6 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground transition-colors">
+                <Plus className="size-3.5" />
+              </button>
+            </div>
           </div>
-          <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
-            {[...quoteVersions].sort((a, b) => b.versionNo - a.versionNo).map((v) => {
+          <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-2" ref={versionsScrollRef}>
+            {[...quoteVersions].sort((a, b) => sortAsc ? a.versionNo - b.versionNo : b.versionNo - a.versionNo).map((v) => {
               const isActive = v.id === versionId;
               const vMeta = STATUS_META[v.status];
-              const vPlans = plans.filter((p) => p.quoteVersionId === v.id);
-              const vPriceRun = bundle?.actuaryPricing?.byVersion?.[v.id] ?? null;
               return (
                 <div key={v.id}
                   onClick={() => router.push(`/policy/quotes/${rfqId}/${v.id}`)}
                   className={cn(
-                    'rounded-xl border overflow-hidden flex flex-col shrink-0 cursor-pointer transition-shadow hover:shadow-sm',
+                    'rounded-lg border px-3 py-2 flex flex-col gap-1 cursor-pointer transition-shadow hover:shadow-sm',
                     isActive ? 'bg-accent border-border' : 'bg-card border-border/60',
                   )}>
-                  <div className="px-2 pt-2">
-                    <div className="flex items-center justify-between px-1 pt-1 pb-0.5">
-                      <span className={cn(
-                        'inline-flex items-center justify-center px-2 py-0.5 rounded-lg text-[11px] font-semibold',
-                        isActive ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
-                      )}>V{v.versionNo}</span>
-                      <div className="flex items-center gap-1.5">
-                        {vMeta && (
-                          <span className={cn('inline-flex items-center justify-center px-2 py-0.5 rounded-lg text-[11px] font-semibold', vMeta.className)}>
-                            {vMeta.label}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex flex-col gap-0.5 px-1 py-2">
-                      <p className="text-sm font-semibold text-foreground leading-tight truncate">{v.name}</p>
-                    </div>
-                  </div>
-                  <div className="border-t border-border/40 mx-2" />
-                  <div className="flex flex-col gap-2 p-3">
-                    <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Pricing</p>
-                    {vPriceRun ? (
-                      <p className="text-xs font-semibold tabular-nums text-foreground">
-                        ₹{(vPriceRun.finalPremiumInclGst / 100000).toFixed(1)} L
-                      </p>
-                    ) : (
-                      <p className="text-xs text-muted-foreground italic">Not priced yet</p>
+                  <div className="flex items-center justify-between">
+                    <span className={cn(
+                      'inline-flex items-center justify-center px-2 py-0.5 rounded-md text-[11px] font-semibold shrink-0',
+                      isActive ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
+                    )}>V{v.versionNo}</span>
+                    {vMeta && (
+                      <span className={cn('inline-flex items-center justify-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold shrink-0', vMeta.className)}>
+                        {vMeta.label}
+                      </span>
                     )}
                   </div>
-                  <div className="border-t border-border/40 mx-2" />
-                  <div className="flex flex-col gap-2 p-3">
-                    <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Plans</p>
-                    {vPlans.length > 0 ? (
-                      <div className="flex flex-col gap-0.5">
-                        {vPlans.slice(0, 3).map(p => (
-                          <p key={p.planId} className="text-xs text-foreground truncate">{p.name}</p>
-                        ))}
-                        {vPlans.length > 3 && <p className="text-[10px] text-muted-foreground">+{vPlans.length - 3} more</p>}
-                      </div>
-                    ) : (
-                      <p className="text-xs text-muted-foreground italic">No plans yet</p>
-                    )}
-                  </div>
+                  <p className="text-xs font-medium text-foreground leading-tight">{v.name}</p>
                 </div>
               );
             })}
@@ -3793,6 +3770,67 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                   })()}
                 </div>
               </div>
+
+              {/* ── Deviations to Actuary / UW ── */}
+              {(() => {
+                const versionPlanIds = vPlans.map(p => p.planId);
+                const vDeviations = (bundle.deviations ?? []).filter(d => versionPlanIds.includes(d.planId));
+                if (vDeviations.length === 0) return null;
+                const byPlan = vPlans
+                  .map(p => ({ plan: p, devs: vDeviations.filter(d => d.planId === p.planId) }))
+                  .filter(g => g.devs.length > 0);
+                const severityForKind = (k: string) => {
+                  if (k === 'EXCLUSION' || k === 'BENEFIT') return 'HIGH';
+                  if (k === 'SI_CAP' || k === 'ELIGIBILITY_OVERRIDE' || k === 'PRICING') return 'MEDIUM';
+                  return 'LOW';
+                };
+                const severityCls = (s: string) =>
+                  s === 'HIGH' ? 'bg-rose-500/15 text-rose-700' : s === 'MEDIUM' ? 'bg-amber-500/15 text-amber-800' : 'bg-blue-500/15 text-blue-700';
+                const kindLabel = (k: string) => {
+                  const map: Record<string, string> = { SI_CAP: 'FCL', EXCLUSION: 'COVERAGE', BENEFIT: 'COVERAGE', ELIGIBILITY_OVERRIDE: 'ELIGIBILITY', PRICING: 'PRICING', WAITING_PERIOD: 'WAITING', OTHER: 'OTHER' };
+                  return map[k] ?? k;
+                };
+                const stageCls = (s: string) =>
+                  s === 'APPROVED' ? 'text-emerald-700' : s === 'REJECTED' ? 'text-rose-700' : 'text-muted-foreground';
+                const stageLabel = (s: string) =>
+                  s === 'PENDING_UW' ? 'PENDING' : s;
+
+                return (
+                  <div className="rounded-xl border border-border overflow-hidden mt-4">
+                    <div className="px-4 py-3 border-b border-border/40 bg-muted/10 flex items-center gap-2">
+                      <AlertTriangle className="size-4 text-amber-600 shrink-0" />
+                      <h3 className="text-sm font-semibold text-foreground">Deviations to Actuary / UW</h3>
+                      <span className="ml-auto text-[11px] text-muted-foreground">{vDeviations.length} raised across this version</span>
+                    </div>
+                    <div className="divide-y divide-border/40">
+                      {byPlan.map(({ plan, devs }) => (
+                        <div key={plan.planId} className="px-4 py-3">
+                          <p className="text-[12px] font-semibold mb-2">
+                            {plan.name} <span className="text-[11px] text-muted-foreground font-normal">· {devs.length} deviation{devs.length !== 1 ? 's' : ''}</span>
+                          </p>
+                          <ul className="space-y-1.5">
+                            {devs.map(d => {
+                              const sev = severityForKind(d.kind);
+                              return (
+                                <li key={d.id} className="flex items-start gap-2 text-[12px]">
+                                  <span className={cn('text-[9.5px] uppercase font-bold px-1.5 py-0.5 rounded shrink-0', severityCls(sev))}>{sev}</span>
+                                  <span className="text-[10.5px] uppercase font-bold tracking-wide text-muted-foreground shrink-0 mt-0.5">{kindLabel(d.kind)}</span>
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-foreground">{d.itemLabel}</p>
+                                    {d.reason && <p className="text-[11px] text-muted-foreground italic mt-0.5">&ldquo;{d.reason}&rdquo;</p>}
+                                  </div>
+                                  <span className={cn('ml-auto text-[10.5px] shrink-0 font-medium uppercase', stageCls(d.approvalStage))}>{stageLabel(d.approvalStage)}</span>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
+
             </div>
           );
         })() : (
@@ -3805,11 +3843,105 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
       </div>{/* end main split layout */}
 
       {/* ── Plan template modal ──────────────────────────────────────── */}
-      {showPlanModal && (
+      {showPlanModal && (() => {
+        const PLAN_TEMPLATES = [
+          {
+            id: 'GTL_FLAT_10L',
+            icon: Shield,
+            title: 'Flat ₹10 L — Employer Paid',
+            sa: '₹10,00,000 flat',
+            saBasis: 'Flat',
+            lives: 'Member only',
+            uw: 'STP',
+            benefits: ['Death Benefit', 'Terminal Illness'],
+            fcl: '₹50 L (Overall)',
+            ages: '18–65 entry, 70 cessation',
+            tags: ['Most common', 'Flat cover', 'Employer-paid'],
+            category: 'flat',
+          },
+          {
+            id: 'GTL_3X_SALARY',
+            icon: TrendingUp,
+            title: '3× Annual Salary',
+            sa: '3× CTC',
+            saBasis: 'Salary multiple',
+            lives: 'Member only',
+            uw: 'STP',
+            benefits: ['Death Benefit', 'Terminal Illness'],
+            fcl: '₹50 L (Overall)',
+            ages: '18–65 entry, 70 cessation',
+            tags: ['Popular', 'Salary-linked'],
+            category: 'salary',
+          },
+          {
+            id: 'GTL_5X_EXECUTIVE',
+            icon: Crown,
+            title: '5× Salary — Executive',
+            sa: '5× CTC',
+            saBasis: 'Salary multiple',
+            lives: 'Member only',
+            uw: 'NSTP (UW referred)',
+            benefits: ['Death Benefit', 'Terminal Illness', 'Waiver of Premium'],
+            fcl: '₹1 Cr (By grade)',
+            ages: '21–60 entry, 65 cessation',
+            tags: ['Executive', 'Salary-linked', 'NSTP'],
+            category: 'salary',
+          },
+          {
+            id: 'GTL_GRADE_SLAB',
+            icon: Layers,
+            title: 'Grade Slab — by band',
+            sa: 'Per grade: Mgmt ₹25L / Officer ₹15L / Staff ₹10L',
+            saBasis: 'Grade slab',
+            lives: 'Member only',
+            uw: 'STP',
+            benefits: ['Death Benefit'],
+            fcl: '₹50 L (Overall)',
+            ages: '18–65 entry, 70 cessation',
+            tags: ['Census-based', 'Grade slab'],
+            category: 'grade',
+          },
+          {
+            id: 'GTL_FAMILY_5L',
+            icon: Users,
+            title: 'Family Cover — Flat ₹5 L',
+            sa: '₹5,00,000 flat',
+            saBasis: 'Flat',
+            lives: 'Member + Spouse + Children',
+            uw: 'STP',
+            benefits: ['Death Benefit'],
+            fcl: '₹50 L (Overall)',
+            ages: '18–65 entry, 70 cessation',
+            tags: ['Family', 'Flat cover'],
+            category: 'flat',
+          },
+          {
+            id: 'GTL_VOLUNTARY',
+            icon: CirclePlus,
+            title: 'Voluntary Top-up (Member Paid)',
+            sa: '2× CTC (opt-in)',
+            saBasis: 'Salary multiple',
+            lives: 'Member only',
+            uw: 'STP',
+            benefits: ['Death Benefit'],
+            fcl: 'Inherit from base',
+            ages: '18–65 entry, 70 cessation',
+            tags: ['Voluntary', 'Member-paid', 'Opt-in'],
+            category: 'salary',
+          },
+        ];
+
+        const filtered = PLAN_TEMPLATES.filter(t => {
+          if (tplFilter !== 'all' && t.category !== tplFilter) return false;
+          if (tplSearch && !t.title.toLowerCase().includes(tplSearch.toLowerCase()) && !t.tags.some(tag => tag.toLowerCase().includes(tplSearch.toLowerCase()))) return false;
+          return true;
+        });
+
+        return (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => setShowPlanModal(false)}>
-          <div className="w-full max-w-4xl max-h-[88vh] overflow-auto bg-background rounded-xl border-2 border-border shadow-xl" onClick={e => e.stopPropagation()}>
+          <div className="w-full max-w-3xl h-[80vh] flex flex-col bg-background rounded-xl border-2 border-border shadow-xl" onClick={e => e.stopPropagation()}>
             {/* Header */}
-            <div className="sticky top-0 bg-background border-b border-border px-5 py-3 flex items-center justify-between">
+            <div className="shrink-0 border-b border-border px-5 py-3 flex items-center justify-between">
               <div>
                 <p className="font-semibold text-base leading-tight">Add plan to this version</p>
                 <p className="text-[11px] text-muted-foreground mt-0.5">{activeVersion?.name ?? ''}</p>
@@ -3819,99 +3951,88 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
               </button>
             </div>
 
-            <div className="p-5 space-y-5">
-              {/* Templates section */}
-              <div>
-                <div className="flex items-center gap-1.5 mb-1">
-                  <Sparkles className="size-3.5 text-primary" />
-                  <p className="text-[13px] font-semibold">Start from a template</p>
+            {/* Sticky top area: Build your own + search */}
+            <div className="shrink-0 px-5 pt-4 pb-3 flex flex-col gap-3 border-b border-border/40">
+              {/* Build your own — first */}
+              <button type="button"
+                onClick={() => { setShowPlanModal(false); router.push(`/policy/quotes/${rfqId}/plans/new?versionId=${versionId}`); }}
+                className="w-full text-left rounded-lg border-2 border-dashed border-primary/40 bg-primary/5 p-3.5 hover:border-primary hover:bg-primary/10 transition-colors flex items-center gap-3">
+                <div className="h-9 w-9 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <Wrench className="size-4" />
                 </div>
-                <p className="text-[11.5px] text-muted-foreground mb-3">
-                  Pick a common plan shape and review — no need to fill every field. Use the wizard for a fully custom plan.
-                </p>
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                  {([
-                    {
-                      id: 'GTL_FLAT_10L',
-                      icon: Shield,
-                      title: 'Flat ₹10 L — Employer Paid',
-                      desc: 'Single flat sum-assured for every employee. The simplest, most common GTL scheme.',
-                      tags: [{ label: 'Most common' }, { label: 'Flat cover' }],
-                    },
-                    {
-                      id: 'GTL_3X_SALARY',
-                      icon: TrendingUp,
-                      title: '3× Annual Salary',
-                      desc: 'Cover scales with each member\'s salary — the default salary-linked design.',
-                      tags: [{ label: 'Popular' }, { label: 'Salary-linked' }],
-                    },
-                    {
-                      id: 'GTL_5X_EXECUTIVE',
-                      icon: Crown,
-                      title: '5× Salary — Executive',
-                      desc: 'Higher salary multiple for senior bands; FCL split runs by grade.',
-                      tags: [{ label: 'Executive' }, { label: 'Salary-linked' }],
-                    },
-                    {
-                      id: 'GTL_GRADE_SLAB',
-                      icon: Layers,
-                      title: 'Grade Slab — by band',
-                      desc: 'Different flat sum-assured per HR grade (Management / Officer / Staff). Seeded from the census.',
-                      tags: [{ label: 'Census-based' }, { label: 'Grade slab' }, { label: 'Uses your census', green: true }],
-                    },
-                    {
-                      id: 'GTL_FAMILY_5L',
-                      icon: Users,
-                      title: 'Family Cover — Flat ₹5 L',
-                      desc: 'Extends a flat sum-assured to dependants (employee + family).',
-                      tags: [{ label: 'Family' }, { label: 'Flat cover' }],
-                    },
-                    {
-                      id: 'GTL_VOLUNTARY',
-                      icon: CirclePlus,
-                      title: 'Voluntary Top-up (Member Paid)',
-                      desc: 'Member-funded top-up over the employer base — 2× salary, opt-in.',
-                      tags: [{ label: 'Voluntary' }, { label: 'Member-paid' }],
-                    },
-                  ] as { id: string; icon: React.FC<{ className?: string }>; title: string; desc: string; tags: { label: string; green?: boolean }[] }[]).map((tpl) => (
-                    <button key={tpl.id} type="button"
-                      onClick={() => { setShowPlanModal(false); router.push(`/policy/quotes/${rfqId}/plans/new?versionId=${versionId}&template=${tpl.id}`); }}
-                      className="text-left rounded-lg border border-border p-4 hover:border-primary hover:bg-primary/5 transition-colors flex gap-3">
-                      <div className="h-9 w-9 rounded-md bg-muted text-primary flex items-center justify-center shrink-0">
-                        <tpl.icon className="size-4" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[13px] font-semibold leading-tight">{tpl.title}</p>
-                        <p className="text-[11.5px] text-muted-foreground mt-1 leading-snug">{tpl.desc}</p>
-                        <div className="flex flex-wrap gap-1 mt-2">
-                          {tpl.tags.map(tag => (
-                            <span key={tag.label} className={cn(
-                              'text-[10px] px-1.5 py-0.5 rounded-full font-medium',
-                              tag.green
-                                ? 'bg-emerald-500/15 text-emerald-700'
-                                : 'bg-muted text-muted-foreground',
-                            )}>
-                              {tag.label}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
+                <div>
+                  <p className="text-[13px] font-semibold text-foreground">Build your own plan</p>
+                  <p className="text-[11px] text-muted-foreground">Start with a blank wizard — full control over every field.</p>
+                </div>
+              </button>
+
+              {/* Search + filters */}
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+                  <input
+                    type="text"
+                    placeholder="Search templates..."
+                    value={tplSearch}
+                    onChange={e => setTplSearch(e.target.value)}
+                    className="w-full h-8 rounded-md border border-input bg-transparent pl-8 pr-3 text-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  />
+                </div>
+                <div className="flex items-center gap-1">
+                  {(['all', 'flat', 'salary', 'grade'] as const).map(f => (
+                    <button key={f} type="button"
+                      onClick={() => setTplFilter(f)}
+                      className={cn(
+                        'px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors',
+                        tplFilter === f ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground',
+                      )}>
+                      {f === 'all' ? 'All' : f === 'flat' ? 'Flat' : f === 'salary' ? 'Salary' : 'Grade'}
                     </button>
                   ))}
                 </div>
               </div>
+            </div>
 
-              {/* Build your own */}
-              <button type="button"
-                onClick={() => { setShowPlanModal(false); router.push(`/policy/quotes/${rfqId}/plans/new?versionId=${versionId}`); }}
-                className="w-full text-left rounded-lg border-2 border-dashed border-border p-3 hover:border-primary hover:bg-primary/5 transition-colors flex items-center gap-3">
-                <Wrench className="size-4.5 text-muted-foreground" />
-                <p className="text-[13px] font-semibold">Build your own plan</p>
-              </button>
+            {/* Scrollable templates list */}
+            <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4">
+              <div className="flex flex-col gap-2">
+                {filtered.map((tpl) => (
+                  <button key={tpl.id} type="button"
+                    onClick={() => { setShowPlanModal(false); router.push(`/policy/quotes/${rfqId}/plans/new?versionId=${versionId}&template=${tpl.id}`); }}
+                    className="w-full text-left rounded-lg border border-border p-4 hover:border-primary hover:bg-primary/5 transition-colors flex gap-4">
+                    <div className="h-9 w-9 rounded-md bg-muted text-primary flex items-center justify-center shrink-0 mt-0.5">
+                      <tpl.icon className="size-4" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <p className="text-[13px] font-semibold leading-tight">{tpl.title}</p>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full font-medium bg-muted text-muted-foreground shrink-0">{tpl.uw}</span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-x-4 gap-y-1 text-[11px]">
+                        <div><span className="text-muted-foreground">Sum Assured:</span> <span className="font-medium">{tpl.sa}</span></div>
+                        <div><span className="text-muted-foreground">SA Basis:</span> <span className="font-medium">{tpl.saBasis}</span></div>
+                        <div><span className="text-muted-foreground">Lives:</span> <span className="font-medium">{tpl.lives}</span></div>
+                        <div><span className="text-muted-foreground">FCL:</span> <span className="font-medium">{tpl.fcl}</span></div>
+                        <div><span className="text-muted-foreground">Ages:</span> <span className="font-medium">{tpl.ages}</span></div>
+                        <div><span className="text-muted-foreground">Benefits:</span> <span className="font-medium">{tpl.benefits.slice(0, 2).join(', ')}{tpl.benefits.length > 2 ? ` +${tpl.benefits.length - 2}` : ''}</span></div>
+                      </div>
+                      <div className="flex flex-wrap gap-1 mt-2">
+                        {tpl.tags.map(tag => (
+                          <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded-full font-medium bg-muted text-muted-foreground">{tag}</span>
+                        ))}
+                      </div>
+                    </div>
+                  </button>
+                ))}
+                {filtered.length === 0 && (
+                  <p className="text-sm text-muted-foreground text-center py-6">No templates match your search.</p>
+                )}
+              </div>
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

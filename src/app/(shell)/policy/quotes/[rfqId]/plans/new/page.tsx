@@ -422,6 +422,7 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
   const [ws, setWs] = useState<WizardState>(() => {
     if (existingPlan) {
       return {
+        ...INITIAL,
         planNumber: existingPlan.planNumber ?? '', planName: existingPlan.name ?? '',
         productCode: existingPlan.productCode ?? '', effectiveFrom: existingPlan.effectiveFrom ?? '',
         effectiveTo: existingPlan.effectiveTo ?? '', subsidiaryScope: existingPlan.subsidiaryScope ?? 'WHOLE_GROUP',
@@ -502,11 +503,11 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
 
   function canProceed(from: StepKey): boolean {
     switch (from) {
-      case 'safcl':       return !!ws.saAllocationMethod && !!ws.flatFclAmount;
+      case 'safcl':       return !!ws.flatFclAmount;
       case 'eligibility': { const min = Number(ws.minEntryAge); const max = Number(ws.maxEntryAge); const ces = Number(ws.cessationAge); return min > 0 && max > min && ces >= max; }
       case 'benefits':    return true;
       case 'riders':      return true;
-      case 'pricing':     return !!ws.rateCardRef;
+      case 'pricing':     return true;
       case 'deviations':  return true;
     }
   }
@@ -519,12 +520,11 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
     setStep(key);
   }
 
-  const facts = [!!ws.productCode, !!ws.effectiveFrom && !!ws.effectiveTo, !!ws.sumAssuredBasis, ws.benefits.length > 0, Number(ws.minEntryAge) < Number(ws.maxEntryAge), !!ws.uwMethod, !!ws.rateCardRef];
+  const facts = [!!ws.productCode, !!ws.effectiveFrom && !!ws.effectiveTo, !!ws.sumAssuredBasis, ws.benefits.length > 0, Number(ws.minEntryAge) < Number(ws.maxEntryAge), !!ws.uwMethod, true];
   const completeness = Math.round((facts.filter(Boolean).length / 7) * 100);
   const stepsDone = STEPS.filter((_, i) => isStepComplete(i) && visited.includes(i) && i !== currentIdx).length;
   const allDone   = STEPS.every((_, i) => isStepComplete(i));
   const hasStarted = !!ws.productCode || !!ws.planName || !!ws.effectiveFrom;
-  const selectedCard = RATE_CARDS.find((c) => c.ref === ws.rateCardRef);
   const isLastStep = currentIdx === STEPS.length - 1;
   const backUrl = versionId ? `/policy/quotes/${rfqId}/${versionId}` : `/policy/quotes/${rfqId}`;
 
@@ -544,7 +544,7 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
       uwMethod: ws.uwMethod as import('@/lib/types').Plan['uwMethod'],
       fclInherited: ws.fclInherited, fclPatternOverride: ws.fclInherited ? undefined : ws.fclPattern,
       evidencePack: ws.evidencePack as import('@/lib/types').Plan['evidencePack'],
-      rateCardRef: ws.rateCardRef || undefined, handoffStatus: PlanHandoffStatus.DRAFT, completeness,
+      rateCardRef: RATE_CARDS[0]?.ref || undefined, handoffStatus: PlanHandoffStatus.DRAFT, completeness,
     };
     try {
       if (isEdit && planId) {
@@ -627,17 +627,6 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                   <h3 className="text-sm font-semibold mb-1">Sum Assured</h3>
                   <p className="text-[11px] text-muted-foreground mb-4">Sourced from census file (per member).</p>
                   <div className="flex flex-col gap-4">
-                    <Field label="Allocation method" required>
-                      <select value={ws.saAllocationMethod} onChange={(e) => upd('saAllocationMethod')(e.target.value)}
-                        className="h-8 rounded-md border border-input bg-background px-3 text-xs focus:outline-none focus:ring-1 focus:ring-ring w-full max-w-xs">
-                        <option value="FLAT">Flat SA per life</option>
-                        <option value="GRADED">Graded by grade</option>
-                        <option value="SALARY_MULTIPLE_FLAT">Salary multiple (flat)</option>
-                        <option value="SALARY_MULTIPLE_GRADED">Salary multiple by grade</option>
-                        <option value="AGE_BAND">Age band</option>
-                        <option value="COMBINATION">Combination</option>
-                      </select>
-                    </Field>
                     {isGradedSA ? (
                       <div className="mt-1">
                         <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-2">Grade-level allocation</p>
@@ -710,22 +699,6 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                   <h3 className="text-sm font-semibold mb-1">Free Cover Limit</h3>
                   <p className="text-[11px] text-muted-foreground mb-4">Above this limit, medical UW is required per member.</p>
                   <div className="flex flex-col gap-4">
-                    <Field label="Allocation method">
-                      <div className="flex items-center gap-3">
-                        <span className="text-sm font-semibold">
-                          {ws.fclAllocationMethod === 'FLAT' ? 'Flat FCL' : ws.fclAllocationMethod === 'GRADED' ? 'Graded FCL by grade' : 'FCL by age band'}
-                        </span>
-                        <details className="text-[11px]">
-                          <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Change (UW / Actuary)</summary>
-                          <select value={ws.fclAllocationMethod} onChange={(e) => upd('fclAllocationMethod')(e.target.value)}
-                            className="mt-2 h-8 rounded-md border border-input bg-background px-3 text-xs focus:outline-none w-full max-w-xs">
-                            <option value="FLAT">Flat FCL</option>
-                            <option value="GRADED">Graded FCL by grade</option>
-                            <option value="AGE_BAND">FCL by age band</option>
-                          </select>
-                        </details>
-                      </div>
-                    </Field>
                     {ws.fclAllocationMethod === 'FLAT' && (
                       <Field label="Flat FCL">
                         <div className="inline-flex flex-col gap-1.5 items-start">
@@ -961,86 +934,51 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
             {/* ── Step: pricing ─────────────────────────────────────────────── */}
             {step === 'pricing' && (
               <div className="flex flex-col gap-4">
-                <p className="text-xs text-muted-foreground">Pricing on a plan is always the pre-approved rate card. Any target / discount for the deal is captured at the <b>version</b> level in Negotiation.</p>
-                {RATE_CARDS.length === 0 && (
-                  <div className="rounded-xl border border-dashed border-border bg-card px-4 py-6 text-center text-xs text-muted-foreground">No rate cards available.</div>
-                )}
-                <div className="flex flex-col gap-2">
-                  {RATE_CARDS.map((card, idx) => {
-                    const isSelected = ws.rateCardRef === card.ref;
-                    const isOpen = expandedCard === card.ref;
-                    const details = RATE_CARD_DETAILS[card.ref];
-                    return (
-                      <div key={card.ref}
-                        className={cn('rounded-xl border transition-colors overflow-hidden',
-                          isSelected
-                            ? 'border-primary ring-2 ring-primary/20'
-                            : 'border-border')}
-                      >
-                        {/* Header row */}
-                        <button
-                          type="button"
-                          className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-muted/30 transition-colors"
-                          onClick={() => setExpandedCard(isOpen ? null : card.ref)}
-                        >
-                          <span className="text-[10px] font-medium text-muted-foreground tabular-nums w-20 shrink-0">
-                            RATE CARD {idx + 1}
-                          </span>
-                          <span className="font-semibold text-sm flex-1">{card.name}</span>
-                          {isSelected && (
-                            <span className="inline-flex items-center gap-1 text-[11px] text-primary font-medium">
-                              <Check className="size-3.5" /> Selected
-                            </span>
-                          )}
-                          <ChevronDown className={cn('size-4 text-muted-foreground transition-transform shrink-0', isOpen && 'rotate-180')} />
-                        </button>
-
-                        {/* Expanded body */}
-                        {isOpen && details && (
-                          <div className="border-t border-border px-4 py-3 space-y-3 bg-muted/20">
-                            <p className="text-[11.5px] text-muted-foreground">{details.subtitle}</p>
-                            <div>
-                              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-1.5">Rate table</p>
-                              <table className="w-full text-xs border border-border rounded-lg overflow-hidden">
-                                <thead className="bg-muted text-[10px] uppercase tracking-wide text-muted-foreground">
-                                  <tr>
-                                    <th className="text-left px-3 py-2">Component</th>
-                                    <th className="text-left px-3 py-2">Type</th>
-                                    <th className="text-right px-3 py-2">Rate (per mille)</th>
-                                  </tr>
-                                </thead>
-                                <tbody className="bg-card">
-                                  {details.rows.map((row) => (
-                                    <tr key={row.component} className="border-t border-border">
-                                      <td className="px-3 py-2 font-medium">{row.component}</td>
-                                      <td className="px-3 py-2 text-muted-foreground">{row.type}</td>
-                                      <td className="px-3 py-2 text-right tabular-nums font-medium">{row.rate.toFixed(2)}</td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </table>
-                            </div>
-                            {!isSelected && (
-                              <div className="flex justify-end">
-                                <Button size="sm" className="h-8 text-xs"
-                                  onClick={() => { upd('rateCardRef')(card.ref); setExpandedCard(null); }}>
-                                  Use this rate card
-                                </Button>
-                              </div>
-                            )}
-                          </div>
-                        )}
+                <p className="text-xs text-muted-foreground">The applicable rate card for this plan is shown below. Any target / discount for the deal is captured at the <b>version</b> level in Negotiation.</p>
+                {(() => {
+                  const card = RATE_CARDS[0];
+                  const details = RATE_CARD_DETAILS[card.ref];
+                  return (
+                    <div className="rounded-xl border border-border bg-card overflow-hidden">
+                      <div className="px-4 py-3 border-b border-border/40 flex items-center justify-between">
+                        <div>
+                          <p className="text-sm font-semibold">{card.name}</p>
+                          <p className="text-[11px] text-muted-foreground mt-0.5">{details?.subtitle ?? ''}</p>
+                        </div>
+                        <span className="text-[10px] font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded">{card.ref}</span>
                       </div>
-                    );
-                  })}
-                </div>
-                <div className="rounded-xl border border-dashed border-border bg-muted/20 px-4 py-3 flex items-center justify-between gap-3 text-xs">
-                  <span className="text-muted-foreground">Need a new rate card that isn&apos;t listed above?</span>
-                  <Button size="sm" variant="outline" className="h-7 text-xs shrink-0"
-                    onClick={() => goToStep('deviations')}>
-                    Request new rate card
-                  </Button>
-                </div>
+                      <div className="px-4 py-3 flex flex-wrap gap-x-6 gap-y-1 text-[11px] border-b border-border/40 bg-muted/30">
+                        <span><span className="text-muted-foreground">Insurer:</span> <span className="font-medium">{card.insurer}</span></span>
+                        <span><span className="text-muted-foreground">Blended rate:</span> <span className="font-medium tabular-nums">{card.blendedRatePermille} ‰</span></span>
+                        <span><span className="text-muted-foreground">GST:</span> <span className="font-medium">{card.gstPct}%</span></span>
+                        <span><span className="text-muted-foreground">Effective:</span> <span className="font-medium">{card.effectiveFrom} → {card.effectiveTo}</span></span>
+                      </div>
+                      {details && (
+                        <div className="px-4 py-3">
+                          <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-2">Rate table</p>
+                          <table className="w-full text-xs border border-border rounded-lg overflow-hidden">
+                            <thead className="bg-muted text-[10px] uppercase tracking-wide text-muted-foreground">
+                              <tr>
+                                <th className="text-left px-3 py-2">Component</th>
+                                <th className="text-left px-3 py-2">Type</th>
+                                <th className="text-right px-3 py-2">Rate (per mille)</th>
+                              </tr>
+                            </thead>
+                            <tbody className="bg-card">
+                              {details.rows.map((row) => (
+                                <tr key={row.component} className="border-t border-border">
+                                  <td className="px-3 py-2 font-medium">{row.component}</td>
+                                  <td className="px-3 py-2 text-muted-foreground">{row.type}</td>
+                                  <td className="px-3 py-2 text-right tabular-nums font-medium">{row.rate.toFixed(2)}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             )}
 
@@ -1145,12 +1083,6 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                       <p className="text-xs font-semibold">{ws.selectedRiders.length} selected</p>
                     </div>
                   )}
-                  {ws.rateCardRef && (
-                    <div className="flex items-baseline justify-between gap-2">
-                      <p className="text-[10px] text-muted-foreground shrink-0">Rate card</p>
-                      <p className="text-xs font-semibold text-right truncate max-w-[110px]">{selectedCard ? selectedCard.name : ws.rateCardRef}</p>
-                    </div>
-                  )}
                 </div>
               ) : <p className="text-xs text-muted-foreground/40">—</p>}
             </div>
@@ -1201,7 +1133,7 @@ function PlanWizardV1Inner({ rfqId }: { rfqId: string }) {
         (ws.sumAssuredBasis !== SumAssuredBasis.SALARY_MULTIPLE || !!ws.salaryMultiple);
       case 'eligibility': { const min = Number(ws.minEntryAge), max = Number(ws.maxEntryAge), ces = Number(ws.cessationAge); return min > 0 && max > min && ces >= max; }
       case 'uw':          return !!ws.uwMethod && !!ws.evidencePack;
-      case 'ratecard':    return !!ws.rateCardRef;
+      case 'ratecard':    return true;
       case 'deviations':  return true;
     }
   }
@@ -1220,7 +1152,7 @@ function PlanWizardV1Inner({ rfqId }: { rfqId: string }) {
   async function handleSave() {
     if (isFrozen) return;
     setSaving(true); setSaveError(null);
-    const facts = [!!ws.productCode, !!ws.effectiveFrom && !!ws.effectiveTo, !!ws.sumAssuredBasis, ws.benefits.length > 0, Number(ws.minEntryAge) < Number(ws.maxEntryAge), !!ws.uwMethod, !!ws.rateCardRef];
+    const facts = [!!ws.productCode, !!ws.effectiveFrom && !!ws.effectiveTo, !!ws.sumAssuredBasis, ws.benefits.length > 0, Number(ws.minEntryAge) < Number(ws.maxEntryAge), !!ws.uwMethod, true];
     const completeness = Math.round((facts.filter(Boolean).length / 7) * 100);
     const payload: Partial<import('@/lib/types').Plan> = {
       quoteVersionId: versionId, planNumber: ws.planNumber, name: ws.planName || ws.productCode,
@@ -1235,7 +1167,7 @@ function PlanWizardV1Inner({ rfqId }: { rfqId: string }) {
       uwMethod: ws.uwMethod as import('@/lib/types').Plan['uwMethod'],
       fclInherited: ws.fclInherited, fclPatternOverride: ws.fclInherited ? undefined : ws.fclPattern,
       evidencePack: ws.evidencePack as import('@/lib/types').Plan['evidencePack'],
-      rateCardRef: ws.rateCardRef || undefined, handoffStatus: PlanHandoffStatus.DRAFT, completeness,
+      rateCardRef: RATE_CARDS[0]?.ref || undefined, handoffStatus: PlanHandoffStatus.DRAFT, completeness,
     };
     try {
       if (isEdit && planId) {
@@ -1263,8 +1195,6 @@ function PlanWizardV1Inner({ rfqId }: { rfqId: string }) {
       </button>
     );
   }
-
-  const selectedCard = RATE_CARDS.find((c) => c.ref === ws.rateCardRef);
 
   return (
     <div className="flex flex-col h-full overflow-hidden bg-background">
@@ -1495,26 +1425,52 @@ function PlanWizardV1Inner({ rfqId }: { rfqId: string }) {
             )}
 
             {step === 'ratecard' && (
-              <div className="flex flex-col gap-3">
-                {RATE_CARDS.length === 0 && (
-                  <div className="rounded-xl border border-dashed border-border bg-card px-4 py-6 text-center text-xs text-muted-foreground">No rate cards available.</div>
-                )}
-                {RATE_CARDS.map((card) => (
-                  <label key={card.ref} className={cn('flex items-start gap-3 rounded-xl border px-4 py-3.5 cursor-pointer transition-colors',
-                    ws.rateCardRef === card.ref ? 'border-foreground/40 bg-muted/50' : 'border-border hover:border-foreground/20 hover:bg-muted/20')}>
-                    <input type="radio" name="rateCard" checked={ws.rateCardRef === card.ref} onChange={() => upd('rateCardRef')(card.ref)} className="accent-neutral-800 shrink-0 mt-0.5" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-semibold">{card.name}</p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">{card.insurer}</p>
-                      <div className="flex items-center gap-3 mt-1.5 text-[11px] text-muted-foreground">
-                        <span className="font-mono">{card.ref}</span>
-                        <span>{card.effectiveFrom} → {card.effectiveTo}</span>
-                        <span className="text-foreground font-medium">{card.blendedRatePermille}‰</span>
+              <div className="flex flex-col gap-4">
+                <p className="text-xs text-muted-foreground">The applicable rate card for this plan is shown below.</p>
+                {(() => {
+                  const card = RATE_CARDS[0];
+                  const details = RATE_CARD_DETAILS[card.ref];
+                  return (
+                    <div className="rounded-xl border border-border bg-card overflow-hidden">
+                      <div className="px-4 py-3 border-b border-border/40 flex items-center justify-between">
+                        <div>
+                          <p className="text-sm font-semibold">{card.name}</p>
+                          <p className="text-[11px] text-muted-foreground mt-0.5">{details?.subtitle ?? ''}</p>
+                        </div>
+                        <span className="text-[10px] font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded">{card.ref}</span>
                       </div>
+                      <div className="px-4 py-3 flex flex-wrap gap-x-6 gap-y-1 text-[11px] border-b border-border/40 bg-muted/30">
+                        <span><span className="text-muted-foreground">Insurer:</span> <span className="font-medium">{card.insurer}</span></span>
+                        <span><span className="text-muted-foreground">Blended rate:</span> <span className="font-medium tabular-nums">{card.blendedRatePermille} ‰</span></span>
+                        <span><span className="text-muted-foreground">GST:</span> <span className="font-medium">{card.gstPct}%</span></span>
+                        <span><span className="text-muted-foreground">Effective:</span> <span className="font-medium">{card.effectiveFrom} → {card.effectiveTo}</span></span>
+                      </div>
+                      {details && (
+                        <div className="px-4 py-3">
+                          <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-2">Rate table</p>
+                          <table className="w-full text-xs border border-border rounded-lg overflow-hidden">
+                            <thead className="bg-muted text-[10px] uppercase tracking-wide text-muted-foreground">
+                              <tr>
+                                <th className="text-left px-3 py-2">Component</th>
+                                <th className="text-left px-3 py-2">Type</th>
+                                <th className="text-right px-3 py-2">Rate (per mille)</th>
+                              </tr>
+                            </thead>
+                            <tbody className="bg-card">
+                              {details.rows.map((row) => (
+                                <tr key={row.component} className="border-t border-border">
+                                  <td className="px-3 py-2 font-medium">{row.component}</td>
+                                  <td className="px-3 py-2 text-muted-foreground">{row.type}</td>
+                                  <td className="px-3 py-2 text-right tabular-nums font-medium">{row.rate.toFixed(2)}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
                     </div>
-                    <span className="text-[10px] bg-emerald-600 text-white rounded-full px-2 py-0.5 font-medium shrink-0">APPROVED</span>
-                  </label>
-                ))}
+                  );
+                })()}
               </div>
             )}
 
@@ -1553,7 +1509,7 @@ function PlanWizardV1Inner({ rfqId }: { rfqId: string }) {
                 ['Sum assured',    ws.sumAssuredBasis === SumAssuredBasis.FLAT ? '₹' + Number(ws.flatSi || 0).toLocaleString('en-IN') : ws.sumAssuredBasis === SumAssuredBasis.SALARY_MULTIPLE ? ws.salaryMultiple + '× salary' : ws.sumAssuredBasis === SumAssuredBasis.GRADE_SLAB ? 'Grade slab' : '—'],
                 ['Lives covered',  (ws.livesCovered as string)?.replace(/_/g, ' ') || '—'],
                 ['UW method',      ws.uwMethod || '—'],
-                ['Rate card',      selectedCard?.name || '—'],
+                ['Rate card',      RATE_CARDS[0]?.name || '—'],
               ] as const).map(([k, v]) => (
                 <div key={k} className="flex items-baseline justify-between gap-2">
                   <p className="text-[10px] text-muted-foreground shrink-0">{k}</p>
