@@ -680,6 +680,7 @@ export interface Member {
   dateOfBirth: string;
   gender: string;
   grade: string;
+  location?: string;
   salary: number;
   sumAssured: number;
   coverages: Coverage[];

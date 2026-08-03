@@ -199,8 +199,8 @@ const ACTION_DEF: Partial<Record<VersionStatus, ActionDef>> = {
   [VersionStatus.SUBMITTED]:         { kind: 'button', label: 'Send to Client',    variant: 'default' },
   [VersionStatus.SHARED]:            { kind: 'button', label: 'Follow Up',         variant: 'outline' },
   [VersionStatus.SENT_TO_CLIENT]:    { kind: 'button', label: 'Follow Up',         variant: 'outline' },
-  [VersionStatus.SELECTED]:          { kind: 'button', label: 'Finalize Version',  variant: 'default', cls: 'bg-emerald-600 hover:bg-emerald-700 text-white' },
-  [VersionStatus.FROZEN]:            { kind: 'button', label: 'Issue Policy',      variant: 'default', cls: 'bg-emerald-600 hover:bg-emerald-700 text-white' },
+  [VersionStatus.SELECTED]:          { kind: 'button', label: 'Finalize Version',  variant: 'outline', cls: 'border-primary text-primary hover:bg-primary/10' },
+  [VersionStatus.FROZEN]:            { kind: 'button', label: 'Handoff to Proposal', variant: 'default' },
   [VersionStatus.ARCHIVED]:          { kind: 'button', label: 'Request Pricing',   variant: 'secondary' },
   [VersionStatus.WITHDRAWN]:         { kind: 'button', label: 'Follow Up',         variant: 'outline' },
 };

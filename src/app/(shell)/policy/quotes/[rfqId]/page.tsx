@@ -65,6 +65,7 @@ import {
   Printer,
   ShieldCheck,
   ListChecks,
+  X,
 } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -72,6 +73,14 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from '@/components/ui/dialog';
 import {
   Select,
   SelectTrigger,
@@ -89,7 +98,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { HistoryTab } from '../../proposals/[proposalId]/history-tab';
-import type { HistoryTabData } from '../../proposals/[proposalId]/history-tab';
+import type { HistoryTabData, HistoryEntry } from '../../proposals/[proposalId]/history-tab';
 import { NotesTab } from '../../proposals/[proposalId]/notes-tab';
 import { NegotiationTabContent } from './negotiation-tab';
 import { uploadStore } from '@/lib/upload-store';
@@ -123,6 +132,83 @@ import type { QuoteVersion, RfqBundle, Document, Subsidiary, MphProfile, MphAppe
 import { DocumentType, DocumentStatus } from '@/lib/types';
 import { createSubsidiary, updateSubsidiary, deleteSubsidiary, updateRfq, updateHeadcount, updateCensusSummary, bulkImportMembers, createQuoteVersion, createPlan } from '@/lib/api/quotation-client';
 import type { Milestone } from '@/lib/computations';
+
+// ─── History seed data by RFQ stage ───────────────────────────────────────────
+
+function seedQuoteHistory(rfqId: string, statusStage: string, employerName: string, versions: QuoteVersion[]): HistoryEntry[] {
+  const base = '2026-06-';
+  const t = (day: number, h: number, m: number) =>
+    `${base}${String(day).padStart(2, '0')}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00Z`;
+
+  const entries: HistoryEntry[] = [];
+  let id = 1;
+  const e = (ts: string, event: HistoryEntry['event'], actor: string, detail: string, target?: string) => {
+    entries.push({ id: `${rfqId}-h${id++}`, ts, event, actor, detail, target });
+  };
+
+  // All RFQs start with creation
+  e(t(15, 9, 0), 'STATUS_CHANGED', 'System', `RFQ created for ${employerName}`, rfqId);
+
+  if (statusStage === 'DATA_PENDING') return entries;
+
+  // Setup complete
+  e(t(16, 10, 30), 'STATUS_CHANGED', 'System', 'Quote setup completed — scheme type, plan structure, and benefits configured');
+  e(t(16, 11, 15), 'NOTE_ADDED', 'Priya Mehta', 'Initial quote parameters locked per broker requirement');
+
+  // Census
+  e(t(17, 9, 0), 'CENSUS_UPLOADED', 'Priya Mehta', `Census file uploaded — ${versions.length > 0 ? '312' : '150'} members`, 'census.xlsx');
+  e(t(17, 9, 45), 'STATUS_CHANGED', 'System', 'Census validation passed — 0 errors, 2 warnings');
+  e(t(17, 14, 20), 'CENSUS_PRICED', 'AutoUW Engine', 'Auto-underwriting completed — risk class assigned to all members');
+
+  if (statusStage === 'CENSUS_CLEANED' || statusStage === 'EXPERIENCE_NORMALIZED') return entries;
+
+  // Versions
+  const vCount = Math.min(versions.length, 3);
+  for (let i = 0; i < vCount; i++) {
+    const v = versions[i];
+    e(t(18 + i, 10, 0), 'STATUS_CHANGED', 'Priya Mehta', `Version ${v.versionNo} "${v.name}" created`, v.id);
+  }
+
+  if (statusStage === 'BENEFITS_READY') return entries;
+
+  // Pricing
+  e(t(22, 9, 0), 'STATUS_CHANGED', 'System', 'Pricing requested — versions submitted to actuary desk');
+  e(t(22, 9, 5), 'NOTE_ADDED', 'System', 'UW referral triggered — sum assured exceeds FCL threshold for Version 1');
+
+  if (statusStage === 'PRICING_REQUESTED' || statusStage === 'PRICING' || statusStage === 'PRICING_IN_PROGRESS') return entries;
+
+  // UW Review
+  e(t(23, 11, 0), 'STATUS_CHANGED', 'Rahul Kapoor', 'UW review started — risk assessment in progress');
+  e(t(23, 15, 30), 'NOTE_ADDED', 'Rahul Kapoor', 'Occupational hazard loading applied to warehouse employee segment');
+  e(t(24, 10, 0), 'STATUS_CHANGED', 'Rahul Kapoor', 'UW review completed — approved with conditions');
+
+  if (statusStage === 'UW_REVIEW') return entries;
+
+  // Actuary pricing done
+  e(t(25, 9, 0), 'CENSUS_PRICED', 'Actuarial Desk', 'Final premium rates calculated for all versions');
+  e(t(25, 10, 0), 'STATUS_CHANGED', 'System', 'Quote generated — ready for negotiation');
+
+  if (statusStage === 'QUOTE_GENERATED') return entries;
+
+  // Negotiation (for SHARED, NEGOTIATION, FINAL, ISSUED)
+  e(t(26, 9, 0), 'STATUS_CHANGED', 'Priya Mehta', 'Rate card sent to broker for review');
+  e(t(26, 14, 0), 'NOTE_ADDED', 'Priya Mehta', 'Broker requested 5% discount on GTL premium — escalated to UW');
+
+  if (statusStage === 'SHARED' || statusStage === 'NEGOTIATION') return entries;
+
+  // Final / Issued
+  e(t(27, 11, 0), 'STATUS_CHANGED', 'Rahul Kapoor', 'Counter-offer approved — 3% discount applied');
+  e(t(27, 15, 0), 'STATUS_CHANGED', 'Priya Mehta', 'Broker accepted final terms');
+  e(t(28, 9, 0), 'SNAPSHOT_FROZEN', 'System', `Version ${versions[0]?.versionNo ?? 1} frozen for proposal handoff`, versions[0]?.id);
+  e(t(28, 9, 30), 'STATUS_CHANGED', 'System', 'RFQ finalized — proposal created');
+
+  if (statusStage === 'FINAL') return entries;
+
+  e(t(29, 10, 0), 'DOCUMENT_COLLECTED', 'System', 'Policy schedule generated and attached', 'policy-schedule.pdf');
+  e(t(29, 14, 0), 'STATUS_CHANGED', 'System', 'Policy issued');
+
+  return entries;
+}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -647,6 +733,512 @@ function fmtINR(n: number) {
   }).format(n);
 }
 
+// ─── Member Groups Tab (M2P) ─────────────────────────────────────────────────
+
+import { M2PRow, getM2PRows, setM2PRows, useM2PRows } from './m2p-store';
+import { getVersionCache } from './version-detail-store';
+
+const DEFAULT_AGE_BANDS = ['18–30', '31–40', '41–50', '51–60', '61–65'];
+const GENDER_OPTIONS = ['Any', 'Male', 'Female'];
+
+function MemberGroupsTab() {
+  const { bundle } = useRfqBundle();
+  const rfqId = bundle.rfqId;
+  const rows = useM2PRows(rfqId);
+
+  // Derive available locations from MPH (party registry) + subsidiaries
+  const locations: string[] = React.useMemo(() => {
+    const locs = new Set<string>();
+    // MPH location from party registry
+    const party = QUOTE_PARTY_REGISTRY.find(p => p.companyName === bundle.employerName);
+    if (party?.city) locs.add(party.city);
+    // Subsidiary locations
+    for (const sub of bundle.subsidiaries ?? []) {
+      if (sub.locationMapping) locs.add(sub.locationMapping);
+      else if (sub.name) locs.add(sub.name);
+    }
+    if (locs.size === 0) return ['All locations'];
+    return ['All locations', ...Array.from(locs)];
+  }, [bundle.employerName, bundle.subsidiaries]);
+
+  const totalLives = bundle.headcountData?.totalLives ?? bundle.censusSummary?.totalLives ?? 0;
+
+  function addRow() {
+    const newRow: M2PRow = {
+      id: `m2p-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      location: locations[0] ?? 'All',
+      ageBand: 'Any',
+      gender: 'Any',
+      groupName: `Group ${rows.length + 1}`,
+    };
+    setM2PRows(rfqId, [...rows, newRow]);
+    forceUpdate();
+  }
+
+  function updateRow(id: string, patch: Partial<M2PRow>) {
+    setM2PRows(rfqId, rows.map(r => r.id === id ? { ...r, ...patch } : r));
+    forceUpdate();
+  }
+
+  function removeRow(id: string) {
+    setM2PRows(rfqId, rows.filter(r => r.id !== id));
+    forceUpdate();
+  }
+
+  // Group view: pivot rows by groupName
+  const groups = React.useMemo(() => {
+    const map = new Map<string, M2PRow[]>();
+    for (const r of rows) {
+      const existing = map.get(r.groupName) ?? [];
+      existing.push(r);
+      map.set(r.groupName, existing);
+    }
+    return Array.from(map.entries()).map(([name, groupRows]) => ({
+      name,
+      rows: groupRows,
+      description: groupRows.map(r => {
+        const parts: string[] = [];
+        if (r.location !== 'All locations' && r.location !== 'Any') parts.push(r.location);
+        if (r.ageBand !== 'Any') parts.push(r.ageBand);
+        if (r.gender !== 'Any') parts.push(r.gender);
+        return parts.length ? parts.join(', ') : 'All';
+      }).join(' | '),
+    }));
+  }, [rows]);
+
+  return (
+    <div className="flex flex-col flex-1 min-h-0">
+      <div className="shrink-0 bg-background px-4 pt-4 pb-3 border-b border-border/40 flex items-center justify-between">
+        <div>
+          <p className="text-body font-semibold text-foreground">Member Groups</p>
+          <p className="text-[11px] text-muted-foreground mt-0.5">
+            Define member-to-plan mapping rules. Each row assigns a dimension slice to a group.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {totalLives > 0 && (
+            <span className="text-[11px] text-muted-foreground px-2 py-1 rounded-md border border-border/40 bg-muted/30">
+              {totalLives.toLocaleString('en-IN')} total lives
+            </span>
+          )}
+          <Button size="sm" className="gap-1.5" onClick={addRow}>
+            <Plus className="size-3" /> Add Rule
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex-1 min-h-0 overflow-y-auto p-4">
+        <div className="flex flex-col gap-6">
+
+          {/* ── M2P Grid (flat rules table) ── */}
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <h3 className="text-sm font-semibold text-foreground">Mapping Rules</h3>
+              <span className="text-[10px] text-muted-foreground">{rows.length} rule{rows.length !== 1 ? 's' : ''} → {groups.length} group{groups.length !== 1 ? 's' : ''}</span>
+            </div>
+
+            {rows.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-border/40 bg-muted/10 p-10 flex flex-col items-center gap-3 text-center">
+                <Users className="size-7 text-muted-foreground/30" />
+                <div>
+                  <p className="text-sm font-medium text-foreground">No mapping rules yet</p>
+                  <p className="text-[11px] text-muted-foreground mt-1">
+                    Add rules to define how members are sliced into groups. Each group will map to one plan.
+                  </p>
+                </div>
+                <Button size="sm" onClick={addRow} className="gap-1.5 mt-1">
+                  <Plus className="size-3" /> Add first rule
+                </Button>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-border overflow-hidden">
+                {/* Header */}
+                <div className="grid items-center px-4 py-2 border-b border-border/40 bg-muted/10"
+                  style={{ gridTemplateColumns: '2.5rem 1.5fr 1.2fr 1fr 1.5fr auto' }}>
+                  <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70">#</span>
+                  <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70">Location</span>
+                  <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70">Age Band</span>
+                  <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70">Gender</span>
+                  <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70">→ Group</span>
+                  <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70"></span>
+                </div>
+                {/* Rows */}
+                <div className="divide-y divide-border/40">
+                  {rows.map((row, idx) => (
+                    <div key={row.id} className="grid items-center px-4 py-2.5 hover:bg-muted/5 transition-colors"
+                      style={{ gridTemplateColumns: '2.5rem 1.5fr 1.2fr 1fr 1.5fr auto' }}>
+                      <span className="text-[11px] font-mono text-muted-foreground">{idx + 1}</span>
+                      <select
+                        value={row.location}
+                        onChange={(e) => updateRow(row.id, { location: e.target.value })}
+                        className="h-7 rounded border border-border/60 bg-background px-2 text-[11px] focus:outline-none focus:ring-1 focus:ring-ring w-[95%]">
+                        {locations.map(l => <option key={l} value={l}>{l}</option>)}
+                        <option value="Any">Any</option>
+                      </select>
+                      <select
+                        value={row.ageBand}
+                        onChange={(e) => updateRow(row.id, { ageBand: e.target.value })}
+                        className="h-7 rounded border border-border/60 bg-background px-2 text-[11px] focus:outline-none focus:ring-1 focus:ring-ring w-[95%]">
+                        <option value="Any">Any</option>
+                        {DEFAULT_AGE_BANDS.map(b => <option key={b} value={b}>{b}</option>)}
+                      </select>
+                      <select
+                        value={row.gender}
+                        onChange={(e) => updateRow(row.id, { gender: e.target.value })}
+                        className="h-7 rounded border border-border/60 bg-background px-2 text-[11px] focus:outline-none focus:ring-1 focus:ring-ring w-[95%]">
+                        {GENDER_OPTIONS.map(g => <option key={g} value={g}>{g}</option>)}
+                      </select>
+                      <input
+                        value={row.groupName}
+                        onChange={(e) => updateRow(row.id, { groupName: e.target.value })}
+                        className="h-7 rounded border border-border/60 bg-background px-2 text-[11px] font-medium focus:outline-none focus:ring-1 focus:ring-ring w-[95%]"
+                        placeholder="Group name"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeRow(row.id)}
+                        className="p-1 rounded hover:bg-muted text-muted-foreground/50 hover:text-destructive transition-colors">
+                        <Trash2 className="size-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                {/* Footer */}
+                <div className="flex items-center px-4 py-2 border-t border-border/40 bg-muted/5">
+                  <Button size="sm" variant="ghost" className="h-7 text-[11px] gap-1 text-muted-foreground hover:text-foreground px-2" onClick={addRow}>
+                    <Plus className="size-3" /> Add rule
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* ── Group Summary (pivoted view) ── */}
+          {groups.length > 0 && (
+            <div>
+              <div className="flex items-center gap-2 mb-3">
+                <h3 className="text-sm font-semibold text-foreground">Group Summary</h3>
+                <span className="text-[10px] text-muted-foreground">{groups.length} group{groups.length !== 1 ? 's' : ''} · 1 plan per group</span>
+              </div>
+              <div className="rounded-xl border border-border overflow-hidden">
+                <div className="grid items-center px-4 py-2 border-b border-border/40 bg-muted/10"
+                  style={{ gridTemplateColumns: '1.5fr 2fr 0.7fr' }}>
+                  <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70">Group</span>
+                  <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70">Rules</span>
+                  <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70 text-right">Rows</span>
+                </div>
+                <div className="divide-y divide-border/40">
+                  {groups.map((g) => (
+                    <div key={g.name} className="grid items-center px-4 py-3 hover:bg-muted/5 transition-colors"
+                      style={{ gridTemplateColumns: '1.5fr 2fr 0.7fr' }}>
+                      <div>
+                        <p className="text-[12px] font-semibold text-foreground">{g.name}</p>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground truncate">{g.description}</p>
+                      <span className="text-[12px] tabular-nums text-foreground text-right font-medium">{g.rows.length}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Proposal Handoff Session Store ──────────────────────────────────────────
+
+interface HandoffProposal {
+  proposalId: string;
+  rfqId: string;
+  versionId: string;
+  versionNo: number;
+  versionName: string;
+  employerName: string;
+  totalPremium: number | null;
+  perLifePremium: number | null;
+  lives: number;
+  planCount: number;
+  planNames: string[];
+  createdAt: string;
+}
+
+const _handoffProposals: HandoffProposal[] = [];
+
+function getHandoffProposals() { return _handoffProposals; }
+function addHandoffProposal(p: HandoffProposal) { _handoffProposals.push(p); }
+
+// ─── HandoffToProposalModal ──────────────────────────────────────────────────
+
+function HandoffToProposalModal({
+  open,
+  onOpenChange,
+  rfqId,
+  bundle,
+  frozenVersion,
+  plans,
+  priceRun,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  rfqId: string;
+  bundle: RfqBundle;
+  frozenVersion: QuoteVersion;
+  plans: import('@/lib/types').Plan[];
+  priceRun: { finalPremiumInclGst: number; perLifePremium: number; lives: number } | null;
+}) {
+  const router = useRouter();
+  const [phase, setPhase] = React.useState<'preview' | 'success'>('preview');
+  const [createdProposal, setCreatedProposal] = React.useState<HandoffProposal | null>(null);
+
+  React.useEffect(() => {
+    if (open) { setPhase('preview'); setCreatedProposal(null); }
+  }, [open]);
+
+  const planNames = plans.map(p => p.name);
+  const totalPremium = priceRun?.finalPremiumInclGst ?? null;
+  const perLifePremium = priceRun?.perLifePremium ?? null;
+  const lives = priceRun?.lives ?? bundle.headcountData?.totalLives ?? bundle.censusSummary?.totalLives ?? 0;
+
+  function handleConfirm() {
+    const proposal: HandoffProposal = {
+      proposalId: `PRO-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 9000) + 1000)}`,
+      rfqId,
+      versionId: frozenVersion.id,
+      versionNo: frozenVersion.versionNo,
+      versionName: frozenVersion.name,
+      employerName: bundle.employerName,
+      totalPremium,
+      perLifePremium,
+      lives,
+      planCount: plans.length,
+      planNames,
+      createdAt: new Date().toISOString(),
+    };
+    // Register in the server-side store so the detail page resolves
+    fetch('/api/proposals', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        proposalId: proposal.proposalId,
+        rfqId: proposal.rfqId,
+        versionId: proposal.versionId,
+        employerName: proposal.employerName,
+        lob: 'GTL',
+        schemeType: bundle.schemeType || 'EMPLOYER_OBLIGATORY',
+        status: 'INITIATED',
+        mintReadiness: { closed: 0, total: 5 },
+        memberDrain: null,
+        owner: bundle.salesOwner || undefined,
+        finalPremiumInclGst: proposal.totalPremium ?? undefined,
+        createdAt: proposal.createdAt,
+      }),
+    }).catch(() => {});
+    addHandoffProposal(proposal);
+    setCreatedProposal(proposal);
+    setPhase('success');
+  }
+
+  const fmtINRShort = (n: number) => {
+    if (n >= 10_000_000) return `₹${(n / 10_000_000).toFixed(2)} Cr`;
+    if (n >= 100_000) return `₹${(n / 100_000).toFixed(1)}L`;
+    return `₹${n.toLocaleString('en-IN')}`;
+  };
+
+  const fmtDate = (iso: string) =>
+    new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+        {phase === 'preview' ? (
+          <>
+            <DialogHeader>
+              <DialogTitle>Handoff to Proposal</DialogTitle>
+              <DialogDescription>
+                Review the quote snapshot below. Confirming will create a proposal entry from this frozen version.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex-1 min-h-0 overflow-y-auto py-4 flex flex-col gap-4">
+              {/* Employer + Version */}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-semibold text-foreground">{bundle.employerName}</span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-medium">
+                    <Lock className="size-2.5" /> V{frozenVersion.versionNo} · Frozen
+                  </span>
+                </div>
+              </div>
+
+              {/* KPI bar */}
+              <div className="rounded-xl border border-border/40 bg-background overflow-hidden">
+                <div className="grid grid-cols-4 divide-x divide-border/30">
+                  <div className="px-4 py-3 flex flex-col gap-0.5">
+                    <span className="text-[9px] uppercase tracking-wide font-semibold text-muted-foreground">Total Premium</span>
+                    <span className="text-lg font-bold tabular-nums text-foreground leading-none">
+                      {totalPremium != null ? fmtINRShort(totalPremium) : '—'}
+                    </span>
+                    {perLifePremium != null && <span className="text-[10px] text-muted-foreground">{fmtINRShort(perLifePremium)} / life</span>}
+                  </div>
+                  <div className="px-4 py-3 flex flex-col gap-0.5">
+                    <span className="text-[9px] uppercase tracking-wide font-semibold text-muted-foreground">Lives</span>
+                    <span className="text-lg font-bold tabular-nums text-foreground leading-none">{lives.toLocaleString('en-IN')}</span>
+                  </div>
+                  <div className="px-4 py-3 flex flex-col gap-0.5">
+                    <span className="text-[9px] uppercase tracking-wide font-semibold text-muted-foreground">Plans</span>
+                    <span className="text-lg font-bold tabular-nums text-foreground leading-none">{plans.length}</span>
+                    <span className="text-[10px] text-muted-foreground truncate">{planNames.join(' · ')}</span>
+                  </div>
+                  <div className="px-4 py-3 flex flex-col gap-0.5">
+                    <span className="text-[9px] uppercase tracking-wide font-semibold text-muted-foreground">Version</span>
+                    <span className="text-lg font-bold tabular-nums text-foreground leading-none">V{frozenVersion.versionNo}</span>
+                    <span className="text-[10px] text-muted-foreground truncate">{frozenVersion.name}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Policy details */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-border/40 bg-background overflow-hidden">
+                  <div className="bg-muted/50 border-b border-border/40 px-3 py-1.5">
+                    <span className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground/70">Policy Details</span>
+                  </div>
+                  <div className="px-3 py-2 text-[11px] flex flex-col gap-1">
+                    {[
+                      { l: 'Product', v: bundle.productName || '—' },
+                      { l: 'Scheme Type', v: bundle.schemeType || '—' },
+                      { l: 'Business Type', v: bundle.businessType || '—' },
+                      { l: 'Effective Date', v: bundle.effectiveDate ? fmtDate(bundle.effectiveDate) : '—' },
+                      { l: 'Broker', v: bundle.brokerName || 'Direct' },
+                    ].map(({ l, v }) => (
+                      <div key={l} className="flex items-center justify-between gap-2">
+                        <span className="text-muted-foreground">{l}</span>
+                        <span className="font-medium text-foreground text-right">{v}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-border/40 bg-background overflow-hidden">
+                  <div className="bg-muted/50 border-b border-border/40 px-3 py-1.5">
+                    <span className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground/70">Reference IDs</span>
+                  </div>
+                  <div className="px-3 py-2 text-[11px] flex flex-col gap-1">
+                    {[
+                      { l: 'Quote ID', v: rfqId },
+                      { l: 'Version', v: frozenVersion.id },
+                      { l: 'Version No', v: `V${frozenVersion.versionNo}` },
+                    ].map(({ l, v }) => (
+                      <div key={l} className="flex items-center justify-between gap-2">
+                        <span className="text-muted-foreground">{l}</span>
+                        <span className="font-mono font-medium text-foreground text-right">{v}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Plans list */}
+              {plans.length > 0 && (
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground/70">
+                    Plan Terms · {plans.length} plan{plans.length !== 1 ? 's' : ''}
+                  </span>
+                  {plans.map((p) => (
+                    <div key={p.planId} className="rounded-lg border border-border/40 px-3 py-2 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[12px] font-semibold text-foreground truncate">{p.name}</p>
+                        <p className="text-[10px] font-mono text-muted-foreground">{p.planId}</p>
+                      </div>
+                      <div className="flex items-center gap-3 shrink-0 text-[11px]">
+                        <div className="text-center">
+                          <p className="text-muted-foreground">SA Basis</p>
+                          <p className="font-medium text-foreground">{p.sumAssuredBasis}</p>
+                        </div>
+                        {p.flatSi && (
+                          <div className="text-center">
+                            <p className="text-muted-foreground">SI</p>
+                            <p className="font-medium text-foreground">{fmtINRShort(p.flatSi)}</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+              <Button onClick={handleConfirm} className="gap-1.5">
+                <Check className="size-3.5" /> Confirm Handoff
+              </Button>
+            </DialogFooter>
+          </>
+        ) : (
+          <>
+            <DialogHeader>
+              <DialogTitle>Proposal Created</DialogTitle>
+              <DialogDescription>
+                The quote has been handed off successfully. A new proposal entry has been created.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="py-6 flex flex-col items-center gap-4">
+              {/* Success icon */}
+              <div className="size-14 rounded-full bg-emerald-50 flex items-center justify-center">
+                <CheckCircle2 className="size-7 text-emerald-600" />
+              </div>
+
+              {/* Proposal card */}
+              {createdProposal && (
+                <div className="w-full rounded-xl border border-border bg-card p-4 flex flex-col gap-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-bold text-foreground">{createdProposal.proposalId}</p>
+                      <p className="text-[11px] text-muted-foreground">{createdProposal.employerName}</p>
+                    </div>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-semibold">
+                      Created
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-2 text-center">
+                    <div>
+                      <p className="text-[9px] uppercase text-muted-foreground">Premium</p>
+                      <p className="text-sm font-bold tabular-nums">{createdProposal.totalPremium != null ? fmtINRShort(createdProposal.totalPremium) : '—'}</p>
+                    </div>
+                    <div>
+                      <p className="text-[9px] uppercase text-muted-foreground">Lives</p>
+                      <p className="text-sm font-bold tabular-nums">{createdProposal.lives.toLocaleString('en-IN')}</p>
+                    </div>
+                    <div>
+                      <p className="text-[9px] uppercase text-muted-foreground">Plans</p>
+                      <p className="text-sm font-bold tabular-nums">{createdProposal.planCount}</p>
+                    </div>
+                    <div>
+                      <p className="text-[9px] uppercase text-muted-foreground">Version</p>
+                      <p className="text-sm font-bold tabular-nums">V{createdProposal.versionNo}</p>
+                    </div>
+                  </div>
+                  <div className="text-[10px] text-muted-foreground border-t border-border/40 pt-2">
+                    From quote {createdProposal.rfqId} · {fmtDate(createdProposal.createdAt)}
+                  </div>
+                </div>
+              )}
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
+              <Button onClick={() => { onOpenChange(false); router.push(`/policy/proposals/${createdProposal?.proposalId}`); }} className="gap-1.5">
+                Open Proposal <ArrowRight className="size-3.5" />
+              </Button>
+            </DialogFooter>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 // ─── VersionOverviewCard ─────────────────────────────────────────────────────
 
 function VersionOverviewCard({
@@ -660,6 +1252,7 @@ function VersionOverviewCard({
   isCreating,
   onOpen,
   onDuplicate,
+  onDelete,
 }: {
   version: QuoteVersion;
   rfqId: string;
@@ -671,6 +1264,7 @@ function VersionOverviewCard({
   isCreating: boolean;
   onOpen: () => void;
   onDuplicate: () => void;
+  onDelete: () => void;
 }) {
   const { bundle, updateBundle } = useRfqBundle();
   const isFrozen = version.status === VersionStatus.FROZEN;
@@ -679,21 +1273,21 @@ function VersionOverviewCard({
   const [fclOption, setFclOption] = React.useState('INHERIT');
 
   const STATUS_OPTIONS: { value: VersionStatus; label: string }[] = [
-    { value: VersionStatus.DRAFT,    label: 'DRAFT'    },
-    { value: VersionStatus.SUBMITTED,label: 'SENT'     },
-    { value: VersionStatus.SHARED,   label: 'ACCEPTED' },
-    { value: VersionStatus.SELECTED, label: 'SELECTED' },
-    { value: VersionStatus.FROZEN,   label: 'FROZEN'   },
-    { value: VersionStatus.ARCHIVED, label: 'ARCHIVED' },
+    { value: VersionStatus.DRAFT,          label: 'DRAFT'     },
+    { value: VersionStatus.SENT_TO_CLIENT, label: 'SENT'      },
+    { value: VersionStatus.SELECTED,       label: 'ACCEPTED'  },
+    { value: VersionStatus.FROZEN,         label: 'FINALIZED' },
+    { value: VersionStatus.ARCHIVED,       label: 'ARCHIVED'  },
   ];
 
   const STATUS_SELECT_CLS: Partial<Record<VersionStatus, string>> = {
-    [VersionStatus.DRAFT]:     'border-slate-300/60 bg-slate-100 text-slate-700',
-    [VersionStatus.SUBMITTED]: 'border-blue-300/60 bg-blue-50 text-blue-700',
-    [VersionStatus.SHARED]:    'border-emerald-400/60 bg-emerald-50/80 text-emerald-700',
-    [VersionStatus.SELECTED]:  'border-amber-300/60 bg-amber-50 text-amber-700',
-    [VersionStatus.FROZEN]:    'border-emerald-400/60 bg-emerald-50/80 text-emerald-700',
-    [VersionStatus.ARCHIVED]:  'border-gray-300/60 bg-gray-50 text-gray-500',
+    [VersionStatus.DRAFT]:          'border-slate-300/60 bg-slate-100 text-slate-700',
+    [VersionStatus.SUBMITTED]:      'border-blue-300/60 bg-blue-50 text-blue-700',
+    [VersionStatus.SHARED]:         'border-blue-300/60 bg-blue-50 text-blue-700',
+    [VersionStatus.SENT_TO_CLIENT]: 'border-blue-300/60 bg-blue-50 text-blue-700',
+    [VersionStatus.SELECTED]:       'border-amber-300/60 bg-amber-50 text-amber-700',
+    [VersionStatus.FROZEN]:         'border-emerald-400/60 bg-emerald-50/80 text-emerald-700',
+    [VersionStatus.ARCHIVED]:       'border-gray-300/60 bg-gray-50 text-gray-500',
   };
 
   function fmtSA(plan: import('@/lib/types').Plan): string {
@@ -718,9 +1312,6 @@ function VersionOverviewCard({
         <div className="flex items-center justify-between gap-2 mb-2">
           <div className="flex items-center gap-1.5">
             <span className="text-[10px] font-mono text-muted-foreground">v{version.versionNo}</span>
-            <span className="text-[10px] font-semibold bg-muted text-muted-foreground rounded-full px-1.5 py-0.5">
-              {isActive ? 'Editing' : isFrozen ? 'Frozen' : 'Draft'}
-            </span>
           </div>
           <Select
             value={version.status}
@@ -758,27 +1349,54 @@ function VersionOverviewCard({
         {version.note && <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2">{version.note}</p>}
       </div>
 
-      {/* Metrics: PLANS | PRODUCTS | BENEFITS */}
-      <div className="grid grid-cols-3 divide-x divide-border/40 border-b border-border/40">
-        <div className="px-3 py-2.5 text-center">
-          <p className="text-lg font-black tabular-nums text-foreground">{versionPlans.length}</p>
-          <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">Plans</p>
-        </div>
-        <div className="px-3 py-2.5 text-center">
-          <div className="flex items-center justify-center gap-0.5">
-            <Package className="size-3 text-muted-foreground" />
-            <p className="text-lg font-black tabular-nums text-foreground">{productCount}</p>
+      {/* Metrics: PLANS | GROUPS | LIVES */}
+      {(() => {
+        const vCache = getVersionCache(`${rfqId}-${version.id}`);
+        const groups = vCache?.localGroups ?? [];
+        const totalLives = groups.reduce((s, g) => s + g.lives, 0);
+        const modeLabel = vCache?.groupingMode === 'flat' ? 'Flat' : vCache?.groupingMode === 'age' ? 'Age' : vCache?.groupingMode === 'grade' ? 'Grade' : vCache?.groupingMode === 'custom' ? 'Custom' : '—';
+        return (
+          <div className="grid grid-cols-3 divide-x divide-border/40 border-b border-border/40">
+            <div className="px-3 py-2.5 text-center">
+              <p className="text-lg font-black tabular-nums text-foreground">{versionPlans.length}</p>
+              <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">Plans</p>
+            </div>
+            <div className="px-3 py-2.5 text-center">
+              <p className="text-lg font-black tabular-nums text-foreground">{groups.length || '—'}</p>
+              <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">Groups</p>
+            </div>
+            <div className="px-3 py-2.5 text-center">
+              <p className="text-lg font-black tabular-nums text-foreground">{totalLives || '—'}</p>
+              <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">Lives</p>
+            </div>
           </div>
-          <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">Products</p>
-        </div>
-        <div className="px-3 py-2.5 text-center">
-          <div className="flex items-center justify-center gap-0.5">
-            <Gift className="size-3 text-muted-foreground" />
-            <p className="text-lg font-black tabular-nums text-foreground">{benefitCount}</p>
+        );
+      })()}
+
+      {/* Member groups summary */}
+      {(() => {
+        const vCache = getVersionCache(`${rfqId}-${version.id}`);
+        const groups = vCache?.localGroups ?? [];
+        const modeLabel = vCache?.groupingMode === 'flat' ? 'Flat' : vCache?.groupingMode === 'age' ? 'Age band' : vCache?.groupingMode === 'grade' ? 'Grade' : vCache?.groupingMode === 'custom' ? 'Custom' : null;
+        if (groups.length === 0) return null;
+        return (
+          <div className="px-4 py-2.5 border-b border-border/40">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Member Groups</span>
+              {modeLabel && <span className="text-[9px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-medium">{modeLabel}</span>}
+            </div>
+            <div className="flex flex-col gap-0.5">
+              {groups.slice(0, 4).map(g => (
+                <div key={g.key} className="flex items-center justify-between text-[11px]">
+                  <span className="text-foreground font-medium">{g.name}</span>
+                  <span className="text-muted-foreground tabular-nums">{g.lives} lives</span>
+                </div>
+              ))}
+              {groups.length > 4 && <span className="text-[10px] text-muted-foreground">+{groups.length - 4} more</span>}
+            </div>
           </div>
-          <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">Benefits</p>
-        </div>
-      </div>
+        );
+      })()}
 
       {/* Pricing */}
       <div className="px-4 py-3 border-b border-border/40">
@@ -802,26 +1420,6 @@ function VersionOverviewCard({
         )}
       </div>
 
-      {/* Plans list */}
-      <div className="flex-1">
-        {versionPlans.length === 0 ? (
-          <p className="px-4 py-3 text-[11px] text-muted-foreground italic">No plans yet — open this version to author cover.</p>
-        ) : (
-          <div className="divide-y divide-border/40">
-            {versionPlans.slice(0, 5).map((p) => (
-              <div key={p.planId} className="flex items-center justify-between gap-2 px-4 py-2">
-                <span className="text-[12px] font-medium text-foreground truncate flex-1">{p.name}</span>
-                <span className="text-[9px] font-mono bg-muted border border-border/40 rounded px-1.5 py-0.5 shrink-0 uppercase">{p.planId.slice(-6)}</span>
-                <span className="text-[11px] text-muted-foreground shrink-0">{fmtSA(p)}</span>
-              </div>
-            ))}
-            {versionPlans.length > 5 && (
-              <p className="px-4 py-1.5 text-[10px] text-muted-foreground">+{versionPlans.length - 5} more plans</p>
-            )}
-          </div>
-        )}
-      </div>
-
       {/* Primary actions */}
       <div className="px-4 pt-3 pb-2 flex items-center gap-2 border-t border-border/40">
         <Button size="sm" className="flex-1 gap-1.5 rounded-xl h-9" onClick={onOpen}>
@@ -830,7 +1428,7 @@ function VersionOverviewCard({
         <Button size="icon" variant="outline" className="size-9 rounded-xl shrink-0" title="Duplicate" disabled={isCreating} onClick={onDuplicate}>
           <Copy className="size-3.5" />
         </Button>
-        <Button size="icon" variant="outline" className="size-9 rounded-xl shrink-0 text-destructive/70 hover:text-destructive hover:border-destructive/40" title="Delete">
+        <Button size="icon" variant="outline" className="size-9 rounded-xl shrink-0 text-destructive/70 hover:text-destructive hover:border-destructive/40" title="Delete" onClick={onDelete}>
           <Trash2 className="size-3.5" />
         </Button>
       </div>
@@ -1454,100 +2052,19 @@ function MphSection({ title, badge, children }: { title: string; badge?: string;
   );
 }
 
-// ─── Quote Setup completion registry ─────────────────────────────────────────
-// Module-level, survives re-renders; cleared on page reload.
-
-interface QuoteSetupFields {
-  chain:             'direct' | 'intermediated' | null;
-  salesPerson:       string;
-  servicingRm:       string;
-  intSearch:         string;  // intermediary name/code — required when chain === 'intermediated'
-  productName:       string;
-  schemeType:        string;
-  participationType: string;
-  psd:               string;  // Policy Start Date
-  mphLinked:         boolean; // client/MPH linked or created
-  industryFilled:    boolean; // industry & workforce section filled
-}
-const _quoteSetupMap = new Map<string, QuoteSetupFields>();
-const _quoteSetupListeners = new Set<() => void>();
-function setQuoteSetupField<K extends keyof QuoteSetupFields>(
-  rfqId: string,
-  key: K,
-  value: QuoteSetupFields[K],
-) {
-  const prev = _quoteSetupMap.get(rfqId) ?? {
-    chain: null, salesPerson: '', servicingRm: '', intSearch: '',
-    productName: '', schemeType: '', participationType: '', psd: '',
-    mphLinked: false, industryFilled: false,
-  };
-  _quoteSetupMap.set(rfqId, { ...prev, [key]: value });
-  _quoteSetupListeners.forEach(fn => fn());
-}
-
-/** Bulk-seed a quote setup entry. Guards: only seeds if no prior data exists. */
-function seedQuoteSetupIfEmpty(rfqId: string, fields: Partial<QuoteSetupFields>) {
-  if (_quoteSetupMap.has(rfqId)) return;
-  const defaults: QuoteSetupFields = {
-    chain: null, salesPerson: '', servicingRm: '', intSearch: '',
-    productName: '', schemeType: '', participationType: '', psd: '',
-    mphLinked: false, industryFilled: false,
-  };
-  _quoteSetupMap.set(rfqId, { ...defaults, ...fields });
-  _quoteSetupListeners.forEach(fn => fn());
-}
-
-/**
- * Fill only missing quote-setup fields from seeded bundle data.
- * Existing non-empty user edits are preserved.
- */
-function hydrateQuoteSetupMissing(rfqId: string, fields: Partial<QuoteSetupFields>) {
-  const defaults: QuoteSetupFields = {
-    chain: null, salesPerson: '', servicingRm: '', intSearch: '',
-    productName: '', schemeType: '', participationType: '', psd: '',
-    mphLinked: false, industryFilled: false,
-  };
-  const prev = _quoteSetupMap.get(rfqId) ?? defaults;
-  const next: QuoteSetupFields = {
-    chain: prev.chain ?? fields.chain ?? null,
-    salesPerson: prev.salesPerson.trim() !== '' ? prev.salesPerson : (fields.salesPerson ?? ''),
-    servicingRm: prev.servicingRm.trim() !== '' ? prev.servicingRm : (fields.servicingRm ?? ''),
-    intSearch: prev.intSearch.trim() !== '' ? prev.intSearch : (fields.intSearch ?? ''),
-    productName: prev.productName.trim() !== '' ? prev.productName : (fields.productName ?? ''),
-    schemeType: prev.schemeType.trim() !== '' ? prev.schemeType : (fields.schemeType ?? ''),
-    participationType: prev.participationType.trim() !== '' ? prev.participationType : (fields.participationType ?? ''),
-    psd: prev.psd.trim() !== '' ? prev.psd : (fields.psd ?? ''),
-    mphLinked: prev.mphLinked || (fields.mphLinked ?? false),
-    industryFilled: prev.industryFilled || (fields.industryFilled ?? false),
-  };
-  _quoteSetupMap.set(rfqId, next);
-  _quoteSetupListeners.forEach(fn => fn());
-}
-function useQuoteSetupState(rfqId: string): QuoteSetupFields | undefined {
-  const [, forceUpdate] = React.useReducer((x: number) => x + 1, 0);
-  React.useEffect(() => {
-    _quoteSetupListeners.add(forceUpdate);
-    return () => { _quoteSetupListeners.delete(forceUpdate); };
-  }, [rfqId]);
-  return _quoteSetupMap.get(rfqId);
-}
-function quoteSetupStatus(s: QuoteSetupFields | undefined): 'ok' | 'warn' | undefined {
-  if (!s) return undefined;
-  const anyFilled = s.chain != null || !!s.salesPerson || !!s.servicingRm || !!s.productName || !!s.schemeType || !!s.participationType || !!s.psd || s.mphLinked || s.industryFilled;
-  if (!anyFilled) return undefined;
-  const allFilled =
-    s.mphLinked &&
-    s.chain != null &&
-    s.salesPerson.trim() !== '' &&
-    s.servicingRm.trim() !== '' &&
-    (s.chain !== 'intermediated' || s.intSearch.trim() !== '') &&
-    s.productName !== '' &&
-    s.schemeType !== '' &&
-    s.participationType !== '' &&
-    s.psd !== '' &&
-    s.industryFilled;
-  return allFilled ? 'ok' : 'warn';
-}
+// ─── Quote Setup & Census status — shared stores ─────────────────────────────
+import {
+  setQuoteSetupField,
+  seedQuoteSetupIfEmpty,
+  hydrateQuoteSetupMissing,
+  useQuoteSetupState,
+  quoteSetupStatus,
+  setCensusStatusField,
+  getCensusState,
+  useCensusStatusState,
+  computeCensusStatus,
+} from './quote-status-stores';
+import type { QuoteSetupFields, CensusStatusFields } from './quote-status-stores';
 
 // ─── QuoteSetupMphSection ─────────────────────────────────────────────────────
 
@@ -1590,7 +2107,7 @@ function QuoteSetupMphSection({ rfqId: _rfqId, employerName: _employerName }: { 
     return QUOTE_PARTY_REGISTRY.find(p => p.companyName === _employerName) ?? null;
   }, [_employerName]);
 
-  const [mode, setMode] = React.useState<'idle' | 'new-pending' | 'new-created' | 'linked'>(() => autoLinked ? 'linked' : 'idle');
+  const [mode, setMode] = React.useState<'idle' | 'new-pending' | 'new-created' | 'linked'>(() => autoLinked ? 'linked' : _employerName ? 'new-created' : 'idle');
   const [linkedParty, setLinkedParty] = React.useState<QuotePartyEntry | null>(autoLinked);
   const [query, setQuery] = React.useState('');
   const [dropdownOpen, setDropdownOpen] = React.useState(false);
@@ -1605,12 +2122,18 @@ function QuoteSetupMphSection({ rfqId: _rfqId, employerName: _employerName }: { 
     if (autoLinked && mode === 'idle') {
       setLinkedParty(autoLinked);
       setMode('linked');
+    } else if (!autoLinked && _employerName && mode === 'idle') {
+      setNewName(_employerName);
+      setCreatedRef(`PTY-${Math.floor(2000 + Math.random() * 7000)}`);
+      setMode('new-created');
     }
-  }, [autoLinked]);
+  }, [autoLinked, _employerName]);
 
-  // Simulate entry: auto-link client from bundle
+  // Simulate entry: auto-link client from bundle (skip if already linked/created)
   React.useEffect(() => {
     const handler = (e: Event) => {
+      // Don't overwrite if user already linked or created a client
+      if (mode === 'linked' || mode === 'new-created') return;
       const { bundle } = (e as CustomEvent).detail;
       const name = bundle?.employerName;
       if (!name) return;
@@ -1620,12 +2143,13 @@ function QuoteSetupMphSection({ rfqId: _rfqId, employerName: _employerName }: { 
     };
     window.addEventListener('simulate-quote-setup', handler);
     return () => window.removeEventListener('simulate-quote-setup', handler);
-  }, []);
+  }, [mode]);
 
-  const [newName, setNewName] = React.useState('');
+  const [newName, setNewName] = React.useState(() => (!autoLinked && _employerName) ? _employerName : '');
   const [newGstin, setNewGstin] = React.useState('');
+  const [newLocation, setNewLocation] = React.useState('');
   const [creating, setCreating] = React.useState(false);
-  const [createdRef, setCreatedRef] = React.useState('');
+  const [createdRef, setCreatedRef] = React.useState(() => (!autoLinked && _employerName) ? `PTY-${Math.floor(2000 + Math.random() * 7000)}` : '');
   const inputRef = React.useRef<HTMLInputElement>(null);
 
   const matches = query.length >= 2
@@ -1659,6 +2183,7 @@ function QuoteSetupMphSection({ rfqId: _rfqId, employerName: _employerName }: { 
     setLinkedParty(null);
     setNewName('');
     setNewGstin('');
+    setNewLocation('');
     setCreatedRef('');
     setTimeout(() => inputRef.current?.focus(), 50);
   };
@@ -1825,6 +2350,8 @@ function QuoteSetupMphSection({ rfqId: _rfqId, employerName: _employerName }: { 
   );
 }
 
+// Census status registry imported from ./quote-status-stores
+
 // ─── QuoteCensusRevamp ────────────────────────────────────────────────────────
 
 const SAMPLE_COLUMNS = ['EmpCode', 'FullName', 'DateOfBirth', 'Sex', 'Band', 'CTC', 'City'];
@@ -1833,35 +2360,105 @@ const COL_MAP_DEFAULT: Record<string, string> = {
   'Gender': 'Sex', 'Grade': 'Band', 'Salary': 'CTC',
   'Sum Assured': '— unmapped —', 'Location': 'City',
 };
-const MOCK_CENSUS_MEMBERS = Array.from({ length: 420 }, (_, i) => {
-  const id = i + 1;
-  const grades = ['VP', 'MGR', 'EXEC', 'CXO'];
-  const salaries = [3203676, 1375416, 470520, 4809216, 2437836, 1214556, 651240, 6135828];
-  const cities = ['Chennai', 'Hyderabad', 'Pune', 'Bengaluru'];
-  const ages = [46, 44, 32, 42, 55, 26, 29, 41, 32, 56];
-  const hasIssue = id === 11 || id === 10 || id === 13;
-  return {
-    empId: `TNV${String(id).padStart(4, '0')}`, name: `Employee ${id}`,
-    age: id === 11 ? 0 : ages[id % ages.length], gender: id % 2 === 0 ? 'M' : 'F',
-    grade: grades[id % grades.length], salary: salaries[id % salaries.length],
-    city: cities[id % cities.length], sa: '—', status: hasIssue ? '1 ISSUE' : 'CLEAN',
-  };
-});
+const MOCK_CENSUS_MEMBERS = (() => {
+  // 42 members with diversity to trigger STP / NSTP / Review / Repair lanes
+  const rows: { empId: string; name: string; age: number; gender: string; grade: string; salary: number; city: string; sa: string; status: string }[] = [];
+  const push = (id: number, name: string, age: number, gender: string, grade: string, salary: number, city: string, sa: string, status: string) =>
+    rows.push({ empId: `TNV${String(id).padStart(4, '0')}`, name, age, gender, grade, salary, city, sa, status });
+
+  // ── STP lane (24 members): clean data, standard ages, normal SA ──
+  push(1,  'Arun Sharma',       34, 'M', 'EXEC',  650000,  'Bengaluru', '—', 'CLEAN');
+  push(2,  'Priya Nair',        28, 'F', 'EXEC',  580000,  'Chennai',   '—', 'CLEAN');
+  push(3,  'Rajesh Kumar',      41, 'M', 'MGR',   1250000, 'Hyderabad', '—', 'CLEAN');
+  push(4,  'Suman Devi',        30, 'F', 'EXEC',  520000,  'Pune',      '—', 'CLEAN');
+  push(5,  'Vikram Singh',      37, 'M', 'MGR',   1100000, 'Bengaluru', '—', 'CLEAN');
+  push(6,  'Anjali Reddy',      26, 'F', 'EXEC',  490000,  'Hyderabad', '—', 'CLEAN');
+  push(7,  'Manoj Pillai',      45, 'M', 'VP',    3200000, 'Chennai',   '—', 'CLEAN');
+  push(8,  'Kavitha Iyer',      32, 'F', 'EXEC',  610000,  'Bengaluru', '—', 'CLEAN');
+  push(9,  'Suresh Babu',       39, 'M', 'MGR',   1340000, 'Pune',      '—', 'CLEAN');
+  push(10, 'Divya Menon',       27, 'F', 'EXEC',  470000,  'Chennai',   '—', 'CLEAN');
+  push(11, 'Karthik Rajan',     35, 'M', 'EXEC',  720000,  'Hyderabad', '—', 'CLEAN');
+  push(12, 'Rekha Patel',       29, 'F', 'EXEC',  550000,  'Pune',      '—', 'CLEAN');
+  push(13, 'Ashok Verma',       43, 'M', 'MGR',   1420000, 'Bengaluru', '—', 'CLEAN');
+  push(14, 'Meena Krishnan',    31, 'F', 'EXEC',  590000,  'Chennai',   '—', 'CLEAN');
+  push(15, 'Ravi Shankar',      38, 'M', 'EXEC',  680000,  'Hyderabad', '—', 'CLEAN');
+  push(16, 'Lakshmi Rao',       25, 'F', 'EXEC',  460000,  'Pune',      '—', 'CLEAN');
+  push(17, 'Ganesh Murthy',     40, 'M', 'MGR',   1280000, 'Bengaluru', '—', 'CLEAN');
+  push(18, 'Swetha Hegde',      33, 'F', 'EXEC',  640000,  'Chennai',   '—', 'CLEAN');
+  push(19, 'Naresh Gupta',      36, 'M', 'EXEC',  710000,  'Hyderabad', '—', 'CLEAN');
+  push(20, 'Bhavna Joshi',      28, 'F', 'EXEC',  530000,  'Pune',      '—', 'CLEAN');
+  push(21, 'Prasad Yadav',      42, 'M', 'MGR',   1380000, 'Bengaluru', '—', 'CLEAN');
+  push(22, 'Sneha Kulkarni',    30, 'F', 'EXEC',  570000,  'Chennai',   '—', 'CLEAN');
+  push(23, 'Ramesh Bhat',       44, 'M', 'VP',    2800000, 'Hyderabad', '—', 'CLEAN');
+  push(24, 'Nandini Kamath',    29, 'F', 'EXEC',  510000,  'Pune',      '—', 'CLEAN');
+
+  // ── NSTP lane (8 members): high SA, CXO grade, large salary — needs manual UW ──
+  push(25, 'Ajay Mittal',       52, 'M', 'CXO',  6200000, 'Bengaluru', '5,00,00,000', 'CLEAN');
+  push(26, 'Sunita Agarwal',    48, 'F', 'CXO',  5800000, 'Chennai',   '4,50,00,000', 'CLEAN');
+  push(27, 'Deepak Sinha',      55, 'M', 'VP',   4500000, 'Hyderabad', '3,00,00,000', 'CLEAN');
+  push(28, 'Padma Venkatesh',   50, 'F', 'VP',   4100000, 'Pune',      '3,50,00,000', 'CLEAN');
+  push(29, 'Mohan Kapoor',      58, 'M', 'CXO',  7200000, 'Bengaluru', '6,00,00,000', 'CLEAN');
+  push(30, 'Revathi Subramanian', 53, 'F', 'VP', 3900000, 'Chennai',   '2,75,00,000', 'CLEAN');
+  push(31, 'Sanjay Malhotra',   56, 'M', 'CXO',  6800000, 'Hyderabad', '5,50,00,000', 'CLEAN');
+  push(32, 'Usha Ranganathan',  49, 'F', 'VP',   4300000, 'Pune',      '3,25,00,000', 'CLEAN');
+
+  // ── Review lane (5 members): borderline age, pre-existing conditions flagged ──
+  push(33, 'Balakrishnan T',    62, 'M', 'MGR',   1500000, 'Chennai',   '—', 'REVIEW');
+  push(34, 'Sarojini Devi',     60, 'F', 'MGR',   1350000, 'Bengaluru', '—', 'REVIEW');
+  push(35, 'Gopal Narayan',     19, 'M', 'EXEC',  380000,  'Hyderabad', '—', 'REVIEW');
+  push(36, 'Fatima Begum',      61, 'F', 'VP',    2600000, 'Pune',      '—', 'REVIEW');
+  push(37, 'Ratan Tiwari',      63, 'M', 'MGR',   1450000, 'Chennai',   '—', 'REVIEW');
+
+  // ── Repair lane (5 members): data issues that need fixing ──
+  push(38, 'Employee 38',       0,  'M', 'EXEC',  500000,  'Bengaluru', '—', '1 ISSUE');   // Invalid DOB (age=0)
+  push(39, 'Employee 39',       73, 'M', 'MGR',   1200000, 'Pune',      '—', '1 ISSUE');   // Age out of 18–65
+  push(40, 'Employee 40',       35, '',  'EXEC',  620000,  'Hyderabad', '—', '1 ISSUE');   // Missing gender
+  push(41, 'Duplicate Singh',   34, 'M', 'EXEC',  650000,  'Bengaluru', '—', '1 ISSUE');   // Duplicate of emp 1
+  push(42, 'Salary Error',      29, 'F', 'EXEC',  0,       'Chennai',   '—', '1 ISSUE');   // Invalid salary (0)
+
+  return rows;
+})();
 const CENSUS_ISSUES = [
-  { type: 'Invalid DOB',          empId: 'TNV0011', name: 'Employee 11', dob: '',           age: '—' },
-  { type: 'Duplicate Employee ID', empId: 'TNV0010', name: 'Employee 12', dob: '13/12/1999', age: '26' },
-  { type: 'Age out of 18–65',     empId: 'TNV0013', name: 'Employee 13', dob: '01/06/1953', age: '73' },
+  { type: 'Invalid DOB',           empId: 'TNV0038', name: 'Employee 38',    dob: '',           age: '—' },
+  { type: 'Age out of 18–65',      empId: 'TNV0039', name: 'Employee 39',    dob: '01/06/1953', age: '73' },
+  { type: 'Missing gender',        empId: 'TNV0040', name: 'Employee 40',    dob: '15/03/1991', age: '35' },
+  { type: 'Duplicate Employee ID', empId: 'TNV0041', name: 'Duplicate Singh', dob: '10/08/1992', age: '34' },
+  { type: 'Invalid salary',        empId: 'TNV0042', name: 'Salary Error',   dob: '22/11/1997', age: '29' },
 ];
 
 function QuoteCensusRevamp() {
-  const [censusMode, setCensusMode] = React.useState<'headcount' | 'upload' | null>(null);
-  const [uploadStep, setUploadStep] = React.useState<1|2|3|4>(1);
-  const [totalLives, setTotalLives] = React.useState(0);
-  const [declared, setDeclared] = React.useState(false);
-  const [uploadedFile, setUploadedFile] = React.useState<string | null>(null);
-  const [colMap, setColMap] = React.useState<Record<string, string>>(COL_MAP_DEFAULT);
-  const [excluded, setExcluded] = React.useState(new Set<string>());
-  const [search, setSearch] = React.useState('');
+  const { rfqId } = useParams<{ rfqId: string }>();
+  const { bundle, updateBundle } = useRfqBundle();
+  // Restore state from module-level store (survives tab switches)
+  const stored = getCensusState(rfqId);
+  // Auto-detect census mode from bundle data if not yet set in session
+  const derivedMode = stored.mode ?? (
+    (bundle?.members ?? []).length > 0 ? 'upload' :
+    bundle?.headcountData ? 'headcount' : null
+  );
+  const [censusMode, setCensusMode] = React.useState<'headcount' | 'upload' | null>(derivedMode);
+  const [uploadStep, setUploadStep] = React.useState<1|2|3|4>(stored.uploadStep || ((bundle?.members ?? []).length > 0 ? 4 : 1));
+  const [totalLives, setTotalLives] = React.useState(stored.headcountLives || bundle?.headcountData?.totalLives || 0);
+  const [declared, setDeclared] = React.useState(stored.headcountDeclared || !!bundle?.headcountData);
+
+  // Write census status to module-level registry
+  React.useEffect(() => { setCensusStatusField(rfqId, 'mode', censusMode); }, [rfqId, censusMode]);
+  React.useEffect(() => { setCensusStatusField(rfqId, 'headcountLives', totalLives); }, [rfqId, totalLives]);
+  React.useEffect(() => { setCensusStatusField(rfqId, 'headcountDeclared', declared); }, [rfqId, declared]);
+  React.useEffect(() => { setCensusStatusField(rfqId, 'uploadStep', uploadStep); }, [rfqId, uploadStep]);
+  React.useEffect(() => { setCensusStatusField(rfqId, 'uploadPublished', uploadStep === 4); }, [rfqId, uploadStep]);
+  const [uploadedFile, setUploadedFile] = React.useState<string | null>(stored.uploadedFile);
+  const [colMap, setColMap] = React.useState<Record<string, string>>(() =>
+    Object.keys(stored.colMap).length > 0 ? stored.colMap : COL_MAP_DEFAULT,
+  );
+  const [excluded, setExcluded] = React.useState(() => new Set<string>(stored.excluded));
+  const [search, setSearch] = React.useState(stored.search);
+
+  // Persist all UI fields to module-level store
+  React.useEffect(() => { setCensusStatusField(rfqId, 'uploadedFile', uploadedFile); }, [rfqId, uploadedFile]);
+  React.useEffect(() => { setCensusStatusField(rfqId, 'colMap', colMap); }, [rfqId, colMap]);
+  React.useEffect(() => { setCensusStatusField(rfqId, 'excluded', [...excluded]); }, [rfqId, excluded]);
+  React.useEffect(() => { setCensusStatusField(rfqId, 'search', search); }, [rfqId, search]);
 
   const clsLabel = totalLives >= 500 ? 'Large Clients · >500 Lives' : totalLives >= 100 ? 'Mid Corporate · 100–500 Lives' : 'SME · <100 Lives';
   const clsCls = totalLives >= 500 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : totalLives >= 100 ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-blue-50 text-blue-700 border-blue-200';
@@ -1886,7 +2483,15 @@ function QuoteCensusRevamp() {
             bullets: ['Per-member premium', 'Unlocks age-band & salary-multiple SA', 'Best for issuance-ready quotes'] },
         ]).map(({ key, icon: Icon, title, sub, bullets }) => (
           <button key={key} type="button"
-            onClick={() => { setCensusMode(key); if (key === 'upload') setUploadStep(1); }}
+            onClick={() => {
+              setCensusMode(key);
+              if (key === 'upload') {
+                setUploadStep(1);
+                setTotalLives(0);
+                setDeclared(false);
+                updateBundle({ headcountData: undefined });
+              }
+            }}
             className={cn('relative rounded-xl border px-4 py-4 text-left flex flex-col gap-3 transition-colors',
               censusMode === key ? 'border-foreground/30 bg-muted/20' : 'border-border bg-card hover:bg-muted/10')}>
             {censusMode === key && (
@@ -1928,16 +2533,16 @@ function QuoteCensusRevamp() {
               <input type="number" min={0} value={totalLives || ''} onChange={e => setTotalLives(Number(e.target.value))}
                 className="h-10 rounded-md border border-input bg-background px-3 text-right text-sm font-semibold tabular-nums focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50" />
             </div>
-          </div>
-          {totalLives > 0 && (
-            <div className="rounded-lg border border-border bg-muted/5 px-4 py-3 flex items-center justify-between gap-4">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground shrink-0">Enterprise Classification</span>
-              <div className="flex flex-col items-end gap-1">
-                <span className={cn('text-xs font-semibold px-3 py-1 rounded-full border', clsCls)}>{clsLabel}</span>
-                <p className="text-[10px] text-muted-foreground">Bands: &lt;100 = SME · 100–500 = Mid Corporate · &gt;500 = Large Clients</p>
+            {totalLives > 0 && (
+              <div className="flex flex-col gap-1.5 col-span-2">
+                <label className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Enterprise Classification</label>
+                <div className="h-10 rounded-md border border-input bg-background px-3 flex items-center justify-between">
+                  <span className={cn('text-xs font-semibold px-2.5 py-0.5 rounded-full border', clsCls)}>{clsLabel}</span>
+                  <p className="text-[10px] text-muted-foreground">&lt;100 SME · 100–500 Mid · &gt;500 Large</p>
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
           <label className="flex items-center gap-2.5 cursor-pointer select-none">
             <input type="checkbox" checked={declared} onChange={e => setDeclared(e.target.checked)} className="size-4 rounded border-input accent-primary" />
             <span className="text-sm text-foreground">Client declares that headcount above is accurate.</span>
@@ -1981,7 +2586,7 @@ function QuoteCensusRevamp() {
                 <Upload className="size-3.5" /> Choose CSV / XLSX
               </Button>
               <p className="text-xs text-muted-foreground">— or use a sample —</p>
-              {[{ label: 'Sample: TechNova (420, no SA col)', file: 'technova_420.csv' }, { label: 'Sample: Meridian (1,800 + SA col)', file: 'meridian_1800.csv' }].map(s => (
+              {[{ label: 'Sample: TechNova (42, no SA col)', file: 'technova_42.csv' }, { label: 'Sample: Meridian (50 + SA col)', file: 'meridian_50.csv' }].map(s => (
                 <Button key={s.file} variant="outline" className="w-full max-w-xs rounded-full"
                   onClick={() => { setUploadedFile(s.file); setUploadStep(2); }}>
                   {s.label}
@@ -2088,7 +2693,28 @@ function QuoteCensusRevamp() {
                 );
               })}
               <div className="flex gap-2">
-                <Button onClick={() => setUploadStep(4)}>Publish</Button>
+                <Button onClick={async () => {
+                  setUploadStep(4);
+                  const mems = MOCK_CENSUS_MEMBERS.map((m) => ({
+                    memberNumber: m.empId, rfqId, name: m.name, dateOfBirth: `${new Date().getFullYear() - m.age}-01-15`,
+                    gender: m.gender === 'M' ? 'M' as const : 'F' as const, grade: m.grade, location: m.city, salary: m.salary,
+                    sumAssured: m.salary * 3, coverages: [] as never[],
+                  }));
+                  const summary = { totalLives: mems.length, quality: { trafficLight: CensusQuality.G } };
+                  const gradeMap = new Map<string, { lives: number; totalSalary: number; totalSA: number }>();
+                  mems.forEach(m => {
+                    const cur = gradeMap.get(m.grade) ?? { lives: 0, totalSalary: 0, totalSA: 0 };
+                    gradeMap.set(m.grade, { lives: cur.lives + 1, totalSalary: cur.totalSalary + m.salary, totalSA: cur.totalSA + m.sumAssured });
+                  });
+                  const grades = Array.from(gradeMap.entries()).map(([grade, d]) => ({
+                    grade, lives: d.lives, avgSalary: Math.round(d.totalSalary / d.lives), avgSumAssured: Math.round(d.totalSA / d.lives),
+                  }));
+                  const hd = { totalLives: mems.length, grades };
+                  try { await bulkImportMembers(rfqId, mems); } catch (e) { console.error('bulkImport failed', e); }
+                  try { await updateCensusSummary(rfqId, summary); } catch (e) { console.error('censusSummary failed', e); }
+                  try { await updateHeadcount(rfqId, hd); } catch (e) { console.error('headcount failed', e); }
+                  updateBundle({ members: mems, censusSummary: summary, headcountData: hd });
+                }}>Publish</Button>
                 <Button variant="ghost" onClick={() => setUploadStep(2)}>Back</Button>
               </div>
             </div>
@@ -2152,20 +2778,40 @@ function QuoteCensusRevamp() {
   );
 }
 
+// ─── Module-level field value cache (persists across tab switches) ────────────
+// Survives unmount/remount; cleared only on full page reload.
+const _fieldCache = new Map<string, Record<string, unknown>>();
+function cacheField(rfqId: string, key: string, value: unknown) {
+  const prev = _fieldCache.get(rfqId) ?? {};
+  _fieldCache.set(rfqId, { ...prev, [key]: value });
+}
+function cached<T>(rfqId: string, key: string): T | undefined {
+  return _fieldCache.get(rfqId)?.[key] as T | undefined;
+}
+
 // ─── QuoteSetupPolicySection ──────────────────────────────────────────────────
 
 function QuoteSetupPolicySection() {
   const { rfqId } = useParams<{ rfqId: string }>();
   const { bundle } = useRfqBundle();
   const seededBundle = bundle as (RfqBundle & { productName?: string; policyTerm?: string }) | null;
-  const [productType, setProductType] = React.useState('GTL');
-  const [productName, setProductName] = React.useState(seededBundle?.productName ?? 'GTL_STANDARD');
+  const [productType, setProductType] = React.useState(() => cached<string>(rfqId, 'productType') ?? 'GTL');
+  const [productName, setProductName] = React.useState(() => cached<string>(rfqId, 'productName') ?? seededBundle?.productName ?? 'GTL_STANDARD');
   const [rtc, setRtc] = React.useState('GTL');
-  const [schemeType, setSchemeType] = React.useState(bundle?.schemeType ?? 'EMPLOYER_OBLIGATORY');
-  const [participationType, setParticipationType] = React.useState(bundle?.participationType ?? 'COMPULSORY');
-  const [businessType, setBusinessType] = React.useState(bundle?.businessType ?? 'NEW');
-  const [psd, setPsd] = React.useState(bundle?.effectiveDate ?? '');
-  const [policyTerm, setPolicyTerm] = React.useState(seededBundle?.policyTerm ?? '1 year');
+  const [schemeType, setSchemeType] = React.useState(() => cached<string>(rfqId, 'schemeType') ?? bundle?.schemeType ?? 'EMPLOYER_OBLIGATORY');
+  const [participationType, setParticipationType] = React.useState(() => cached<string>(rfqId, 'participationType') ?? bundle?.participationType ?? 'COMPULSORY');
+  const [businessType, setBusinessType] = React.useState(() => cached<string>(rfqId, 'businessType') ?? bundle?.businessType ?? 'NEW');
+  const [psd, setPsd] = React.useState(() => cached<string>(rfqId, 'psd') ?? bundle?.effectiveDate ?? '');
+  const [policyTerm, setPolicyTerm] = React.useState(() => cached<string>(rfqId, 'policyTerm') ?? seededBundle?.policyTerm ?? '1 year');
+
+  // Persist to cache on every change
+  React.useEffect(() => { cacheField(rfqId, 'productType', productType); }, [rfqId, productType]);
+  React.useEffect(() => { cacheField(rfqId, 'productName', productName); }, [rfqId, productName]);
+  React.useEffect(() => { cacheField(rfqId, 'schemeType', schemeType); }, [rfqId, schemeType]);
+  React.useEffect(() => { cacheField(rfqId, 'participationType', participationType); }, [rfqId, participationType]);
+  React.useEffect(() => { cacheField(rfqId, 'businessType', businessType); }, [rfqId, businessType]);
+  React.useEffect(() => { cacheField(rfqId, 'psd', psd); }, [rfqId, psd]);
+  React.useEffect(() => { cacheField(rfqId, 'policyTerm', policyTerm); }, [rfqId, policyTerm]);
 
   // Write to registry on every change
   React.useEffect(() => { setQuoteSetupField(rfqId, 'productName', productName); }, [rfqId, productName]);
@@ -2177,17 +2823,21 @@ function QuoteSetupPolicySection() {
   React.useEffect(() => {
     const handler = (e: Event) => {
       const { bundle: b } = (e as CustomEvent).detail;
-      setProductType('GTL');
-      setProductName('GTL_STANDARD');
-      setSchemeType(b?.schemeType ?? 'EMPLOYER_OBLIGATORY');
-      setParticipationType(b?.participationType ?? 'COMPULSORY');
-      setBusinessType(b?.businessType ?? 'NEW');
-      setPsd(b?.effectiveDate ?? '2026-08-01');
-      setPolicyTerm('1 year');
+      setProductType('GTL');              cacheField(rfqId, 'productType', 'GTL');
+      setProductName('GTL_STANDARD');     cacheField(rfqId, 'productName', 'GTL_STANDARD');
+      const st = b?.schemeType ?? 'EMPLOYER_OBLIGATORY';
+      setSchemeType(st);                  cacheField(rfqId, 'schemeType', st);
+      const pt = b?.participationType ?? 'COMPULSORY';
+      setParticipationType(pt);           cacheField(rfqId, 'participationType', pt);
+      const bt = b?.businessType ?? 'NEW';
+      setBusinessType(bt);                cacheField(rfqId, 'businessType', bt);
+      const date = b?.effectiveDate ?? '2026-08-01';
+      setPsd(date);                       cacheField(rfqId, 'psd', date);
+      setPolicyTerm('1 year');            cacheField(rfqId, 'policyTerm', '1 year');
     };
     window.addEventListener('simulate-quote-setup', handler);
     return () => window.removeEventListener('simulate-quote-setup', handler);
-  }, []);
+  }, [rfqId]);
 
   // Auto-compute policy end date: PSD + 12 months - 1 day
   const ped = React.useMemo(() => {
@@ -2322,6 +2972,21 @@ const INTERMEDIARY_REGISTRY = [
 ];
 type IntermediaryEntry = typeof INTERMEDIARY_REGISTRY[0];
 
+const EMPLOYEE_REGISTRY = [
+  { empId: 'EMP-10231', name: 'Priya Sharma',    designation: 'Senior Sales Manager',   department: 'Sales',          city: 'Mumbai'    },
+  { empId: 'EMP-10455', name: 'Ankit Verma',     designation: 'Relationship Manager',    department: 'Servicing',      city: 'Delhi'     },
+  { empId: 'EMP-10102', name: 'Rahul Kapoor',    designation: 'Lead Underwriter',        department: 'Underwriting',   city: 'Mumbai'    },
+  { empId: 'EMP-10389', name: 'Sneha Iyer',      designation: 'Sales Executive',         department: 'Sales',          city: 'Bengaluru' },
+  { empId: 'EMP-10540', name: 'Deepak Menon',    designation: 'Senior RM',               department: 'Servicing',      city: 'Chennai'   },
+  { empId: 'EMP-10672', name: 'Ritu Agarwal',    designation: 'Regional Sales Head',     department: 'Sales',          city: 'Delhi'     },
+  { empId: 'EMP-10718', name: 'Karan Malhotra',  designation: 'Sales Manager',           department: 'Sales',          city: 'Hyderabad' },
+  { empId: 'EMP-10803', name: 'Meera Nair',      designation: 'Relationship Manager',    department: 'Servicing',      city: 'Mumbai'    },
+  { empId: 'EMP-10295', name: 'Vikram Singh',    designation: 'Sales Executive',         department: 'Sales',          city: 'Pune'      },
+  { empId: 'EMP-10961', name: 'Pooja Deshmukh',  designation: 'Senior RM',               department: 'Servicing',      city: 'Pune'      },
+  { empId: 'EMP-10147', name: 'Arjun Reddy',     designation: 'Sales Manager',           department: 'Sales',          city: 'Hyderabad' },
+  { empId: 'EMP-10588', name: 'Nisha Gupta',     designation: 'Relationship Manager',    department: 'Servicing',      city: 'Bengaluru' },
+];
+
 function QuoteSetupIntermediarySection() {
   const { rfqId } = useParams<{ rfqId: string }>();
   const { bundle } = useRfqBundle();
@@ -2336,9 +3001,9 @@ function QuoteSetupIntermediarySection() {
     return INTERMEDIARY_REGISTRY.find(p => p.name === bundle.brokerName) ?? null;
   }, [bundle?.brokerName]);
 
-  const [chain, setChain] = React.useState<'direct' | 'intermediated' | null>(seededChain);
+  const [chain, setChain] = React.useState<'direct' | 'intermediated' | null>(() => cached<'direct' | 'intermediated' | null>(rfqId, 'chain') ?? seededChain);
   const [intMode, setIntMode] = React.useState<'idle' | 'new-pending' | 'new-created' | 'linked'>(() =>
-    seededChain === 'intermediated' && autoLinkedInt ? 'linked' : (seededChain === 'intermediated' && bundle?.brokerName ? 'linked' : 'idle')
+    cached<string>(rfqId, 'intMode') as any ?? (seededChain === 'intermediated' && autoLinkedInt ? 'linked' : (seededChain === 'intermediated' && bundle?.brokerName ? 'linked' : 'idle'))
   );
   const [linkedInt, setLinkedInt] = React.useState<IntermediaryEntry | null>(autoLinkedInt);
   const [intType, setIntType] = React.useState(autoLinkedInt?.type ?? 'Broker');
@@ -2351,10 +3016,14 @@ function QuoteSetupIntermediarySection() {
   const [intCreatedRef, setIntCreatedRef] = React.useState('');
   const intInputRef = React.useRef<HTMLInputElement>(null);
 
-  const [salesPerson, setSalesPerson] = React.useState(bundle?.salesOwner?.name ?? '');
-  const [servicingRm, setServicingRm] = React.useState(
-    (bundle as (RfqBundle & { servicingRmName?: string }) | null)?.servicingRmName ?? ''
+  const [salesPerson, setSalesPerson] = React.useState(() => cached<string>(rfqId, 'salesPerson') ?? bundle?.salesOwner?.name ?? '');
+  const [servicingRm, setServicingRm] = React.useState(() =>
+    cached<string>(rfqId, 'servicingRm') ?? (bundle as (RfqBundle & { servicingRmName?: string }) | null)?.servicingRmName ?? ''
   );
+  const [salesQuery, setSalesQuery] = React.useState('');
+  const [rmQuery, setRmQuery] = React.useState('');
+  const [salesDropdownOpen, setSalesDropdownOpen] = React.useState(false);
+  const [rmDropdownOpen, setRmDropdownOpen] = React.useState(false);
 
   // Simulate entry: auto-fill intermediary from bundle
   React.useEffect(() => {
@@ -2364,16 +3033,19 @@ function QuoteSetupIntermediarySection() {
       // Chain
       if (b.brokerName) {
         setChain('intermediated');
+        cacheField(rfqId, 'chain', 'intermediated');
         const match = INTERMEDIARY_REGISTRY.find(p => p.name === b.brokerName);
-        if (match) { setLinkedInt(match); setIntType(match.type); setIntCode(match.imdCode); setIntMode('linked'); }
-        else { setNewIntName(b.brokerName); setIntMode('new-pending'); }
+        if (match) { setLinkedInt(match); setIntType(match.type); setIntCode(match.imdCode); setIntMode('linked'); cacheField(rfqId, 'intMode', 'linked'); }
+        else { setNewIntName(b.brokerName); setIntMode('new-pending'); cacheField(rfqId, 'intMode', 'new-pending'); }
       } else {
         setChain('direct');
+        cacheField(rfqId, 'chain', 'direct');
       }
       // Team
-      if (b.salesOwner?.name) setSalesPerson(b.salesOwner.name);
-      else setSalesPerson('Priya Sharma (EMP-10231)');
+      if (b.salesOwner?.name) { setSalesPerson(b.salesOwner.name); cacheField(rfqId, 'salesPerson', b.salesOwner.name); }
+      else { setSalesPerson('Priya Sharma (EMP-10231)'); cacheField(rfqId, 'salesPerson', 'Priya Sharma (EMP-10231)'); }
       setServicingRm('Ankit Verma (EMP-10455)');
+      cacheField(rfqId, 'servicingRm', 'Ankit Verma (EMP-10455)');
     };
     window.addEventListener('simulate-quote-setup', handler);
     return () => window.removeEventListener('simulate-quote-setup', handler);
@@ -2653,19 +3325,101 @@ function QuoteSetupIntermediarySection() {
             <div className="flex flex-col gap-1.5">
               <label className={labelCls}>Sales Person <span className="text-destructive">*</span></label>
               <div className="relative">
-                <User className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-                <input type="text" value={salesPerson} onChange={e => setSalesPerson(e.target.value)}
-                  placeholder="Search by employee ID or name (e.g. EMP-10231 or Priya)"
-                  className={cn(inputCls, 'pl-8')} />
+                <User className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none z-10" />
+                {salesPerson ? (
+                  <div className="flex items-center justify-between h-9 rounded-md border border-input bg-muted/30 pl-8 pr-2 text-sm text-foreground">
+                    <span className="truncate">{salesPerson}</span>
+                    <button type="button" onClick={() => { setSalesPerson(''); setSalesQuery(''); setTimeout(() => setSalesDropdownOpen(true), 50); }}
+                      className="size-5 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0 cursor-pointer">
+                      <X className="size-3" />
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <input type="text" value={salesQuery} onChange={e => { setSalesQuery(e.target.value); setSalesDropdownOpen(true); }}
+                      onFocus={() => setSalesDropdownOpen(true)}
+                      onBlur={() => setTimeout(() => setSalesDropdownOpen(false), 200)}
+                      placeholder="Search by employee ID or name (e.g. EMP-10231 or Priya)"
+                      className={cn(inputCls, 'pl-8')} />
+                    {salesDropdownOpen && (() => {
+                      const q = salesQuery.toLowerCase();
+                      const filtered = q.length >= 1
+                        ? EMPLOYEE_REGISTRY.filter(e => e.name.toLowerCase().includes(q) || e.empId.toLowerCase().includes(q)).slice(0, 6)
+                        : EMPLOYEE_REGISTRY.slice(0, 6);
+                      return (
+                        <div className="absolute left-0 right-0 top-full mt-1 z-50 rounded-md border border-border bg-popover shadow-md overflow-hidden">
+                          {filtered.length === 0 ? (
+                            <p className="px-3 py-2 text-xs text-muted-foreground">No employees found</p>
+                          ) : filtered.map(emp => (
+                            <button key={emp.empId} type="button"
+                              onMouseDown={e => e.preventDefault()}
+                              onClick={() => { setSalesPerson(`${emp.name} (${emp.empId})`); setSalesQuery(''); setSalesDropdownOpen(false); }}
+                              className="w-full px-3 py-2 flex items-center gap-3 hover:bg-accent text-left transition-colors cursor-pointer">
+                              <div className="size-7 rounded-full bg-muted flex items-center justify-center shrink-0">
+                                <User className="size-3.5 text-muted-foreground" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-foreground truncate">{emp.name}</p>
+                                <p className="text-[11px] text-muted-foreground truncate">{emp.designation} · {emp.department} · {emp.city}</p>
+                              </div>
+                              <span className="text-[10px] font-mono text-muted-foreground shrink-0">{emp.empId}</span>
+                            </button>
+                          ))}
+                        </div>
+                      );
+                    })()}
+                  </>
+                )}
               </div>
             </div>
             <div className="flex flex-col gap-1.5">
               <label className={labelCls}>Servicing RM <span className="text-destructive">*</span></label>
               <div className="relative">
-                <User className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-                <input type="text" value={servicingRm} onChange={e => setServicingRm(e.target.value)}
-                  placeholder="Search by employee ID or name (e.g. EMP-10231 or Priya)"
-                  className={cn(inputCls, 'pl-8')} />
+                <User className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none z-10" />
+                {servicingRm ? (
+                  <div className="flex items-center justify-between h-9 rounded-md border border-input bg-muted/30 pl-8 pr-2 text-sm text-foreground">
+                    <span className="truncate">{servicingRm}</span>
+                    <button type="button" onClick={() => { setServicingRm(''); setRmQuery(''); setTimeout(() => setRmDropdownOpen(true), 50); }}
+                      className="size-5 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0 cursor-pointer">
+                      <X className="size-3" />
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <input type="text" value={rmQuery} onChange={e => { setRmQuery(e.target.value); setRmDropdownOpen(true); }}
+                      onFocus={() => setRmDropdownOpen(true)}
+                      onBlur={() => setTimeout(() => setRmDropdownOpen(false), 200)}
+                      placeholder="Search by employee ID or name (e.g. EMP-10231 or Priya)"
+                      className={cn(inputCls, 'pl-8')} />
+                    {rmDropdownOpen && (() => {
+                      const q = rmQuery.toLowerCase();
+                      const filtered = q.length >= 1
+                        ? EMPLOYEE_REGISTRY.filter(e => e.name.toLowerCase().includes(q) || e.empId.toLowerCase().includes(q)).slice(0, 6)
+                        : EMPLOYEE_REGISTRY.slice(0, 6);
+                      return (
+                        <div className="absolute left-0 right-0 top-full mt-1 z-50 rounded-md border border-border bg-popover shadow-md overflow-hidden">
+                          {filtered.length === 0 ? (
+                            <p className="px-3 py-2 text-xs text-muted-foreground">No employees found</p>
+                          ) : filtered.map(emp => (
+                            <button key={emp.empId} type="button"
+                              onMouseDown={e => e.preventDefault()}
+                              onClick={() => { setServicingRm(`${emp.name} (${emp.empId})`); setRmQuery(''); setRmDropdownOpen(false); }}
+                              className="w-full px-3 py-2 flex items-center gap-3 hover:bg-accent text-left transition-colors cursor-pointer">
+                              <div className="size-7 rounded-full bg-muted flex items-center justify-center shrink-0">
+                                <User className="size-3.5 text-muted-foreground" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-foreground truncate">{emp.name}</p>
+                                <p className="text-[11px] text-muted-foreground truncate">{emp.designation} · {emp.department} · {emp.city}</p>
+                              </div>
+                              <span className="text-[10px] font-mono text-muted-foreground shrink-0">{emp.empId}</span>
+                            </button>
+                          ))}
+                        </div>
+                      );
+                    })()}
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -3541,12 +4295,12 @@ function QuoteSetupIndustrySection() {
   if (!bundle) return null;
 
   const seed = bundle.mphProfile;
-  const [industry,       setIndustry]       = useState(seed?.industry ?? bundle.industry ?? '');
-  const [lives,          setLivesRaw]       = useState<string>(String(seed?.lives ?? bundle.censusSummary?.totalLives ?? ''));
-  const [whiteCollarPct, setWhiteCollarPct] = useState<number>(seed?.whiteCollarPct ?? 100);
-  const [zones,          setZonesRaw]       = useState<string>(String(seed?.zones ?? 1));
-  const [hazardClass,    setHazardClass]    = useState<HazardClass>(seed?.hazardClass ?? 'LOW');
-  const [hazardousRoles, setHazardousRoles] = useState<boolean>(seed?.hazardousRoles ?? false);
+  const [industry,       setIndustry]       = useState(() => cached<string>(rfqId, 'industry') ?? seed?.industry ?? bundle.industry ?? '');
+  const [lives,          setLivesRaw]       = useState<string>(() => cached<string>(rfqId, 'indLives') ?? String(seed?.lives ?? bundle.censusSummary?.totalLives ?? ''));
+  const [whiteCollarPct, setWhiteCollarPct] = useState<number>(() => cached<number>(rfqId, 'whiteCollarPct') ?? seed?.whiteCollarPct ?? 100);
+  const [zones,          setZonesRaw]       = useState<string>(() => cached<string>(rfqId, 'zones') ?? String(seed?.zones ?? 1));
+  const [hazardClass,    setHazardClass]    = useState<HazardClass>(() => cached<HazardClass>(rfqId, 'hazardClass') ?? seed?.hazardClass ?? 'LOW');
+  const [hazardousRoles, setHazardousRoles] = useState<boolean>(() => cached<boolean>(rfqId, 'hazardousRoles') ?? seed?.hazardousRoles ?? false);
   const [saving,         setSaving]         = useState(false);
 
   // Write industry filled status to quote-setup registry
@@ -3558,29 +4312,30 @@ function QuoteSetupIndustrySection() {
   // Simulate entry: fill industry from bundle
   React.useEffect(() => {
     const INDUSTRY_MAP: Record<string, { ind: string; lives: number; wc: number; hz: HazardClass }> = {
-      'Atlas Infrastructure Ltd':      { ind: 'Infrastructure & Construction', lives: 1240, wc: 35, hz: 'HIGH' },
+      'Atlas Infrastructure Ltd':      { ind: 'Real Estate & Construction', lives: 1240, wc: 35, hz: 'HIGH' },
       'Meridian Pharma India Ltd':     { ind: 'Pharma & Healthcare', lives: 860, wc: 72, hz: 'LOW' },
-      'Pinnacle Freight Corp':         { ind: 'Logistics & Transportation', lives: 520, wc: 40, hz: 'MEDIUM' },
-      'Novus Retail Pvt Ltd':          { ind: 'Retail & Consumer Goods', lives: 310, wc: 85, hz: 'LOW' },
-      'Vertex Steelworks Pvt Ltd':     { ind: 'Steel & Heavy Manufacturing', lives: 2100, wc: 25, hz: 'HIGH' },
-      'TechNova Systems India Ltd':    { ind: 'Information Technology', lives: 450, wc: 95, hz: 'LOW' },
+      'Pinnacle Freight Corp':         { ind: 'Logistics & Transport', lives: 520, wc: 40, hz: 'MEDIUM' },
+      'Novus Retail Pvt Ltd':          { ind: 'Retail & E-commerce', lives: 310, wc: 85, hz: 'LOW' },
+      'Vertex Steelworks Pvt Ltd':     { ind: 'Manufacturing', lives: 2100, wc: 25, hz: 'HIGH' },
+      'TechNova Systems India Ltd':    { ind: 'IT / ITES', lives: 42, wc: 95, hz: 'LOW' },
     };
     const handler = (e: Event) => {
       const { bundle: b } = (e as CustomEvent).detail;
       const mapped = INDUSTRY_MAP[b?.employerName ?? ''];
       if (mapped) {
-        setIndustry(mapped.ind);
-        setLivesRaw(String(mapped.lives));
-        setWhiteCollarPct(mapped.wc);
-        setHazardClass(mapped.hz);
-        setHazardousRoles(mapped.hz === 'HIGH' || mapped.hz === 'SPECIAL');
-        setZonesRaw(mapped.lives > 1000 ? '3' : mapped.lives > 500 ? '2' : '1');
+        setIndustry(mapped.ind);          cacheField(rfqId, 'industry', mapped.ind);
+        setLivesRaw(String(mapped.lives)); cacheField(rfqId, 'indLives', String(mapped.lives));
+        setWhiteCollarPct(mapped.wc);     cacheField(rfqId, 'whiteCollarPct', mapped.wc);
+        setHazardClass(mapped.hz);        cacheField(rfqId, 'hazardClass', mapped.hz);
+        setHazardousRoles(mapped.hz === 'HIGH' || mapped.hz === 'SPECIAL'); cacheField(rfqId, 'hazardousRoles', mapped.hz === 'HIGH' || mapped.hz === 'SPECIAL');
+        const z = mapped.lives > 1000 ? '3' : mapped.lives > 500 ? '2' : '1';
+        setZonesRaw(z); cacheField(rfqId, 'zones', z);
       } else {
-        setIndustry('Manufacturing');
-        setLivesRaw('500');
-        setWhiteCollarPct(60);
-        setHazardClass('MEDIUM');
-        setZonesRaw('2');
+        setIndustry('Manufacturing');      cacheField(rfqId, 'industry', 'Manufacturing');
+        setLivesRaw('500');                cacheField(rfqId, 'indLives', '500');
+        setWhiteCollarPct(60);             cacheField(rfqId, 'whiteCollarPct', 60);
+        setHazardClass('MEDIUM');          cacheField(rfqId, 'hazardClass', 'MEDIUM');
+        setZonesRaw('2');                  cacheField(rfqId, 'zones', '2');
       }
     };
     window.addEventListener('simulate-quote-setup', handler);
@@ -3701,39 +4456,42 @@ function QuoteSetupIndustrySection() {
           />
         </div>
 
-        {/* Enterprise Classification — full width */}
-        <div className="col-span-2">
+        {/* Enterprise Classification + Hazard Class — side by side */}
+        <div>
           <label className={labelCls}>Enterprise classification</label>
-          <div className={`h-9 rounded-md border px-3 flex items-center justify-between text-sm ${segmentColor}`}>
-            <span className="font-semibold">{segmentLabel}</span>
-            <span className="text-[11px] opacity-80 tabular-nums">{segmentLivesHint}</span>
-          </div>
-          <p className="text-[11px] text-muted-foreground mt-1">
-            Auto-derived from lives — &lt;100 SME · 100–500 Mid Corporate · &gt;500 Large Clients.
-          </p>
+          <Select value={segmentBand} onValueChange={() => {}}>
+            <SelectTrigger className="h-9 text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="SME">SME (&lt;100 Lives)</SelectItem>
+              <SelectItem value="MID_CORPORATE">Mid Corporate (100–500 Lives)</SelectItem>
+              <SelectItem value="CORPORATE">Large Clients (&gt;500 Lives)</SelectItem>
+            </SelectContent>
+          </Select>
+          <p className="text-[10px] text-muted-foreground mt-1">Auto-derived from lives</p>
         </div>
-      </div>
 
-      {/* Sector Hazard Class */}
-      <div>
-        <label className={labelCls}>Sector hazard class</label>
-        <Select value={hazardClass} onValueChange={(v) => { setHazardClass(v as HazardClass); handleBlurSave(); }}>
-          <SelectTrigger className="h-9 text-sm">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {HAZARD_OPTIONS.map(({ value, label, hint }) => (
-              <SelectItem key={value} value={value}>
-                {label}{hint ? ` — ${hint}` : ''}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {highBump && (
-          <p className="text-[11px] font-semibold text-amber-700 uppercase tracking-wide mt-1">
-            HIGH / SPECIAL auto-bump the case to a senior referral band.
-          </p>
-        )}
+        <div>
+          <label className={labelCls}>Sector hazard class</label>
+          <Select value={hazardClass} onValueChange={(v) => { setHazardClass(v as HazardClass); handleBlurSave(); }}>
+            <SelectTrigger className="h-9 text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {HAZARD_OPTIONS.map(({ value, label, hint }) => (
+                <SelectItem key={value} value={value}>
+                  {label}{hint ? ` — ${hint}` : ''}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {highBump && (
+            <p className="text-[10px] font-semibold text-amber-700 uppercase tracking-wide mt-1">
+              HIGH / SPECIAL → senior referral band
+            </p>
+          )}
+        </div>
       </div>
 
       {/* Hazardous roles */}
@@ -6219,8 +6977,8 @@ function DocumentsTab() {
 
 // ─── DealCockpitTab ─────────────────────────────────────────────────────────
 
-function DealCockpitTab({ onSwitchTab }: { onSwitchTab: (tab: 'versions' | 'mph' | 'quote-info' | 'headcount' | 'census', edit?: boolean) => void }) {
-  const { bundle } = useRfqBundle();
+function DealCockpitTab({ onSwitchTab }: { onSwitchTab: (tab: 'versions' | 'mph' | 'quote-info' | 'headcount' | 'census' | 'quote-setup' | 'documents' | 'negotiation', edit?: boolean) => void }) {
+  const { bundle, updateBundle } = useRfqBundle();
   const router = useRouter();
 
   const base = `/rfqs/${bundle.rfqId}`;
@@ -6329,9 +7087,11 @@ function DealCockpitTab({ onSwitchTab }: { onSwitchTab: (tab: 'versions' | 'mph'
 
   const verStatusLabel: Partial<Record<VersionStatus, string>> = {
     [VersionStatus.DRAFT]: 'Draft',
-    [VersionStatus.SHARED]: 'Shared',
-    [VersionStatus.SELECTED]: 'Selected',
-    [VersionStatus.FROZEN]: 'Frozen',
+    [VersionStatus.SHARED]: 'Sent',
+    [VersionStatus.SENT_TO_CLIENT]: 'Sent',
+    [VersionStatus.SUBMITTED]: 'Sent',
+    [VersionStatus.SELECTED]: 'Accepted',
+    [VersionStatus.FROZEN]: 'Finalized',
     [VersionStatus.ARCHIVED]: 'Archived',
   };
   const verAccentClass: Partial<Record<VersionStatus, string>> = {
@@ -6415,37 +7175,168 @@ function DealCockpitTab({ onSwitchTab }: { onSwitchTab: (tab: 'versions' | 'mph'
   return (
     <div className="flex flex-col gap-4">
 
-      {/* ── Section 1: Pending Actions ──────────────────────────────────── */}
-      {pendingActions.length > 0 && (
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold text-foreground">Pending Actions</h3>
-            <span className="inline-flex items-center justify-center min-w-[1rem] h-4 px-1 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold">
-              {pendingActions.length}
-            </span>
-          </div>
-          <div className="grid grid-cols-5 gap-3">
-            {pendingActions.map((action) => (
-              <div key={action.tab} className="rounded-xl border border-border bg-card px-3 py-3 flex flex-col gap-2.5 cursor-pointer hover:bg-accent/40 hover:border-border/80 transition-colors" onClick={() => action.onAction()}>
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded border border-transparent bg-secondary text-secondary-foreground shrink-0">{action.tabLabel}</span>
-                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 shrink-0">Pending</span>
+      {/* ── Section 1: Requirements for Quote Handoff ───────────────────── */}
+      {(() => {
+        type HandoffStatus = 'complete' | 'in-progress' | 'open';
+        const handoffGates: Array<{
+          key: string;
+          icon: React.FC<{ className?: string }>;
+          title: string;
+          status: HandoffStatus;
+          destTab: 'quote-setup' | 'documents' | 'census' | 'versions' | 'negotiation';
+          heroValue?: string;
+          heroSub?: string;
+          metrics: Array<{ label: string; value: string }>;
+        }> = [
+          {
+            key: 'quote-setup',
+            icon: Settings2,
+            title: 'Quote Setup',
+            status: step1Done ? 'complete' : (bundle.effectiveDate || bundle.schemeType || bundle.businessType) ? 'in-progress' : 'open',
+            destTab: 'quote-setup',
+            heroValue: bundle.employerName || undefined,
+            heroSub: bundle.intermediaryType ? `${bundle.intermediaryType} · ${bundle.businessType ?? '—'}` : undefined,
+            metrics: [
+              { label: 'MPH', value: bundle.mphProfile ? 'Set' : 'Pending' },
+              { label: 'Industry', value: bundle.mphProfile?.industry ?? '—' },
+              { label: 'Headcount', value: lives > 0 ? lives.toLocaleString() : '—' },
+            ],
+          },
+          {
+            key: 'documents',
+            icon: Clipboard,
+            title: 'Documents',
+            status: bundle.documents.length > 0 ? 'complete' : 'open',
+            destTab: 'documents',
+            heroValue: bundle.documents.length > 0 ? `${bundle.documents.length} uploaded` : undefined,
+            metrics: [
+              { label: 'Uploaded', value: `${bundle.documents.length}` },
+              { label: 'Required', value: '—' },
+            ],
+          },
+          {
+            key: 'census',
+            icon: FileSpreadsheet,
+            title: 'Census',
+            status: bundle.censusSummary ? (bundle.censusSummary.quality?.trafficLight === CensusQuality.G ? 'complete' : 'in-progress') : hasMembers ? 'in-progress' : 'open',
+            destTab: 'census',
+            heroValue: bundle.censusSummary ? `${bundle.censusSummary.totalLives.toLocaleString()} lives` : hasMembers ? `${bundle.members.length} members` : undefined,
+            metrics: [
+              { label: 'STP', value: (bundle.censusSummary as any)?.lanes?.stp?.toString() ?? '—' },
+              { label: 'NSTP', value: (bundle.censusSummary as any)?.lanes?.nstp?.toString() ?? '—' },
+              { label: 'Review', value: (bundle.censusSummary as any)?.lanes?.review?.toString() ?? '—' },
+              { label: 'Repair', value: (bundle.censusSummary as any)?.lanes?.repair?.toString() ?? '—' },
+            ],
+          },
+          {
+            key: 'versions',
+            icon: GitPullRequest,
+            title: 'Versions',
+            status: anyFrozen ? 'complete' : hasPlans ? 'in-progress' : 'open',
+            destTab: 'versions',
+            heroValue: featuredVersion ? `V${featuredVersion.versionNo}` : undefined,
+            heroSub: featuredVersion ? (verStatusLabel[featuredVersion.status] ?? 'Draft') : undefined,
+            metrics: [
+              { label: 'Versions', value: `${bundle.quoteVersions.length}` },
+              { label: 'Plans', value: `${bundle.plans.length}` },
+              { label: 'Products', value: `${new Set(bundle.plans.map(p => p.productCode)).size}` },
+            ],
+          },
+          {
+            key: 'negotiation',
+            icon: ArrowLeftRight,
+            title: 'Negotiation',
+            status: bundle.negotiationLog.length > 0 ? (isFinalized ? 'complete' : 'in-progress') : 'open',
+            destTab: 'negotiation',
+            heroValue: bundle.negotiationLog.length > 0 ? `${bundle.negotiationLog.length} round${bundle.negotiationLog.length !== 1 ? 's' : ''}` : undefined,
+            metrics: [
+              { label: 'Rounds', value: `${bundle.negotiationLog.length}` },
+              { label: 'Discount', value: appliedDiscount != null ? `${appliedDiscount}%` : '—' },
+            ],
+          },
+        ];
+
+        const closedCount = handoffGates.filter(g => g.status === 'complete').length;
+        const statusBadgeCls = (s: HandoffStatus) =>
+          s === 'complete' ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : s === 'in-progress' ? 'bg-amber-50 text-amber-700 border-amber-200'
+          : 'bg-secondary text-muted-foreground border-border/40';
+        const statusLabel = (s: HandoffStatus) =>
+          s === 'complete' ? 'Complete' : s === 'in-progress' ? 'In Progress' : 'Open';
+        const iconBgCls = (s: HandoffStatus) =>
+          s === 'complete' ? 'bg-emerald-100 text-emerald-700'
+          : s === 'in-progress' ? 'bg-amber-100 text-amber-700'
+          : 'bg-secondary text-muted-foreground';
+
+        return (
+          <div className="flex flex-col gap-3">
+            {/* Section header with progress */}
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-semibold text-foreground">Requirements for Quote Handoff</p>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">{closedCount} / {handoffGates.length} closed</span>
+                <div className="flex items-center gap-1">
+                  {handoffGates.map((g) => (
+                    <div key={g.key} className={cn('h-1.5 w-4 rounded-full transition-colors',
+                      g.status === 'complete' ? 'bg-emerald-500'
+                      : g.status === 'in-progress' ? 'bg-amber-400'
+                      : 'bg-border',
+                    )} />
+                  ))}
                 </div>
-                <div className="flex flex-col gap-1.5 flex-1">
-                  <span className="size-7 rounded-lg bg-secondary flex items-center justify-center shrink-0">
-                    {action.icon}
-                  </span>
-                  <p className="text-[12px] font-semibold text-foreground leading-snug">{action.title}</p>
-                  <p className="text-[11px] text-muted-foreground leading-relaxed line-clamp-2">{action.description}</p>
-                </div>
-                <Button variant="secondary" size="xs" className="w-full justify-between" onClick={(e) => { e.stopPropagation(); action.onAction(); }}>
-                  {action.ctaLabel} <ArrowRight />
-                </Button>
               </div>
-            ))}
+            </div>
+
+            {/* Gate grid — 3 columns × 2 rows */}
+            <div className="grid grid-cols-3 gap-3">
+              {handoffGates.map((gate) => (
+                <div
+                  key={gate.key}
+                  className="flex flex-col rounded-xl border border-border/40 bg-background overflow-hidden cursor-pointer hover:bg-muted/40 hover:border-border/70 transition-all"
+                  onClick={() => onSwitchTab(gate.destTab)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => { if (e.key === 'Enter') onSwitchTab(gate.destTab); }}
+                >
+                  {/* Header row */}
+                  <div className="flex items-center gap-2.5 px-3.5 py-2.5">
+                    <span className={cn('size-6 rounded-lg flex items-center justify-center shrink-0', iconBgCls(gate.status))}>
+                      <gate.icon className="size-3.5" />
+                    </span>
+                    <p className={cn('text-xs font-semibold flex-1 min-w-0 truncate', gate.status === 'complete' ? 'text-foreground/70' : 'text-foreground')}>
+                      {gate.title}
+                    </p>
+                    <span className={cn('text-[9px] font-semibold px-1.5 py-0.5 rounded-full border shrink-0', statusBadgeCls(gate.status))}>
+                      {statusLabel(gate.status)}
+                    </span>
+                    <ChevronRight className="size-3.5 text-muted-foreground shrink-0 ml-0.5" />
+                  </div>
+
+                  {/* Body — hero value */}
+                  {gate.heroValue && (
+                    <div className="border-t border-border/20 px-3.5 pt-2.5 pb-2.5 flex flex-col gap-0.5">
+                      <p className="text-sm font-semibold text-foreground leading-snug">{gate.heroValue}</p>
+                      {gate.heroSub && <p className="text-[11px] text-muted-foreground">{gate.heroSub}</p>}
+                    </div>
+                  )}
+
+                  {/* Metrics footer */}
+                  <div className="border-t border-border/20 mt-auto">
+                    <div className="flex divide-x divide-border/40">
+                      {gate.metrics.map((m, i) => (
+                        <div key={i} className="flex-1 px-2.5 py-2 text-center">
+                          <p className="text-[10px] text-muted-foreground">{m.label}</p>
+                          <p className="text-xs font-semibold text-foreground">{m.value}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* ── Section 2: Featured Version ─────────────────────────────────── */}
       <div className="flex flex-col gap-4">
@@ -6485,91 +7376,18 @@ function DealCockpitTab({ onSwitchTab }: { onSwitchTab: (tab: 'versions' | 'mph'
                 bufferPct={bundle.mphAppetite?.maxDiscountPct ?? 0}
                 isCreating={false}
                 onOpen={() => router.push(`/policy/quotes/${bundle.rfqId}/${featuredVersion.id}`)}
-                onDuplicate={() => {}}
+                onDuplicate={async () => {
+                  const newVersion = await createQuoteVersion(bundle.rfqId);
+                  updateBundle({ quoteVersions: [...bundle.quoteVersions, newVersion] });
+                  router.push(`/policy/quotes/${bundle.rfqId}/${newVersion.id}`);
+                }}
+                onDelete={() => {
+                  updateBundle({ quoteVersions: bundle.quoteVersions.filter((v) => v.id !== featuredVersion.id) });
+                }}
               />
             </div>
           );
         })()}
-      </div>
-
-      {/* ── Section 3: Routing Verdict ───────────────────────────────────── */}
-      <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-foreground">Stamped MPH Appetite Envelope</h3>
-          <Button variant="ghost" size="sm" className="h-7 text-xs gap-1.5 px-2 text-muted-foreground" onClick={() => onSwitchTab('mph')}>
-            MPH Appetite <ArrowRight className="size-3" />
-          </Button>
-        </div>
-        {!appetite ? (
-          <div className="rounded-xl border border-dashed border-border/40 bg-muted/10 p-10 flex flex-col items-center gap-2 text-center">
-            <ShieldUser className="size-7 text-muted-foreground/30" />
-            <p className="text-sm text-muted-foreground">Save MPH profile to get routing verdict</p>
-          </div>
-        ) : (
-          <div className="rounded-xl border border-border overflow-hidden">
-            <div className="flex items-stretch divide-x divide-border/40">
-
-              {/* Col 1 — paths side by side */}
-              <div className="flex items-stretch divide-x divide-border/40 flex-1">
-                {/* UW Path */}
-                <div className="px-5 py-3 flex flex-col justify-center gap-1.5 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className={cn('size-5 rounded shrink-0 flex items-center justify-center',
-                      routing === 'STP' ? 'bg-emerald-100' : 'bg-amber-100')}>
-                      {routing === 'STP' ? <Check className="size-3 text-emerald-700" /> : <AlertTriangle className="size-3 text-amber-700" />}
-                    </span>
-                    <div>
-                      <p className="text-[9px] text-muted-foreground">UW Path</p>
-                      <p className={cn('text-xs font-semibold leading-tight',
-                        routing === 'STP' ? 'text-emerald-700' : 'text-amber-700')}>
-                        {routing === 'STP' ? 'Straight-Through' : 'Referral Required'}
-                      </p>
-                    </div>
-                  </div>
-                  {referralReasons.length > 0 && (
-                    <p className="text-[10px] text-amber-600 leading-snug pl-7">{referralReasons.join(' · ')}</p>
-                  )}
-                  <div className="pl-7">
-                    <p className="text-[9px] text-muted-foreground">Authority</p>
-                    <p className="text-xs font-semibold text-foreground leading-tight">{appetite.uwAuthorityBand}</p>
-                  </div>
-                </div>
-                {/* Pricing Path */}
-                <div className="px-5 py-3 flex flex-col justify-center gap-1.5 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className={cn('size-5 rounded shrink-0 flex items-center justify-center',
-                      isAutoPricing ? 'bg-emerald-100' : 'bg-amber-100')}>
-                      {isAutoPricing ? <Cpu className="size-3 text-emerald-700" /> : <Users className="size-3 text-amber-700" />}
-                    </span>
-                    <div>
-                      <p className="text-[9px] text-muted-foreground">Pricing Path</p>
-                      <p className={cn('text-xs font-semibold leading-tight',
-                        isAutoPricing ? 'text-emerald-700' : 'text-amber-700')}>
-                        {pricingLabel}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="pl-7">
-                    <p className="text-[9px] text-muted-foreground">Authority</p>
-                    <p className="text-xs font-semibold text-foreground leading-tight">
-                      {isAutoPricing ? 'Engine Auto' : 'Actuary Desk'}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Col 2 — discount buffer */}
-              <div className="px-5 py-4 flex flex-col justify-center gap-0.5 min-w-[120px]">
-                <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Discount Buffer</p>
-                <p className="text-3xl font-black tabular-nums text-foreground leading-none mt-1">
-                  {appetite.maxDiscountPct}<span className="text-base font-semibold text-muted-foreground">%</span>
-                </p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">max off technical rate</p>
-              </div>
-
-            </div>
-          </div>
-        )}
       </div>
 
     </div>
@@ -7073,12 +7891,15 @@ function Rfq2DetailInner() {
   const [creatingVersion, setCreatingVersion] = useState(false);
   const [selectedVersionId, setSelectedVersionId] = useState<string | undefined>(undefined);
   const [selectedFrozenVersionId, setSelectedFrozenVersionId] = useState<string | undefined>(undefined);
+  const [handoffModalOpen, setHandoffModalOpen] = useState(false);
+  const [acceptanceLetterUploaded, setAcceptanceLetterUploaded] = useState(false);
   const [editVersionName, setEditVersionName] = useState<string | null>(null);
   const [editVersionNote, setEditVersionNote] = useState<string | null>(null);
   const [quickAddingPlan, setQuickAddingPlan] = useState<string | null>(null); // group key being quick-added
   const [showCompare, setShowCompare] = useState(() => searchParams.get('compare') === '1');
   const [qsSection, setQsSection] = useState<'client' | 'intermediary' | 'policy'>('client');
   const [pendingEditTab, setPendingEditTab] = useState<string | null>(null);
+  const censusModeState = useCensusStatusState(bundle?.rfqId ?? '');
   const setInsertAfter = useBreadcrumbStore((s) => s.setInsertAfter);
   const clearInsertAfter = useBreadcrumbStore((s) => s.clearInsertAfter);
   const setLabel = useBreadcrumbStore((s) => s.setLabel);
@@ -7178,15 +7999,24 @@ function Rfq2DetailInner() {
   const statusBanner = featuredVersion ? getRfqStatusBanner(featuredVersion) : null;
   const SBIcon = statusBanner?.Icon ?? null;
 
+  const isCensusComplete = (() => {
+    const fromRegistry = computeCensusStatus(censusModeState);
+    if (fromRegistry) return fromRegistry === 'ok';
+    const hasMembers = (bundle?.members ?? []).length > 0;
+    const hasLives = (bundle?.censusSummary?.totalLives ?? 0) > 0;
+    const hasHeadcount = (bundle?.headcountData?.totalLives ?? 0) > 0;
+    if (hasMembers && bundle?.censusSummary?.quality?.trafficLight === CensusQuality.G) return true;
+    if (hasHeadcount) return true;
+    return hasLives;
+  })();
+
   const handleCreateVersion = async () => {
     setCreatingVersion(true);
     try {
       const newVersion = await createQuoteVersion(rfqId);
       updateBundle({ quoteVersions: [...quoteVersions, newVersion] });
-      router.push(`/policy/quotes/${rfqId}/${newVersion.id}`);
-    } catch {
-      setCreatingVersion(false);
-    }
+    } catch (err) { console.error('createVersion failed', err); }
+    setCreatingVersion(false);
   };
 
   const saveVersionMeta = (vId: string, name: string, note: string) => {
@@ -7261,24 +8091,27 @@ function Rfq2DetailInner() {
     { key: 'documents',         label: 'Documents',         icon: Clipboard,       description: 'Supporting docs'         },
     { key: 'history',           label: 'History',           icon: History                                                         },
     { key: 'notes',             label: 'Notes',             icon: NotebookPen                                                     },
-    { key: 'frozen-versions',   label: 'Frozen Versions',   icon: Lock                                                            },
+    { key: 'frozen-versions',   label: 'Quote Package',   icon: Lock                                                            },
     // { key: 'audit', label: 'Audit Log' }, // hidden — unhide when ready
   ];
 
   // Tab completion status — 'ok' = filled, 'warn' = expected but missing, undefined = optional/info
   const qsState = useQuoteSetupState(rfqId);
+  const censusState = useCensusStatusState(rfqId);
   const censusStatus: 'ok' | 'warn' | undefined = (() => {
+    // First check module-level census registry (tracks UI interaction)
+    const fromRegistry = computeCensusStatus(censusState);
+    if (fromRegistry) return fromRegistry;
+    // Fallback: check bundle data
     const hasMembers = (members?.length ?? 0) > 0;
     const hasLives = (censusSummary?.totalLives ?? 0) > 0;
     const hasHeadcount = ((bundle as RfqBundle & { headcountData?: { totalLives?: number } }).headcountData?.totalLives ?? 0) > 0;
     if (!hasMembers && !hasLives && !hasHeadcount) return undefined;
-    // Green: full member roster with good quality census
     if (hasMembers && censusSummary?.quality?.trafficLight === CensusQuality.G) return 'ok';
-    // Yellow: headcount or partial data exists
     return 'warn';
   })();
   const tabStatus: Partial<Record<typeof middleTab, 'ok' | 'warn'>> = {
-    versions:            quoteVersions.some(v => v.status !== VersionStatus.DRAFT) ? 'ok' : 'warn',
+    versions:            quoteVersions.length === 0 ? undefined : quoteVersions.some(v => v.status !== VersionStatus.DRAFT) ? 'ok' : 'warn',
     census:              censusStatus,
     documents:           (documents?.length ?? 0) > 0 ? 'ok' : undefined,
     'deal-summary':      undefined,
@@ -7309,7 +8142,7 @@ function Rfq2DetailInner() {
                 className="gap-1.5"
                 onClick={() => setMiddleTab('frozen-versions')}
               >
-                Frozen Versions
+                Quote Package
                 <ArrowRight className="size-3.5" />
               </Button>
               <Button
@@ -7326,20 +8159,21 @@ function Rfq2DetailInner() {
         {/* Compact meta row */}
         <div className="flex items-center justify-between px-4 pb-3 gap-4 border-b border-border/40">
           <div className="flex items-center gap-2">
-            {salesOwner && (
-              <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
-                <ShieldUser className="size-2.5 text-muted-foreground" />
-                <span className="text-muted-foreground">Owner</span>
-                <span className="font-medium text-foreground">{salesOwner.name}</span>
-              </span>
-            )}
-            {brokerName && (
-              <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
-                <User className="size-2.5 text-muted-foreground" />
-                <span className="text-muted-foreground">Broker</span>
-                <span className="font-medium text-foreground">{brokerName}</span>
-              </span>
-            )}
+            <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
+              <ShieldUser className="size-2.5 text-muted-foreground" />
+              <span className="text-muted-foreground">Sales RM</span>
+              <span className="font-medium text-foreground">{qsState?.salesPerson || '—'}</span>
+            </span>
+            <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
+              <ShieldUser className="size-2.5 text-muted-foreground" />
+              <span className="text-muted-foreground">Servicing RM</span>
+              <span className="font-medium text-foreground">{qsState?.servicingRm || '—'}</span>
+            </span>
+            <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
+              <User className="size-2.5 text-muted-foreground" />
+              <span className="text-muted-foreground">Broker</span>
+              <span className="font-medium text-foreground">{qsState?.intSearch || brokerName || '—'}</span>
+            </span>
           </div>
           <div className="flex items-center gap-5">
             <div className="flex items-center gap-1">
@@ -7370,9 +8204,9 @@ function Rfq2DetailInner() {
         {/* Left sidebar nav */}
         <div className="shrink-0 w-[220px] border-r border-border/40 flex flex-col gap-2 overflow-y-auto scrollbar-none px-3 py-4">
           {([
-            { label: 'Overview',   keys: ['deal-summary'] as const,                                                                                           isWorkflow: false },
-            { label: 'Workflow',   keys: ['quote-setup', 'documents', 'census', 'versions', 'negotiation'] as const, isWorkflow: true  },
-            { label: 'Issuance',   keys: ['frozen-versions'] as const,                                                                                        isWorkflow: false },
+            { label: 'Dashboard', keys: ['deal-summary', 'documents'] as const,                                                                               isWorkflow: false },
+            { label: 'Workflow',   keys: ['quote-setup', 'census', 'versions', 'negotiation'] as const, isWorkflow: true  },
+            { label: 'Proposal',   keys: ['frozen-versions'] as const,                                                                                        isWorkflow: false },
             { label: 'Others',     keys: ['history', 'notes'] as const,                                                                                        isWorkflow: false },
           ] as { label: string; keys: (typeof middleTab)[]; isWorkflow: boolean }[]).map(({ label: groupLabel, keys, isWorkflow }) => (
             <div key={groupLabel} className="flex flex-col mb-1">
@@ -7436,14 +8270,45 @@ function Rfq2DetailInner() {
 
         {/* Content area */}
         <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-          {middleTab === 'quote-setup' ? (() => {
+          {/* Quote Setup — always mounted, hidden when not active to preserve state */}
+          {(() => {
             const QS_SECTIONS = [
               { key: 'client',       label: 'Client / MPH Details' },
               { key: 'intermediary', label: 'Intermediary Details' },
               { key: 'policy',       label: 'Policy & Product Details' },
             ] as const;
+            // Per-section completion status
+            const qsSectionStatus = (key: string): 'ok' | 'warn' | undefined => {
+              if (!qsState) return undefined;
+              if (key === 'client') {
+                const anyFilled = qsState.mphLinked || qsState.industryFilled;
+                if (!anyFilled) return undefined;
+                return (qsState.mphLinked && qsState.industryFilled) ? 'ok' : 'warn';
+              }
+              if (key === 'intermediary') {
+                const anyFilled = qsState.chain != null || !!qsState.salesPerson || !!qsState.servicingRm;
+                if (!anyFilled) return undefined;
+                return (
+                  qsState.chain != null &&
+                  qsState.salesPerson.trim() !== '' &&
+                  qsState.servicingRm.trim() !== '' &&
+                  (qsState.chain !== 'intermediated' || qsState.intSearch.trim() !== '')
+                ) ? 'ok' : 'warn';
+              }
+              if (key === 'policy') {
+                const anyFilled = !!qsState.productName || !!qsState.schemeType || !!qsState.participationType || !!qsState.psd;
+                if (!anyFilled) return undefined;
+                return (
+                  qsState.productName !== '' &&
+                  qsState.schemeType !== '' &&
+                  qsState.participationType !== '' &&
+                  qsState.psd !== ''
+                ) ? 'ok' : 'warn';
+              }
+              return undefined;
+            };
             return (
-            <div className="flex flex-col flex-1 min-h-0">
+            <div className={middleTab === 'quote-setup' ? 'flex flex-col flex-1 min-h-0' : 'hidden'}>
               <div className="shrink-0 bg-background px-4 pt-4 pb-3 border-b border-border/40 flex items-center justify-between">
                 <p className="text-body font-semibold text-foreground">Quote Setup</p>
                 <Button variant="ghost" size="sm" className="h-7 text-xs gap-1.5 text-muted-foreground"
@@ -7454,43 +8319,45 @@ function Rfq2DetailInner() {
               <div className="flex flex-1 min-h-0 overflow-hidden">
                 {/* Left section nav */}
                 <div className="shrink-0 w-52 border-r border-border/40 flex flex-col py-3 px-3 gap-0.5">
-                  {QS_SECTIONS.map(({ key, label }) => (
+                  {QS_SECTIONS.map(({ key, label }) => {
+                    const secStatus = qsSectionStatus(key);
+                    return (
                     <button
                       key={key} type="button"
                       onClick={() => setQsSection(key)}
                       className={cn(
-                        'relative flex items-center px-3 py-2 rounded-sm text-xs transition-colors text-left w-full',
+                        'relative flex items-center gap-2 px-3 py-2 rounded-sm text-xs transition-colors text-left w-full',
                         qsSection === key
                           ? 'text-foreground font-medium bg-border'
                           : 'text-foreground/60 hover:bg-sidebar-accent hover:text-foreground',
                       )}
                     >
-                      {label}
+                      <span className="flex-1">{label}</span>
+                      {secStatus === 'ok' && <CheckCircle2 className="size-3 shrink-0 text-emerald-500" />}
+                      {secStatus === 'warn' && <Clock className="size-3 shrink-0 text-amber-500" />}
                     </button>
-                  ))}
+                    );
+                  })}
                 </div>
                 {/* Section content */}
                 <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4">
-                  {qsSection === 'client' && (
-                    <div className="flex flex-col gap-5">
-                      <QuoteSetupMphSection rfqId={rfqId} employerName={employerName} />
-                      <QuoteSetupSubsidiariesSection />
-                      <QuoteSetupIndustrySection />
-                    </div>
-                  )}
-                  {qsSection === 'intermediary' && (
-                    <div className="flex flex-col gap-4">
-                      <QuoteSetupIntermediarySection />
-                    </div>
-                  )}
-                  {qsSection === 'policy' && (
+                  <div className={qsSection === 'client' ? 'flex flex-col gap-5' : 'hidden'}>
+                    <QuoteSetupMphSection rfqId={rfqId} employerName={employerName} />
+                    <QuoteSetupSubsidiariesSection />
+                    <QuoteSetupIndustrySection />
+                  </div>
+                  <div className={qsSection === 'intermediary' ? 'flex flex-col gap-4' : 'hidden'}>
+                    <QuoteSetupIntermediarySection />
+                  </div>
+                  <div className={qsSection === 'policy' ? '' : 'hidden'}>
                     <QuoteSetupPolicySection />
-                  )}
+                  </div>
                 </div>
               </div>
             </div>
             );
-          })() : middleTab === 'versions' ? (
+          })()}
+          {middleTab === 'versions' ? (
           <div className="flex flex-1 min-h-0 overflow-hidden">
             {/* ── Left: compact version list — only visible when a version is selected ── */}
             {selectedVersion && (
@@ -7963,7 +8830,6 @@ function Rfq2DetailInner() {
                   {/* Header bar */}
                   <div className="sticky top-0 z-10 bg-background border-b border-border/40 px-4 py-3 flex items-center justify-between">
                     <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Step — of</p>
                       <h2 className="text-lg font-bold text-foreground leading-tight">
                         {showCompare ? 'Compare versions' : 'Versions'}
                       </h2>
@@ -7978,7 +8844,7 @@ function Rfq2DetailInner() {
                           <Button variant="outline" size="sm" className="gap-1.5" disabled={quoteVersions.length < 2} onClick={() => setShowCompare(true)}>
                             <SquareSplitHorizontal className="size-3.5" /> Compare
                           </Button>
-                          <Button size="sm" className="gap-1.5" onClick={handleCreateVersion} disabled={creatingVersion}>
+                          <Button size="sm" className="gap-1.5" onClick={handleCreateVersion} disabled={creatingVersion || !isCensusComplete}>
                             {creatingVersion ? <Loader2 className="size-3 animate-spin" /> : <Plus className="size-3" />} New version
                           </Button>
                         </>
@@ -8145,10 +9011,21 @@ function Rfq2DetailInner() {
                       {quoteVersions.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-16 gap-3 text-center">
                           <GitPullRequest className="size-8 text-muted-foreground/30" />
-                          <p className="text-sm text-muted-foreground">No versions yet</p>
-                          <Button size="sm" onClick={handleCreateVersion} disabled={creatingVersion} className="gap-1">
-                            <Plus className="size-3" /> Create first version
-                          </Button>
+                          {isCensusComplete ? (
+                            <>
+                              <p className="text-sm text-muted-foreground">No versions yet — {censusModeState?.mode === 'headcount' ? (censusModeState.headcountLives || bundle.headcountData?.totalLives || 0) : (bundle.censusSummary?.totalLives || (bundle.members ?? []).length)} lives ready.</p>
+                              <Button size="sm" onClick={handleCreateVersion} disabled={creatingVersion} className="gap-1">
+                                <Plus className="size-3" /> Create first version
+                              </Button>
+                            </>
+                          ) : (
+                            <>
+                              <p className="text-sm text-muted-foreground">Add headcount or upload census first to create a version.</p>
+                              <Button size="sm" variant="outline" className="gap-1" onClick={() => setMiddleTab('census')}>
+                                Go to Census
+                              </Button>
+                            </>
+                          )}
                         </div>
                       ) : (
                         <div className="flex gap-4 overflow-x-auto pb-2">
@@ -8178,6 +9055,9 @@ function Rfq2DetailInner() {
                                   isCreating={creatingVersion}
                                   onOpen={() => router.push(`/policy/quotes/${rfqId}/${v.id}`)}
                                   onDuplicate={handleCreateVersion}
+                                  onDelete={() => {
+                                    updateBundle({ quoteVersions: quoteVersions.filter((qv) => qv.id !== v.id) });
+                                  }}
                                 />
                               </div>
                             );
@@ -8190,8 +9070,12 @@ function Rfq2DetailInner() {
               )}
             </div>
           </div>
-          ) : (
-          <div className={cn("flex-1 min-h-0 overflow-y-auto", middleTab !== 'negotiation' && middleTab !== 'frozen-versions' && middleTab !== 'census' && middleTab !== 'documents' && "px-4 py-4")}>
+          ) : middleTab !== 'quote-setup' ? (
+          <div className={cn(
+            "flex-1 min-h-0",
+            (middleTab === 'negotiation' || middleTab === 'frozen-versions') ? 'flex flex-col overflow-hidden' : 'overflow-y-auto',
+            middleTab !== 'negotiation' && middleTab !== 'frozen-versions' && middleTab !== 'census' && middleTab !== 'documents' && "px-4 py-4",
+          )}>
             {middleTab === 'quote-info' && (
               <KeyDataTab autoEdit={pendingEditTab === 'quote-info'} onAutoEditTriggered={() => setPendingEditTab(null)} />
             )}
@@ -8231,7 +9115,10 @@ function Rfq2DetailInner() {
               </div>
             )}
 
-            {middleTab === 'history' && <HistoryTab historyData={{ entries: [], totalCount: 0 }} localEntries={[]} />}
+            {middleTab === 'history' && (() => {
+              const histEntries = seedQuoteHistory(rfqId, statusStage as string, employerName, quoteVersions);
+              return <HistoryTab historyData={{ entries: histEntries, totalCount: histEntries.length }} localEntries={[]} />;
+            })()}
 
             {middleTab === 'notes' && <NotesTab proposalId={rfqId} />}
 
@@ -8272,7 +9159,7 @@ function Rfq2DetailInner() {
                   {/* LEFT: Version rail */}
                   <div className="w-56 shrink-0 border-r border-border/40 flex flex-col overflow-hidden">
                     <div className="flex items-center px-4 h-[46px] shrink-0 border-b border-border/40">
-                      <h3 className="text-sm font-semibold text-foreground">Frozen Versions</h3>
+                      <h3 className="text-sm font-semibold text-foreground">Quote Package</h3>
                       <span className="ml-2 inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-violet-100 text-violet-700 text-[9px] font-bold">{frozen.length}</span>
                     </div>
                     <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
@@ -8336,7 +9223,10 @@ function Rfq2DetailInner() {
                       <div className="flex items-center px-5 h-[46px] shrink-0 border-b border-border/40 gap-3">
                         <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-emerald-600 text-white shrink-0">V{selFrozen.versionNo}</span>
                         <p className="text-sm font-semibold text-foreground truncate flex-1">{selFrozen.name}</p>
-                        <Button size="sm" className="h-8 gap-1.5 text-xs shrink-0">
+                        <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs shrink-0" onClick={() => setAcceptanceLetterUploaded(true)}>
+                          <Upload className="size-3.5" /> {acceptanceLetterUploaded ? 'Uploaded' : 'Upload letter'}
+                        </Button>
+                        <Button size="sm" className="h-8 gap-1.5 text-xs shrink-0" disabled={!acceptanceLetterUploaded} onClick={() => setHandoffModalOpen(true)}>
                           Handoff to Proposal <ArrowRight className="size-3.5" />
                         </Button>
                       </div>
@@ -8379,6 +9269,29 @@ function Rfq2DetailInner() {
                             </div>
                           ))}
                         </div>
+                        {/* ── Quote Acceptance Letter (upload) ── */}
+                        <div className="px-3 pb-3">
+                          <div className={cn('rounded-xl border p-3 flex items-center gap-3', acceptanceLetterUploaded ? 'border-green-200 bg-green-50/50' : 'border-dashed border-border')}>
+                            <div className={cn('size-8 rounded-lg flex items-center justify-center shrink-0', acceptanceLetterUploaded ? 'bg-green-100' : 'bg-muted/50')}>
+                              {acceptanceLetterUploaded ? <CheckCircle2 className="size-4 text-green-600" /> : <Upload className="size-4 text-muted-foreground" />}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-[12px] font-semibold text-foreground">Quote acceptance letter</p>
+                              <p className="text-[10.5px] text-muted-foreground leading-tight">
+                                {acceptanceLetterUploaded ? 'Uploaded — ready for handoff' : 'Upload signed acceptance to enable handoff'}
+                              </p>
+                            </div>
+                            {acceptanceLetterUploaded ? (
+                              <Button size="xs" variant="ghost" className="shrink-0 text-muted-foreground" onClick={() => setAcceptanceLetterUploaded(false)}>
+                                Remove
+                              </Button>
+                            ) : (
+                              <Button size="xs" variant="outline" className="shrink-0" onClick={() => setAcceptanceLetterUploaded(true)}>
+                                <Upload className="size-3" /> Upload
+                              </Button>
+                            )}
+                          </div>
+                        </div>
                       </div>
 
                       {/* ── Metrics strip ── */}
@@ -8405,20 +9318,24 @@ function Rfq2DetailInner() {
                           <div className="grid items-center px-4 py-2 border-b border-border/40 bg-muted/10 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70" style={{ gridTemplateColumns: '1.4fr 1.2fr 0.7fr 0.9fr 1fr' }}>
                             <span>Group</span><span>Plan</span><span>Lives</span><span>Total SA</span><span>Premium</span>
                           </div>
-                          {(grades.length > 0 ? grades : [{ grade: 'All employees', lives: bundle.headcountData?.totalLives ?? 0, avgSumAssured: 0 }]).map(g => {
-                            const allocPlanId = gradeAlloc[g.grade] ?? gradeAlloc['all'];
-                            const plan = allocPlanId ? selPlans.find(p => p.planId === allocPlanId) : selPlans[0] ?? null;
-                            const pp = plan ? selPriceRun?.byPlan?.[plan.planId] : null;
-                            return (
-                              <div key={g.grade} className="grid items-center px-4 py-3 border-t border-border/40 hover:bg-muted/5 transition-colors" style={{ gridTemplateColumns: '1.4fr 1.2fr 0.7fr 0.9fr 1fr' }}>
-                                <span className="text-[12px] font-semibold text-foreground">{g.grade}</span>
-                                <span className="text-[12px] text-muted-foreground truncate pr-2">{plan?.name ?? '—'}</span>
-                                <span className="text-[12px] tabular-nums text-foreground">{g.lives.toLocaleString('en-IN')}</span>
-                                <span className="text-[12px] tabular-nums text-foreground">{g.avgSumAssured > 0 ? fmtINR(g.avgSumAssured * g.lives) : '—'}</span>
-                                <span className="text-[12px] tabular-nums text-foreground">{pp ? fmtINR(pp.premium) : '—'}</span>
-                              </div>
-                            );
-                          })}
+                          {(() => {
+                            const vCache = getVersionCache(`${rfqId}-${selFrozen.id}`);
+                            const groups = vCache?.localGroups ?? (grades.length > 0 ? grades.map(g => ({ key: `grade-${g.grade}`, name: g.grade, lives: g.lives, avgSA: g.avgSumAssured })) : [{ key: 'all', name: 'All employees', lives: bundle.headcountData?.totalLives ?? 0, avgSA: 0 }]);
+                            return groups.map(g => {
+                              const allocPlanId = gradeAlloc[g.key] ?? gradeAlloc[g.name] ?? gradeAlloc['all'];
+                              const plan = allocPlanId ? selPlans.find(p => p.planId === allocPlanId) : null;
+                              const pp = plan ? selPriceRun?.byPlan?.[plan.planId] : null;
+                              return (
+                                <div key={g.key} className="grid items-center px-4 py-3 border-t border-border/40 hover:bg-muted/5 transition-colors" style={{ gridTemplateColumns: '1.4fr 1.2fr 0.7fr 0.9fr 1fr' }}>
+                                  <span className="text-[12px] font-semibold text-foreground">{g.name}</span>
+                                  <span className="text-[12px] text-muted-foreground truncate pr-2">{plan?.name ?? '—'}</span>
+                                  <span className="text-[12px] tabular-nums text-foreground">{g.lives.toLocaleString('en-IN')}</span>
+                                  <span className="text-[12px] tabular-nums text-foreground">{g.avgSA > 0 ? fmtINR(g.avgSA * g.lives) : '—'}</span>
+                                  <span className="text-[12px] tabular-nums text-foreground">{pp ? fmtINR(pp.premium) : '—'}</span>
+                                </div>
+                              );
+                            });
+                          })()}
                         </div>
                       </div>
 
@@ -8494,7 +9411,7 @@ function Rfq2DetailInner() {
 
             {/* middleTab === 'audit' && <AuditLogTab /> */}
           </div>
-          )}
+          ) : null}
 
           {/* ── Workflow footer nav ─────────────────────────────────────────── */}
           {(() => {
@@ -8535,6 +9452,32 @@ function Rfq2DetailInner() {
           </div>
         </div> */}
       </div>
+
+      {/* Handoff to Proposal Modal */}
+      {(() => {
+        const frozen = [...quoteVersions].filter((v) => v.status === VersionStatus.FROZEN).sort((a, b) => b.versionNo - a.versionNo);
+        const selFrozen = selectedFrozenVersionId
+          ? (frozen.find(v => v.id === selectedFrozenVersionId) ?? frozen[0])
+          : frozen[0];
+        if (!selFrozen) return null;
+        const selPlans = plans.filter(p => p.quoteVersionId === selFrozen.id);
+        const selPriceRun = bundle.actuaryPricing?.byVersion?.[selFrozen.id] ?? null;
+        return (
+          <HandoffToProposalModal
+            open={handoffModalOpen}
+            onOpenChange={setHandoffModalOpen}
+            rfqId={rfqId}
+            bundle={bundle}
+            frozenVersion={selFrozen}
+            plans={selPlans}
+            priceRun={selPriceRun ? {
+              finalPremiumInclGst: selPriceRun.finalPremiumInclGst,
+              perLifePremium: selPriceRun.perLifePremium,
+              lives: selPriceRun.lives,
+            } : null}
+          />
+        );
+      })()}
     </div>
   );
 }

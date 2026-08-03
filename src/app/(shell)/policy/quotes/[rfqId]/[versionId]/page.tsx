@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
   EllipsisVertical,
@@ -92,6 +92,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { RfqBundleProvider, useRfqBundle } from '@/context/RfqBundleContext';
 import { useBreadcrumbStore } from '@/stores/breadcrumbStore';
@@ -99,7 +100,7 @@ import { useEscalationStore } from '@/stores/escalationStore';
 import { useHandoffStore } from '@/stores/handoffStore';
 import { useRole } from '@/hooks/useRole';
 import { canAcceptNegotiation } from '@/lib/permissions';
-import { updateRfq, updatePlan, createQuoteVersion } from '@/lib/api/quotation-client';
+import { updateRfq, updatePlan, createQuoteVersion, createPlan } from '@/lib/api/quotation-client';
 import {
   computeVersionProfitability,
   computeReadinessGates,
@@ -121,12 +122,19 @@ import {
   HandoffKind,
   HandoffStatus,
   SumAssuredBasis,
+  CensusQuality,
   type RateCardResult,
 } from '@/lib/types';
 import { RateCardTabContent } from './rate-card-tab';
 import { PRODUCT_CATALOG, RATE_CARDS } from '@/lib/constants';
 import type { QuoteVersion, Document, NegotiationRound, PriceRun, Plan, Subsidiary, ClaimsExperience, Member, HeadcountData, MphAppetite, RfqBundle, HandoffTask, Escalation } from '@/lib/types';
 import type { Milestone } from '@/lib/computations';
+import {
+  useQuoteSetupState,
+  quoteSetupStatus,
+  useCensusStatusState,
+  computeCensusStatus,
+} from '../quote-status-stores';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -2229,6 +2237,12 @@ function VersionLifecycle({
   );
 }
 
+// ─── Version detail session store (persists across tab switches / navigation) ─
+type LocalGroup = { key: string; name: string; lives: number; avgSA: number };
+type GroupingMode = 'flat' | 'age' | 'grade' | 'custom' | null;
+
+import { getVersionCache, setVersionCache } from '../version-detail-store';
+
 // ─── Inner page ───────────────────────────────────────────────────────────────
 
 function VersionDetailInner({ versionId }: { versionId: string }) {
@@ -2242,11 +2256,47 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
   const [creatingVersion, setCreatingVersion] = useState(false);
   const [editName, setEditName] = useState<string | null>(null);
   const [editNote, setEditNote] = useState<string | null>(null);
-  const [showPlanModal, setShowPlanModal] = useState(false);
+  const [showPlanModal, setShowPlanModal] = useState<string | false>(false);
   const [tplSearch, setTplSearch] = useState('');
   const [tplFilter, setTplFilter] = useState<'all' | 'flat' | 'salary' | 'grade'>('all');
-  type LocalGroup = { key: string; name: string; lives: number; avgSA: number };
-  const [localGroups, setLocalGroups] = useState<LocalGroup[]>([]);
+  const _cacheKey = `${bundle?.rfqId ?? ''}-${versionId}`;
+  const _cached = getVersionCache(_cacheKey);
+  const [localGroups, setLocalGroups] = useState<LocalGroup[]>(_cached?.localGroups ?? []);
+
+  // Headcount declaration carries no member-level data, so groups must be defined by hand —
+  // never derived from a census file that is no longer the chosen source.
+  const _censusState = useCensusStatusState(bundle?.rfqId ?? '');
+  const headcountOnly = _censusState?.mode === 'headcount';
+  const censusMembers = headcountOnly ? [] : (bundle?.members ?? []);
+
+  // Group definition state
+  const DEFAULT_MODES: Record<string, GroupingMode> = { 'rfq-d001': 'flat', 'rfq-d002': 'grade', 'rfq-d003': 'age', 'rfq-d004': 'grade', 'rfq-d005': 'flat', 'rfq-d006': 'age' };
+  const [groupingMode, setGroupingMode] = useState<GroupingMode>(_cached?.groupingMode ?? DEFAULT_MODES[bundle?.rfqId ?? ''] ?? 'age');
+
+  // Age mode
+  const DEFAULT_AGE_BANDS = ['18-25', '26-35', '36-45', '46-55', '56-65', '65+'];
+  const [ageBands, setAgeBands] = useState<string[]>(_cached?.ageBands ?? DEFAULT_AGE_BANDS);
+  const [newAgeBand, setNewAgeBand] = useState('');
+
+  // Grade mode
+  const CENSUS_GROUPABLE_COLUMNS = [
+    { key: 'grade',       label: 'Grade' },
+    { key: 'gender',      label: 'Gender' },
+    { key: 'dateOfBirth', label: 'DOB' },
+    { key: 'salary',      label: 'Salary' },
+    { key: 'location',    label: 'Location' },
+    { key: 'name',        label: 'Name' },
+    { key: 'custom',      label: 'Define manually' },
+  ] as const;
+  const [gradeSourceColumn, setGradeSourceColumn] = useState<string>(_cached?.gradeSourceColumn ?? 'grade');
+  const [customColumn, setCustomColumn] = useState<string>(_cached?.customColumn ?? 'location');
+  const [selectedGrades, setSelectedGrades] = useState<string[]>(_cached?.selectedGrades ?? []);
+  const [newGrade, setNewGrade] = useState('');
+
+  // Custom mode
+  const CENSUS_COLUMNS = ['grade', 'gender', 'dateOfBirth', 'salary', 'location', 'name'] as const;
+  const CENSUS_COLUMN_LABELS: Record<string, string> = { grade: 'Grade', gender: 'Gender', dateOfBirth: 'Age', salary: 'Salary', location: 'Location', name: 'Name' };
+  const [selectedColumns, setSelectedColumns] = useState<string[]>(_cached?.selectedColumns ?? []);
 
   type VersionTab = 'version-summary' | 'plans' | 'plan-allocation' | 'uw-evaluation' | 'pricing' | 'dispatch' | 'negotiation' | 'rate-card';
   const VALID_VERSION_TABS = new Set<string>(['version-summary', 'plans', 'plan-allocation', 'uw-evaluation', 'pricing', 'dispatch', 'negotiation', 'rate-card']);
@@ -2259,6 +2309,10 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
   };
   const versionsScrollRef = useRef<HTMLDivElement>(null);
   const [expandedVersionIds, setExpandedVersionIds] = useState<Set<string>>(() => new Set([versionId]));
+
+  // Shared status hooks — same stores as quote detail page sidebar
+  const qsStateForSidebar = useQuoteSetupState(bundle?.rfqId ?? '');
+  const censusStateForSidebar = _censusState;
 
   if (!bundle) return null;
 
@@ -2294,14 +2348,18 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
 
   const verStatusLabel: Partial<Record<VersionStatus, string>> = {
     [VersionStatus.DRAFT]: 'Draft',
-    [VersionStatus.SHARED]: 'Shared',
-    [VersionStatus.SELECTED]: 'Selected',
-    [VersionStatus.FROZEN]: 'Frozen',
+    [VersionStatus.SHARED]: 'Sent',
+    [VersionStatus.SENT_TO_CLIENT]: 'Sent',
+    [VersionStatus.SUBMITTED]: 'Sent',
+    [VersionStatus.SELECTED]: 'Accepted',
+    [VersionStatus.FROZEN]: 'Finalized',
     [VersionStatus.ARCHIVED]: 'Archived',
   };
   const verStatusCls: Partial<Record<VersionStatus, string>> = {
     [VersionStatus.DRAFT]: 'bg-slate-100 border-slate-200 text-slate-600',
     [VersionStatus.SHARED]: 'bg-sky-50 border-sky-200 text-sky-700',
+    [VersionStatus.SENT_TO_CLIENT]: 'bg-sky-50 border-sky-200 text-sky-700',
+    [VersionStatus.SUBMITTED]: 'bg-sky-50 border-sky-200 text-sky-700',
     [VersionStatus.SELECTED]: 'bg-indigo-50 border-indigo-200 text-indigo-700',
     [VersionStatus.FROZEN]: 'bg-emerald-50 border-emerald-200 text-emerald-700',
     [VersionStatus.ARCHIVED]: 'bg-red-50 border-red-200 text-red-600',
@@ -2318,8 +2376,40 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
   }, [rfqId, employerName, versionId, activeVersion, setLabel, setHref, clearHref]);
 
   // Sync localGroups from bundle headcount on mount / version change
+  const memberCount = censusMembers.length;
+  const gradeCount = headcountOnly ? 0 : (bundle?.headcountData?.grades ?? []).length;
   useEffect(() => {
     if (!bundle) return;
+    // Anything already cached for this version is the user's own work — never re-seed over it.
+    // It only clears on a full app reload, or when the census source itself changes (below).
+    if (_cached && _cached.localGroups.length > 0) return;
+
+    const hasCensus = memberCount > 0 || gradeCount > 1;
+
+    // If no census data, default to flat with one empty row
+    if (!hasCensus) {
+      const lives = bundle.headcountData?.totalLives ?? bundle.censusSummary?.totalLives ?? 0;
+      setGroupingMode('flat');
+      setLocalGroups([{ key: 'all', name: 'All employees', lives: lives || 0, avgSA: 0 }]);
+      return;
+    }
+
+    // Determine default grouping mode per quote for variety
+    const defaultModes: Record<string, GroupingMode> = {
+      'rfq-d001': 'flat',
+      'rfq-d002': 'grade',
+      'rfq-d003': 'age',
+      'rfq-d004': 'grade',
+      'rfq-d005': 'flat',
+      'rfq-d006': 'age',
+    };
+    const initialMode = defaultModes[rfqId] ?? 'age';
+    if (localGroups.length === 0) {
+      applyGrouping(initialMode);
+      return;
+    }
+    // Only set defaults when groupingMode hasn't been chosen yet
+    if (groupingMode !== null) return;
     const grades = bundle.headcountData?.grades ?? [];
     if (grades.length > 1) {
       setLocalGroups(grades.map(g => ({ key: g.grade, name: g.grade, lives: g.lives, avgSA: g.avgSumAssured })));
@@ -2328,7 +2418,277 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
       setLocalGroups([{ key: 'all', name: 'All employees', lives: totalLives, avgSA: 0 }]);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [versionId, bundle?.rfqId]);
+  }, [versionId, bundle?.rfqId, memberCount, gradeCount]);
+
+  // Cache key for a mode's groups. Custom mode is per-column, since the groups it produces
+  // depend entirely on which census column is being sliced.
+  function groupsKeyFor(mode: GroupingMode, col: string) {
+    return mode === 'custom' ? `custom:${col}` : String(mode);
+  }
+
+  // Persist version detail state to module-level cache
+  useEffect(() => {
+    setVersionCache(_cacheKey, { localGroups });
+    if (!groupingMode) return;
+    const prev = getVersionCache(_cacheKey)?.groupsByMode ?? {};
+    setVersionCache(_cacheKey, {
+      groupsByMode: { ...prev, [groupsKeyFor(groupingMode, gradeSourceColumn)]: localGroups },
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [_cacheKey, localGroups, groupingMode, gradeSourceColumn]);
+  useEffect(() => { setVersionCache(_cacheKey, { groupingMode }); }, [_cacheKey, groupingMode]);
+  useEffect(() => { setVersionCache(_cacheKey, { gradeSourceColumn }); }, [_cacheKey, gradeSourceColumn]);
+  useEffect(() => { setVersionCache(_cacheKey, { customColumn }); }, [_cacheKey, customColumn]);
+  useEffect(() => { setVersionCache(_cacheKey, { ageBands }); }, [_cacheKey, ageBands]);
+  useEffect(() => { setVersionCache(_cacheKey, { selectedGrades }); }, [_cacheKey, selectedGrades]);
+  useEffect(() => { setVersionCache(_cacheKey, { selectedColumns }); }, [_cacheKey, selectedColumns]);
+
+  // Recompute groups when the quote switches between headcount declaration and census upload.
+  // Cached groups were derived under the old source, so they no longer apply.
+  const _censusSourceRef = useRef<'headcount' | 'upload' | null>(_cached?.censusSource ?? null);
+  useEffect(() => {
+    const source = _censusState?.mode ?? null;
+    if (source === null || _censusSourceRef.current === source) return;
+    const previous = _censusSourceRef.current;
+    _censusSourceRef.current = source;
+    setVersionCache(_cacheKey, { censusSource: source });
+    // First time we observe a source there is nothing stale to discard.
+    if (previous === null) return;
+    setVersionCache(_cacheKey, { groupsByMode: {} });
+    applyGrouping(groupingMode);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [_censusState?.mode, _cacheKey]);
+
+  // Helper: compute age from DOB
+  function ageFromDob(dob: string): number {
+    const d = new Date(dob);
+    const diff = Date.now() - d.getTime();
+    return Math.floor(diff / (365.25 * 24 * 60 * 60 * 1000));
+  }
+
+  // Helper: get age band for a member given bands
+  function ageBandFor(age: number, bands: string[]): string {
+    for (const b of bands) {
+      const plus = b.match(/^(\d+)\+$/);
+      if (plus && age >= parseInt(plus[1])) return b;
+      const range = b.match(/^(\d+)\s*[-–]\s*(\d+)$/);
+      if (range && age >= parseInt(range[1]) && age <= parseInt(range[2])) return b;
+    }
+    return bands[bands.length - 1] ?? 'Unknown';
+  }
+
+  // Helper: salary band label
+  function salaryBandFor(salary: number): string {
+    if (salary < 500_000) return '< 5L';
+    if (salary < 1_000_000) return '5L – 10L';
+    if (salary < 2_000_000) return '10L – 20L';
+    if (salary < 5_000_000) return '20L – 50L';
+    return '50L+';
+  }
+
+  // Switch grouping mode, restoring the groups the user last had for it. Only computes from
+  // census when that mode has never been visited, so switching tabs never discards edits.
+  function selectGrouping(mode: GroupingMode, col: string) {
+    const remembered = getVersionCache(_cacheKey)?.groupsByMode?.[groupsKeyFor(mode, col)];
+    if (mode === 'custom') setCustomColumn(col);
+    if (remembered && remembered.length > 0) {
+      setGroupingMode(mode);
+      setGradeSourceColumn(col);
+      setLocalGroups(remembered);
+      return;
+    }
+    setGradeSourceColumn(col);
+    applyGrouping(mode, col);
+  }
+
+  // Apply grouping mode → compute localGroups from members
+  function applyGrouping(mode: GroupingMode, colOverride?: string) {
+    setGroupingMode(mode);
+    const members = censusMembers;
+    const totalLives = bundle.headcountData?.totalLives ?? bundle.censusSummary?.totalLives ?? members.length;
+    const hasCensus = !headcountOnly && (members.length > 0 || (bundle.headcountData?.grades ?? []).length > 1);
+
+    if (mode === 'flat') {
+      const totalSA = members.reduce((s, m) => s + m.sumAssured, 0);
+      setLocalGroups([{ key: 'all', name: 'All employees', lives: totalLives || 0, avgSA: totalLives > 0 ? totalSA / totalLives : 0 }]);
+    } else if (mode === 'age') {
+      if (!hasCensus) { setLocalGroups([]); return; }
+      if (members.length > 0) {
+        const grouped = new Map<string, { lives: number; totalSA: number }>();
+        ageBands.forEach(b => grouped.set(b, { lives: 0, totalSA: 0 }));
+        members.forEach(m => {
+          const age = ageFromDob(m.dateOfBirth);
+          const band = ageBandFor(age, ageBands);
+          const cur = grouped.get(band) ?? { lives: 0, totalSA: 0 };
+          grouped.set(band, { lives: cur.lives + 1, totalSA: cur.totalSA + m.sumAssured });
+        });
+        setLocalGroups(Array.from(grouped.entries()).map(([band, data]) => ({
+          key: `age-${band}`, name: band, lives: data.lives, avgSA: data.lives > 0 ? data.totalSA / data.lives : 0,
+        })).filter(g => g.lives > 0));
+      } else {
+        const perBand = Math.floor(totalLives / ageBands.length);
+        setLocalGroups(ageBands.map((b, i) => ({
+          key: `age-${b}`, name: b, lives: i === ageBands.length - 1 ? totalLives - perBand * (ageBands.length - 1) : perBand, avgSA: 0,
+        })));
+      }
+    } else if (mode === 'grade') {
+      if (!hasCensus) { setLocalGroups([]); return; }
+      // Use gradeSourceColumn to determine which member field to group by
+      const col = colOverride ?? gradeSourceColumn;
+      if (col === 'custom') {
+        // Manual mode — use selectedGrades as-is
+        const gradeList = selectedGrades.length > 0 ? selectedGrades : (bundle.headcountData?.grades ?? []).map(g => g.grade);
+        if (members.length > 0 && gradeList.length > 0) {
+          const grouped = new Map<string, { lives: number; totalSA: number }>();
+          gradeList.forEach(g => grouped.set(g, { lives: 0, totalSA: 0 }));
+          members.forEach(m => {
+            const g = gradeList.includes(m.grade) ? m.grade : 'Other';
+            if (!grouped.has(g)) grouped.set(g, { lives: 0, totalSA: 0 });
+            const cur = grouped.get(g)!;
+            grouped.set(g, { lives: cur.lives + 1, totalSA: cur.totalSA + m.sumAssured });
+          });
+          setLocalGroups(Array.from(grouped.entries()).map(([grade, data]) => ({
+            key: `grade-${grade}`, name: grade, lives: data.lives, avgSA: data.lives > 0 ? data.totalSA / data.lives : 0,
+          })).filter(g => g.lives > 0));
+        } else {
+          setLocalGroups(gradeList.map(g => ({ key: `grade-${g}`, name: g, lives: 0, avgSA: 0 })));
+        }
+      } else if (members.length > 0) {
+        // Group by the selected census column
+        const valueOf = (m: typeof members[number]) => {
+          if (col === 'dateOfBirth') return ageBandFor(ageFromDob(m.dateOfBirth), DEFAULT_AGE_BANDS);
+          if (col === 'salary') return salaryBandFor(m.salary);
+          return (m as Record<string, unknown>)[col]?.toString() || 'Unknown';
+        };
+        // Only honour the selected-grade filter when it belongs to this column — otherwise a
+        // stale selection from a previous column would collapse every member into "Other".
+        const applyFilter = selectedGrades.length > 0 && members.some(m => selectedGrades.includes(valueOf(m)));
+        const grouped = new Map<string, { lives: number; totalSA: number }>();
+        members.forEach(m => {
+          let val = valueOf(m);
+          if (applyFilter && !selectedGrades.includes(val)) { val = 'Other'; }
+          if (!grouped.has(val)) grouped.set(val, { lives: 0, totalSA: 0 });
+          const cur = grouped.get(val)!;
+          grouped.set(val, { lives: cur.lives + 1, totalSA: cur.totalSA + m.sumAssured });
+        });
+        setLocalGroups(Array.from(grouped.entries()).map(([name, data]) => ({
+          key: `grade-${name}`, name, lives: data.lives, avgSA: data.lives > 0 ? data.totalSA / data.lives : 0,
+        })).filter(g => g.lives > 0));
+      } else if (bundle.headcountData?.grades?.length && col === 'grade') {
+        const filtered = bundle.headcountData.grades.filter(g => selectedGrades.length === 0 || selectedGrades.includes(g.grade));
+        setLocalGroups(filtered.map(g => ({ key: `grade-${g.grade}`, name: g.grade, lives: g.lives, avgSA: g.avgSumAssured })));
+      } else {
+        // No members — use censusGrades, headcount grades, or fallback defaults
+        const vals = selectedGrades.length > 0
+          ? selectedGrades
+          : censusGrades.length > 0
+            ? censusGrades
+            : (bundle.headcountData?.grades ?? []).map(g => g.grade);
+        if (vals.length > 0) {
+          setLocalGroups(vals.map(g => ({ key: `grade-${g}`, name: g, lives: 0, avgSA: 0 })));
+        } else {
+          // Absolute fallback: create sample grade groups
+          const defaults = ['EXEC', 'MGR', 'VP', 'CXO'];
+          setLocalGroups(defaults.map(g => ({ key: `grade-${g}`, name: g, lives: 0, avgSA: 0 })));
+        }
+      }
+    } else if (mode === 'custom') {
+      if (!hasCensus) { setLocalGroups([]); return; }
+      const col = colOverride ?? gradeSourceColumn;
+      if (members.length > 0 && col) {
+        // Group by the selected single column
+        const grouped = new Map<string, { lives: number; totalSA: number }>();
+        members.forEach(m => {
+          let val: string;
+          if (col === 'dateOfBirth') val = ageBandFor(ageFromDob(m.dateOfBirth), DEFAULT_AGE_BANDS);
+          else if (col === 'salary') val = salaryBandFor(m.salary);
+          else val = (m as Record<string, unknown>)[col]?.toString() || 'Unknown';
+          if (!grouped.has(val)) grouped.set(val, { lives: 0, totalSA: 0 });
+          const cur = grouped.get(val)!;
+          grouped.set(val, { lives: cur.lives + 1, totalSA: cur.totalSA + m.sumAssured });
+        });
+        setLocalGroups(Array.from(grouped.entries()).map(([key, data]) => ({
+          key: `custom-${key}`, name: key, lives: data.lives, avgSA: data.lives > 0 ? data.totalSA / data.lives : 0,
+        })).filter(g => g.lives > 0));
+      } else if (members.length > 0 && selectedColumns.length > 0) {
+        const grouped = new Map<string, { lives: number; totalSA: number }>();
+        members.forEach(m => {
+          const keyParts = selectedColumns.map(c => {
+            if (c === 'dateOfBirth') return ageBandFor(ageFromDob(m.dateOfBirth), DEFAULT_AGE_BANDS);
+            if (c === 'salary') return salaryBandFor(m.salary);
+            return (m as Record<string, unknown>)[c]?.toString() ?? '—';
+          });
+          const k = keyParts.join(' × ');
+          const cur = grouped.get(k) ?? { lives: 0, totalSA: 0 };
+          grouped.set(k, { lives: cur.lives + 1, totalSA: cur.totalSA + m.sumAssured });
+        });
+        setLocalGroups(Array.from(grouped.entries()).map(([key, data]) => ({
+          key: `custom-${key}`, name: key, lives: data.lives, avgSA: data.lives > 0 ? data.totalSA / data.lives : 0,
+        })).filter(g => g.lives > 0));
+      } else {
+        // No members loaded — provide column-specific default groups
+        const COLUMN_DEFAULTS: Record<string, string[]> = {
+          grade: ['EXEC', 'MGR', 'VP', 'CXO'],
+          gender: ['M', 'F'],
+          location: ['Bengaluru', 'Chennai', 'Hyderabad', 'Mumbai', 'Pune'],
+          salary: ['< 5L', '5L – 10L', '10L – 20L', '20L – 50L', '50L+'],
+          dateOfBirth: DEFAULT_AGE_BANDS,
+        };
+        const defaults = col ? (COLUMN_DEFAULTS[col] ?? ['Group 1', 'Group 2']) : ['All employees'];
+        setLocalGroups(defaults.map(g => ({ key: `custom-${g}`, name: g, lives: 0, avgSA: 0 })));
+      }
+    } else {
+      // Reset to default
+      const grades = bundle.headcountData?.grades ?? [];
+      if (grades.length > 1) {
+        setLocalGroups(grades.map(g => ({ key: g.grade, name: g.grade, lives: g.lives, avgSA: g.avgSumAssured })));
+      } else {
+        setLocalGroups([{ key: 'all', name: 'All employees', lives: totalLives, avgSA: 0 }]);
+      }
+    }
+  }
+
+  // Extract unique values from census members for the selected grade source column
+  const censusGrades = useMemo(() => {
+    const members = censusMembers;
+    if (members.length === 0) return [] as string[];
+    if (gradeSourceColumn === 'custom') return [] as string[];
+    if (gradeSourceColumn === 'dateOfBirth') {
+      // Bucket ages into bands
+      const bands = new Set<string>();
+      members.forEach(m => {
+        const age = ageFromDob(m.dateOfBirth);
+        if (age < 26) bands.add('18-25');
+        else if (age < 36) bands.add('26-35');
+        else if (age < 46) bands.add('36-45');
+        else if (age < 56) bands.add('46-55');
+        else if (age < 66) bands.add('56-65');
+        else bands.add('65+');
+      });
+      return Array.from(bands).sort();
+    }
+    if (gradeSourceColumn === 'salary') {
+      const bands = new Set<string>();
+      members.forEach(m => {
+        if (m.salary < 500_000) bands.add('< 5L');
+        else if (m.salary < 1_000_000) bands.add('5L – 10L');
+        else if (m.salary < 2_000_000) bands.add('10L – 20L');
+        else if (m.salary < 5_000_000) bands.add('20L – 50L');
+        else bands.add('50L+');
+      });
+      return Array.from(bands);
+    }
+    const vals = [...new Set(members.map(m => (m as Record<string, unknown>)[gradeSourceColumn]?.toString()).filter(Boolean))] as string[];
+    return vals.sort();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [censusMembers.length, gradeSourceColumn]);
+  // Initialize selectedGrades from census if empty
+  useEffect(() => {
+    if (selectedGrades.length === 0 && censusGrades.length > 0) {
+      setSelectedGrades(censusGrades);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [censusGrades.length]);
 
   // Restore scroll
   useEffect(() => {
@@ -3311,11 +3671,7 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
             <div className="flex items-center gap-1.5">
               <Button variant="outline" size="sm" className="gap-1.5"
                 onClick={() => router.push(`/policy/quotes/${rfqId}?tab=frozen-versions`)}>
-                Frozen Versions <ArrowRight className="size-3.5" />
-              </Button>
-              <Button variant="ghost" size="sm" className="h-8 gap-1 text-[11px] text-muted-foreground"
-                onClick={() => router.push(`/policy/quotes/${rfqId}?tab=versions`)}>
-                <ArrowLeft className="size-3" /> All versions
+                Quote Package <ArrowRight className="size-3.5" />
               </Button>
               <Button variant="outline" size="icon" className="size-9 shrink-0 shadow-sm">
                 <EllipsisVertical className="size-4" />
@@ -3326,18 +3682,26 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
         {/* Metadata strip */}
         <div className="flex items-center justify-between px-4 pb-3 gap-4 border-b border-border/40">
           <div className="flex items-center gap-2">
-            {salesOwner && (
+            <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
+              <ShieldUser className="size-2.5 text-muted-foreground" />
+              <span className="text-muted-foreground">Sales RM</span>
+              <span className="font-medium text-foreground">{qsStateForSidebar?.salesPerson || salesOwner?.name || '—'}</span>
+            </span>
+            <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
+              <ShieldUser className="size-2.5 text-muted-foreground" />
+              <span className="text-muted-foreground">Servicing RM</span>
+              <span className="font-medium text-foreground">{qsStateForSidebar?.servicingRm || '—'}</span>
+            </span>
+            {qsStateForSidebar?.chain === 'direct' ? (
               <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
-                <ShieldUser className="size-2.5 text-muted-foreground" />
-                <span className="text-muted-foreground">Owner</span>
-                <span className="font-medium text-foreground">{salesOwner.name}</span>
+                <Building2 className="size-2.5 text-muted-foreground" />
+                <span className="font-medium text-foreground">Direct</span>
               </span>
-            )}
-            {brokerName && (
+            ) : (
               <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
-                <User className="size-2.5 text-muted-foreground" />
+                <Handshake className="size-2.5 text-muted-foreground" />
                 <span className="text-muted-foreground">Broker</span>
-                <span className="font-medium text-foreground">{brokerName}</span>
+                <span className="font-medium text-foreground">{qsStateForSidebar?.intSearch || brokerName || '—'}</span>
               </span>
             )}
           </div>
@@ -3372,12 +3736,31 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
 
         {/* Nav sidebar — mirrors the quote detail page left nav */}
         <div className="shrink-0 w-[220px] border-r border-border/40 flex flex-col gap-2 overflow-y-auto scrollbar-none px-3 py-4">
-          {([
-            { label: 'Overview',   keys: ['deal-summary'],                                                         isWorkflow: false },
-            { label: 'Workflow',   keys: ['quote-setup', 'documents', 'census', 'versions', 'negotiation'],        isWorkflow: true  },
-            { label: 'Issuance',   keys: ['frozen-versions'],                                                      isWorkflow: false },
-            { label: 'Others',     keys: ['history', 'notes'],                                                     isWorkflow: false },
-          ] as { label: string; keys: string[]; isWorkflow: boolean }[]).map(({ label: groupLabel, keys, isWorkflow }) => {
+          {(() => {
+            // Use same shared status hooks as quote detail page
+            const qsState = qsStateForSidebar;
+            const censusState = censusStateForSidebar;
+
+            // Census status: first check module-level registry, then fallback to bundle data
+            const censusStatus: 'ok' | 'warn' | undefined = (() => {
+              const fromRegistry = computeCensusStatus(censusState);
+              if (fromRegistry) return fromRegistry;
+              const hasMembers = (bundle.members?.length ?? 0) > 0;
+              const hasLives = (bundle.censusSummary?.totalLives ?? 0) > 0;
+              const hasHeadcount = (bundle.headcountData?.totalLives ?? 0) > 0;
+              if (!hasMembers && !hasLives && !hasHeadcount) return undefined;
+              if (hasMembers && bundle.censusSummary?.quality?.trafficLight === CensusQuality.G) return 'ok';
+              return 'warn';
+            })();
+
+            const tabStatus: Record<string, 'ok' | 'warn' | undefined> = {
+              'quote-setup':  quoteSetupStatus(qsState),
+              'census':       censusStatus,
+              'versions':     quoteVersions.some(v => v.status !== VersionStatus.DRAFT) ? 'ok' : 'warn',
+              'negotiation':  undefined,
+              'documents':    (bundle.documents?.length ?? 0) > 0 ? 'ok' : undefined,
+            };
+
             const NAV_TABS: Record<string, { label: string; icon: React.FC<{ className?: string }>; description?: string }> = {
               'deal-summary':    { label: 'Overview',       icon: LayoutDashboard                             },
               'quote-setup':     { label: 'Quote Setup',    icon: Settings2,      description: 'Deal configuration'  },
@@ -3387,9 +3770,15 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
               'documents':       { label: 'Documents',      icon: Clipboard,      description: 'Supporting docs'     },
               'history':         { label: 'History',        icon: History                                            },
               'notes':           { label: 'Notes',          icon: NotebookPen                                        },
-              'frozen-versions': { label: 'Frozen Versions',icon: Lock                                               },
+              'frozen-versions': { label: 'Quote Package',icon: Lock                                               },
             };
-            return (
+
+            return ([
+              { label: 'Dashboard', keys: ['deal-summary', 'documents'],                               isWorkflow: false },
+              { label: 'Workflow',   keys: ['quote-setup', 'census', 'versions', 'negotiation'],        isWorkflow: true  },
+              { label: 'Proposal',   keys: ['frozen-versions'],                                         isWorkflow: false },
+              { label: 'Others',     keys: ['history', 'notes'],                                        isWorkflow: false },
+            ] as { label: string; keys: string[]; isWorkflow: boolean }[]).map(({ label: groupLabel, keys, isWorkflow }) => (
               <div key={groupLabel} className="flex flex-col mb-1">
                 <p className="px-3 pt-0 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60 select-none">
                   {groupLabel}
@@ -3398,8 +3787,12 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                   const tab = NAV_TABS[key];
                   if (!tab) return null;
                   const isActive = key === 'versions';
+                  const status = tabStatus[key];
+                  const milestone = status === 'ok' ? 'COMPLETED' : status === 'warn' ? 'IN_PROGRESS' : undefined;
                   const iconBadgeCls = isActive
                     ? 'bg-foreground text-background'
+                    : milestone === 'COMPLETED' ? 'bg-emerald-100 text-emerald-600'
+                    : milestone === 'IN_PROGRESS' ? 'bg-amber-100 text-amber-600'
                     : 'bg-muted/60 text-muted-foreground';
                   return (
                     <button key={key} type="button"
@@ -3425,10 +3818,9 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                       ) : (
                         <span className="flex-1 truncate">{tab.label}</span>
                       )}
-                      {isWorkflow && key === 'versions' && (
-                        <Clock className="size-3 shrink-0 text-amber-500" />
-                      )}
-                      {isWorkflow && key !== 'versions' && (
+                      {isWorkflow && milestone === 'COMPLETED' && <CheckCircle2 className="size-3 shrink-0 text-emerald-500" />}
+                      {isWorkflow && milestone === 'IN_PROGRESS' && <Clock className="size-3 shrink-0 text-amber-500" />}
+                      {isWorkflow && !milestone && (
                         <svg className="size-3 shrink-0 text-muted-foreground/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="3 3" strokeLinecap="round">
                           <circle cx="12" cy="12" r="9" />
                         </svg>
@@ -3437,54 +3829,51 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                   );
                 })}
               </div>
-            );
-          })}
-        </div>
-
-        {/* Left: version list — same style as negotiation tab */}
-        <div className="w-56 shrink-0 border-r border-border/40 flex flex-col overflow-hidden">
-          <div className="flex items-center justify-between px-4 h-[42px] shrink-0 border-b border-border/40">
-            <h3 className="text-xs font-semibold text-foreground">Versions</h3>
-            <div className="flex items-center gap-1">
-              <button onClick={() => setSortAsc(!sortAsc)} className="inline-flex items-center justify-center size-6 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground transition-colors">
-                {sortAsc ? <ArrowDown01 className="size-3.5" /> : <ArrowDown10 className="size-3.5" />}
-              </button>
-              <button onClick={() => router.push(`/policy/quotes/${rfqId}/${versionId}?tab=version-summary`)} className="inline-flex items-center justify-center size-6 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground transition-colors">
-                <Plus className="size-3.5" />
-              </button>
-            </div>
-          </div>
-          <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-2" ref={versionsScrollRef}>
-            {[...quoteVersions].sort((a, b) => sortAsc ? a.versionNo - b.versionNo : b.versionNo - a.versionNo).map((v) => {
-              const isActive = v.id === versionId;
-              const vMeta = STATUS_META[v.status];
-              return (
-                <div key={v.id}
-                  onClick={() => router.push(`/policy/quotes/${rfqId}/${v.id}`)}
-                  className={cn(
-                    'rounded-lg border px-3 py-2 flex flex-col gap-1 cursor-pointer transition-shadow hover:shadow-sm',
-                    isActive ? 'bg-accent border-border' : 'bg-card border-border/60',
-                  )}>
-                  <div className="flex items-center justify-between">
-                    <span className={cn(
-                      'inline-flex items-center justify-center px-2 py-0.5 rounded-md text-[11px] font-semibold shrink-0',
-                      isActive ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
-                    )}>V{v.versionNo}</span>
-                    {vMeta && (
-                      <span className={cn('inline-flex items-center justify-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold shrink-0', vMeta.className)}>
-                        {vMeta.label}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs font-medium text-foreground leading-tight">{v.name}</p>
-                </div>
-              );
-            })}
-          </div>
+            ));
+          })()}
         </div>
 
         {/* Right: version detail */}
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+
+      {/* ── Version tabs ───────────────────────────────────────────── */}
+      <div className="shrink-0 border-b border-border/40 px-4 py-2 bg-background flex items-center justify-between">
+        <div className="flex items-center bg-muted rounded-xl p-1 w-fit">
+          {sortedVersions.map((v) => {
+            const isActive = v.id === versionId;
+            return (
+              <button
+                key={v.id}
+                onClick={() => router.push(`/policy/quotes/${rfqId}/${v.id}`)}
+                className={cn(
+                  'flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] text-sm font-medium transition-all whitespace-nowrap',
+                  isActive ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                Version {v.versionNo}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" className="gap-1.5"
+            disabled={sortedVersions.length < 2}
+            title={sortedVersions.length < 2 ? 'Need at least 2 versions to compare' : undefined}
+            onClick={() => router.push(`/policy/quotes/${rfqId}?tab=versions&compare=1`)}>
+            <SquareSplitHorizontal className="size-3.5" /> Compare
+          </Button>
+          <Button variant="outline" size="sm" className="gap-1.5"
+            onClick={async () => {
+              setCreatingVersion(true);
+              const newVersion = await createQuoteVersion(rfqId);
+              updateBundle({ quoteVersions: [...quoteVersions, newVersion] });
+              setCreatingVersion(false);
+              router.push(`/policy/quotes/${rfqId}/${newVersion.id}`);
+            }}>
+            <Plus className="size-3.5" /> New version
+          </Button>
+        </div>
+      </div>
 
       {/* ── Version header ─────────────────────────────────────────── */}
       <div className="shrink-0 border-b border-border/40 px-4 py-3 bg-background">
@@ -3553,12 +3942,33 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                   </>
                 ) : (
                   <>
-                    <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5"
-                      disabled={quoteVersions.length < 2}
-                      title={quoteVersions.length < 2 ? 'Need at least 2 versions to compare' : undefined}
-                      onClick={() => router.push(`/policy/quotes/${rfqId}?tab=versions&compare=1`)}>
-                      <SquareSplitHorizontal className="size-3" /> Compare
-                    </Button>
+                    <span className="text-[11px] text-muted-foreground tabular-nums">
+                      {activeVersion.createdAt ? (() => { const s = Math.floor((Date.now() - new Date(activeVersion.createdAt).getTime()) / 1000); if (s < 60) return 'Updated just now'; if (s < 3600) return `Updated ${Math.floor(s/60)}m ago`; if (s < 86400) return `Updated ${Math.floor(s/3600)}h ago`; return `Updated ${Math.floor(s/86400)}d ago`; })() : ''}
+                    </span>
+                    <div className="flex items-center bg-muted rounded-xl p-1 w-fit">
+                      {(['Flat', 'Age', 'Grade', 'Custom'] as const).map((tab) => {
+                        const tabKey = tab === 'Flat' ? 'flat' : tab === 'Age' ? 'age' : tab === 'Grade' ? 'grade' : 'custom';
+                        const isActive = groupingMode === tabKey;
+                        return (
+                          <button
+                            key={tab}
+                            type="button"
+                            onClick={() => {
+                              if (tabKey === 'flat') selectGrouping('flat', gradeSourceColumn);
+                              else if (tabKey === 'age') selectGrouping('age', 'dateOfBirth');
+                              else if (tabKey === 'grade') selectGrouping('grade', 'grade');
+                              else selectGrouping('custom', customColumn);
+                            }}
+                            className={cn(
+                              'px-2.5 py-1 rounded-[10px] text-[11px] font-medium transition-all whitespace-nowrap',
+                              isActive ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground',
+                            )}
+                          >
+                            {tab}
+                          </button>
+                        );
+                      })}
+                    </div>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="outline" size="sm" className="h-8 w-8 p-0">
@@ -3594,11 +4004,12 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
           const source = hasCensus ? 'from census' : bundle.headcountData ? 'from headcount' : 'from manual';
 
           // Use localGroups state (supports Add group)
+          // Only show plans explicitly allocated via gradeAllocations
           const groups = localGroups.map(g => ({
             ...g,
             plan: (() => {
               const planId = versionGradeAlloc[g.key];
-              return planId ? (vPlans.find((p) => p.planId === planId) ?? null) : (vPlans.length === 1 && localGroups.length === 1 ? (vPlans[0] ?? null) : null);
+              return planId ? (vPlans.find((p) => p.planId === planId) ?? null) : null;
             })(),
           }));
 
@@ -3634,80 +4045,390 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
 
           return (
             <div className="flex flex-col gap-4">
-              {groups.length > 0 && groupsWithPlan < groups.length && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-2.5 flex items-center gap-2">
-                  <AlertTriangle className="size-3.5 text-amber-500 shrink-0" />
-                  <p className="text-[12px] text-amber-800">
-                    <span className="font-semibold">{groupsWithPlan}/{groups.length} groups complete.</span>
-                    {' '}Finish every plan before Compare / Send.
-                  </p>
+
+              {/* ── Group Definition Card (hidden for now) ── */}
+              <div className="rounded-xl border border-border bg-card overflow-hidden hidden">
+                <div className="flex items-center justify-between px-4 py-2.5 border-b border-border/40">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Group Definition</p>
+                  {groupingMode && (
+                    <Button variant="ghost" size="xs" className="h-6 text-[10px] text-muted-foreground" onClick={() => { setGroupingMode(null); applyGrouping(null); }}>
+                      <RotateCcw className="size-2.5 mr-1" /> Reset
+                    </Button>
+                  )}
                 </div>
-              )}
+                <div className="p-4 space-y-3">
+                  {/* Mode selector */}
+                  <div className="flex items-center gap-3">
+                    <p className="text-[11px] font-medium text-muted-foreground shrink-0">Group by</p>
+                    <Tabs value={groupingMode ?? ''} onValueChange={(v) => { const mode = v as GroupingMode; setGroupingMode(mode); if (mode === 'age') applyGrouping('age'); }}>
+                      <TabsList className="h-8">
+                        <TabsTrigger value="age" className="text-[11px] px-3">Age Band</TabsTrigger>
+                        <TabsTrigger value="grade" className="text-[11px] px-3">Grade / Designation</TabsTrigger>
+                        <TabsTrigger value="custom" className="text-[11px] px-3">Custom Columns</TabsTrigger>
+                      </TabsList>
+                    </Tabs>
+                  </div>
+
+                  {/* ── Age Mode Config ── */}
+                  {groupingMode === 'age' && (
+                    <div className="rounded-lg border border-border/60 p-3 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <p className="text-[10px] uppercase font-semibold tracking-wider text-muted-foreground">Age Bands</p>
+                        <span className="text-[10px] text-muted-foreground">{ageBands.length} bands</span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {ageBands.map((band) => (
+                          <span key={band} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-border bg-muted/30 text-[11px] font-medium text-foreground">
+                            {band}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next = ageBands.filter(b => b !== band);
+                                setAgeBands(next);
+                                setTimeout(() => applyGrouping('age'), 0);
+                              }}
+                              className="size-3.5 rounded-sm flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer ml-0.5"
+                            >
+                              <X className="size-2.5" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          placeholder="e.g. 66-75 or 75+"
+                          className="h-7 w-32 text-[11px] rounded border border-border bg-background px-2 focus:outline-none focus:ring-1 focus:ring-ring"
+                          value={newAgeBand}
+                          onChange={(e) => setNewAgeBand(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && newAgeBand.trim()) {
+                              setAgeBands(prev => [...prev, newAgeBand.trim()]);
+                              setNewAgeBand('');
+                              setTimeout(() => applyGrouping('age'), 0);
+                            }
+                          }}
+                        />
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          disabled={!newAgeBand.trim()}
+                          onClick={() => {
+                            if (newAgeBand.trim()) {
+                              setAgeBands(prev => [...prev, newAgeBand.trim()]);
+                              setNewAgeBand('');
+                              setTimeout(() => applyGrouping('age'), 0);
+                            }
+                          }}
+                        >
+                          <Plus className="size-2.5 mr-0.5" /> Add
+                        </Button>
+                        <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={() => { setAgeBands(DEFAULT_AGE_BANDS); setTimeout(() => applyGrouping('age'), 0); }}>
+                          Reset to default
+                        </Button>
+                      </div>
+                      {/* Preview */}
+                      {(bundle.members ?? []).length > 0 && (
+                        <div className="rounded-md border border-border/40 bg-muted/20 overflow-hidden">
+                          <div className="grid px-3 py-1.5 border-b border-border/30 bg-muted/30" style={{ gridTemplateColumns: '1fr 0.5fr 0.5fr' }}>
+                            <span className="text-[9px] uppercase font-semibold tracking-widest text-muted-foreground/60">Band</span>
+                            <span className="text-[9px] uppercase font-semibold tracking-widest text-muted-foreground/60 text-right">Lives</span>
+                            <span className="text-[9px] uppercase font-semibold tracking-widest text-muted-foreground/60 text-right">Avg SA</span>
+                          </div>
+                          {localGroups.map(g => (
+                            <div key={g.key} className="grid px-3 py-1.5 border-b border-border/20 last:border-0" style={{ gridTemplateColumns: '1fr 0.5fr 0.5fr' }}>
+                              <span className="text-[11px] font-medium text-foreground">{g.name}</span>
+                              <span className="text-[11px] tabular-nums text-foreground text-right">{g.lives.toLocaleString('en-IN')}</span>
+                              <span className="text-[11px] tabular-nums text-muted-foreground text-right">{g.avgSA > 0 ? `₹${(g.avgSA / 100_000).toFixed(1)}L` : '—'}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* ── Grade Mode Config ── */}
+                  {groupingMode === 'grade' && (
+                    <div className="rounded-lg border border-border/60 p-3 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <p className="text-[10px] uppercase font-semibold tracking-wider text-muted-foreground">Grades / Designations</p>
+                        {censusGrades.length > 0 && (
+                          <span className="text-[10px] text-muted-foreground">{censusGrades.length} found in census</span>
+                        )}
+                      </div>
+                      {/* Source selector */}
+                      <div className="flex items-center gap-2">
+                        <p className="text-[10px] text-muted-foreground shrink-0">Source column:</p>
+                        <Select value={gradeSourceColumn} onValueChange={(v) => { setGradeSourceColumn(v); setSelectedGrades([]); }}>
+                          <SelectTrigger className="h-7 w-48 text-[11px] [&>svg]:size-3">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {CENSUS_GROUPABLE_COLUMNS.map(col => (
+                              <SelectItem key={col.key} value={col.key} className="text-[11px]">{col.label}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      {/* Grade chips */}
+                      <div className="flex flex-wrap gap-1.5">
+                        {(gradeSourceColumn === 'grade' && censusGrades.length > 0 ? censusGrades : selectedGrades).map((grade) => (
+                          <span key={grade} className={cn(
+                            'inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-[11px] font-medium',
+                            selectedGrades.includes(grade) ? 'border-primary/40 bg-primary/5 text-primary' : 'border-border bg-muted/30 text-foreground',
+                          )}>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedGrades(prev => prev.includes(grade) ? prev.filter(g => g !== grade) : [...prev, grade])}
+                              className={cn('size-3.5 rounded-sm flex items-center justify-center transition-colors cursor-pointer',
+                                selectedGrades.includes(grade) ? 'text-primary' : 'text-muted-foreground/40',
+                              )}
+                            >
+                              {selectedGrades.includes(grade) ? <Check className="size-2.5" /> : <Plus className="size-2.5" />}
+                            </button>
+                            {grade}
+                            {gradeSourceColumn === 'custom' && (
+                              <button
+                                type="button"
+                                onClick={() => { setSelectedGrades(prev => prev.filter(g => g !== grade)); }}
+                                className="size-3.5 rounded-sm flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer ml-0.5"
+                              >
+                                <X className="size-2.5" />
+                              </button>
+                            )}
+                          </span>
+                        ))}
+                      </div>
+                      {/* Manual add */}
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          placeholder="Add grade name..."
+                          className="h-7 w-40 text-[11px] rounded border border-border bg-background px-2 focus:outline-none focus:ring-1 focus:ring-ring"
+                          value={newGrade}
+                          onChange={(e) => setNewGrade(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && newGrade.trim()) {
+                              setSelectedGrades(prev => prev.includes(newGrade.trim()) ? prev : [...prev, newGrade.trim()]);
+                              setNewGrade('');
+                            }
+                          }}
+                        />
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          disabled={!newGrade.trim()}
+                          onClick={() => {
+                            if (newGrade.trim()) {
+                              setSelectedGrades(prev => prev.includes(newGrade.trim()) ? prev : [...prev, newGrade.trim()]);
+                              setNewGrade('');
+                            }
+                          }}
+                        >
+                          <Plus className="size-2.5 mr-0.5" /> Add
+                        </Button>
+                      </div>
+                      {/* Apply */}
+                      <div className="flex items-center gap-2 pt-1">
+                        <Button size="xs" onClick={() => applyGrouping('grade')}>
+                          Apply grade grouping
+                        </Button>
+                        {selectedGrades.length > 0 && (
+                          <span className="text-[10px] text-muted-foreground">{selectedGrades.length} grade{selectedGrades.length !== 1 ? 's' : ''} selected</span>
+                        )}
+                      </div>
+                      {/* Preview */}
+                      {localGroups.length > 0 && groupingMode === 'grade' && (
+                        <div className="rounded-md border border-border/40 bg-muted/20 overflow-hidden mt-1">
+                          <div className="grid px-3 py-1.5 border-b border-border/30 bg-muted/30" style={{ gridTemplateColumns: '1fr 0.5fr 0.5fr' }}>
+                            <span className="text-[9px] uppercase font-semibold tracking-widest text-muted-foreground/60">{CENSUS_GROUPABLE_COLUMNS.find(c => c.key === gradeSourceColumn)?.label ?? 'Group'}</span>
+                            <span className="text-[9px] uppercase font-semibold tracking-widest text-muted-foreground/60 text-right">Lives</span>
+                            <span className="text-[9px] uppercase font-semibold tracking-widest text-muted-foreground/60 text-right">Avg SA</span>
+                          </div>
+                          {localGroups.map(g => (
+                            <div key={g.key} className="grid px-3 py-1.5 border-b border-border/20 last:border-0" style={{ gridTemplateColumns: '1fr 0.5fr 0.5fr' }}>
+                              <span className="text-[11px] font-medium text-foreground">{g.name}</span>
+                              <span className="text-[11px] tabular-nums text-foreground text-right">{g.lives.toLocaleString('en-IN')}</span>
+                              <span className="text-[11px] tabular-nums text-muted-foreground text-right">{g.avgSA > 0 ? `₹${(g.avgSA / 100_000).toFixed(1)}L` : '—'}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* ── Custom Mode Config ── */}
+                  {groupingMode === 'custom' && (
+                    <div className="rounded-lg border border-border/60 p-3 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <p className="text-[10px] uppercase font-semibold tracking-wider text-muted-foreground">Select Census Columns</p>
+                        <span className="text-[10px] text-muted-foreground">{selectedColumns.length} column{selectedColumns.length !== 1 ? 's' : ''} selected</span>
+                      </div>
+                      <p className="text-[10px] text-muted-foreground">
+                        Pick one or more columns to create groups. Single column = simple grouping (e.g. by location). Multiple = cross-product groups (e.g. location × age × grade).
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {CENSUS_COLUMNS.map((col) => {
+                          const isSelected = selectedColumns.includes(col);
+                          return (
+                            <button
+                              key={col}
+                              type="button"
+                              onClick={() => setSelectedColumns(prev => isSelected ? prev.filter(c => c !== col) : [...prev, col])}
+                              className={cn(
+                                'inline-flex items-center gap-1.5 h-7 px-3 rounded-md border text-[11px] font-medium transition-colors cursor-pointer',
+                                isSelected
+                                  ? 'border-primary/40 bg-primary/10 text-primary'
+                                  : 'border-border bg-background text-muted-foreground hover:bg-muted/50',
+                              )}
+                            >
+                              {isSelected ? <Check className="size-2.5" /> : <Plus className="size-2.5" />}
+                              {CENSUS_COLUMN_LABELS[col] ?? col}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {/* Apply */}
+                      <div className="flex items-center gap-2 pt-1">
+                        <Button size="xs" disabled={selectedColumns.length === 0} onClick={() => applyGrouping('custom')}>
+                          Apply custom grouping
+                        </Button>
+                      </div>
+                      {/* Preview */}
+                      {localGroups.length > 0 && localGroups[0]?.key !== 'all' && (
+                        <div className="rounded-md border border-border/40 bg-muted/20 overflow-hidden mt-1 max-h-[200px] overflow-y-auto">
+                          <div className="grid px-3 py-1.5 border-b border-border/30 bg-muted/30 sticky top-0" style={{ gridTemplateColumns: '1.5fr 0.5fr 0.5fr' }}>
+                            <span className="text-[9px] uppercase font-semibold tracking-widest text-muted-foreground/60">Group</span>
+                            <span className="text-[9px] uppercase font-semibold tracking-widest text-muted-foreground/60 text-right">Lives</span>
+                            <span className="text-[9px] uppercase font-semibold tracking-widest text-muted-foreground/60 text-right">Avg SA</span>
+                          </div>
+                          {localGroups.map(g => (
+                            <div key={g.key} className="grid px-3 py-1.5 border-b border-border/20 last:border-0" style={{ gridTemplateColumns: '1.5fr 0.5fr 0.5fr' }}>
+                              <span className="text-[11px] font-medium text-foreground truncate">{g.name}</span>
+                              <span className="text-[11px] tabular-nums text-foreground text-right">{g.lives.toLocaleString('en-IN')}</span>
+                              <span className="text-[11px] tabular-nums text-muted-foreground text-right">{g.avgSA > 0 ? `₹${(g.avgSA / 100_000).toFixed(1)}L` : '—'}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {(bundle.members ?? []).length === 0 && (
+                        <div className="rounded-md border border-amber-200 bg-amber-50/50 px-3 py-2">
+                          <p className="text-[11px] text-amber-700">No census data available. Upload census first to use custom column grouping.</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* No mode selected hint */}
+                  {!groupingMode && (
+                    <p className="text-[11px] text-muted-foreground/60">Select a grouping method above to define employee groups for this version.</p>
+                  )}
+                </div>
+              </div>
 
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Users className="size-3.5 text-muted-foreground shrink-0" />
-                  <h3 className="text-sm font-semibold text-foreground">Employee groups in this version</h3>
+                  <h3 className="text-sm font-semibold text-foreground">Member Groups</h3>
                 </div>
-                <span className="text-[11px] text-muted-foreground">{groups.length} group{groups.length !== 1 ? 's' : ''} · one plan per group</span>
+                {(() => {
+                  const hasCensusData = censusMembers.length > 0;
+                  if (groupingMode === 'custom' && !hasCensusData) {
+                    return (
+                      <input
+                        type="text"
+                        placeholder="Type group column (e.g. Location, Department)"
+                        className="w-40 h-10 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                        value={gradeSourceColumn}
+                        onChange={(e) => { setGradeSourceColumn(e.target.value); setCustomColumn(e.target.value); }}
+                      />
+                    );
+                  }
+                  return (
+                <Select
+                  value={groupingMode === 'flat' ? 'flat' : groupingMode === 'age' ? 'age' : groupingMode === 'grade' ? 'grade' : gradeSourceColumn}
+                  onValueChange={(v) => { if (v === 'flat') selectGrouping('flat', gradeSourceColumn); else selectGrouping('custom', v); }}
+                  disabled={groupingMode === 'flat' || groupingMode === 'age' || groupingMode === 'grade'}
+                >
+                  <SelectTrigger className="w-40">
+                    <SelectValue placeholder="Select column" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {groupingMode !== 'custom' && <SelectItem value="flat">Flat</SelectItem>}
+                    {groupingMode !== 'custom' && <SelectItem value="age">Age</SelectItem>}
+                    {groupingMode !== 'custom' && <SelectItem value="grade">Grade</SelectItem>}
+                    {CENSUS_GROUPABLE_COLUMNS.filter(c => c.key !== 'custom' && c.key !== 'grade' && (groupingMode !== 'custom' || (c.key !== 'dateOfBirth' && c.key !== 'name'))).map(col => (
+                      <SelectItem key={col.key} value={col.key}>{col.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                  );
+                })()}
               </div>
 
               <div className="rounded-xl border border-border overflow-hidden">
-                <div className="grid items-center px-4 py-2 border-b border-border/40 bg-muted/10"
-                  style={{ gridTemplateColumns: '1.5fr 1.2fr 0.6fr 0.9fr 1fr 0.7fr 0.8fr auto' }}>
-                  {[
-                    { label: 'GROUP',       cls: '' },
-                    { label: 'PLAN',        cls: '' },
-                    { label: 'LIVES',       cls: 'text-right' },
-                    { label: 'TOTAL SA',    cls: 'text-right' },
-                    { label: 'PLAN STATUS', cls: '' },
-                    { label: 'BASE RATE',   cls: 'text-right' },
-                    { label: 'PREMIUM',     cls: 'text-right' },
-                    { label: 'ACTION',      cls: '' },
-                  ].map(({ label, cls }) => (
-                    <span key={label} className={cn('text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70 whitespace-nowrap', cls)}>{label}</span>
-                  ))}
-                </div>
-                <div className="divide-y divide-border/40">
+                <div className="overflow-x-auto">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="border-b border-border/40 bg-muted/10">
+                      {[
+                        { label: 'Group',     cls: 'w-[20%]' },
+                        { label: 'Plan',      cls: 'w-[16%]' },
+                        { label: 'Lives',     cls: 'w-[7%] text-right' },
+                        { label: 'Total SA',  cls: 'w-[10%] text-right' },
+                        { label: 'Status',    cls: 'w-[12%]' },
+                        { label: 'Premium',   cls: 'w-[9%] text-right' },
+                        { label: 'Action',    cls: '' },
+                      ].map(({ label, cls }) => (
+                        <th key={label} className={cn('px-3 py-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70 whitespace-nowrap', cls)}>{label}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/40">
                   {groups.map((g) => {
                     const plan = g.plan;
                     const planPrice = plan ? (prRun?.byPlan?.[plan.planId] ?? null) : null;
                     const rCard = plan ? (rCards?.[plan.planId] ?? null) : null;
-                    const baseRate = rCard?.card?.mphBlendedPermille;
                     const statusLabel = plan ? (hLabel[plan.handoffStatus] ?? 'Draft') : null;
                     const statusCls   = plan ? (hCls[plan.handoffStatus] ?? 'bg-muted text-muted-foreground border-border') : '';
                     return (
-                      <div key={g.key} className="grid items-center px-4 py-3 hover:bg-muted/5 transition-colors"
-                        style={{ gridTemplateColumns: '1.5fr 1.2fr 0.6fr 0.9fr 1fr 0.7fr 0.8fr auto' }}>
-                        <div className="min-w-0 pr-2">
-                          <input
-                            key={`name-${g.key}-${versionId}`}
-                            defaultValue={g.name}
-                            onBlur={(e) => {
-                              const val = e.target.value.trim() || g.name;
-                              setLocalGroups(prev => prev.map(r => r.key === g.key ? { ...r, name: val } : r));
-                            }}
-                            className="w-full h-7 rounded border border-transparent hover:border-input focus:border-ring focus:ring-[2px] focus:ring-ring/30 bg-transparent px-1.5 text-[12px] font-semibold text-foreground outline-none transition-colors"
-                            placeholder="Group name" />
-                          <p className="text-[10px] text-muted-foreground/70 px-1.5">{source}</p>
-                        </div>
-                        <div className="min-w-0 pr-2">
+                      <tr key={g.key} className="hover:bg-muted/5 transition-colors">
+                        <td className="px-3 py-2.5">
+                          {censusMembers.length > 0 && groupingMode && groupingMode !== 'age' && !(groupingMode === 'custom' && gradeSourceColumn === 'salary') ? (
+                            <span className="inline-block h-7 px-1.5 text-[12px] font-semibold text-foreground leading-7">{g.name}</span>
+                          ) : (
+                            <input
+                              key={`name-${g.key}-${versionId}`}
+                              defaultValue={g.name}
+                              onBlur={(e) => {
+                                const val = e.target.value.trim() || g.name;
+                                setLocalGroups(prev => prev.map(r => r.key === g.key ? { ...r, name: val } : r));
+                              }}
+                              className="w-full h-7 rounded-md border border-input bg-background px-1.5 text-[12px] font-semibold text-foreground outline-none focus:border-ring focus:ring-[2px] focus:ring-ring/30 transition-colors"
+                              placeholder="Group name" />
+                          )}
+                        </td>
+                        <td className="px-3 py-2.5">
                           {plan ? (
                             <>
                               <p className="text-[12px] font-medium text-foreground truncate leading-tight">{plan.name}</p>
                               <p className="text-[10px] text-muted-foreground/60 truncate">{plan.planId}</p>
                             </>
                           ) : <span className="text-[12px] text-muted-foreground">—</span>}
-                        </div>
-                        <input key={`lives-${g.key}-${versionId}`} type="number" min="0" defaultValue={g.lives}
-                          onBlur={(e) => {
-                            const n = parseInt(e.target.value) || 0;
-                            setLocalGroups(prev => prev.map(r => r.key === g.key ? { ...r, lives: n } : r));
-                          }}
-                          className="w-full h-7 rounded border border-transparent hover:border-input focus:border-ring focus:ring-[2px] focus:ring-ring/30 bg-transparent px-1.5 text-[12px] tabular-nums text-foreground outline-none text-right transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                          placeholder="0" />
-                        <span className="text-[12px] tabular-nums text-foreground text-right pr-2">{fmtSA(g.lives, g.avgSA)}</span>
-                        <div>
+                        </td>
+                        <td className="px-3 py-2.5 text-right">
+                          <input key={`lives-${g.key}-${versionId}`} type="number" min="0" defaultValue={g.lives}
+                            onBlur={(e) => {
+                              const n = parseInt(e.target.value) || 0;
+                              setLocalGroups(prev => prev.map(r => r.key === g.key ? { ...r, lives: n } : r));
+                            }}
+                            className="w-full h-7 rounded-md border border-input bg-background px-1.5 text-[12px] tabular-nums text-foreground outline-none text-right focus:border-ring focus:ring-[2px] focus:ring-ring/30 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                            placeholder="0" />
+                        </td>
+                        <td className="px-3 py-2.5 text-right text-[12px] tabular-nums text-foreground">
+                          {plan?.flatSi ? fmtSA(1, plan.flatSi) : plan?.salaryMultiple ? `${plan.salaryMultiple}× salary` : fmtSA(g.lives, g.avgSA)}
+                        </td>
+                        <td className="px-3 py-2.5">
                           {plan ? (
                             <span className={cn('inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold border whitespace-nowrap', statusCls)}>
                               {statusLabel}
@@ -3717,12 +4438,10 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                               No plan yet
                             </span>
                           )}
-                        </div>
-                        <span className="text-[12px] tabular-nums text-foreground text-right pr-2">
-                          {baseRate != null ? `${baseRate.toFixed(2)} ‰` : '—'}
-                        </span>
-                        <span className="text-[12px] tabular-nums text-foreground text-right pr-2">{fmtPrem(planPrice?.premium)}</span>
-                        <div className="pl-2 flex items-center gap-1.5">
+                        </td>
+                        <td className="px-3 py-2.5 text-right text-[12px] tabular-nums text-foreground">{fmtPrem(planPrice?.premium)}</td>
+                        <td className="px-3 py-2.5">
+                          <div className="flex items-center gap-1.5">
                           {plan ? (
                             <>
                               <Button variant="outline" size="sm"
@@ -3730,30 +4449,47 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                                 onClick={() => router.push(`/policy/quotes/${rfqId}/plans/new?versionId=${versionId}&planId=${plan.planId}`)}>
                                 <Pencil className="size-2.5" /> Edit plan
                               </Button>
-                              <Button variant="outline" size="sm" className="h-7 text-[11px] gap-1 px-2.5 whitespace-nowrap"
-                                onClick={() => router.push(`/policy/quotes/${rfqId}/plans/new?versionId=${versionId}`)}>
-                                Duplicate
+                              <Button variant="outline" size="sm" className="h-7 w-7 p-0"
+                                title="Pick a different plan template"
+                                aria-label="Pick a different plan template"
+                                onClick={() => setShowPlanModal(g.key)}>
+                                <RotateCcw className="size-3" />
                               </Button>
                             </>
                           ) : (
                             <Button size="sm" className="h-7 text-[11px] gap-1 px-2.5 whitespace-nowrap"
-                              onClick={() => setShowPlanModal(true)}>
+                              onClick={() => setShowPlanModal(g.key)}>
                               <Plus className="size-3" /> Add plan
                             </Button>
                           )}
-                        </div>
-                      </div>
+                          {(
+                            <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                              onClick={() => setLocalGroups(prev => prev.filter(r => r.key !== g.key))}>
+                              <Trash2 className="size-3" />
+                            </Button>
+                          )}
+                          </div>
+                        </td>
+                      </tr>
                     );
                   })}
+                  </tbody>
+                </table>
                 </div>
                 <div className="flex items-center justify-between px-4 py-2.5 border-t border-border/40 bg-muted/5">
-                  <Button size="sm" variant="ghost" className="h-7 text-[11px] gap-1 text-muted-foreground hover:text-foreground px-2"
-                    onClick={() => {
-                      const newKey = `group-${Date.now()}`;
-                      setLocalGroups(prev => [...prev, { key: newKey, name: '', lives: 0, avgSA: 0 }]);
-                    }}>
-                    <Plus className="size-3" /> Add group
-                  </Button>
+                  {(true) ? (
+                    <Button size="sm" variant="ghost" className="h-7 text-[11px] gap-1 text-muted-foreground hover:text-foreground px-2"
+                      onClick={() => {
+                        const newKey = `group-${Date.now()}`;
+                        const hasCensusData = censusMembers.length > 0;
+                        const prefix = (!hasCensusData && groupingMode === 'custom' && gradeSourceColumn) ? gradeSourceColumn : '';
+                        const existingCount = localGroups.filter(g => prefix ? g.name.startsWith(prefix) : true).length;
+                        const name = prefix ? `${prefix} ${existingCount + 1}` : '';
+                        setLocalGroups(prev => [...prev, { key: newKey, name, lives: 0, avgSA: 0 }]);
+                      }}>
+                      <Plus className="size-3" /> Add group
+                    </Button>
+                  ) : <div />}
                   {(() => {
                     const splitTotal = localGroups.reduce((s, g) => s + g.lives, 0);
                     const totalLives = bundle.headcountData?.totalLives ?? bundle.censusSummary?.totalLives ?? 0;
@@ -3998,7 +4734,36 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
               <div className="flex flex-col gap-2">
                 {filtered.map((tpl) => (
                   <button key={tpl.id} type="button"
-                    onClick={() => { setShowPlanModal(false); router.push(`/policy/quotes/${rfqId}/plans/new?versionId=${versionId}&template=${tpl.id}`); }}
+                    onClick={async () => {
+                      const groupKey = showPlanModal;
+                      setShowPlanModal(false);
+                      const payload: Partial<import('@/lib/types').Plan> = {
+                        quoteVersionId: versionId,
+                        name: tpl.title,
+                        productCode: 'GTL-EMP-001',
+                        sumAssuredBasis: tpl.saBasis === 'Flat' ? 'FLAT' as any : tpl.saBasis === 'Salary multiple' ? 'SALARY_MULTIPLE' as any : 'GRADE_SLAB' as any,
+                        flatSi: tpl.id === 'GTL_FLAT_10L' ? 1000000 : tpl.id === 'GTL_FAMILY_5L' ? 500000 : undefined,
+                        salaryMultiple: tpl.id === 'GTL_3X_SALARY' ? 3 : tpl.id === 'GTL_5X_EXECUTIVE' ? 5 : tpl.id === 'GTL_VOLUNTARY' ? 2 : undefined,
+                        benefits: tpl.benefits,
+                        minEntryAge: tpl.id === 'GTL_5X_EXECUTIVE' ? 21 : 18,
+                        maxEntryAge: tpl.id === 'GTL_5X_EXECUTIVE' ? 60 : 65,
+                        cessationAge: tpl.id === 'GTL_5X_EXECUTIVE' ? 65 : 70,
+                        livesCovered: tpl.lives === 'Member only' ? 'MEMBER_ONLY' as any : 'MEMBER_SPOUSE_CHILDREN' as any,
+                        uwMethod: tpl.uw.includes('NSTP') ? 'NSTP' : 'STP',
+                        coverPattern: 'LEVEL' as any,
+                        handoffStatus: 'DRAFT' as any,
+                        completeness: 80,
+                      };
+                      try {
+                        const created = await createPlan(rfqId, payload);
+                        // Combine both updates in a single call to avoid stale closure
+                        const newPlans = [...(bundle.plans ?? []), created];
+                        const newAlloc = groupKey && typeof groupKey === 'string'
+                          ? { ...(bundle.gradeAllocations ?? {}), [versionId]: { ...(bundle.gradeAllocations?.[versionId] ?? {}), [groupKey]: created.planId } }
+                          : bundle.gradeAllocations;
+                        updateBundle({ plans: newPlans, gradeAllocations: newAlloc });
+                      } catch { /* silently fail for demo */ }
+                    }}
                     className="w-full text-left rounded-lg border border-border p-4 hover:border-primary hover:bg-primary/5 transition-colors flex gap-4">
                     <div className="h-9 w-9 rounded-md bg-muted text-primary flex items-center justify-center shrink-0 mt-0.5">
                       <tpl.icon className="size-4" />

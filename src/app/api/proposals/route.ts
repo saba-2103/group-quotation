@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
 
 type ProposalStatus =
   | 'INITIATED' | 'UNDER_PROCESSING' | 'READY_TO_ISSUE' | 'ISSUED'
@@ -134,9 +134,9 @@ const SEED: ProposalSummary[] = [
   // 5 ── Ready to issue — all 6 mint-gate requirements closed ───────────────────
   {
     proposalId: 'PRO-2026-0097',
-    rfqId: 'rfq-d001',
-    versionId: 'v11-d001',
-    employerName: 'Atlas Infrastructure Ltd.',
+    rfqId: 'rfq-d004',
+    versionId: 'v1-d004',
+    employerName: 'Vertex Steelworks Pvt Ltd',
     lob: 'GTL',
     schemeType: 'EMPLOYER_OBLIGATORY',
     status: 'READY_TO_ISSUE',
@@ -256,4 +256,33 @@ export { getStore };
 
 export function GET() {
   return NextResponse.json(getStore());
+}
+
+export async function POST(req: NextRequest) {
+  const body = await req.json() as Partial<ProposalSummary>;
+  if (!body.proposalId || !body.rfqId || !body.employerName) {
+    return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+  }
+  const store = getStore();
+  // Prevent duplicates
+  if (store.find(p => p.proposalId === body.proposalId)) {
+    return NextResponse.json(store.find(p => p.proposalId === body.proposalId));
+  }
+  const entry: ProposalSummary = {
+    proposalId: body.proposalId,
+    rfqId: body.rfqId,
+    versionId: body.versionId ?? '',
+    employerName: body.employerName,
+    lob: body.lob ?? 'GTL',
+    schemeType: body.schemeType ?? 'EMPLOYER_OBLIGATORY',
+    status: body.status ?? 'INITIATED',
+    mintReadiness: body.mintReadiness ?? { closed: 0, total: 5 },
+    memberDrain: body.memberDrain ?? null,
+    slaDate: body.slaDate,
+    owner: body.owner,
+    finalPremiumInclGst: body.finalPremiumInclGst,
+    createdAt: body.createdAt ?? new Date().toISOString(),
+  };
+  store.push(entry);
+  return NextResponse.json(entry, { status: 201 });
 }
