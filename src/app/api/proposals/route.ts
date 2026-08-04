@@ -19,6 +19,9 @@ interface ProposalSummary {
   brokerName?: string;
   finalPremiumInclGst?: number;
   createdAt: string;
+  /** Quote snapshot captured at handoff. Shaped as QuoteSnapshotTabData, which is
+   *  declared in the detail route; kept loose here to avoid duplicating that type. */
+  quoteSnapshot?: Record<string, unknown>;
 }
 
 // Stored on globalThis so the in-memory list survives hot-reload in dev
@@ -279,9 +282,15 @@ export async function POST(req: NextRequest) {
     mintReadiness: body.mintReadiness ?? { closed: 0, total: 5 },
     memberDrain: body.memberDrain ?? null,
     slaDate: body.slaDate,
-    owner: body.owner,
+    // Owner is a display string. Tolerate a { name } object from callers holding a
+    // SalesOwner — storing it raw would crash the detail page when React renders it.
+    owner: typeof body.owner === 'object' && body.owner !== null
+      ? (body.owner as { name?: string }).name
+      : body.owner,
+    brokerName: body.brokerName,
     finalPremiumInclGst: body.finalPremiumInclGst,
     createdAt: body.createdAt ?? new Date().toISOString(),
+    quoteSnapshot: body.quoteSnapshot,
   };
   store.push(entry);
   return NextResponse.json(entry, { status: 201 });

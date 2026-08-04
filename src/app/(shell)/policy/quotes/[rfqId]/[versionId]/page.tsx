@@ -2242,6 +2242,7 @@ type LocalGroup = { key: string; name: string; lives: number; avgSA: number };
 type GroupingMode = 'flat' | 'age' | 'grade' | 'custom' | null;
 
 import { getVersionCache, setVersionCache } from '../version-detail-store';
+import { duplicateVersion, deleteVersion } from '../version-actions';
 
 // ─── Inner page ───────────────────────────────────────────────────────────────
 
@@ -2335,7 +2336,19 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
     sortAsc ? a.versionNo - b.versionNo : b.versionNo - a.versionNo,
   );
 
-  const activeVersion = quoteVersions.find((v) => v.id === versionId) ?? null;
+  // Apply any session-cached name/note edit over the refetched bundle copy. Read live
+  // rather than from the mount-time snapshot, so a save in this session shows immediately.
+  const _metaCache = getVersionCache(_cacheKey);
+  const _activeVersionRaw = quoteVersions.find((v) => v.id === versionId) ?? null;
+  const activeVersion = _activeVersionRaw && (_metaCache?.versionName !== undefined || _metaCache?.versionNote !== undefined)
+    ? {
+        ..._activeVersionRaw,
+        name: _metaCache.versionName ?? _activeVersionRaw.name,
+        note: _metaCache.versionNote !== undefined
+          ? (_metaCache.versionNote || undefined)
+          : _activeVersionRaw.note,
+      }
+    : _activeVersionRaw;
   const isFrozen      = activeVersion?.status === VersionStatus.FROZEN;
   const versionPlans = plans.filter((p) => p.quoteVersionId === versionId);
   const priceRun = bundle.actuaryPricing?.byVersion?.[versionId] ?? null;
@@ -2703,6 +2716,11 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
   const saveVersionMeta = (name: string, note: string) => {
     const trimmedName = name.trim();
     const trimmedNote = note.trim();
+    // Mirror into the session cache — bundle state alone does not survive navigation.
+    setVersionCache(_cacheKey, {
+      versionName: trimmedName || undefined,
+      versionNote: trimmedNote,
+    });
     updateBundle({
       quoteVersions: quoteVersions.map((v) =>
         v.id === versionId
@@ -3946,7 +3964,7 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                       {activeVersion.createdAt ? (() => { const s = Math.floor((Date.now() - new Date(activeVersion.createdAt).getTime()) / 1000); if (s < 60) return 'Updated just now'; if (s < 3600) return `Updated ${Math.floor(s/60)}m ago`; if (s < 86400) return `Updated ${Math.floor(s/3600)}h ago`; return `Updated ${Math.floor(s/86400)}d ago`; })() : ''}
                     </span>
                     <div className="flex items-center bg-muted rounded-xl p-1 w-fit">
-                      {(['Flat', 'Age', 'Grade', 'Custom'] as const).map((tab) => {
+                      {(['Flat', 'Grade', 'Age', 'Custom'] as const).map((tab) => {
                         const tabKey = tab === 'Flat' ? 'flat' : tab === 'Age' ? 'age' : tab === 'Grade' ? 'grade' : 'custom';
                         const isActive = groupingMode === tabKey;
                         return (
@@ -3979,8 +3997,18 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                         <DropdownMenuLabel className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Version actions</DropdownMenuLabel>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem className="gap-2 text-sm"
-                          onClick={() => router.push(`/policy/quotes/${rfqId}/plans/new?versionId=${versionId}`)}>
-                          <Pencil className="size-3.5" /> Add / edit plan
+                          onClick={() => {
+                            const copy = duplicateVersion(bundle, updateBundle, activeVersion);
+                            router.push(`/policy/quotes/${rfqId}/${copy.id}`);
+                          }}>
+                          <Copy className="size-3.5" /> Duplicate version
+                        </DropdownMenuItem>
+                        <DropdownMenuItem className="gap-2 text-sm text-destructive focus:text-destructive"
+                          onClick={() => {
+                            deleteVersion(bundle, updateBundle, versionId);
+                            router.push(`/policy/quotes/${rfqId}?tab=versions`);
+                          }}>
+                          <Trash2 className="size-3.5" /> Delete version
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -4355,8 +4383,8 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                   </SelectTrigger>
                   <SelectContent>
                     {groupingMode !== 'custom' && <SelectItem value="flat">Flat</SelectItem>}
-                    {groupingMode !== 'custom' && <SelectItem value="age">Age</SelectItem>}
                     {groupingMode !== 'custom' && <SelectItem value="grade">Grade</SelectItem>}
+                    {groupingMode !== 'custom' && <SelectItem value="age">Age</SelectItem>}
                     {CENSUS_GROUPABLE_COLUMNS.filter(c => c.key !== 'custom' && c.key !== 'grade' && (groupingMode !== 'custom' || (c.key !== 'dateOfBirth' && c.key !== 'name'))).map(col => (
                       <SelectItem key={col.key} value={col.key}>{col.label}</SelectItem>
                     ))}

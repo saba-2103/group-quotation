@@ -54,8 +54,14 @@ interface ProposalSummary {
   memberDrain: { resolved: number; total: number } | null;
   slaDate?: string;
   owner?: string;
+  brokerName?: string;
   finalPremiumInclGst?: number;
   createdAt: string;
+  /** Captured at handoff for proposals created from a real quote. Takes precedence over
+   *  the seeded DETAIL_SNAPSHOT map, which only covers demo proposal ids. Shape matches
+   *  QuoteSnapshotTabData; kept loose to stay identical to the POST route's declaration
+   *  of this same globalThis-backed store. */
+  quoteSnapshot?: Record<string, unknown>;
 }
 
 // ─── Config-tab types ────────────────────────────────────────────────────────
@@ -9120,21 +9126,26 @@ export async function GET(_req: NextRequest, ctx: RouteContext) {
   const liveClosed = extra.requirements.filter((r) => COUNTS_AS_CLOSED.has(r.status)).length;
   const liveTotal  = extra.requirements.length;
 
+  // A proposal handed off from a real quote carries its own snapshot; the seeded map
+  // only covers demo ids. Resolve once so every dependent tab sees the same source.
+  const resolvedSnapshot = (base.quoteSnapshot as QuoteSnapshotTabData | undefined)
+    ?? DETAIL_SNAPSHOT[proposalId];
+
   const detail: ProposalDetail = {
     ...base,
     mintReadiness: liveTotal > 0 ? { closed: liveClosed, total: liveTotal } : base.mintReadiness,
     ...extra,
-    quoteSnapshotTab: DETAIL_SNAPSHOT[proposalId],
+    quoteSnapshotTab: resolvedSnapshot,
     configTab:    withPartyDrivenConfigPrefill(
       DETAIL_CONFIG[proposalId],
       DETAIL_PARTIES[proposalId],
       base.status,
-      DETAIL_SNAPSHOT[proposalId],
+      resolvedSnapshot,
     ),
     censusTab:    (() => {
       const draftRaw = DETAIL_CENSUS[proposalId];
       const draft    = withCensusDerivedMetrics(draftRaw);
-      const snapshot = DETAIL_SNAPSHOT[proposalId];
+      const snapshot = resolvedSnapshot;
       if (!draft) return undefined;
       const fclByPlan: Record<string, number> = {};
       for (const pt of snapshot?.planTerms ?? []) {

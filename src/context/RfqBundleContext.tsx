@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { getRfqBundle } from '@/lib/api/quotation-client';
+import { applyVersionSessionOverlay } from '@/lib/version-session-store';
 import type { RfqBundle } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
@@ -99,7 +100,8 @@ export function RfqBundleProvider({ rfqId, children }: RfqBundleProviderProps) {
     setError(null);
     try {
       const data = await getRfqBundle(rfqId);
-      setBundle(data);
+      // Replay this session's version deletions / duplications over the server copy.
+      setBundle(applyVersionSessionOverlay(rfqId, data));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load RFQ.');
     } finally {

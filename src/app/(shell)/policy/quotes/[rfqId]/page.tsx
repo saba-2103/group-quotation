@@ -736,7 +736,8 @@ function fmtINR(n: number) {
 // ─── Member Groups Tab (M2P) ─────────────────────────────────────────────────
 
 import { M2PRow, getM2PRows, setM2PRows, useM2PRows } from './m2p-store';
-import { getVersionCache } from './version-detail-store';
+import { getVersionCache, resolveVersionMeta } from './version-detail-store';
+import { duplicateVersion, deleteVersion } from './version-actions';
 
 const DEFAULT_AGE_BANDS = ['18–30', '31–40', '41–50', '51–60', '61–65'];
 const GENDER_OPTIONS = ['Any', 'Male', 'Female'];
@@ -971,6 +972,128 @@ const _handoffProposals: HandoffProposal[] = [];
 function getHandoffProposals() { return _handoffProposals; }
 function addHandoffProposal(p: HandoffProposal) { _handoffProposals.push(p); }
 
+// ─── Quote → proposal snapshot ───────────────────────────────────────────────
+// Builds the Quote Snapshot payload the proposal detail page renders, from the real
+// quote bundle. Fields the quote has no source for (insurer, TPA, rate-card tables,
+// benefit narratives) are left undefined rather than filled with placeholders.
+
+function buildQuoteSnapshot(args: {
+  proposalId: string;
+  rfqId: string;
+  bundle: RfqBundle;
+  frozenVersion: QuoteVersion;
+  plans: import('@/lib/types').Plan[];
+  totalPremium: number | null;
+  perLifePremium: number | null;
+  lives: number;
+  handoffAt: string;
+}) {
+  const { proposalId, rfqId, bundle, frozenVersion, plans, totalPremium, perLifePremium, lives, handoffAt } = args;
+  const members = bundle.members ?? [];
+
+  const pct = (n: number) => (members.length > 0 ? Math.round((n / members.length) * 100) : 0);
+  const distribution = (key: (m: import('@/lib/types').Member) => string | undefined) => {
+    const counts = new Map<string, number>();
+    members.forEach((m) => {
+      const v = key(m);
+      if (!v) return;
+      counts.set(v, (counts.get(v) ?? 0) + 1);
+    });
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  };
+
+  const ageOf = (dob: string) => Math.floor((Date.now() - new Date(dob).getTime()) / (365.25 * 24 * 3600 * 1000));
+  const ageBandOf = (age: number) => (age <= 30 ? '18–30' : age <= 45 ? '31–45' : age <= 55 ? '46–55' : '56+');
+
+  const genders = distribution((m) => (m.gender === 'M' ? 'M' : m.gender === 'F' ? 'F' : undefined));
+  const maleCount = genders.find(([g]) => g === 'M')?.[1] ?? 0;
+  const femaleCount = genders.find(([g]) => g === 'F')?.[1] ?? 0;
+
+  // Cohorts follow the grade split the version was priced on, falling back to census grades.
+  const gradeRows = bundle.headcountData?.grades ?? [];
+  const cohorts = gradeRows.length > 0
+    ? gradeRows.map((g) => ({ label: g.grade, count: g.lives }))
+    : distribution((m) => m.grade).map(([label, count]) => ({ label, count }));
+
+  const fclPattern = bundle.fclPolicy?.byVersion?.[frozenVersion.id] ?? bundle.fclPolicy?.quoteDefault;
+  const FCL_LABEL: Record<string, string> = {
+    NONE: 'No free cover limit', OVERALL: 'Overall', BY_GRADE: 'By grade',
+    BY_AGE_BAND: 'By age band', BY_GENDER: 'By gender', BY_CATEGORY: 'By category',
+  };
+
+  const siValue = (p: import('@/lib/types').Plan) =>
+    p.flatSi != null ? `₹${p.flatSi.toLocaleString('en-IN')} flat`
+      : p.salaryMultiple != null ? `${p.salaryMultiple}× Annual CTC`
+      : p.gradeSlabs?.length ? `By grade (${p.gradeSlabs.length} slabs)`
+      : '—';
+
+  const SI_BASIS_LABEL: Record<string, string> = {
+    FLAT: 'Flat sum assured', SALARY_MULTIPLE: 'Multiple of CTC', GRADE_SLAB: 'Grade slab',
+  };
+
+  const schemeFamily = (['GTL', 'GCL', 'GMC', 'GPA'] as const).includes(bundle.lob as 'GTL')
+    ? (bundle.lob as 'GTL' | 'GCL' | 'GMC' | 'GPA')
+    : 'GTL';
+
+  return {
+    quoteId: rfqId,
+    quoteVersionId: frozenVersion.id,
+    handoffId: `HO-${proposalId.replace(/^PRO-/, '')}`,
+    // Not a cryptographic digest — the prototype has no decision-bundle hashing.
+    decisionBundleHash: frozenVersion.id,
+    handoffAt,
+    schemeFamily,
+    salesRM: bundle.salesOwner ? { empId: bundle.salesOwner.userId, name: bundle.salesOwner.name } : undefined,
+    broker: bundle.brokerName,
+    imCode: bundle.intermediaryCode,
+    productCode: plans[0]?.productCode,
+    productName: plans[0]?.name,
+    policyPeriod: bundle.policyConfig?.policyYearStart && bundle.policyConfig?.policyYearEnd
+      ? { from: bundle.policyConfig.policyYearStart, to: bundle.policyConfig.policyYearEnd }
+      : undefined,
+    gracePeriodDays: bundle.policyConfig?.gracePeriodDays,
+    paymentMode: bundle.policyConfig?.billingFrequency,
+    familyDefinition: bundle.livesCovered === 'MEMBER_ONLY' ? 'Employee only' : 'Employee + family',
+    genderMix: members.length > 0 ? { malePercent: pct(maleCount), femalePercent: pct(femaleCount) } : undefined,
+    ageBandMix: members.length > 0
+      ? distribution((m) => (m.dateOfBirth ? ageBandOf(ageOf(m.dateOfBirth)) : undefined))
+          .map(([band, count]) => ({ band, percent: pct(count) }))
+      : undefined,
+    locationMix: members.some((m) => m.location)
+      ? distribution((m) => m.location).map(([city, count]) => ({ city, percent: pct(count) }))
+      : undefined,
+    planTerms: plans.map((p) => ({
+      planRef: `PLN-${p.planId}`,
+      productName: p.name,
+      sumInsuredBasis: SI_BASIS_LABEL[p.sumAssuredBasis] ?? String(p.sumAssuredBasis),
+      sumInsuredValue: siValue(p),
+      noEvidenceLimit: fclPattern ? (FCL_LABEL[fclPattern] ?? String(fclPattern)) : '—',
+      rateCardRef: p.planId,
+      contentHash: p.planId,
+      productsCovered: p.benefits?.length ? p.benefits : undefined,
+      riders: p.riders?.length ? p.riders.map((r) => r.label || r.code) : undefined,
+    })),
+    mappingRuleRef: bundle.defaultPlanStructure?.gradeMapping ? 'Grade-mapped allocation' : 'Single allocation',
+    aggregateLives: lives,
+    aggregateByCohort: cohorts,
+    censusEffectiveDate: bundle.effectiveDate ?? handoffAt.slice(0, 10),
+    minGroupSizeRequired: plans[0]?.minGroupSize ?? 0,
+    // Nothing has reconciled the roster against the quote yet at handoff time.
+    reconcileStatus: 'PENDING' as const,
+    reconcileCheckedAt: null,
+    quotedPremium: totalPremium ?? undefined,
+    quotedPerLifePremium: perLifePremium ?? undefined,
+    quotedLives: lives,
+    quoteCensusFile: members.length > 0
+      ? { fileName: `${rfqId}-census.csv`, rowCount: members.length, uploadedAt: handoffAt, uploadedBy: bundle.salesOwner?.name ?? 'Quote handoff' }
+      : undefined,
+    subsidiaries: (bundle.subsidiaries ?? []).map((s) => ({
+      name: s.name, code: s.code, location: s.locationMapping,
+      billingSplit: s.billingSplitRule,
+    })),
+  };
+}
+
 // ─── HandoffToProposalModal ──────────────────────────────────────────────────
 
 function HandoffToProposalModal({
@@ -1032,9 +1155,21 @@ function HandoffToProposalModal({
         status: 'INITIATED',
         mintReadiness: { closed: 0, total: 5 },
         memberDrain: null,
-        owner: bundle.salesOwner || undefined,
+        owner: bundle.salesOwner?.name || undefined,
+        brokerName: bundle.brokerName,
         finalPremiumInclGst: proposal.totalPremium ?? undefined,
         createdAt: proposal.createdAt,
+        quoteSnapshot: buildQuoteSnapshot({
+          proposalId: proposal.proposalId,
+          rfqId,
+          bundle,
+          frozenVersion,
+          plans,
+          totalPremium,
+          perLifePremium,
+          lives,
+          handoffAt: proposal.createdAt,
+        }),
       }),
     }).catch(() => {});
     addHandoffProposal(proposal);
@@ -1267,6 +1402,7 @@ function VersionOverviewCard({
   onDelete: () => void;
 }) {
   const { bundle, updateBundle } = useRfqBundle();
+  const versionMeta = resolveVersionMeta(rfqId, version.id, version.name, version.note);
   const isFrozen = version.status === VersionStatus.FROZEN;
   const productCount = new Set(versionPlans.map((p) => p.productCode).filter(Boolean)).size;
   const benefitCount = new Set(versionPlans.flatMap((p) => p.benefits ?? [])).size;
@@ -1343,10 +1479,10 @@ function VersionOverviewCard({
           </Select>
         </div>
         <div className="flex items-center gap-1.5">
-          <p className="text-base font-bold text-foreground leading-snug">{version.name}</p>
+          <p className="text-base font-bold text-foreground leading-snug">{versionMeta.name}</p>
           <Pencil className="size-3 text-muted-foreground/40" />
         </div>
-        {version.note && <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2">{version.note}</p>}
+        {versionMeta.note && <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2">{versionMeta.note}</p>}
       </div>
 
       {/* Metrics: PLANS | GROUPS | LIVES */}
@@ -1459,6 +1595,8 @@ function CompactVersionCard({
   isMostProfitable: boolean;
   onSwitch: () => void;
 }) {
+  const { rfqId } = useParams<{ rfqId: string }>();
+  const versionMeta = resolveVersionMeta(rfqId, version.id, version.name, version.note);
   const meta = STATUS_META[version.status];
   const isFrozen = version.status === VersionStatus.FROZEN;
   const visiblePlans = planNames.slice(0, 4);
@@ -1498,9 +1636,9 @@ function CompactVersionCard({
         </div>
         {/* Name + note */}
         <div className="flex flex-col gap-1 px-1 py-2">
-          <p className="text-sm font-semibold text-foreground leading-tight truncate">{version.name}</p>
-          {version.note && (
-            <p className="text-xs text-muted-foreground line-clamp-1">{version.note}</p>
+          <p className="text-sm font-semibold text-foreground leading-tight truncate">{versionMeta.name}</p>
+          {versionMeta.note && (
+            <p className="text-xs text-muted-foreground line-clamp-1">{versionMeta.note}</p>
           )}
           {(isMostCompetitive || isMostProfitable) && (
             <div className="flex gap-1 flex-wrap mt-0.5">
@@ -2460,9 +2598,7 @@ function QuoteCensusRevamp() {
   React.useEffect(() => { setCensusStatusField(rfqId, 'excluded', [...excluded]); }, [rfqId, excluded]);
   React.useEffect(() => { setCensusStatusField(rfqId, 'search', search); }, [rfqId, search]);
 
-  const clsLabel = totalLives >= 500 ? 'Large Clients · >500 Lives' : totalLives >= 100 ? 'Mid Corporate · 100–500 Lives' : 'SME · <100 Lives';
-  const clsCls = totalLives >= 500 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : totalLives >= 100 ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-blue-50 text-blue-700 border-blue-200';
-  const filtered = MOCK_CENSUS_MEMBERS.filter(m => !search || [m.empId, m.name, m.grade, m.city].some(v => v.toLowerCase().includes(search.toLowerCase())));
+  const filtered =MOCK_CENSUS_MEMBERS.filter(m => !search || [m.empId, m.name, m.grade, m.city].some(v => v.toLowerCase().includes(search.toLowerCase())));
 
   const thCls = 'text-left px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground whitespace-nowrap';
   const tdCls = 'px-3 py-2.5 text-xs';
@@ -2533,15 +2669,6 @@ function QuoteCensusRevamp() {
               <input type="number" min={0} value={totalLives || ''} onChange={e => setTotalLives(Number(e.target.value))}
                 className="h-10 rounded-md border border-input bg-background px-3 text-right text-sm font-semibold tabular-nums focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50" />
             </div>
-            {totalLives > 0 && (
-              <div className="flex flex-col gap-1.5 col-span-2">
-                <label className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Enterprise Classification</label>
-                <div className="h-10 rounded-md border border-input bg-background px-3 flex items-center justify-between">
-                  <span className={cn('text-xs font-semibold px-2.5 py-0.5 rounded-full border', clsCls)}>{clsLabel}</span>
-                  <p className="text-[10px] text-muted-foreground">&lt;100 SME · 100–500 Mid · &gt;500 Large</p>
-                </div>
-              </div>
-            )}
           </div>
           <label className="flex items-center gap-2.5 cursor-pointer select-none">
             <input type="checkbox" checked={declared} onChange={e => setDeclared(e.target.checked)} className="size-4 rounded border-input accent-primary" />
@@ -4464,9 +4591,9 @@ function QuoteSetupIndustrySection() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="SME">SME (&lt;100 Lives)</SelectItem>
-              <SelectItem value="MID_CORPORATE">Mid Corporate (100–500 Lives)</SelectItem>
-              <SelectItem value="CORPORATE">Large Clients (&gt;500 Lives)</SelectItem>
+              <SelectItem value="SME">SME</SelectItem>
+              <SelectItem value="MID_CORPORATE">Mid Corporate</SelectItem>
+              <SelectItem value="CORPORATE">Large Clients</SelectItem>
             </SelectContent>
           </Select>
           <p className="text-[10px] text-muted-foreground mt-1">Auto-derived from lives</p>
@@ -7376,14 +7503,11 @@ function DealCockpitTab({ onSwitchTab }: { onSwitchTab: (tab: 'versions' | 'mph'
                 bufferPct={bundle.mphAppetite?.maxDiscountPct ?? 0}
                 isCreating={false}
                 onOpen={() => router.push(`/policy/quotes/${bundle.rfqId}/${featuredVersion.id}`)}
-                onDuplicate={async () => {
-                  const newVersion = await createQuoteVersion(bundle.rfqId);
-                  updateBundle({ quoteVersions: [...bundle.quoteVersions, newVersion] });
-                  router.push(`/policy/quotes/${bundle.rfqId}/${newVersion.id}`);
+                onDuplicate={() => {
+                  const copy = duplicateVersion(bundle, updateBundle, featuredVersion);
+                  router.push(`/policy/quotes/${bundle.rfqId}/${copy.id}`);
                 }}
-                onDelete={() => {
-                  updateBundle({ quoteVersions: bundle.quoteVersions.filter((v) => v.id !== featuredVersion.id) });
-                }}
+                onDelete={() => deleteVersion(bundle, updateBundle, featuredVersion.id)}
               />
             </div>
           );
@@ -8018,6 +8142,9 @@ function Rfq2DetailInner() {
     } catch (err) { console.error('createVersion failed', err); }
     setCreatingVersion(false);
   };
+
+  const handleDuplicateVersion = (source: QuoteVersion) => duplicateVersion(bundle, updateBundle, source);
+  const handleDeleteVersion = (versionId: string) => deleteVersion(bundle, updateBundle, versionId);
 
   const saveVersionMeta = (vId: string, name: string, note: string) => {
     const trimmedName = name.trim();
@@ -9054,10 +9181,8 @@ function Rfq2DetailInner() {
                                   bufferPct={mphAppetite?.maxDiscountPct ?? 0}
                                   isCreating={creatingVersion}
                                   onOpen={() => router.push(`/policy/quotes/${rfqId}/${v.id}`)}
-                                  onDuplicate={handleCreateVersion}
-                                  onDelete={() => {
-                                    updateBundle({ quoteVersions: quoteVersions.filter((qv) => qv.id !== v.id) });
-                                  }}
+                                  onDuplicate={() => { handleDuplicateVersion(v); }}
+                                  onDelete={() => handleDeleteVersion(v.id)}
                                 />
                               </div>
                             );
