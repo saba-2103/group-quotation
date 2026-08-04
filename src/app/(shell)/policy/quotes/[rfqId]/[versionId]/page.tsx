@@ -2238,7 +2238,7 @@ function VersionLifecycle({
 }
 
 // ─── Version detail session store (persists across tab switches / navigation) ─
-type LocalGroup = { key: string; name: string; lives: number; avgSA: number };
+type LocalGroup = { key: string; name: string; lives: number; avgSA: number; customValues?: Record<string, string> };
 type GroupingMode = 'flat' | 'age' | 'grade' | 'custom' | null;
 
 import { getVersionCache, setVersionCache } from '../version-detail-store';
@@ -2658,6 +2658,57 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
       } else {
         setLocalGroups([{ key: 'all', name: 'All employees', lives: totalLives, avgSA: 0 }]);
       }
+    }
+  }
+
+  // Distinct values observed in census members for an arbitrary column — used to populate
+  // the per-group dropdowns when Custom mode has more than one column selected.
+  function distinctValuesFor(col: string): string[] {
+    if (censusMembers.length === 0) return [];
+    if (col === 'dateOfBirth') return [...new Set(censusMembers.map(m => ageBandFor(ageFromDob(m.dateOfBirth), DEFAULT_AGE_BANDS)))];
+    if (col === 'salary') return [...new Set(censusMembers.map(m => salaryBandFor(m.salary)))];
+    return [...new Set(censusMembers.map(m => (m as Record<string, unknown>)[col]?.toString()).filter(Boolean))] as string[];
+  }
+
+  // Toggle a column in/out of Custom mode's multiselect.
+  // - 0 columns: clear groups.
+  // - 1 column: fall back to the existing single-column grouping (group name = the field value).
+  // - 2+ columns: collapse to one editable "Group N" row per group, with a dropdown/input per
+  //   selected column instead of baking the combination into the group name.
+  function toggleCustomColumn(col: string, checked: boolean) {
+    if (checked && selectedColumns.length >= 3) return;
+    const next = checked ? [...selectedColumns, col] : selectedColumns.filter(c => c !== col);
+    setSelectedColumns(next);
+
+    if (next.length === 0) {
+      setLocalGroups([]);
+      return;
+    }
+    if (next.length === 1) {
+      setGradeSourceColumn(next[0]);
+      setCustomColumn(next[0]);
+      applyGrouping('custom', next[0]);
+      return;
+    }
+
+    const wasMulti = selectedColumns.length > 1;
+    if (!wasMulti || localGroups.length === 0) {
+      const values: Record<string, string> = {};
+      next.forEach(c => { values[c] = censusMembers.length > 0 ? (distinctValuesFor(c)[0] ?? '') : `${CENSUS_COLUMN_LABELS[c] ?? c} 1`; });
+      setLocalGroups([{ key: `group-${Date.now()}`, name: 'Group 1', lives: 0, avgSA: 0, customValues: values }]);
+    } else if (checked) {
+      setLocalGroups(prev => prev.map((g, i) => ({
+        ...g,
+        customValues: {
+          ...g.customValues,
+          [col]: censusMembers.length > 0 ? (distinctValuesFor(col)[0] ?? '') : `${CENSUS_COLUMN_LABELS[col] ?? col} ${i + 1}`,
+        },
+      })));
+    } else {
+      setLocalGroups(prev => prev.map(g => {
+        const { [col]: _drop, ...rest } = g.customValues ?? {};
+        return { ...g, customValues: rest };
+      }));
     }
   }
 
@@ -4361,7 +4412,8 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                 </div>
                 {(() => {
                   const hasCensusData = censusMembers.length > 0;
-                  if (groupingMode === 'custom' && !hasCensusData) {
+                  const hasAnyCensusSource = hasCensusData || headcountOnly;
+                  if (groupingMode === 'custom' && !hasAnyCensusSource) {
                     return (
                       <input
                         type="text"
@@ -4372,9 +4424,40 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                       />
                     );
                   }
+                  if (groupingMode === 'custom') {
+                    const customCols = CENSUS_GROUPABLE_COLUMNS.filter(c => c.key !== 'custom' && c.key !== 'name');
+                    const atCap = selectedColumns.length >= 3;
+                    return (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="outline" className="w-56 h-10 justify-between font-normal text-sm px-3">
+                            <span className="truncate">
+                              {selectedColumns.length === 0
+                                ? 'Select column'
+                                : selectedColumns.map(c => CENSUS_COLUMN_LABELS[c] ?? c).join(', ')}
+                            </span>
+                            <ChevronDown className="size-3.5 opacity-50 shrink-0" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-48">
+                          <DropdownMenuLabel className="text-[10px] font-normal text-muted-foreground">Up to 3 columns</DropdownMenuLabel>
+                          {customCols.map(col => (
+                            <DropdownMenuCheckboxItem
+                              key={col.key}
+                              checked={selectedColumns.includes(col.key)}
+                              disabled={!selectedColumns.includes(col.key) && atCap}
+                              onCheckedChange={(checked) => toggleCustomColumn(col.key, checked)}
+                            >
+                              {col.label}
+                            </DropdownMenuCheckboxItem>
+                          ))}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    );
+                  }
                   return (
                 <Select
-                  value={groupingMode === 'flat' ? 'flat' : groupingMode === 'age' ? 'age' : groupingMode === 'grade' ? 'grade' : gradeSourceColumn}
+                  value={groupingMode === 'flat' ? 'flat' : groupingMode === 'age' ? 'age' : 'grade'}
                   onValueChange={(v) => { if (v === 'flat') selectGrouping('flat', gradeSourceColumn); else selectGrouping('custom', v); }}
                   disabled={groupingMode === 'flat' || groupingMode === 'age' || groupingMode === 'grade'}
                 >
@@ -4382,25 +4465,26 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                     <SelectValue placeholder="Select column" />
                   </SelectTrigger>
                   <SelectContent>
-                    {groupingMode !== 'custom' && <SelectItem value="flat">Flat</SelectItem>}
-                    {groupingMode !== 'custom' && <SelectItem value="grade">Grade</SelectItem>}
-                    {groupingMode !== 'custom' && <SelectItem value="age">Age</SelectItem>}
-                    {CENSUS_GROUPABLE_COLUMNS.filter(c => c.key !== 'custom' && c.key !== 'grade' && (groupingMode !== 'custom' || (c.key !== 'dateOfBirth' && c.key !== 'name'))).map(col => (
-                      <SelectItem key={col.key} value={col.key}>{col.label}</SelectItem>
-                    ))}
+                    <SelectItem value="flat">Flat</SelectItem>
+                    <SelectItem value="grade">Grade</SelectItem>
+                    <SelectItem value="age">Age</SelectItem>
                   </SelectContent>
                 </Select>
                   );
                 })()}
               </div>
 
+              {(() => {
+              const isMultiCustom = groupingMode === 'custom' && selectedColumns.length > 1;
+              return (
               <div className="rounded-xl border border-border overflow-hidden">
                 <div className="overflow-x-auto">
                 <table className="w-full text-left">
                   <thead>
                     <tr className="border-b border-border/40 bg-muted/10">
                       {[
-                        { label: 'Group',     cls: 'w-[20%]' },
+                        { label: 'Group',     cls: isMultiCustom ? 'w-[14%]' : 'w-[20%]' },
+                        ...(isMultiCustom ? selectedColumns.map(col => ({ label: CENSUS_COLUMN_LABELS[col] ?? col, cls: 'w-[11%]' })) : []),
                         { label: 'Plan',      cls: 'w-[16%]' },
                         { label: 'Lives',     cls: 'w-[7%] text-right' },
                         { label: 'Total SA',  cls: 'w-[10%] text-right' },
@@ -4422,7 +4506,7 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                     return (
                       <tr key={g.key} className="hover:bg-muted/5 transition-colors">
                         <td className="px-3 py-2.5">
-                          {censusMembers.length > 0 && groupingMode && groupingMode !== 'age' && !(groupingMode === 'custom' && gradeSourceColumn === 'salary') ? (
+                          {censusMembers.length > 0 && groupingMode && groupingMode !== 'age' && !(groupingMode === 'custom' && gradeSourceColumn === 'salary') && !isMultiCustom ? (
                             <span className="inline-block h-7 px-1.5 text-[12px] font-semibold text-foreground leading-7">{g.name}</span>
                           ) : (
                             <input
@@ -4436,6 +4520,39 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                               placeholder="Group name" />
                           )}
                         </td>
+                        {isMultiCustom && selectedColumns.map(col => {
+                          const options = distinctValuesFor(col);
+                          const alwaysInline = col === 'salary' || col === 'dateOfBirth';
+                          return (
+                            <td key={col} className="px-3 py-2.5">
+                              {!alwaysInline && censusMembers.length > 0 ? (
+                                <Select
+                                  value={g.customValues?.[col] ?? ''}
+                                  onValueChange={(v) => setLocalGroups(prev => prev.map(r => r.key === g.key ? { ...r, customValues: { ...r.customValues, [col]: v } } : r))}
+                                >
+                                  <SelectTrigger className="h-7 text-[12px] px-1.5">
+                                    <SelectValue placeholder={CENSUS_COLUMN_LABELS[col] ?? col} />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {options.map(v => (
+                                      <SelectItem key={v} value={v} className="text-[12px]">{v}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              ) : (
+                                <input
+                                  key={`custom-${col}-${g.key}-${versionId}`}
+                                  defaultValue={g.customValues?.[col] ?? ''}
+                                  onBlur={(e) => {
+                                    const val = e.target.value.trim();
+                                    setLocalGroups(prev => prev.map(r => r.key === g.key ? { ...r, customValues: { ...r.customValues, [col]: val } } : r));
+                                  }}
+                                  className="w-full h-7 rounded-md border border-input bg-background px-1.5 text-[12px] text-foreground outline-none focus:border-ring focus:ring-[2px] focus:ring-ring/30 transition-colors"
+                                  placeholder={CENSUS_COLUMN_LABELS[col] ?? col} />
+                              )}
+                            </td>
+                          );
+                        })}
                         <td className="px-3 py-2.5">
                           {plan ? (
                             <>
@@ -4509,6 +4626,13 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                     <Button size="sm" variant="ghost" className="h-7 text-[11px] gap-1 text-muted-foreground hover:text-foreground px-2"
                       onClick={() => {
                         const newKey = `group-${Date.now()}`;
+                        if (isMultiCustom) {
+                          const idx = localGroups.length + 1;
+                          const values: Record<string, string> = {};
+                          selectedColumns.forEach(c => { values[c] = censusMembers.length > 0 ? (distinctValuesFor(c)[0] ?? '') : `${CENSUS_COLUMN_LABELS[c] ?? c} ${idx}`; });
+                          setLocalGroups(prev => [...prev, { key: newKey, name: `Group ${idx}`, lives: 0, avgSA: 0, customValues: values }]);
+                          return;
+                        }
                         const hasCensusData = censusMembers.length > 0;
                         const prefix = (!hasCensusData && groupingMode === 'custom' && gradeSourceColumn) ? gradeSourceColumn : '';
                         const existingCount = localGroups.filter(g => prefix ? g.name.startsWith(prefix) : true).length;
@@ -4534,6 +4658,8 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                   })()}
                 </div>
               </div>
+              );
+              })()}
 
               {/* ── Deviations to Actuary / UW ── */}
               {(() => {

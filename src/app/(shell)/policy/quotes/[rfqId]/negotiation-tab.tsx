@@ -17,56 +17,6 @@ import type { Plan, QuoteVersion } from '@/lib/types';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-/** One row in the rate card — keyed by employee group (e.g. age band or grade). */
-interface RateRow {
-  group: string;
-  baseRate: number; // the original rate from sales
-  rounds: number[]; // rate per negotiation round (Actuary modifications)
-}
-
-type NegPhase =
-  | 'draft'        // Sales editing initial rate card
-  | 'sent'         // Sales sent → waiting for Actuary
-  | 'uw-response'  // Actuary responded (accept / modify / reject)
-  | 'pushback'     // Sales pushed back → waiting for Actuary again
-  | 'accepted'     // Both sides aligned — negotiation concluded
-  | 'rejected';    // Actuary rejected
-
-type UwAction = 'approve' | 'modify' | 'reject';
-
-interface HistoryEntry {
-  id: string;
-  ts: string;
-  actor: 'Sales' | 'Actuary';
-  action: string;
-  note?: string;
-}
-
-interface NegState {
-  phase: NegPhase;
-  rows: RateRow[];
-  currentRound: number; // 0 = initial, 1+ = after Actuary rounds
-  uwAction?: UwAction;
-  history: HistoryEntry[];
-  salesNote: string;
-  uwNote: string;
-}
-
-// ─── Seed data per version ────────────────────────────────────────────────────
-
-function seedRateRows(plans: Plan[]): RateRow[] {
-  if (plans.length === 0) return [
-    { group: '18-30', baseRate: 1.01, rounds: [] },
-    { group: '31-40', baseRate: 1.05, rounds: [] },
-    { group: '41-50', baseRate: 0.95, rounds: [] },
-  ];
-  return plans.map((p) => ({
-    group: p.name,
-    baseRate: Number(((Math.random() * 0.5 + 0.8)).toFixed(2)),
-    rounds: [],
-  }));
-}
-
 function now() { return new Date().toISOString(); }
 
 const VERSION_STATUS_META: Record<VersionStatus, { label: string; className: string }> = {
@@ -179,6 +129,47 @@ function computeNewRate(cell: RateCardCell, discountPct: number, strategy: Strat
   return Math.max(cell.floorRate, baseRate * (1 - discountPct / 100));
 }
 
+// ─── Negotiation Rounds ────────────────────────────────────────────────────────
+
+type ActuaryRoundStatus = 'draft' | 'sent' | 'approved' | 'modified' | 'rejected';
+
+interface RoundRateCell {
+  group: string;
+  heads: number;
+  baseRate: number;
+  newRate: number;
+}
+
+interface RoundPlanSnapshot {
+  planId: string;
+  name: string;
+  rateCardRef: string;
+  heads: number;
+  avgSI: number;
+  baseRatePct: number;
+  discountPct: number;
+  discountCap: number;
+  strategy: Strategy;
+  cells: RoundRateCell[];
+}
+
+interface NegRound {
+  roundNo: number;
+  status: ActuaryRoundStatus;
+  sentAt?: string;
+  respondedAt?: string;
+  actuaryNote?: string;
+  plans: RoundPlanSnapshot[];
+}
+
+const ROUND_STATUS_META: Record<ActuaryRoundStatus, { label: string; className: string }> = {
+  draft:    { label: 'Draft',    className: 'bg-slate-100 text-slate-600 border-slate-200' },
+  sent:     { label: 'Sent',     className: 'bg-blue-50 text-blue-700 border-blue-200' },
+  approved: { label: 'Approved', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  modified: { label: 'Modified', className: 'bg-amber-50 text-amber-700 border-amber-200' },
+  rejected: { label: 'Rejected', className: 'bg-rose-50 text-rose-700 border-rose-200' },
+};
+
 function initPlanRows(plans: Plan[]): PlanPricingRow[] {
   if (plans.length === 0) return [];
   return plans.map((p, i) => ({
@@ -203,17 +194,21 @@ function inr(n: number): string {
   return '\u20b9' + new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(Math.round(n));
 }
 
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
 // ─── Module-level session cache (survives unmount, cleared on page reload) ────
 
 interface NegCache {
   activeVersionId?: string;
-  negByVersion: Record<string, NegState>;
   planRowsByVersion: Record<string, PlanPricingRow[]>;
   targetByVersion: Record<string, number | null>;
   rateCardCells: Record<string, RateCardCell[]>;
-  addedVersionIds: string[];
   actuaryPanelOpen: boolean;
   expandedPlanIds: string[];
+  roundsByVersion: Record<string, NegRound[]>;
+  viewRoundByVersion: Record<string, number>;
 }
 
 const _negCache: Record<string, NegCache> = {};
@@ -223,7 +218,7 @@ function getNegCache(rfqId: string): NegCache | undefined {
 }
 
 function setNegCache(rfqId: string, patch: Partial<NegCache>) {
-  _negCache[rfqId] = { ...(_negCache[rfqId] ?? { negByVersion: {}, planRowsByVersion: {}, targetByVersion: {}, rateCardCells: {}, addedVersionIds: [], actuaryPanelOpen: true, expandedPlanIds: [] }), ...patch };
+  _negCache[rfqId] = { ...(_negCache[rfqId] ?? { planRowsByVersion: {}, targetByVersion: {}, rateCardCells: {}, actuaryPanelOpen: true, expandedPlanIds: [], roundsByVersion: {}, viewRoundByVersion: {} }), ...patch };
 }
 
 // ─── Main Component ───────────────────────────────────────────────────────────
@@ -232,26 +227,25 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
   const { bundle, updateBundle } = useRfqBundle();
   const cached = getNegCache(rfqId);
   const [activeVersionId, setActiveVersionId] = React.useState(cached?.activeVersionId ?? initialVersionId);
-  const [negByVersion, setNegByVersion] = React.useState<Record<string, NegState>>(cached?.negByVersion ?? {});
   const [sendNote, setSendNote] = React.useState('');
-  const [addedVersionIds, setAddedVersionIds] = React.useState<string[]>(cached?.addedVersionIds ?? []);
   const [sent, setSent] = React.useState(false);
-  const [uwPopupOpen, setUwPopupOpen] = React.useState(false);
   const [planRowsByVersion, setPlanRowsByVersion] = React.useState<Record<string, PlanPricingRow[]>>(cached?.planRowsByVersion ?? {});
   const [targetByVersion, setTargetByVersion] = React.useState<Record<string, number | null>>(cached?.targetByVersion ?? {});
   const [expandedPlanIds, setExpandedPlanIds] = React.useState<Set<string>>(new Set(cached?.expandedPlanIds ?? []));
   const [actuaryPanelOpen, setActuaryPanelOpen] = React.useState(cached?.actuaryPanelOpen ?? true);
   const [rateCardCells, setRateCardCells] = React.useState<Record<string, RateCardCell[]>>(cached?.rateCardCells ?? {});
+  const [roundsByVersion, setRoundsByVersion] = React.useState<Record<string, NegRound[]>>(cached?.roundsByVersion ?? {});
+  const [viewRoundByVersion, setViewRoundByVersion] = React.useState<Record<string, number>>(cached?.viewRoundByVersion ?? {});
 
   // Persist to module-level cache on changes
   React.useEffect(() => { setNegCache(rfqId, { activeVersionId }); }, [rfqId, activeVersionId]);
-  React.useEffect(() => { setNegCache(rfqId, { negByVersion }); }, [rfqId, negByVersion]);
   React.useEffect(() => { setNegCache(rfqId, { planRowsByVersion }); }, [rfqId, planRowsByVersion]);
   React.useEffect(() => { setNegCache(rfqId, { targetByVersion }); }, [rfqId, targetByVersion]);
   React.useEffect(() => { setNegCache(rfqId, { rateCardCells }); }, [rfqId, rateCardCells]);
-  React.useEffect(() => { setNegCache(rfqId, { addedVersionIds }); }, [rfqId, addedVersionIds]);
   React.useEffect(() => { setNegCache(rfqId, { actuaryPanelOpen }); }, [rfqId, actuaryPanelOpen]);
   React.useEffect(() => { setNegCache(rfqId, { expandedPlanIds: [...expandedPlanIds] }); }, [rfqId, expandedPlanIds]);
+  React.useEffect(() => { setNegCache(rfqId, { roundsByVersion }); }, [rfqId, roundsByVersion]);
+  React.useEffect(() => { setNegCache(rfqId, { viewRoundByVersion }); }, [rfqId, viewRoundByVersion]);
 
   const versions = React.useMemo(
     () => [...(bundle?.quoteVersions ?? [])].sort((a, b) => b.versionNo - a.versionNo),
@@ -269,33 +263,6 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
   const activeVersion = versions.find((v) => v.id === activeVersionId) ?? null;
   const activePlans = (bundle.plans ?? []).filter((p) => p.quoteVersionId === activeVersionId);
 
-  function getNeg(): NegState {
-    if (negByVersion[activeVersionId]) return negByVersion[activeVersionId];
-    return {
-      phase: 'draft',
-      rows: seedRateRows(activePlans),
-      currentRound: 0,
-      history: [],
-      salesNote: '',
-      uwNote: '',
-    };
-  }
-  const neg = getNeg();
-
-  function setNeg(patch: Partial<NegState>) {
-    setNegByVersion((prev) => ({
-      ...prev,
-      [activeVersionId]: { ...getNeg(), ...patch },
-    }));
-  }
-
-  function updateNeg(updater: (prev: NegState) => Partial<NegState>) {
-    setNegByVersion((prev) => {
-      const current = prev[activeVersionId] ?? getNeg();
-      return { ...prev, [activeVersionId]: { ...current, ...updater(current) } };
-    });
-  }
-
   // ── Plan pricing derived values ──
 
   const planRows = planRowsByVersion[activeVersionId] ?? initPlanRows(activePlans);
@@ -307,6 +274,24 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
   const totalMaxDiscounted = planRows.reduce((s, r) => s + (r.heads * r.avgSI * r.baseRatePct / 100) * (1 - r.discountCap / 100), 0);
   const hasFeasIssue = targetPremium !== null && effectiveTarget < totalMaxDiscounted;
   const feasMsg = hasFeasIssue ? `Target ${inr(effectiveTarget)} is below the max achievable ${inr(totalMaxDiscounted)} given plan caps` : '';
+
+  // ── Negotiation rounds derived values ──
+  const versionRounds = roundsByVersion[activeVersionId] ?? [];
+  const lastRound = versionRounds[versionRounds.length - 1];
+  const draftRoundNo = lastRound?.status === 'draft' ? lastRound.roundNo : versionRounds.length + 1;
+  const viewRoundNo = viewRoundByVersion[activeVersionId] ?? draftRoundNo;
+  const viewedRound = versionRounds.find(r => r.roundNo === viewRoundNo) ?? null;
+  const isViewingDraft = !viewedRound || viewedRound.status === 'draft';
+
+  function getRoundStatus(roundNo: number): ActuaryRoundStatus {
+    return versionRounds.find(r => r.roundNo === roundNo)?.status ?? 'draft';
+  }
+
+  // ── Marked-for-review derived values (used by both the collapsed toggle badge and the panel) ──
+  const markedByVersion = versions
+    .map(v => ({ version: v, plans: (planRowsByVersion[v.id] ?? []).filter(r => r.markedForReview) }))
+    .filter(v => v.plans.length > 0);
+  const totalMarked = markedByVersion.reduce((s, v) => s + v.plans.length, 0);
 
   function setPlanRowsForVersion(rows: PlanPricingRow[] | ((prev: PlanPricingRow[]) => PlanPricingRow[])) {
     setPlanRowsByVersion(prev => {
@@ -322,6 +307,12 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
 
   function handleSetTarget(val: number) {
     setTargetByVersion(prev => ({ ...prev, [activeVersionId]: val }));
+    // Spread the equivalent discount across all plans, mirroring handleOverallDiscountChange.
+    const spread = totalBase > 0 ? ((totalBase - val) / totalBase) * 100 : 0;
+    setPlanRowsForVersion(prev => prev.map(r => ({
+      ...r,
+      discountPct: round2(Math.min(Math.max(spread, 0), r.discountCap)),
+    })));
   }
 
   function handleOverallDiscountChange(pct: number) {
@@ -330,7 +321,7 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
     // Apply discount to all plans immediately
     setPlanRowsForVersion(prev => prev.map(r => ({
       ...r,
-      discountPct: Math.min(Math.max(pct, 0), r.discountCap),
+      discountPct: round2(Math.min(Math.max(pct, 0), r.discountCap)),
     })));
   }
 
@@ -340,7 +331,7 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
       ...r,
       pinned: false,
       applied: false,
-      discountPct: Math.min(Math.max(spread, 0), r.discountCap),
+      discountPct: round2(Math.min(Math.max(spread, 0), r.discountCap)),
     })));
   }
 
@@ -354,125 +345,11 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
     if (fresh) setPlanRowsForVersion(prev => prev.map((r, i) => i === index ? fresh : r));
   }
 
-  // ── Sales actions ──
-
-  function handleSalesSave() {
-    // Just save the note — don't send yet. Auto-add to right column.
-    updateNeg((prev) => ({
-      phase: 'draft',
-      history: prev.history.length === 0 || prev.history[prev.history.length - 1].action !== 'Saved rate card'
-        ? [...prev.history, {
-            id: `h-${Date.now()}`,
-            ts: now(),
-            actor: 'Sales',
-            action: 'Saved rate card',
-            note: prev.salesNote || undefined,
-          }]
-        : prev.history,
-    }));
-    // Auto-add this version to the right column
-    handleAddVersion(activeVersionId);
-  }
-
-  function handleSalesAccept() {
-    updateNeg((prev) => ({
-      phase: 'accepted',
-      history: [...prev.history, {
-        id: `h-${Date.now()}`,
-        ts: now(),
-        actor: 'Sales',
-        action: 'Accepted Actuary rates',
-        note: prev.salesNote || undefined,
-      }],
-    }));
-  }
-
-  function handleSalesPushback() {
-    // Save the pushback intent — don't transition yet. Add to right column.
-    updateNeg((prev) => ({
-      phase: 'uw-response', // stay in uw-response until batch send
-      history: [...prev.history, {
-        id: `h-${Date.now()}`,
-        ts: now(),
-        actor: 'Sales',
-        action: 'Saved pushback',
-        note: prev.salesNote || undefined,
-      }],
-    }));
-    handleAddVersion(activeVersionId);
-  }
-
-  // ── Actuary sim actions ──
-
-  function handleUwApprove(note: string) {
-    updateNeg((prev) => ({
-      phase: 'accepted',
-      uwAction: 'approve',
-      uwNote: note,
-      history: [...prev.history, {
-        id: `h-${Date.now()}`,
-        ts: now(),
-        actor: 'Actuary',
-        action: 'Approved as-is',
-        note: note || undefined,
-      }],
-    }));
-    setUwPopupOpen(false);
-  }
-
-  function handleUwModify(modifiedRates: number[], note: string) {
-    updateNeg((prev) => {
-      const newRound = prev.currentRound + 1;
-      const updatedRows = prev.rows.map((r, i) => ({
-        ...r,
-        rounds: [...r.rounds, modifiedRates[i] ?? r.baseRate],
-      }));
-      return {
-        phase: 'uw-response',
-        uwAction: 'modify',
-        currentRound: newRound,
-        rows: updatedRows,
-        uwNote: note,
-        history: [...prev.history, {
-          id: `h-${Date.now()}`,
-          ts: now(),
-          actor: 'Actuary',
-          action: `Modified rates (Round ${newRound})`,
-          note: note || undefined,
-        }],
-      };
-    });
-    setUwPopupOpen(false);
-  }
-
-  function handleUwReject(note: string) {
-    updateNeg((prev) => ({
-      phase: 'rejected',
-      uwAction: 'reject',
-      uwNote: note,
-      history: [...prev.history, {
-        id: `h-${Date.now()}`,
-        ts: now(),
-        actor: 'Actuary',
-        action: 'Rejected',
-        note: note || undefined,
-      }],
-    }));
-    setUwPopupOpen(false);
-  }
-
   // ── Send panel ──
 
-  function handleAddVersion(versionId: string) {
-    setAddedVersionIds((prev) => prev.includes(versionId) ? prev : [...prev, versionId]);
-  }
-
-  function handleRemoveVersion(versionId: string) {
-    setAddedVersionIds((prev) => prev.filter((id) => id !== versionId));
-  }
-
   function handleSend() {
-    // Mark all sent plans as frozen (sentToActuary) across all versions
+    const timestamp = now();
+    // Freeze marked plans (across all versions with marked plans)
     setPlanRowsByVersion(prev => {
       const updated = { ...prev };
       for (const v of versions) {
@@ -483,24 +360,77 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
       }
       return updated;
     });
+
+    // Snapshot marked plans into a negotiation round, per version — reusing the trailing
+    // draft round's number if one exists, then opening a fresh trailing draft after it.
+    setRoundsByVersion(prev => {
+      const updated = { ...prev };
+      for (const v of versions) {
+        const vRows = planRowsByVersion[v.id] ?? [];
+        const marked = vRows.filter(r => r.markedForReview);
+        if (marked.length === 0) continue;
+        const existing = updated[v.id] ?? [];
+        const last = existing[existing.length - 1];
+        const roundNo = last?.status === 'draft' ? last.roundNo : existing.length + 1;
+        const base = last?.status === 'draft' ? existing.slice(0, -1) : existing;
+        const plans: RoundPlanSnapshot[] = marked.map(r => {
+          const rcCells = rateCardCells[r.planId] ?? generateRateCardCells(rfqId, v.id, r.heads);
+          const cells: RoundRateCell[] = rcCells.map(c => ({
+            group: c.group,
+            heads: c.heads,
+            baseRate: round2(c.floorRate * c.weight),
+            newRate: round2(computeNewRate(c, r.discountPct, r.strategy)),
+          }));
+          return {
+            planId: r.planId, name: r.name, rateCardRef: r.rateCardRef, heads: r.heads, avgSI: r.avgSI,
+            baseRatePct: r.baseRatePct, discountPct: r.discountPct, discountCap: r.discountCap, strategy: r.strategy, cells,
+          };
+        });
+        updated[v.id] = [
+          ...base,
+          { roundNo, status: 'sent' as const, sentAt: timestamp, plans },
+          { roundNo: roundNo + 1, status: 'draft' as const, plans: [] },
+        ];
+      }
+      return updated;
+    });
+
+    setViewRoundByVersion(prev => {
+      const updated = { ...prev };
+      for (const v of versions) {
+        const vRows = planRowsByVersion[v.id] ?? [];
+        const marked = vRows.filter(r => r.markedForReview);
+        if (marked.length === 0) continue;
+        const existing = roundsByVersion[v.id] ?? [];
+        const last = existing[existing.length - 1];
+        updated[v.id] = last?.status === 'draft' ? last.roundNo : existing.length + 1;
+      }
+      return updated;
+    });
+
     setSent(true);
     setTimeout(() => { setSent(false); setSendNote(''); }, 2500);
   }
 
-  const addedVersions = versions.filter((v) => addedVersionIds.includes(v.id));
+  // ── Actuary round-response actions ──
 
-  function currentRate(row: RateRow): number {
-    return row.rounds.length > 0 ? row.rounds[row.rounds.length - 1] : row.baseRate;
+  function updateRound(versionId: string, roundNo: number, patch: Partial<NegRound>) {
+    setRoundsByVersion(prev => ({
+      ...prev,
+      [versionId]: (prev[versionId] ?? []).map(r => r.roundNo === roundNo ? { ...r, ...patch } : r),
+    }));
   }
 
-  const phaseConfig: Record<NegPhase, { label: string; badgeCls: string }> = {
-    draft:        { label: 'Draft',           badgeCls: 'bg-slate-100 text-slate-700' },
-    sent:         { label: 'Sent to Actuary', badgeCls: 'bg-blue-50 text-blue-700' },
-    'uw-response':{ label: 'Actuary Responded', badgeCls: 'bg-amber-50 text-amber-700' },
-    pushback:     { label: 'Pushed Back',      badgeCls: 'bg-orange-50 text-orange-700' },
-    accepted:     { label: 'Accepted',         badgeCls: 'bg-green-50 text-green-700' },
-    rejected:     { label: 'Rejected',         badgeCls: 'bg-red-50 text-red-700' },
-  };
+  function handleRoundAccept(roundNo: number) {
+    updateRound(activeVersionId, roundNo, { status: 'approved', respondedAt: now() });
+  }
+
+  function handleRoundModify(roundNo: number) {
+    updateRound(activeVersionId, roundNo, { status: 'modified', respondedAt: now() });
+    // Unfreeze plan rows so the next round becomes editable again
+    setPlanRowsForVersion(prev => prev.map(r => ({ ...r, sentToActuary: false, markedForReview: false })));
+    setViewRoundByVersion(prev => ({ ...prev, [activeVersionId]: roundNo + 1 }));
+  }
 
   return (
     <div className="flex flex-1 min-h-0 overflow-hidden">
@@ -527,6 +457,39 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
             })}
           </div>
           <div className="flex items-center gap-2 shrink-0">
+            <Select
+              value={String(viewRoundNo)}
+              onValueChange={(val) => setViewRoundByVersion(prev => ({ ...prev, [activeVersionId]: Number(val) }))}
+            >
+              <SelectTrigger className="h-7 px-2.5 text-[11px] font-medium rounded-md border-border/60 w-auto gap-1.5">
+                <SelectValue>
+                  <span className="flex items-center gap-1.5">
+                    Round {viewRoundNo}
+                    <span className={cn(
+                      'inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-semibold border whitespace-nowrap',
+                      ROUND_STATUS_META[getRoundStatus(viewRoundNo)].className,
+                    )}>
+                      {ROUND_STATUS_META[getRoundStatus(viewRoundNo)].label}
+                    </span>
+                  </span>
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {Array.from({ length: draftRoundNo }, (_, i) => i + 1).map((n) => (
+                  <SelectItem key={n} value={String(n)} className="text-[11px]">
+                    <span className="flex items-center gap-1.5">
+                      Round {n}
+                      <span className={cn(
+                        'inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-semibold border whitespace-nowrap',
+                        ROUND_STATUS_META[getRoundStatus(n)].className,
+                      )}>
+                        {ROUND_STATUS_META[getRoundStatus(n)].label}
+                      </span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             {activeVersion && (() => {
               const STATUS_SELECT_CLS: Partial<Record<VersionStatus, string>> = {
                 [VersionStatus.DRAFT]:     'border-slate-300/60 bg-slate-100 text-slate-700',
@@ -570,37 +533,46 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
               </Select>
               );
             })()}
-            {(neg.phase === 'sent' || neg.phase === 'pushback') && (
-              <Button
-                size="xs"
-                variant="outline"
-                className="h-7 text-[11px] gap-1"
-                onClick={() => setUwPopupOpen(true)}
-              >
-                <Play className="size-3" /> Simulate Actuary
-              </Button>
-            )}
             {!actuaryPanelOpen && (
               <button
                 type="button"
                 onClick={() => setActuaryPanelOpen(true)}
-                className="size-6 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                className="relative size-6 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
                 title="Open Actuary panel"
               >
                 <PanelRightOpen className="size-4" />
+                {totalMarked > 0 && (
+                  <span className="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-[1rem] h-4 px-1 rounded-full bg-primary text-primary-foreground text-[9px] font-bold">
+                    {totalMarked}
+                  </span>
+                )}
               </button>
             )}
           </div>
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
+          {!isViewingDraft && viewedRound ? (
+            <RoundSnapshotView
+              round={viewedRound}
+              liveTotalDiscounted={totalDiscounted}
+              liveOverallDiscountPct={overallDiscountPct}
+              onAccept={() => handleRoundAccept(viewedRound.roundNo)}
+              onModify={() => handleRoundModify(viewedRound.roundNo)}
+            />
+          ) : (
+          <>
 
           {/* ── Quote Total Card ── */}
           <div className="rounded-xl border border-border/40 bg-card overflow-hidden">
             <div className="flex items-center justify-between px-4 py-2.5 border-b border-border/40">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Quote total</h2>
               <div className="flex items-center gap-1.5">
-                <Button variant="outline" size="xs" title="Unpin all plans and auto-spread to the target" onClick={handleAutoSpread}>Clear pins &amp; auto-spread</Button>
+                {planRows.length > 0 && planRows.every(r => r.markedForReview) ? (
+                  <Button variant="outline" size="xs" className="text-muted-foreground whitespace-nowrap" onClick={() => { setPlanRowsForVersion(prev => prev.map(r => ({ ...r, markedForReview: false }))); setActuaryPanelOpen(true); }}>Unmark all</Button>
+                ) : (
+                  <Button variant="outline" size="xs" className="text-muted-foreground whitespace-nowrap" onClick={() => { setPlanRowsForVersion(prev => prev.map(r => ({ ...r, markedForReview: true }))); setActuaryPanelOpen(true); }}>Mark all for review</Button>
+                )}
                 <Button variant="outline" size="xs" onClick={handleResetPricing}>Reset all</Button>
               </div>
             </div>
@@ -634,7 +606,7 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
                       step="0.1"
                       min="0"
                       className="flex-1 min-w-0 bg-transparent text-xs tabular-nums focus:outline-none"
-                      value={overallDiscountPct ? Math.round(overallDiscountPct * 100) / 100 : ''}
+                      value={Math.round(overallDiscountPct * 100) / 100}
                       onChange={(e) => {
                         const val = e.target.value === '' ? 0 : parseFloat(e.target.value);
                         handleOverallDiscountChange(isNaN(val) ? 0 : val);
@@ -679,12 +651,8 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
             <div className="flex items-center justify-between px-4 py-2.5 border-b border-border/40">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Plans</h2>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] text-muted-foreground/60">avg SI &amp; headcount move the base · discount moves the discounted</span>
-                {planRows.length > 0 && planRows.every(r => r.markedForReview) ? (
-                  <Button variant="outline" size="xs" className="text-muted-foreground whitespace-nowrap" onClick={() => setPlanRowsForVersion(prev => prev.map(r => ({ ...r, markedForReview: false })))}>Unmark all</Button>
-                ) : (
-                  <Button variant="outline" size="xs" className="text-muted-foreground whitespace-nowrap" onClick={() => setPlanRowsForVersion(prev => prev.map(r => ({ ...r, markedForReview: true })))}>Mark all for review</Button>
-                )}
+                <span className="text-[11px] text-muted-foreground/60">total SI &amp; headcount move the base · discount moves the discounted</span>
+                <Button variant="outline" size="xs" title="Unpin all plans and auto-spread to the target" onClick={handleAutoSpread}>Clear pins &amp; auto-spread</Button>
               </div>
             </div>
             <div className="overflow-x-auto">
@@ -692,11 +660,10 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
                 <thead className="bg-muted/30 text-[10px] uppercase tracking-wider text-muted-foreground/70">
                   <tr>
                     <th className="text-left px-3 py-2 font-semibold">Plan</th>
-                    <th className="text-right px-3 py-2 font-semibold">Heads</th>
-                    <th className="text-right px-3 py-2 font-semibold">Avg SI</th>
+                    <th className="text-right px-3 py-2 font-semibold">Lives</th>
+                    <th className="text-right px-3 py-2 font-semibold">Total SI</th>
                     <th className="text-right px-3 py-2 font-semibold">Base prem</th>
                     <th className="text-right px-3 py-2 font-semibold">Discount</th>
-                    <th className="px-3 py-2 font-semibold">Strategy</th>
                     <th className="text-right px-3 py-2 font-semibold">Discounted</th>
                     <th className="text-right px-3 py-2 font-semibold">Short</th>
                     <th className="px-3 py-2 font-semibold">Status</th>
@@ -745,28 +712,16 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
                                 min="0"
                                 max={row.discountCap}
                                 className="flex-1 min-w-0 bg-transparent text-[11.5px] tabular-nums focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
-                                value={row.discountPct || ''}
+                                value={row.discountPct}
                                 disabled={row.sentToActuary}
                                 onChange={(e) => {
                                   const val = e.target.value === '' ? 0 : parseFloat(e.target.value);
-                                  updatePlanRow(idx, { discountPct: Math.min(Math.max(isNaN(val) ? 0 : val, 0), row.discountCap), pinned: true, applied: false });
+                                  updatePlanRow(idx, { discountPct: round2(Math.min(Math.max(isNaN(val) ? 0 : val, 0), row.discountCap)), pinned: true, applied: false });
                                 }}
                               />
                             </div>
                             <span className="text-[9px] text-muted-foreground">cap {row.discountCap}%{row.pinned ? ' · ' : ''}{row.pinned && <span className="text-primary font-semibold">pinned</span>}</span>
                           </div>
-                        </td>
-                        <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
-                          <Select value={row.strategy} onValueChange={(val) => updatePlanRow(idx, { strategy: val as Strategy })} disabled={row.sentToActuary}>
-                            <SelectTrigger className="h-7 w-[130px] text-[11.5px] px-2 [&>svg]:size-3">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {row.availableStrategies.map((s) => (
-                                <SelectItem key={s} value={s} className="text-[11.5px]">{s}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
                         </td>
                         <td className="px-3 py-2.5 text-right tabular-nums text-[12px] font-medium text-foreground">
                           {inr(discountedPrem)}
@@ -828,7 +783,7 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
                             >
                               {row.applied ? 'Applied' : 'Apply'}
                             </Button>
-                            <Button variant="outline" size="xs" className="text-muted-foreground" disabled={row.sentToActuary} onClick={() => updatePlanRow(idx, { markedForReview: !row.markedForReview })}>
+                            <Button variant="outline" size="xs" className="text-muted-foreground" disabled={row.sentToActuary} onClick={() => { updatePlanRow(idx, { markedForReview: !row.markedForReview }); setActuaryPanelOpen(true); }}>
                               {row.sentToActuary ? 'Frozen' : row.markedForReview ? 'Unmark' : 'Mark for review'}
                             </Button>
                             <Button variant="ghost" size="xs" className="size-6 p-0 text-muted-foreground" disabled={row.sentToActuary} onClick={() => handleResetPlanRow(idx)} title="Reset">
@@ -848,7 +803,7 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
                         const rcNewPrem = cells.reduce((s, c) => s + computeNewRate(c, row.discountPct, row.strategy) * c.heads * row.avgSI / 100, 0);
                         return (
                         <tr key={`${row.planId}-detail`} className="bg-muted/50" onClick={(e) => e.stopPropagation()}>
-                          <td colSpan={10} className="px-4 py-3">
+                          <td colSpan={9} className="px-4 py-3">
                             <div className="flex items-center justify-between mb-2">
                               <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                                 Rate card {row.rateCardRef} — base rows (SA = {inr(row.avgSI)}/life)
@@ -861,15 +816,12 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
                               <table className="w-full text-[11px]">
                                 <thead>
                                   <tr className="bg-muted/40">
-                                    <th className="text-left px-2.5 py-1.5 font-semibold text-muted-foreground" colSpan={5}>Rate card (original)</th>
+                                    <th className="text-left px-2.5 py-1.5 font-semibold text-muted-foreground" colSpan={2}>Rate card (original)</th>
                                     <th className="text-center px-2.5 py-1.5 font-semibold text-emerald-700 border-l border-border/40" colSpan={3}>Updated — after {row.strategy}</th>
                                   </tr>
                                   <tr className="border-t border-border/40 bg-muted/20">
                                     <th className="text-left px-2.5 py-1.5 font-medium text-muted-foreground">Group</th>
-                                    <th className="text-right px-2.5 py-1.5 font-medium text-muted-foreground">Floor rate</th>
-                                    <th className="text-left px-2.5 py-1.5 font-medium text-muted-foreground">Flex</th>
-                                    <th className="text-right px-2.5 py-1.5 font-medium text-muted-foreground">Weight</th>
-                                    <th className="text-right px-2.5 py-1.5 font-medium text-muted-foreground">Heads</th>
+                                    <th className="text-right px-2.5 py-1.5 font-medium text-muted-foreground">Lives</th>
                                     <th className="text-right px-2.5 py-1.5 font-medium text-muted-foreground border-l border-border/40">Base rate</th>
                                     <th className="text-right px-2.5 py-1.5 font-medium text-emerald-700 border-l border-border/40">New rate</th>
                                     <th className="text-right px-2.5 py-1.5 font-medium text-emerald-700">New premium</th>
@@ -884,14 +836,6 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
                                     return (
                                       <tr key={ci} className="border-t border-border/30 hover:bg-muted/10">
                                         <td className="px-2.5 py-1.5 font-medium text-foreground">{cell.group}</td>
-                                        <td className="px-2.5 py-1.5 text-right tabular-nums text-foreground">{cell.floorRate.toFixed(3)}</td>
-                                        <td className="px-2.5 py-1.5">
-                                          <span className={cn(
-                                            'inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold',
-                                            cell.flex === 'FLEXED' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-100 text-gray-600 border border-gray-200'
-                                          )}>{cell.flex}</span>
-                                        </td>
-                                        <td className="px-2.5 py-1.5 text-right tabular-nums text-foreground">{cell.weight.toFixed(1)}</td>
                                         <td className="px-2.5 py-1.5 text-right tabular-nums">
                                           <input
                                             type="number"
@@ -930,7 +874,7 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
                   })}
                   {planRows.length === 0 && (
                     <tr>
-                      <td colSpan={10} className="px-3 py-8 text-center text-xs text-muted-foreground">
+                      <td colSpan={9} className="px-3 py-8 text-center text-xs text-muted-foreground">
                         No plans configured for this version
                       </td>
                     </tr>
@@ -940,20 +884,13 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
             </div>
           </div>
 
+          </>
+          )}
         </div>
       </div>
 
       {/* ── Right: Versions to Send ── */}
       {actuaryPanelOpen && (() => {
-        // Compute all marked plans across all versions
-        const markedByVersion: { version: typeof versions[0]; plans: PlanPricingRow[] }[] = [];
-        for (const v of versions) {
-          const vRows = planRowsByVersion[v.id] ?? [];
-          const marked = vRows.filter(r => r.markedForReview);
-          if (marked.length > 0) markedByVersion.push({ version: v, plans: marked });
-        }
-        const totalMarked = markedByVersion.reduce((s, v) => s + v.plans.length, 0);
-
         return (
       <div className="shrink-0 w-[260px] border-l border-border/40 flex flex-col overflow-hidden">
         <div className="h-11 px-3 border-b border-border/40 flex items-center justify-between gap-2">
@@ -984,26 +921,44 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
               </p>
             </div>
           ) : (
-            markedByVersion.map(({ version, plans: markedPlans }) => (
+            markedByVersion.map(({ version, plans: markedPlans }) => {
+              const verBase = markedPlans.reduce((s, p) => s + p.heads * p.avgSI * p.baseRatePct / 100, 0);
+              const verDiscounted = markedPlans.reduce((s, p) => s + (p.heads * p.avgSI * p.baseRatePct / 100) * (1 - p.discountPct / 100), 0);
+              const verMaxDiscounted = markedPlans.reduce((s, p) => s + (p.heads * p.avgSI * p.baseRatePct / 100) * (1 - p.discountCap / 100), 0);
+              const verDiscountPct = verBase > 0 ? ((verBase - verDiscounted) / verBase) * 100 : 0;
+              const verCapPct = verBase > 0 ? ((verBase - verMaxDiscounted) / verBase) * 100 : 0;
+              return (
               <div key={version.id} className="rounded-lg border border-border/60 bg-card overflow-hidden shrink-0">
-                <div className="flex items-center justify-between px-3 py-2 border-b border-border/30 bg-muted/20">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded">V{version.versionNo}</span>
-                    <span className="text-[11px] font-semibold text-foreground truncate">{version.name}</span>
+                <div className="border-b border-border/30 bg-muted/20">
+                  <div className="flex items-center justify-between px-3 py-2">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded">V{version.versionNo}</span>
+                      <span className="text-[11px] font-semibold text-foreground truncate">{version.name}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const vRows = planRowsByVersion[version.id] ?? [];
+                        setPlanRowsByVersion(prev => ({
+                          ...prev,
+                          [version.id]: vRows.map(r => ({ ...r, markedForReview: false })),
+                        }));
+                      }}
+                      className="size-5 rounded flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
+                    >
+                      <X className="size-3" />
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const vRows = planRowsByVersion[version.id] ?? [];
-                      setPlanRowsByVersion(prev => ({
-                        ...prev,
-                        [version.id]: vRows.map(r => ({ ...r, markedForReview: false })),
-                      }));
-                    }}
-                    className="size-5 rounded flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
-                  >
-                    <X className="size-3" />
-                  </button>
+                  <div className="px-3 pb-2.5 flex items-end justify-between gap-3">
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-[9px] uppercase tracking-wide text-muted-foreground/70 font-semibold">Total premium</span>
+                      <span className="text-foreground font-semibold tabular-nums text-[15px] leading-tight">{inr(verDiscounted)}</span>
+                    </div>
+                    <div className="flex flex-col items-end gap-0.5 text-[10px] shrink-0">
+                      <span className="text-muted-foreground">Discount <span className="text-foreground font-semibold tabular-nums">{verDiscountPct.toFixed(1)}%</span></span>
+                      <span className="text-muted-foreground">Cap <span className="text-foreground font-semibold tabular-nums">{verCapPct.toFixed(1)}%</span></span>
+                    </div>
+                  </div>
                 </div>
                 <div className="divide-y divide-border/30">
                   {markedPlans.map(p => {
@@ -1025,7 +980,8 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
                   })}
                 </div>
               </div>
-            ))
+              );
+            })
           )}
         </div>
 
@@ -1052,132 +1008,143 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
         );
       })()}
 
-      {/* ── Actuary Simulation Popup ── */}
-      {uwPopupOpen && (
-        <UwSimPopup
-          rows={neg.rows}
-          onApprove={handleUwApprove}
-          onModify={handleUwModify}
-          onReject={handleUwReject}
-          onClose={() => setUwPopupOpen(false)}
-        />
-      )}
     </div>
   );
 }
 
-// ─── Actuary Simulation Popup ─────────────────────────────────────────────────
+// ─── Round Snapshot (read-only historical view) ───────────────────────────────
 
-function UwSimPopup({
-  rows,
-  onApprove,
+function RoundSnapshotView({
+  round,
+  liveTotalDiscounted,
+  liveOverallDiscountPct,
+  onAccept,
   onModify,
-  onReject,
-  onClose,
 }: {
-  rows: RateRow[];
-  onApprove: (note: string) => void;
-  onModify: (rates: number[], note: string) => void;
-  onReject: (note: string) => void;
-  onClose: () => void;
+  round: NegRound;
+  liveTotalDiscounted: number;
+  liveOverallDiscountPct: number;
+  onAccept: () => void;
+  onModify: () => void;
 }) {
-  const [action, setAction] = React.useState<'approve' | 'modify' | 'counter' | 'reject'>('approve');
-  const [note, setNote] = React.useState('');
-  const [editRates, setEditRates] = React.useState<number[]>(
-    rows.map((r) => r.rounds.length > 0 ? r.rounds[r.rounds.length - 1] : r.baseRate)
-  );
-
-  function getCurRate(row: RateRow): number {
-    return row.rounds.length > 0 ? row.rounds[row.rounds.length - 1] : row.baseRate;
-  }
-
-  function handleSubmit() {
-    if (action === 'approve') onApprove(note);
-    else if (action === 'reject') onReject(note);
-    else onModify(editRates, note);
-  }
-
-  const actionDescriptions: Record<string, string> = {
-    approve: 'Freezes the version as sent. Sales can dispatch to client.',
-    modify: 'Actuary tweaks rates then freezes. Sales must accept modifications before send.',
-    counter: 'Actuary proposes a counter-version with different rates.',
-    reject: 'Actuary declines this version. Sales must revise terms.',
-  };
+  const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
+  const totalBase = round.plans.reduce((s, p) => s + p.heads * p.avgSI * p.baseRatePct / 100, 0);
+  const totalNew = round.plans.reduce((s, p) => s + (p.heads * p.avgSI * p.baseRatePct / 100) * (1 - p.discountPct / 100), 0);
+  const discountPct = totalBase > 0 ? ((totalBase - totalNew) / totalBase) * 100 : 0;
+  const meta = ROUND_STATUS_META[round.status];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="w-[440px] rounded-xl border border-border bg-background shadow-xl flex flex-col overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-border/40">
-          <p className="text-[11px] uppercase font-bold text-muted-foreground tracking-wide">Acting as Actuary</p>
-          <button onClick={onClose} className="size-6 rounded flex items-center justify-center hover:bg-muted text-muted-foreground">
-            <X className="size-3.5" />
-          </button>
+    <div className="rounded-xl border border-border/40 bg-card overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-2.5 border-b border-border/40">
+        <div className="flex items-center gap-2">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Round {round.roundNo}</h2>
+          <span className={cn('inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border whitespace-nowrap', meta.className)}>{meta.label}</span>
         </div>
-
-        <div className="p-4 flex flex-col gap-3 max-h-[70vh] overflow-y-auto">
-          <div className="grid grid-cols-2 gap-1.5">
-            {([
-              { key: 'approve' as const, label: 'Approve as-is' },
-              { key: 'modify' as const, label: 'Approve w/ changes' },
-              { key: 'counter' as const, label: 'Counter version' },
-              { key: 'reject' as const, label: 'Reject' },
-            ]).map((a) => (
-              <button
-                key={a.key}
-                onClick={() => setAction(a.key)}
-                className={cn(
-                  'h-8 rounded border text-[11px] font-semibold uppercase tracking-wide transition-colors',
-                  action === a.key
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-border bg-background text-muted-foreground hover:bg-muted/50',
-                )}
-              >
-                {a.label}
-              </button>
-            ))}
+        {round.status === 'sent' && (
+          <div className="flex items-center gap-1.5">
+            <Button variant="outline" size="xs" className="h-7 text-[11px]" onClick={onModify}>Modify</Button>
+            <Button size="xs" className="h-7 text-[11px]" onClick={onAccept}>Accept</Button>
           </div>
-
-          <p className="text-[11px] text-muted-foreground">{actionDescriptions[action]}</p>
-
-          {(action === 'modify' || action === 'counter') && (
-            <div className="rounded-lg border border-border p-3 flex flex-col gap-2">
-              <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-wide">Rate overrides</p>
-              {rows.map((row, i) => (
-                <div key={i} className="flex items-center gap-2 text-[11.5px]">
-                  <span className="flex-1 truncate text-foreground">{row.group}</span>
-                  <span className="text-muted-foreground tabular-nums text-[10.5px]">
-                    was {getCurRate(row).toFixed(2)}
-                  </span>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={editRates[i] ?? ''}
-                    onChange={(e) => {
-                      const v = parseFloat(e.target.value);
-                      setEditRates((prev) => { const next = [...prev]; next[i] = isNaN(v) ? 0 : v; return next; });
-                    }}
-                    placeholder="new"
-                    className="h-7 w-20 text-[11.5px] rounded border border-border bg-background px-2 text-right tabular-nums focus:outline-none focus:ring-1 focus:ring-ring"
-                  />
-                </div>
-              ))}
-            </div>
+        )}
+      </div>
+      <div className="px-4 py-3 flex flex-col gap-3">
+        <div className="flex items-center gap-6 flex-wrap text-[11px]">
+          {round.sentAt && (
+            <span className="text-muted-foreground">Sent <span className="text-foreground font-medium">{new Date(round.sentAt).toLocaleString()}</span></span>
           )}
-
-          <Textarea
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="Note from Actuary (optional)"
-            className="min-h-[60px] resize-none text-xs"
-            rows={3}
-          />
-
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
-            <Button size="sm" className="gap-1.5" onClick={handleSubmit}>
-              <Send className="size-3" /> Submit Actuary response
-            </Button>
+          {round.respondedAt && (
+            <span className="text-muted-foreground">Responded <span className="text-foreground font-medium">{new Date(round.respondedAt).toLocaleString()}</span></span>
+          )}
+          <span className="text-muted-foreground">Total premium <span className="text-foreground font-semibold tabular-nums">{inr(totalNew)}</span></span>
+          <span className="text-muted-foreground">Discount <span className="text-foreground font-semibold tabular-nums">{discountPct.toFixed(1)}%</span></span>
+          {round.status === 'modified' && (
+            <>
+              <span className="text-muted-foreground">New total premium <span className="text-emerald-700 font-semibold tabular-nums">{inr(liveTotalDiscounted)}</span></span>
+              <span className="text-muted-foreground">New total discount <span className="text-emerald-700 font-semibold tabular-nums">{liveOverallDiscountPct.toFixed(1)}%</span></span>
+            </>
+          )}
+        </div>
+        {round.actuaryNote && (
+          <div className="rounded-lg border border-border/60 bg-muted/20 px-3 py-2 text-[11px] text-foreground">
+            <span className="text-muted-foreground">Actuary note: </span>{round.actuaryNote}
           </div>
+        )}
+        <div className="overflow-x-auto rounded-lg border border-border/60">
+          <table className="w-full text-[11.5px]">
+            <thead className="bg-muted/30 text-[10px] uppercase tracking-wider text-muted-foreground/70">
+              <tr>
+                <th className="text-left px-3 py-2 font-semibold">Plan</th>
+                <th className="text-right px-3 py-2 font-semibold">Lives</th>
+                <th className="text-right px-3 py-2 font-semibold">Base prem</th>
+                <th className="text-right px-3 py-2 font-semibold">Discount</th>
+                <th className="text-right px-3 py-2 font-semibold">New premium</th>
+              </tr>
+            </thead>
+            <tbody>
+              {round.plans.map((p) => {
+                const pBase = p.heads * p.avgSI * p.baseRatePct / 100;
+                const pNew = pBase * (1 - p.discountPct / 100);
+                const pDiscPct = pBase > 0 ? ((pBase - pNew) / pBase) * 100 : 0;
+                const isExpanded = expanded.has(p.planId);
+                return (
+                  <React.Fragment key={p.planId}>
+                    <tr
+                      className="border-t border-border/60 hover:bg-muted/20 transition-colors cursor-pointer"
+                      onClick={() => setExpanded(prev => { const next = new Set(prev); if (next.has(p.planId)) next.delete(p.planId); else next.add(p.planId); return next; })}
+                    >
+                      <td className="px-3 py-2.5 min-w-[120px]">
+                        <div className="font-semibold text-[12px] text-foreground leading-tight">{p.name}</div>
+                        <div className="text-[10px] text-muted-foreground leading-tight mt-0.5">{p.rateCardRef}</div>
+                      </td>
+                      <td className="px-3 py-2.5 text-right tabular-nums text-[12px]">{p.heads.toLocaleString('en-IN')}</td>
+                      <td className="px-3 py-2.5 text-right tabular-nums text-[12px] font-medium text-foreground">{inr(pBase)}</td>
+                      <td className="px-3 py-2.5 text-right tabular-nums text-[12px]">{pDiscPct.toFixed(1)}%</td>
+                      <td className="px-3 py-2.5 text-right tabular-nums text-[12px] font-medium text-foreground">{inr(pNew)}</td>
+                    </tr>
+                    {isExpanded && (
+                      <tr className="bg-muted/50">
+                        <td colSpan={5} className="px-4 py-3">
+                          <div className="overflow-x-auto rounded-lg border border-border/60">
+                            <table className="w-full text-[11px]">
+                              <thead>
+                                <tr className="bg-muted/40">
+                                  <th className="text-left px-2.5 py-1.5 font-medium text-muted-foreground">Group</th>
+                                  <th className="text-right px-2.5 py-1.5 font-medium text-muted-foreground">Lives</th>
+                                  <th className="text-right px-2.5 py-1.5 font-medium text-muted-foreground">Base rate</th>
+                                  <th className="text-right px-2.5 py-1.5 font-medium text-emerald-700">New rate</th>
+                                  <th className="text-right px-2.5 py-1.5 font-medium text-emerald-700">New premium</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {p.cells.map((cell, ci) => {
+                                  const changed = Math.abs(cell.newRate - cell.baseRate) > 0.0001;
+                                  const newPrem = cell.newRate * cell.heads * p.avgSI / 100;
+                                  return (
+                                    <tr key={ci} className="border-t border-border/30">
+                                      <td className="px-2.5 py-1.5 font-medium text-foreground">{cell.group}</td>
+                                      <td className="px-2.5 py-1.5 text-right tabular-nums text-foreground">{cell.heads}</td>
+                                      <td className="px-2.5 py-1.5 text-right tabular-nums text-foreground">{cell.baseRate.toFixed(3)}</td>
+                                      <td className={cn('px-2.5 py-1.5 text-right tabular-nums', changed ? 'text-emerald-700 font-medium' : 'text-foreground')}>{cell.newRate.toFixed(3)}</td>
+                                      <td className={cn('px-2.5 py-1.5 text-right tabular-nums', changed ? 'text-emerald-700 font-medium' : 'text-foreground')}>{inr(newPrem)}</td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+              {round.plans.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="px-3 py-8 text-center text-xs text-muted-foreground">No plans in this round</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
