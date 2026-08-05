@@ -160,6 +160,8 @@ interface NegRound {
   respondedAt?: string;
   actuaryNote?: string;
   plans: RoundPlanSnapshot[];
+  /** Actuary's countered rate card, kept separate from `plans` so the originally-sent figures stay intact for comparison. */
+  modifiedPlans?: RoundPlanSnapshot[];
 }
 
 const ROUND_STATUS_META: Record<ActuaryRoundStatus, { label: string; className: string }> = {
@@ -198,6 +200,16 @@ function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
+// Weighted new-rate/base-rate ratio across a plan's rate-card cells. Rate-card cells live on
+// a different scale than baseRatePct, so an actuary's per-band edits must be translated into
+// this dimensionless ratio and applied to the authoritative baseRatePct-derived premium —
+// never compared or summed against baseRatePct figures directly.
+function cellRatio(cells: RoundRateCell[]): number {
+  const baseSum = cells.reduce((s, c) => s + c.baseRate * c.heads, 0);
+  const newSum = cells.reduce((s, c) => s + c.newRate * c.heads, 0);
+  return baseSum > 0 ? newSum / baseSum : 1;
+}
+
 // ─── Module-level session cache (survives unmount, cleared on page reload) ────
 
 interface NegCache {
@@ -229,6 +241,7 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
   const [activeVersionId, setActiveVersionId] = React.useState(cached?.activeVersionId ?? initialVersionId);
   const [sendNote, setSendNote] = React.useState('');
   const [sent, setSent] = React.useState(false);
+  const [roundPopupOpen, setRoundPopupOpen] = React.useState(false);
   const [planRowsByVersion, setPlanRowsByVersion] = React.useState<Record<string, PlanPricingRow[]>>(cached?.planRowsByVersion ?? {});
   const [targetByVersion, setTargetByVersion] = React.useState<Record<string, number | null>>(cached?.targetByVersion ?? {});
   const [expandedPlanIds, setExpandedPlanIds] = React.useState<Set<string>>(new Set(cached?.expandedPlanIds ?? []));
@@ -276,10 +289,12 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
   const feasMsg = hasFeasIssue ? `Target ${inr(effectiveTarget)} is below the max achievable ${inr(totalMaxDiscounted)} given plan caps` : '';
 
   // ── Negotiation rounds derived values ──
+  // The round dropdown only ever lists rounds that actually exist. A fresh version (nothing
+  // sent yet) still needs one selectable "Round 1" entry — that one is virtual (never stored)
+  // until the first send.
   const versionRounds = roundsByVersion[activeVersionId] ?? [];
-  const lastRound = versionRounds[versionRounds.length - 1];
-  const draftRoundNo = lastRound?.status === 'draft' ? lastRound.roundNo : versionRounds.length + 1;
-  const viewRoundNo = viewRoundByVersion[activeVersionId] ?? draftRoundNo;
+  const roundOptions = versionRounds.length > 0 ? versionRounds.map(r => r.roundNo) : [1];
+  const viewRoundNo = viewRoundByVersion[activeVersionId] ?? roundOptions[roundOptions.length - 1];
   const viewedRound = versionRounds.find(r => r.roundNo === viewRoundNo) ?? null;
   const isViewingDraft = !viewedRound || viewedRound.status === 'draft';
 
@@ -362,7 +377,7 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
     });
 
     // Snapshot marked plans into a negotiation round, per version — reusing the trailing
-    // draft round's number if one exists, then opening a fresh trailing draft after it.
+    // draft round's number if one exists (e.g. re-sending after a Modify), else the next number.
     setRoundsByVersion(prev => {
       const updated = { ...prev };
       for (const v of versions) {
@@ -386,11 +401,7 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
             baseRatePct: r.baseRatePct, discountPct: r.discountPct, discountCap: r.discountCap, strategy: r.strategy, cells,
           };
         });
-        updated[v.id] = [
-          ...base,
-          { roundNo, status: 'sent' as const, sentAt: timestamp, plans },
-          { roundNo: roundNo + 1, status: 'draft' as const, plans: [] },
-        ];
+        updated[v.id] = [...base, { roundNo, status: 'sent' as const, sentAt: timestamp, plans }];
       }
       return updated;
     });
@@ -421,15 +432,36 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
     }));
   }
 
-  function handleRoundAccept(roundNo: number) {
-    updateRound(activeVersionId, roundNo, { status: 'approved', respondedAt: now() });
+  // Simulate the actuary's response to the currently-viewed (sent) round.
+  function handleActuaryApprove(note: string) {
+    updateRound(activeVersionId, viewRoundNo, { status: 'approved', actuaryNote: note || undefined, respondedAt: now() });
+    setRoundPopupOpen(false);
   }
 
-  function handleRoundModify(roundNo: number) {
-    updateRound(activeVersionId, roundNo, { status: 'modified', respondedAt: now() });
-    // Unfreeze plan rows so the next round becomes editable again
+  function handleActuaryModify(updatedPlans: RoundPlanSnapshot[], note: string) {
+    updateRound(activeVersionId, viewRoundNo, { status: 'modified', modifiedPlans: updatedPlans, actuaryNote: note || undefined, respondedAt: now() });
+    setRoundPopupOpen(false);
+  }
+
+  function handleActuaryReject(note: string) {
+    updateRound(activeVersionId, viewRoundNo, { status: 'rejected', actuaryNote: note || undefined, respondedAt: now() });
+    setRoundPopupOpen(false);
+  }
+
+  // Sales-side reaction to the actuary's response.
+  function handleRoundAccept(roundNo: number) {
+    updateRound(activeVersionId, roundNo, { status: 'approved' });
+  }
+
+  // Sales wants to negotiate further — open a fresh, editable round.
+  function handleRoundModify() {
+    const nextNo = versionRounds.length + 1;
+    setRoundsByVersion(prev => ({
+      ...prev,
+      [activeVersionId]: [...(prev[activeVersionId] ?? []), { roundNo: nextNo, status: 'draft' as const, plans: [] }],
+    }));
     setPlanRowsForVersion(prev => prev.map(r => ({ ...r, sentToActuary: false, markedForReview: false })));
-    setViewRoundByVersion(prev => ({ ...prev, [activeVersionId]: roundNo + 1 }));
+    setViewRoundByVersion(prev => ({ ...prev, [activeVersionId]: nextNo }));
   }
 
   return (
@@ -475,7 +507,7 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
-                {Array.from({ length: draftRoundNo }, (_, i) => i + 1).map((n) => (
+                {roundOptions.map((n) => (
                   <SelectItem key={n} value={String(n)} className="text-[11px]">
                     <span className="flex items-center gap-1.5">
                       Round {n}
@@ -490,6 +522,16 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
                 ))}
               </SelectContent>
             </Select>
+            {viewedRound?.status === 'sent' && (
+              <Button
+                size="xs"
+                variant="ghost"
+                className="h-7 text-[11px] gap-1"
+                onClick={() => setRoundPopupOpen(true)}
+              >
+                <Play className="size-3" /> Simulate response
+              </Button>
+            )}
             {activeVersion && (() => {
               const STATUS_SELECT_CLS: Partial<Record<VersionStatus, string>> = {
                 [VersionStatus.DRAFT]:     'border-slate-300/60 bg-slate-100 text-slate-700',
@@ -555,10 +597,8 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
           {!isViewingDraft && viewedRound ? (
             <RoundSnapshotView
               round={viewedRound}
-              liveTotalDiscounted={totalDiscounted}
-              liveOverallDiscountPct={overallDiscountPct}
               onAccept={() => handleRoundAccept(viewedRound.roundNo)}
-              onModify={() => handleRoundModify(viewedRound.roundNo)}
+              onModify={handleRoundModify}
             />
           ) : (
           <>
@@ -1008,6 +1048,16 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
         );
       })()}
 
+      {/* ── Actuary Round Response Popup ── */}
+      {roundPopupOpen && viewedRound && (
+        <RoundResponsePopup
+          round={viewedRound}
+          onApprove={handleActuaryApprove}
+          onModify={handleActuaryModify}
+          onReject={handleActuaryReject}
+          onClose={() => setRoundPopupOpen(false)}
+        />
+      )}
     </div>
   );
 }
@@ -1016,22 +1066,32 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
 
 function RoundSnapshotView({
   round,
-  liveTotalDiscounted,
-  liveOverallDiscountPct,
   onAccept,
   onModify,
 }: {
   round: NegRound;
-  liveTotalDiscounted: number;
-  liveOverallDiscountPct: number;
   onAccept: () => void;
   onModify: () => void;
 }) {
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
-  const totalBase = round.plans.reduce((s, p) => s + p.heads * p.avgSI * p.baseRatePct / 100, 0);
-  const totalNew = round.plans.reduce((s, p) => s + (p.heads * p.avgSI * p.baseRatePct / 100) * (1 - p.discountPct / 100), 0);
-  const discountPct = totalBase > 0 ? ((totalBase - totalNew) / totalBase) * 100 : 0;
   const meta = ROUND_STATUS_META[round.status];
+  const hasModified = !!round.modifiedPlans;
+
+  const totalBaseSent = round.plans.reduce((s, p) => s + p.heads * p.avgSI * p.baseRatePct / 100, 0);
+  const totalSent = round.plans.reduce((s, p) => s + (p.heads * p.avgSI * p.baseRatePct / 100) * (1 - p.discountPct / 100), 0);
+  const sentDiscPct = totalBaseSent > 0 ? ((totalBaseSent - totalSent) / totalBaseSent) * 100 : 0;
+
+  let totalNew = 0;
+  let newDiscPct = 0;
+  if (hasModified && round.modifiedPlans) {
+    totalNew = round.modifiedPlans.reduce((s, mp) => {
+      const original = round.plans.find(op => op.planId === mp.planId);
+      if (!original) return s;
+      const base = original.heads * original.avgSI * original.baseRatePct / 100;
+      return s + base * cellRatio(mp.cells);
+    }, 0);
+    newDiscPct = totalBaseSent > 0 ? ((totalBaseSent - totalNew) / totalBaseSent) * 100 : 0;
+  }
 
   return (
     <div className="rounded-xl border border-border/40 bg-card overflow-hidden">
@@ -1040,10 +1100,12 @@ function RoundSnapshotView({
           <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Round {round.roundNo}</h2>
           <span className={cn('inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border whitespace-nowrap', meta.className)}>{meta.label}</span>
         </div>
-        {round.status === 'sent' && (
+        {(round.status === 'modified' || round.status === 'rejected') && (
           <div className="flex items-center gap-1.5">
             <Button variant="outline" size="xs" className="h-7 text-[11px]" onClick={onModify}>Modify</Button>
-            <Button size="xs" className="h-7 text-[11px]" onClick={onAccept}>Accept</Button>
+            {round.status === 'modified' && (
+              <Button size="xs" className="h-7 text-[11px]" onClick={onAccept}>Accept</Button>
+            )}
           </div>
         )}
       </div>
@@ -1055,12 +1117,12 @@ function RoundSnapshotView({
           {round.respondedAt && (
             <span className="text-muted-foreground">Responded <span className="text-foreground font-medium">{new Date(round.respondedAt).toLocaleString()}</span></span>
           )}
-          <span className="text-muted-foreground">Total premium <span className="text-foreground font-semibold tabular-nums">{inr(totalNew)}</span></span>
-          <span className="text-muted-foreground">Discount <span className="text-foreground font-semibold tabular-nums">{discountPct.toFixed(1)}%</span></span>
-          {round.status === 'modified' && (
+          <span className="text-muted-foreground">Total premium <span className="text-foreground font-semibold tabular-nums">{inr(totalSent)}</span></span>
+          <span className="text-muted-foreground">Discount <span className="text-foreground font-semibold tabular-nums">{sentDiscPct.toFixed(1)}%</span></span>
+          {hasModified && (
             <>
-              <span className="text-muted-foreground">New total premium <span className="text-emerald-700 font-semibold tabular-nums">{inr(liveTotalDiscounted)}</span></span>
-              <span className="text-muted-foreground">New total discount <span className="text-emerald-700 font-semibold tabular-nums">{liveOverallDiscountPct.toFixed(1)}%</span></span>
+              <span className="text-muted-foreground">New total premium <span className="text-emerald-700 font-semibold tabular-nums">{inr(totalNew)}</span></span>
+              <span className="text-muted-foreground">New total discount <span className="text-emerald-700 font-semibold tabular-nums">{newDiscPct.toFixed(1)}%</span></span>
             </>
           )}
         </div>
@@ -1075,16 +1137,25 @@ function RoundSnapshotView({
               <tr>
                 <th className="text-left px-3 py-2 font-semibold">Plan</th>
                 <th className="text-right px-3 py-2 font-semibold">Lives</th>
-                <th className="text-right px-3 py-2 font-semibold">Base prem</th>
-                <th className="text-right px-3 py-2 font-semibold">Discount</th>
+                <th className="text-right px-3 py-2 font-semibold">Sent premium</th>
+                <th className="text-right px-3 py-2 font-semibold">Sent discount</th>
                 <th className="text-right px-3 py-2 font-semibold">New premium</th>
+                <th className="text-right px-3 py-2 font-semibold">New discount</th>
               </tr>
             </thead>
             <tbody>
               {round.plans.map((p) => {
                 const pBase = p.heads * p.avgSI * p.baseRatePct / 100;
-                const pNew = pBase * (1 - p.discountPct / 100);
-                const pDiscPct = pBase > 0 ? ((pBase - pNew) / pBase) * 100 : 0;
+                const pSent = pBase * (1 - p.discountPct / 100);
+                const pSentDiscPct = pBase > 0 ? ((pBase - pSent) / pBase) * 100 : 0;
+                const modifiedPlan = round.modifiedPlans?.find(mp => mp.planId === p.planId);
+                const cellsSource = modifiedPlan ?? p;
+                let pNew: number | null = null;
+                let pNewDiscPct = 0;
+                if (modifiedPlan) {
+                  pNew = pBase * cellRatio(modifiedPlan.cells);
+                  pNewDiscPct = pBase > 0 ? ((pBase - pNew) / pBase) * 100 : 0;
+                }
                 const isExpanded = expanded.has(p.planId);
                 return (
                   <React.Fragment key={p.planId}>
@@ -1097,13 +1168,14 @@ function RoundSnapshotView({
                         <div className="text-[10px] text-muted-foreground leading-tight mt-0.5">{p.rateCardRef}</div>
                       </td>
                       <td className="px-3 py-2.5 text-right tabular-nums text-[12px]">{p.heads.toLocaleString('en-IN')}</td>
-                      <td className="px-3 py-2.5 text-right tabular-nums text-[12px] font-medium text-foreground">{inr(pBase)}</td>
-                      <td className="px-3 py-2.5 text-right tabular-nums text-[12px]">{pDiscPct.toFixed(1)}%</td>
-                      <td className="px-3 py-2.5 text-right tabular-nums text-[12px] font-medium text-foreground">{inr(pNew)}</td>
+                      <td className="px-3 py-2.5 text-right tabular-nums text-[12px] font-medium text-foreground">{inr(pSent)}</td>
+                      <td className="px-3 py-2.5 text-right tabular-nums text-[12px]">{pSentDiscPct.toFixed(1)}%</td>
+                      <td className="px-3 py-2.5 text-right tabular-nums text-[12px] font-medium text-emerald-700">{pNew !== null ? inr(pNew) : '—'}</td>
+                      <td className="px-3 py-2.5 text-right tabular-nums text-[12px] text-emerald-700">{pNew !== null ? `${pNewDiscPct.toFixed(1)}%` : '—'}</td>
                     </tr>
                     {isExpanded && (
                       <tr className="bg-muted/50">
-                        <td colSpan={5} className="px-4 py-3">
+                        <td colSpan={6} className="px-4 py-3">
                           <div className="overflow-x-auto rounded-lg border border-border/60">
                             <table className="w-full text-[11px]">
                               <thead>
@@ -1116,7 +1188,7 @@ function RoundSnapshotView({
                                 </tr>
                               </thead>
                               <tbody>
-                                {p.cells.map((cell, ci) => {
+                                {cellsSource.cells.map((cell, ci) => {
                                   const changed = Math.abs(cell.newRate - cell.baseRate) > 0.0001;
                                   const newPrem = cell.newRate * cell.heads * p.avgSI / 100;
                                   return (
@@ -1140,11 +1212,147 @@ function RoundSnapshotView({
               })}
               {round.plans.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-3 py-8 text-center text-xs text-muted-foreground">No plans in this round</td>
+                  <td colSpan={6} className="px-3 py-8 text-center text-xs text-muted-foreground">No plans in this round</td>
                 </tr>
               )}
             </tbody>
           </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Actuary Round Response Popup ─────────────────────────────────────────────
+
+function RoundResponsePopup({
+  round,
+  onApprove,
+  onModify,
+  onReject,
+  onClose,
+}: {
+  round: NegRound;
+  onApprove: (note: string) => void;
+  onModify: (updatedPlans: RoundPlanSnapshot[], note: string) => void;
+  onReject: (note: string) => void;
+  onClose: () => void;
+}) {
+  const [action, setAction] = React.useState<'approve' | 'modify' | 'reject'>('approve');
+  const [note, setNote] = React.useState('');
+  const [editedPlans, setEditedPlans] = React.useState<RoundPlanSnapshot[]>(
+    round.plans.map(p => ({ ...p, cells: p.cells.map(c => ({ ...c })) }))
+  );
+
+  function handleSubmit() {
+    if (action === 'approve') onApprove(note);
+    else if (action === 'reject') onReject(note);
+    else onModify(editedPlans, note);
+  }
+
+  const actionDescriptions: Record<string, string> = {
+    approve: 'Accepts the rate card as sent — Sales can proceed.',
+    modify: 'Actuary tweaks new rates per cell before countering.',
+    reject: 'Actuary declines this round — Sales must revise and resend.',
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="w-[560px] rounded-xl border border-border bg-background shadow-xl flex flex-col overflow-hidden">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border/40">
+          <p className="text-[11px] uppercase font-bold text-muted-foreground tracking-wide">Acting as Actuary — Round {round.roundNo}</p>
+          <button onClick={onClose} className="size-6 rounded flex items-center justify-center hover:bg-muted text-muted-foreground">
+            <X className="size-3.5" />
+          </button>
+        </div>
+
+        <div className="p-4 flex flex-col gap-3 max-h-[70vh] overflow-y-auto">
+          <div className="grid grid-cols-3 gap-1.5">
+            {([
+              { key: 'approve' as const, label: 'Approve as-is' },
+              { key: 'modify' as const, label: 'Approve w/ changes' },
+              { key: 'reject' as const, label: 'Reject' },
+            ]).map((a) => (
+              <button
+                key={a.key}
+                onClick={() => setAction(a.key)}
+                className={cn(
+                  'h-8 rounded border text-[11px] font-semibold uppercase tracking-wide transition-colors',
+                  action === a.key
+                    ? 'border-primary bg-primary/10 text-primary'
+                    : 'border-border bg-background text-muted-foreground hover:bg-muted/50',
+                )}
+              >
+                {a.label}
+              </button>
+            ))}
+          </div>
+
+          <p className="text-[11px] text-muted-foreground">{actionDescriptions[action]}</p>
+
+          {action === 'modify' && (
+            <div className="flex flex-col gap-3">
+              {editedPlans.map((plan, pi) => (
+                <div key={plan.planId} className="rounded-lg border border-border p-3 flex flex-col gap-2">
+                  <p className="text-[11px] font-semibold text-foreground">{plan.name}</p>
+                  <div className="overflow-x-auto rounded-md border border-border/60">
+                    <table className="w-full text-[10.5px]">
+                      <thead className="bg-muted/30 text-muted-foreground">
+                        <tr>
+                          <th className="text-left px-2 py-1 font-medium">Group</th>
+                          <th className="text-right px-2 py-1 font-medium">Lives</th>
+                          <th className="text-right px-2 py-1 font-medium">Base rate</th>
+                          <th className="text-right px-2 py-1 font-medium">New rate</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {plan.cells.map((cell, ci) => (
+                          <tr key={ci} className="border-t border-border/30">
+                            <td className="px-2 py-1 text-foreground">{cell.group}</td>
+                            <td className="px-2 py-1 text-right tabular-nums text-foreground">{cell.heads}</td>
+                            <td className="px-2 py-1 text-right tabular-nums text-foreground">{cell.baseRate.toFixed(3)}</td>
+                            <td className="px-2 py-1 text-right">
+                              <input
+                                type="number"
+                                step="0.001"
+                                value={cell.newRate}
+                                onChange={(e) => {
+                                  const v = parseFloat(e.target.value);
+                                  setEditedPlans(prev => {
+                                    const next = [...prev];
+                                    const cells = [...next[pi].cells];
+                                    cells[ci] = { ...cells[ci], newRate: isNaN(v) ? 0 : v };
+                                    next[pi] = { ...next[pi], cells };
+                                    return next;
+                                  });
+                                }}
+                                className="h-6 w-20 text-[10.5px] rounded border border-border bg-background px-1.5 text-right tabular-nums focus:outline-none focus:ring-1 focus:ring-ring"
+                              />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <Textarea
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Note from Actuary (optional)"
+            className="min-h-[60px] resize-none text-xs"
+            rows={3}
+          />
+
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
+            <Button size="sm" className="gap-1.5" onClick={handleSubmit}>
+              <Send className="size-3" /> Submit Actuary response
+            </Button>
+          </div>
         </div>
       </div>
     </div>

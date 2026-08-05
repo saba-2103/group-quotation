@@ -1388,6 +1388,9 @@ function VersionOverviewCard({
   onOpen,
   onDuplicate,
   onDelete,
+  acceptanceLetterUploaded,
+  onUploadLetter,
+  onHandoff,
 }: {
   version: QuoteVersion;
   rfqId: string;
@@ -1400,6 +1403,9 @@ function VersionOverviewCard({
   onOpen: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  acceptanceLetterUploaded?: boolean;
+  onUploadLetter?: () => void;
+  onHandoff?: () => void;
 }) {
   const { bundle, updateBundle } = useRfqBundle();
   const versionMeta = resolveVersionMeta(rfqId, version.id, version.name, version.note);
@@ -1574,6 +1580,17 @@ function VersionOverviewCard({
           <Lock className="size-3.5" /> Freeze version — broker aligned
         </Button>
       </div>
+      {/* Handoff — only once the version is frozen */}
+      {isFrozen && onUploadLetter && onHandoff && (
+        <div className="px-4 pb-4 flex items-center gap-2">
+          <Button variant="outline" size="sm" className="flex-1 h-9 rounded-xl gap-1.5 text-xs" onClick={onUploadLetter}>
+            <Upload className="size-3.5" /> {acceptanceLetterUploaded ? 'Uploaded' : 'Upload letter'}
+          </Button>
+          <Button size="sm" className="flex-1 h-9 rounded-xl gap-1.5 text-xs" disabled={!acceptanceLetterUploaded} onClick={onHandoff}>
+            Handoff <ArrowRight className="size-3.5" />
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
@@ -9183,6 +9200,9 @@ function Rfq2DetailInner() {
                                   onOpen={() => router.push(`/policy/quotes/${rfqId}/${v.id}`)}
                                   onDuplicate={() => { handleDuplicateVersion(v); }}
                                   onDelete={() => handleDeleteVersion(v.id)}
+                                  acceptanceLetterUploaded={acceptanceLetterUploaded}
+                                  onUploadLetter={() => setAcceptanceLetterUploaded(true)}
+                                  onHandoff={() => { setSelectedFrozenVersionId(v.id); setHandoffModalOpen(true); }}
                                 />
                               </div>
                             );
@@ -9279,75 +9299,43 @@ function Rfq2DetailInner() {
                 );
               }
 
+              const selMeta = selFrozen ? resolveVersionMeta(rfqId, selFrozen.id, selFrozen.name, selFrozen.note) : null;
+
               return (
-                <div className="flex flex-1 min-h-0 overflow-hidden h-full">
-                  {/* LEFT: Version rail */}
-                  <div className="w-56 shrink-0 border-r border-border/40 flex flex-col overflow-hidden">
-                    <div className="flex items-center px-4 h-[46px] shrink-0 border-b border-border/40">
-                      <h3 className="text-sm font-semibold text-foreground">Quote Package</h3>
-                      <span className="ml-2 inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-violet-100 text-violet-700 text-[9px] font-bold">{frozen.length}</span>
-                    </div>
-                    <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
+                <div className="flex flex-col flex-1 min-h-0 overflow-hidden h-full">
+                  {/* TOP: Frozen version tabs */}
+                  <div className="h-11 shrink-0 px-4 border-b border-border/40 flex items-center gap-2">
+                    <div className="flex items-center bg-muted rounded-xl p-1 w-fit overflow-x-auto">
                       {frozen.map(v => {
-                        const isActive = (selFrozen?.id === v.id);
-                        const vpr = bundle.actuaryPricing?.byVersion?.[v.id] ?? null;
-                        const vpl = plans.filter(p => p.quoteVersionId === v.id);
+                        const isActive = selFrozen?.id === v.id;
                         return (
-                          <div key={v.id}
-                            className={cn('rounded-xl border overflow-hidden flex flex-col shrink-0 cursor-pointer transition-shadow hover:shadow-sm', isActive ? 'bg-accent border-border' : 'bg-card border-border')}
+                          <button
+                            key={v.id}
+                            type="button"
                             onClick={() => setSelectedFrozenVersionId(v.id)}
+                            className={cn(
+                              'flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] text-[12px] font-medium transition-all whitespace-nowrap',
+                              isActive ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground',
+                            )}
                           >
-                            <div className="px-2 pt-2">
-                              <div className="flex items-center justify-between px-1 pt-1 pb-0.5">
-                                <span className={cn('inline-flex items-center justify-center px-2 py-0.5 rounded-lg text-[11px] font-semibold', isActive ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground')}>V{v.versionNo}</span>
-                                <div className="flex items-center gap-1.5">
-                                  <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-emerald-600 text-white">Active</span>
-                                  <Lock className="size-3 text-violet-500 shrink-0" />
-                                </div>
-                              </div>
-                              <div className="flex flex-col gap-0.5 px-1 py-2">
-                                <p className="text-sm font-semibold text-foreground leading-tight truncate">{v.name}</p>
-                              </div>
-                            </div>
-                            <div className="border-t border-border/40 mx-2" />
-                            <div className="flex flex-col gap-2 p-3">
-                              <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Pricing</p>
-                              {vpr ? (
-                                <>
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-xs text-muted-foreground">Premium (GST)</span>
-                                    <span className="text-xs font-semibold text-foreground tabular-nums">{fmtINR(vpr.finalPremiumInclGst)}</span>
-                                  </div>
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-xs text-muted-foreground">Loss ratio</span>
-                                    <span className="text-xs font-semibold text-foreground tabular-nums">{(vpr.modelFactor * 100).toFixed(1)}%</span>
-                                  </div>
-                                </>
-                              ) : <p className="text-xs text-muted-foreground italic">Not priced yet</p>}
-                            </div>
-                            <div className="border-t border-border/40 mx-2" />
-                            <div className="flex flex-col gap-2 p-3">
-                              <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Plans</p>
-                              {vpl.length === 0 ? <p className="text-xs text-muted-foreground italic">No plans yet</p> : (
-                                <div className="flex flex-wrap gap-1">
-                                  {vpl.slice(0, 3).map(p => <span key={p.planId} className="text-[11px] border border-border rounded-lg px-2 py-0.5 truncate max-w-full">{p.name}</span>)}
-                                  {vpl.length > 3 && <span className="text-[11px] text-muted-foreground px-1 py-0.5">+{vpl.length - 3}</span>}
-                                </div>
-                              )}
-                            </div>
-                          </div>
+                            <Lock className="size-3 text-violet-500 shrink-0" />
+                            Version {v.versionNo}
+                          </button>
                         );
                       })}
                     </div>
                   </div>
 
-                  {/* RIGHT: Content */}
-                  {selFrozen && (
+                  {/* MAIN: Content */}
+                  {selFrozen && selMeta && (
                     <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-                      {/* Right column header */}
-                      <div className="flex items-center px-5 h-[46px] shrink-0 border-b border-border/40 gap-3">
-                        <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-emerald-600 text-white shrink-0">V{selFrozen.versionNo}</span>
-                        <p className="text-sm font-semibold text-foreground truncate flex-1">{selFrozen.name}</p>
+                      {/* Content header — read-only version name/note + package actions */}
+                      <div className="shrink-0 border-b border-border/40 px-5 py-3 flex items-start gap-3 flex-wrap">
+                        <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-emerald-600 text-white shrink-0 mt-0.5">V{selFrozen.versionNo}</span>
+                        <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+                          <p className="text-sm font-semibold text-foreground truncate">{selMeta.name}</p>
+                          {selMeta.note && <p className="text-xs text-muted-foreground leading-snug">{selMeta.note}</p>}
+                        </div>
                         <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs shrink-0" onClick={() => setAcceptanceLetterUploaded(true)}>
                           <Upload className="size-3.5" /> {acceptanceLetterUploaded ? 'Uploaded' : 'Upload letter'}
                         </Button>
@@ -9445,7 +9433,29 @@ function Rfq2DetailInner() {
                           </div>
                           {(() => {
                             const vCache = getVersionCache(`${rfqId}-${selFrozen.id}`);
-                            const groups = vCache?.localGroups ?? (grades.length > 0 ? grades.map(g => ({ key: `grade-${g.grade}`, name: g.grade, lives: g.lives, avgSA: g.avgSumAssured })) : [{ key: 'all', name: 'All employees', lives: bundle.headcountData?.totalLives ?? 0, avgSA: 0 }]);
+                            let groups = vCache?.localGroups;
+                            if (!groups || groups.length === 0) {
+                              // No cached session state for this version (e.g. Quote Package opened
+                              // without visiting the version's detail/census page first) — derive
+                              // groups straight from the census tab's members so this table always
+                              // reflects the actual census, not a stale headcount snapshot.
+                              const censusMembers = bundle.members ?? [];
+                              if (censusMembers.length > 0) {
+                                const grouped = new Map<string, { lives: number; totalSA: number }>();
+                                censusMembers.forEach(m => {
+                                  const key = m.grade || 'Unknown';
+                                  const cur = grouped.get(key) ?? { lives: 0, totalSA: 0 };
+                                  grouped.set(key, { lives: cur.lives + 1, totalSA: cur.totalSA + m.sumAssured });
+                                });
+                                groups = Array.from(grouped.entries()).map(([name, data]) => ({
+                                  key: `grade-${name}`, name, lives: data.lives, avgSA: data.lives > 0 ? data.totalSA / data.lives : 0,
+                                }));
+                              } else if (grades.length > 0) {
+                                groups = grades.map(g => ({ key: `grade-${g.grade}`, name: g.grade, lives: g.lives, avgSA: g.avgSumAssured }));
+                              } else {
+                                groups = [{ key: 'all', name: 'All employees', lives: bundle.headcountData?.totalLives ?? 0, avgSA: 0 }];
+                              }
+                            }
                             return groups.map(g => {
                               const allocPlanId = gradeAlloc[g.key] ?? gradeAlloc[g.name] ?? gradeAlloc['all'];
                               const plan = allocPlanId ? selPlans.find(p => p.planId === allocPlanId) : null;
@@ -9540,27 +9550,44 @@ function Rfq2DetailInner() {
 
           {/* ── Workflow footer nav ─────────────────────────────────────────── */}
           {(() => {
-            const WORKFLOW_TABS: (typeof middleTab)[] = ['quote-setup', 'documents', 'census', 'versions', 'negotiation'];
-            const wIdx = WORKFLOW_TABS.indexOf(middleTab);
-            if (wIdx === -1) return null;
-            const prevKey = wIdx > 0 ? WORKFLOW_TABS[wIdx - 1] : null;
-            const nextKey = wIdx < WORKFLOW_TABS.length - 1 ? WORKFLOW_TABS[wIdx + 1] : null;
-            const prevLabel = MIDDLE_TABS.find(t => t.key === prevKey)?.label;
-            const nextLabel = MIDDLE_TABS.find(t => t.key === nextKey)?.label;
+            type QsSection = 'client' | 'intermediary' | 'policy';
+            type FlatStep = { tab: MiddleTab; qs?: QsSection; label: string };
+            const QS_STEP_LABELS: { qs: QsSection; label: string }[] = [
+              { qs: 'client', label: 'Client / MPH Details' },
+              { qs: 'intermediary', label: 'Intermediary Details' },
+              { qs: 'policy', label: 'Policy & Product Details' },
+            ];
+            const FLAT_STEPS: FlatStep[] = [
+              ...QS_STEP_LABELS.map(({ qs, label }) => ({ tab: 'quote-setup' as const, qs, label })),
+              ...(['census', 'versions', 'negotiation'] as const).map((tab) => ({
+                tab,
+                label: MIDDLE_TABS.find(t => t.key === tab)?.label ?? tab,
+              })),
+            ];
+            const currentIdx = FLAT_STEPS.findIndex(step =>
+              step.tab === 'quote-setup' ? (middleTab === 'quote-setup' && step.qs === qsSection) : middleTab === step.tab
+            );
+            if (currentIdx === -1) return null;
+            const prevStep = currentIdx > 0 ? FLAT_STEPS[currentIdx - 1] : null;
+            const nextStep = currentIdx < FLAT_STEPS.length - 1 ? FLAT_STEPS[currentIdx + 1] : null;
+            const goToStep = (step: FlatStep) => {
+              setMiddleTab(step.tab);
+              if (step.tab === 'quote-setup' && step.qs) setQsSection(step.qs);
+            };
             return (
               <div className="shrink-0 bg-background border-t border-border/40 px-4 py-2.5 flex items-center justify-between">
                 <div>
-                  {prevKey && (
-                    <Button variant="secondary" size="sm" onClick={() => setMiddleTab(prevKey)} className="gap-1.5">
+                  {prevStep && (
+                    <Button variant="secondary" size="sm" onClick={() => goToStep(prevStep)} className="gap-1.5">
                       <ArrowLeft className="size-3.5" />
-                      {prevLabel}
+                      {prevStep.label}
                     </Button>
                   )}
                 </div>
                 <div>
-                  {nextKey && (
-                    <Button variant="secondary" size="sm" onClick={() => setMiddleTab(nextKey)} className="gap-1.5">
-                      {nextLabel}
+                  {nextStep && (
+                    <Button variant="secondary" size="sm" onClick={() => goToStep(nextStep)} className="gap-1.5">
+                      {nextStep.label}
                       <ArrowRight className="size-3.5" />
                     </Button>
                   )}
