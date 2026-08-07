@@ -1100,7 +1100,8 @@ export function PartiesTab({
     handoffAt: string;
     broker?: string;
     intermediaries?: { role: string; name: string; code?: string; preferred?: boolean }[];
-    subsidiaries?: { name: string; code?: string; location?: string; billingSplit?: string }[];
+    subsidiaries?: { name: string; code?: string; billingSplit?: string }[];
+    locations?: { city: string; state: string }[];
     insurer?: string;
     tpa?: string;
     productName?: string;
@@ -1194,7 +1195,7 @@ export function PartiesTab({
               return (
                 <div className="rounded-xl border border-border/40 bg-background px-4 py-3.5 flex flex-col gap-3">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-body font-semibold text-foreground">Subsidiaries &amp; Locations</p>
+                    <p className="text-body font-semibold text-foreground">Subsidiaries</p>
                     <Button variant="ghost" size="sm" className="gap-1 text-muted-foreground hover:text-foreground">
                       Go to Subsidiaries <ArrowRight className="size-3" />
                     </Button>
@@ -1212,13 +1213,9 @@ export function PartiesTab({
                             <p className="text-caption text-muted-foreground mt-0.5">From quote setup</p>
                           </div>
                           <div className="grid grid-cols-2 gap-3">
-                            <div>
+                            <div className="col-span-2">
                               <p className="text-caption-sm uppercase tracking-wide text-muted-foreground mb-0.5">Code</p>
                               <p className="text-body-sm font-mono text-foreground/80">{sub.code ?? '—'}</p>
-                            </div>
-                            <div>
-                              <p className="text-caption-sm uppercase tracking-wide text-muted-foreground mb-0.5">Location</p>
-                              <p className="text-body-sm text-foreground/80">{sub.location ?? '—'}</p>
                             </div>
                             <div className="col-span-2">
                               <p className="text-caption-sm uppercase tracking-wide text-muted-foreground mb-0.5">Billing</p>
@@ -1248,6 +1245,37 @@ export function PartiesTab({
                               })()}
                             </div>
                           </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
+            {quoteSnapshot && (() => {
+              const locations = quoteSnapshot.locations ?? [];
+              return (
+                <div className="rounded-xl border border-border/40 bg-background px-4 py-3.5 flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-body font-semibold text-foreground">Locations</p>
+                    {locations.length > 0 && (
+                      <span className="text-caption text-muted-foreground tabular-nums">{locations.length} covered</span>
+                    )}
+                  </div>
+                  {locations.length === 0 ? (
+                    <div className="rounded-lg border border-dashed border-border/50 bg-muted/10 px-4 py-3 text-body-sm text-muted-foreground">
+                      No locations captured for this quote.
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {locations.map((loc, i) => (
+                        <div
+                          key={`${loc.city}-${i}`}
+                          className="rounded-lg border border-border/40 bg-muted/10 px-3 py-2 flex flex-col"
+                        >
+                          <p className="text-body-sm font-medium text-foreground leading-tight">{loc.city}</p>
+                          <p className="text-caption text-muted-foreground mt-0.5">{loc.state}</p>
                         </div>
                       ))}
                     </div>

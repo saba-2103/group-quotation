@@ -22,55 +22,41 @@ import { useDataFixStore } from '@/stores/dataFixStore';
 import type { DataFixOutcome } from '@/stores/dataFixStore';
 import { usePricingBypassStore } from '@/stores/pricingBypassStore';
 import { PricingBypassPanel } from '@/components/census/PricingBypassPanel';
+import { ColumnMappingPanel } from '@/components/census/ColumnMappingPanel';
+import {
+  ClassificationChip,
+  ExcessStatusChip,
+  OpenItemsBadge,
+  RouteChip,
+  VirtualizedRoster,
+  fmtINR,
+  validateInlineRepairValue,
+} from '@/components/census/roster';
+import type {
+  AuthorityBand,
+  CensusMember,
+  ExcessStatus,
+  MemberRoute,
+  UwDisposition,
+  UwTrigger,
+} from '@/components/census/roster';
+// Sibling proposal tabs import these from here; keep that entry point intact.
+export type { CensusMember, ExcessStatus, UwDisposition } from '@/components/census/roster';
 import type { CensusPricingData, PremiumBifurcation } from '@/components/census/PricingBypassPanel';
 import { useAssessmentDispositionStore } from '@/stores/assessmentDispositionStore';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type MemberRoute =
-  | 'RESOLVED' | 'RESOLVED_AT_BASE' | 'REPAIR'
-  | 'IN_ASSESSMENT' | 'REJECTED' | 'FAILED' | 'PENDING';
-
-export type ExcessStatus =
-  | 'AUTO_BOUND' | 'REVIEW_EXCESS' | 'EXCESS_BOUND' | 'REJECTED_EXCESS';
-
-export type UwDisposition =
-  | 'APPROVED' | 'APPROVED_WITH_LOADING' | 'APPROVED_WITH_EXCLUSION'
-  | 'DECLINED'  | 'COUNTER_OFFER'        | 'POSTPONED';
 
 interface RouteSummary {
   resolved: number; resolvedAtBase: number; repair: number;
   inAssessment: number; rejected: number; failed: number; pending: number;
 }
 
-type UwTrigger = 'ABOVE_LIMIT' | 'MEDICAL_AGE' | 'SUM_INSURED' | 'OCCUPATION' |
-  'DECLARED_CONDITION' | 'ELIGIBILITY_BREACH';
-type AuthorityBand = 'L1' | 'L2' | 'MANAGER' | 'REINSURANCE_REFERRAL';
 
 export interface QualityIssue {
   code: string; description: string; affectedCount: number;
   severity: 'ERROR' | 'WARNING' | 'INFO';
-}
-
-export interface CensusMember {
-  memberRef: string; name: string; age: number;
-  gender: 'M' | 'F' | 'OTHER';
-  planCode: string; planLabel: string;
-  classification: 'STP' | 'NSTP';
-  premium?: number | null;
-  route: MemberRoute;
-  openItemsCount: number;
-  /** Cover-level excess status — never conflate with member route */
-  excessStatus?: ExcessStatus;
-  /** UW assessment disposition (seeded from API or live from store) */
-  uwDisposition?: UwDisposition;
-  triggers?: UwTrigger[]; authorityBand?: AuthorityBand;
-  coverUnderReview?: number; caseOpenedAt?: string;
-  blockingDependency?: 'MEDICAL_EVIDENCE' | 'ADDITIONAL_INFO' | null;
-  df_requirementId?: string; df_fieldName?: string;
-  df_reason?: 'MISSING' | 'MALFORMED' | 'OUT_OF_RANGE';
-  df_blocks?: 'PRICING' | 'CLASSIFICATION' | 'BOTH';
-  df_currentValue?: string; df_repairRoundsUsed?: number; df_repairRoundsMax?: number;
 }
 
 export interface CensusBatch {
@@ -93,7 +79,6 @@ export interface CensusTabData {
   fclByPlan?: Record<string, number>;
 }
 
-type InlineRepairValidation = { ok: true } | { ok: false; message: string };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -108,91 +93,12 @@ function relTime(iso: string): string {
   return d < 30 ? `${d}d ago` : `${Math.floor(d / 30)}mo ago`;
 }
 
-function fmtINR(n: number): string {
-  if (n >= 10_000_000) return `₹${(n / 10_000_000).toFixed(2)}Cr`;
-  if (n >= 100_000)    return `₹${(n / 100_000).toFixed(1)}L`;
-  return `₹${n.toLocaleString('en-IN')}`;
-}
-
 function fmtINRFull(n: number): string {
   return `₹${n.toLocaleString('en-IN')}`;
 }
 
 function isException(m: CensusMember): boolean {
   return m.route !== 'RESOLVED' || m.classification !== 'STP' || m.openItemsCount > 0;
-}
-
-function isValidCalendarDate(day: number, month: number, year: number): boolean {
-  if (year < 1900 || year > 2100) return false;
-  if (month < 1 || month > 12) return false;
-  if (day < 1 || day > 31) return false;
-  const d = new Date(year, month - 1, day);
-  return d.getFullYear() === year && d.getMonth() === month - 1 && d.getDate() === day;
-}
-
-function validateInlineRepairValue(fieldName: string | undefined, rawValue: string): InlineRepairValidation {
-  const value = rawValue.trim();
-  if (!value) return { ok: false, message: 'Value is required.' };
-
-  const field = (fieldName ?? '').toLowerCase();
-
-  if (field.includes('date') || field.includes('dob') || field.includes('birth')) {
-    const ymd = value.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);
-    if (ymd) {
-      const year = Number(ymd[1]);
-      const month = Number(ymd[2]);
-      const day = Number(ymd[3]);
-      return isValidCalendarDate(day, month, year)
-        ? { ok: true }
-        : { ok: false, message: 'Invalid date. Use a real calendar date.' };
-    }
-    const dmy = value.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2}|\d{4})$/);
-    if (dmy) {
-      const day = Number(dmy[1]);
-      const month = Number(dmy[2]);
-      const yearRaw = Number(dmy[3]);
-      const year = yearRaw < 100 ? 2000 + yearRaw : yearRaw;
-      return isValidCalendarDate(day, month, year)
-        ? { ok: true }
-        : { ok: false, message: 'Invalid date. Use DD/MM/YYYY or YYYY-MM-DD.' };
-    }
-    return { ok: false, message: 'Use DD/MM/YYYY or YYYY-MM-DD.' };
-  }
-
-  if (
-    field.includes('salary') || field.includes('amount') || field.includes('sum')
-    || field.includes('premium') || field.includes('cover')
-  ) {
-    return /^₹?\s?\d[\d,]*(\.\d{1,2})?$/.test(value)
-      ? { ok: true }
-      : { ok: false, message: 'Enter a numeric amount (e.g. 5000000 or ₹50,00,000).' };
-  }
-
-  if (field.includes('email')) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
-      ? { ok: true }
-      : { ok: false, message: 'Enter a valid email format.' };
-  }
-
-  if (field.includes('mobile') || field.includes('phone') || field.includes('contact')) {
-    return /^\+?\d{10,15}$/.test(value.replace(/[\s()-]/g, ''))
-      ? { ok: true }
-      : { ok: false, message: 'Enter a valid phone number format.' };
-  }
-
-  if (field.includes('gender')) {
-    return /^(M|F|O|MALE|FEMALE|OTHER)$/i.test(value)
-      ? { ok: true }
-      : { ok: false, message: 'Use M, F, O, Male, Female, or Other.' };
-  }
-
-  if (field.includes('id') || field.includes('code') || field.includes('plan') || field.includes('occupation')) {
-    return /^[A-Za-z0-9_\-/. ]{2,}$/.test(value)
-      ? { ok: true }
-      : { ok: false, message: 'Use letters/numbers and common separators only.' };
-  }
-
-  return { ok: true };
 }
 
 function uwElapsed(iso: string): { text: string; isOverdue: boolean } {
@@ -205,23 +111,6 @@ function uwElapsed(iso: string): { text: string; isOverdue: boolean } {
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 type ChipCfg = { label: string; cls: string };
-
-const ROUTE_CFG: Record<MemberRoute, ChipCfg> = {
-  RESOLVED:         { label: 'Resolved',      cls: 'bg-success-subtle text-success-emphasis border-success-border'        },
-  RESOLVED_AT_BASE: { label: 'At Base',        cls: 'bg-accent-2-subtle text-accent-2-emphasis border-accent-2-border'          },
-  REPAIR:           { label: 'Repair',         cls: 'bg-warning-subtle text-warning-emphasis border-warning-border'       },
-  IN_ASSESSMENT:    { label: 'In Assessment',  cls: 'bg-info-subtle text-info-emphasis border-info-border'          },
-  REJECTED:         { label: 'Rejected',       cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border'             },
-  FAILED:           { label: 'Failed',         cls: 'bg-rose-100 text-rose-800 border-rose-300'         },
-  PENDING:          { label: 'Pending',        cls: 'bg-muted text-muted-foreground border-border/60'   },
-};
-
-const EXCESS_STATUS_CFG: Record<ExcessStatus, ChipCfg> = {
-  AUTO_BOUND:      { label: 'Auto-bound',      cls: 'bg-success-subtle text-success-emphasis border-success-border'       },
-  REVIEW_EXCESS:   { label: 'Review excess',   cls: 'bg-info-subtle text-info-emphasis border-info-border'          },
-  EXCESS_BOUND:    { label: 'Excess bound',    cls: 'bg-accent-2-subtle text-accent-2-emphasis border-accent-2-border'          },
-  REJECTED_EXCESS: { label: 'Rejected excess', cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border'             },
-};
 
 const TRIGGER_CFG: Record<UwTrigger, ChipCfg> = {
   ABOVE_LIMIT:        { label: 'Above Limit',       cls: 'bg-destructive-subtle text-destructive-emphasis border-destructive-border'           },
@@ -256,295 +145,6 @@ const BLOCKS_CFG: Record<
 const REASON_LABELS: Record<NonNullable<CensusMember['df_reason']>, string> = {
   MISSING: 'Missing', MALFORMED: 'Malformed', OUT_OF_RANGE: 'Out of range',
 };
-
-/** Expected schema columns for the column-mapping panel */
-const SCHEMA_COLS = [
-  { key: 'member_ref',       label: 'Member Reference',  required: true  },
-  { key: 'first_name',       label: 'First Name',         required: true  },
-  { key: 'last_name',        label: 'Last Name',          required: true  },
-  { key: 'dob',              label: 'Date of Birth',      required: true  },
-  { key: 'gender',           label: 'Gender',             required: true  },
-  { key: 'plan_code',        label: 'Plan Code',          required: true  },
-  { key: 'sum_assured',      label: 'Sum Assured',        required: true  },
-  { key: 'annual_salary',    label: 'Annual Salary',      required: false },
-  { key: 'occupation',       label: 'Occupation',         required: false },
-  { key: 'nominee_name',     label: 'Nominee Name',       required: false },
-  { key: 'nominee_relation', label: 'Nominee Relation',   required: false },
-];
-
-
-// ─── Atom components ──────────────────────────────────────────────────────────
-
-function RouteChip({ route }: { route: MemberRoute }) {
-  const { label, cls } = ROUTE_CFG[route];
-  return <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-medium whitespace-nowrap', cls)}>{label}</span>;
-}
-function ClassificationChip({ cls: c }: { cls: 'STP' | 'NSTP' }) {
-  return (
-    <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-bold tracking-wide',
-      c === 'STP' ? 'bg-success-subtle text-success-emphasis border-success-border' : 'bg-warning-subtle text-warning-emphasis border-warning-border')}>
-      {c}
-    </span>
-  );
-}
-function ExcessStatusChip({ status }: { status: ExcessStatus }) {
-  const { label, cls } = EXCESS_STATUS_CFG[status];
-  return <span className={cn('inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-medium whitespace-nowrap', cls)}>{label}</span>;
-}
-function OpenItemsBadge({ count }: { count: number }) {
-  if (count === 0) return null;
-  return (
-    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-red-100 text-destructive-emphasis text-caption-sm font-semibold border border-destructive-border">
-      {count}
-    </span>
-  );
-}
-
-// Sample rows matching FILE_HEADERS columns for the preview table
-const SAMPLE_FILE_ROWS: Record<string, string>[] = [
-  { member_ref: 'EMP-001', first_name: 'Arjun',   last_name: 'Mehta',   birth_date: '1988-04-12', gender: 'M', plan_code: 'PLN-GTL-A', sum_assured: '30,00,000', ctc: '8,40,000', occupation: 'Engineer',  nominee_name: 'Priya Mehta',   nominee_relation: 'Spouse'  },
-  { member_ref: 'EMP-002', first_name: 'Sunita',  last_name: 'Sharma',  birth_date: '1993-11-05', gender: 'F', plan_code: 'PLN-GTL-A', sum_assured: '25,00,000', ctc: '6,00,000', occupation: 'Analyst',  nominee_name: 'Ramesh Sharma', nominee_relation: 'Father'  },
-  { member_ref: 'EMP-003', first_name: 'Karthik', last_name: 'Iyer',    birth_date: '1980-08-22', gender: 'M', plan_code: 'PLN-GTL-B', sum_assured: '50,00,000', ctc: '15,00,000', occupation: 'Manager',  nominee_name: 'Deepa Iyer',    nominee_relation: 'Spouse'  },
-];
-
-// ─── Column mapping panel ─────────────────────────────────────────────────────
-
-// Simulated file headers — dob is named "birth_date" so it doesn't auto-match
-const FILE_HEADERS = ['member_ref', 'first_name', 'last_name', 'birth_date', 'gender', 'plan_code', 'sum_assured', 'ctc', 'occupation', 'nominee_name', 'nominee_relation'];
-
-// AI suggestions: canonical key → file header that was fuzzy-matched
-const SUGGESTIONS: Record<string, string> = { dob: 'birth_date' };
-
-// Sentence case: "plan_code" → "Plan code"
-const sentenceCase = (s: string) => { const w = s.replace(/_/g, ' '); return w.charAt(0).toUpperCase() + w.slice(1); };
-// Title case: "plan_code" → "Plan Code"
-const titleCase = (s: string) => s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-
-function ColumnMappingPanel({ fileNames, onConfirm, onCancel, onReadyChange }: {
-  fileNames: string[]; onConfirm: () => void; onCancel: () => void; onReadyChange?: (ready: boolean) => void;
-}) {
-  const DATE_FORMATS = ['DD/MM/YYYY', 'MM/DD/YYYY', 'DD-MM-YYYY', 'MM-DD-YYYY', 'DD-MMM-YYYY', 'DD/MMM/YYYY', 'YYYY-MM-DD'];
-  const DATE_KEYS = new Set(['dob']);
-
-  const makeInitialMapping = () => Object.fromEntries(
-    SCHEMA_COLS.map(sc => {
-      const exact = FILE_HEADERS.find(h => h === sc.key);
-      return [sc.key, exact ?? SUGGESTIONS[sc.key] ?? ''];
-    })
-  );
-  const makeInitialConfirmed = () => new Set(
-    SCHEMA_COLS.filter(sc => !!FILE_HEADERS.find(h => h === sc.key)).map(sc => sc.key)
-  );
-
-  const [mappings, setMappings] = useState<Record<string, Record<string, string>>>(
-    () => Object.fromEntries(fileNames.map(fn => [fn, makeInitialMapping()]))
-  );
-  const [confirmedKeys, setConfirmedKeys] = useState<Record<string, Set<string>>>(
-    () => Object.fromEntries(fileNames.map(fn => [fn, makeInitialConfirmed()]))
-  );
-  const [dateFormats, setDateFormats] = useState<Record<string, string>>({});
-  const [selectedFile] = useState(fileNames[0]);
-
-  const mapping   = mappings[selectedFile]      ?? makeInitialMapping();
-  const confirmed = confirmedKeys[selectedFile] ?? makeInitialConfirmed();
-
-  const setMapping = (updater: (prev: Record<string, string>) => Record<string, string>) =>
-    setMappings(prev => ({ ...prev, [selectedFile]: updater(prev[selectedFile] ?? makeInitialMapping()) }));
-  const confirmKey = (key: string) =>
-    setConfirmedKeys(prev => ({ ...prev, [selectedFile]: new Set([...(prev[selectedFile] ?? makeInitialConfirmed()), key]) }));
-
-  const needsConfirm = SCHEMA_COLS.filter(sc => { const v = mapping[sc.key]; return !!v && v !== '__none__' && !confirmed.has(sc.key); });
-  const autoMapped   = SCHEMA_COLS.filter(sc => { const v = mapping[sc.key]; return !!v && v !== '__none__' && confirmed.has(sc.key); });
-  const unmappedCols = SCHEMA_COLS.filter(sc => { const v = mapping[sc.key]; return !v || v === '__none__'; });
-  const unmappedReq  = unmappedCols.filter(sc => sc.required);
-  const allReady     = needsConfirm.length === 0 && unmappedReq.length === 0;
-
-  useEffect(() => { onReadyChange?.(allReady); }, [allReady, onReadyChange]);
-
-  // Content-based validators: return true if the preview data looks valid for the field
-  const FIELD_VALIDATORS: Record<string, (vals: string[]) => boolean> = {
-    // Date: must match a date-like pattern (digits + separator)
-    dob: (vals) => vals.every(v => /^\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}$/.test(v.trim())),
-    // Numeric amounts: digits with optional commas/periods/spaces
-    sum_assured:   (vals) => vals.every(v => /^[\d,. ]+$/.test(v.trim())),
-    annual_salary: (vals) => vals.every(v => /^[\d,. ]+$/.test(v.trim())),
-    // Gender: single letter or full word only
-    gender: (vals) => vals.every(v => /^(m|f|male|female|M|F|MALE|FEMALE|Male|Female|Other|OTHER)$/.test(v.trim())),
-    // Name fields: only letters, spaces, hyphens (no digits, no ID-like patterns)
-    first_name:       (vals) => vals.every(v => /^[A-Za-z][A-Za-z\s'.,-]*$/.test(v.trim()) && !/\d/.test(v)),
-    last_name:        (vals) => vals.every(v => /^[A-Za-z][A-Za-z\s'.,-]*$/.test(v.trim()) && !/\d/.test(v)),
-    nominee_name:     (vals) => vals.every(v => /^[A-Za-z][A-Za-z\s'.,-]*$/.test(v.trim()) && !/\d/.test(v)),
-    // Relation: letters only, no digits
-    nominee_relation: (vals) => vals.every(v => /^[A-Za-z\s]+$/.test(v.trim()) && !/\d/.test(v)),
-    // Occupation: letters + spaces, no pure digits or IDs
-    occupation: (vals) => vals.every(v => /^[A-Za-z\s/&(),-]+$/.test(v.trim())),
-    // Flexible: any non-empty value accepted
-    member_ref: (_vals) => true,
-    plan_code:  (_vals) => true,
-  };
-
-  function getStatus(sc: typeof SCHEMA_COLS[0]) {
-    const v = mapping[sc.key];
-    if (!v || v === '__none__') return sc.required ? 'UNMAPPED_REQ' : 'UNMAPPED_OPT';
-    if (!confirmed.has(sc.key)) return 'NEEDS_CONFIRM';
-    if (DATE_KEYS.has(sc.key) && !dateFormats[sc.key]) return 'INVALID_FORMAT';
-    // Content validation: check preview values against expected data type
-    const previewVals = SAMPLE_FILE_ROWS.slice(0, 2).map(r => r[v]).filter(Boolean);
-    const validator = FIELD_VALIDATORS[sc.key];
-    if (validator && previewVals.length > 0 && !validator(previewVals)) return 'INVALID_FORMAT';
-    return 'MAPPED';
-  }
-
-  return (
-    <div className="flex flex-col gap-5">
-      {/* File bar */}
-      <div className="w-full rounded-xl border border-border/40 px-4 py-3 flex items-center gap-3 bg-muted/20">
-        <FileText className="size-3.5 shrink-0 opacity-50" />
-        <span className="flex-1 min-w-0 text-body-sm font-medium text-foreground truncate">{selectedFile}</span>
-        <Button size="sm" variant="ghost" className="h-7 text-body-sm gap-1.5 shrink-0 text-muted-foreground hover:text-foreground" onClick={onCancel}>
-          <RefreshCw className="size-3" /> Replace
-        </Button>
-      </div>
-
-      {/* Metric cards */}
-      <div className="grid grid-cols-4 gap-3">
-        {[
-          { label: 'Total columns',  value: FILE_HEADERS.length,   cls: 'text-foreground' },
-          { label: 'Auto-mapped',    value: autoMapped.length,     cls: 'text-success-emphasis' },
-          { label: 'Needs confirm',  value: needsConfirm.length,   cls: needsConfirm.length > 0 ? 'text-amber-600' : 'text-muted-foreground' },
-          { label: 'Unmapped',       value: unmappedCols.length,   cls: unmappedReq.length > 0 ? 'text-red-600' : 'text-muted-foreground' },
-        ].map(({ label, value, cls }) => (
-          <div key={label} className="rounded-lg border border-border/60 bg-card px-3 py-2.5">
-            <p className="text-caption-sm font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
-            <p className={`mt-1 text-heading-lg font-bold tabular-nums ${cls}`}>{value}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* Mapping table — Pazcare style */}
-      <div className="rounded-xl border border-border/40 overflow-hidden">
-        <table className="w-full text-body-sm">
-          <thead>
-            <tr className="bg-muted/30 border-b border-border/30">
-              {['Required Fields', 'Preview Information', 'Uploaded Columns', 'Format', 'Status'].map(h => (
-                <th key={h} className="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wide whitespace-nowrap text-muted-foreground">{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/30 bg-background">
-            {SCHEMA_COLS.map((sc) => {
-              const v      = mapping[sc.key];
-              const mapped = v && v !== '__none__';
-              const status = getStatus(sc);
-              const previewVals = SAMPLE_FILE_ROWS.slice(0, 2).map(r => (mapped ? r[v] : null)).filter(Boolean);
-              const isDate = DATE_KEYS.has(sc.key);
-              const fmt    = dateFormats[sc.key] ?? '';
-
-              const invalidHint = DATE_KEYS.has(sc.key)
-                ? 'Date values do not match\nthe selected format'
-                : `Column data doesn't look like\n"${sc.label}" values`;
-
-              const statusEl = {
-                MAPPED:         <span className="inline-flex items-center gap-1 text-caption-sm font-semibold text-green-600"><CheckCircle2 className="size-3.5" /> Mapped</span>,
-                NEEDS_CONFIRM: (
-                  <div className="inline-flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1 text-caption-sm font-semibold text-amber-600"><AlertCircle className="size-3.5" /> Needs confirm</span>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className="h-6 px-2 text-[11px]"
-                      onClick={() => confirmKey(sc.key)}
-                    >
-                      Confirm
-                    </Button>
-                  </div>
-                ),
-                INVALID_FORMAT: (
-                  <div className="flex flex-col gap-0.5">
-                    <span className="inline-flex items-center gap-1 text-caption-sm font-semibold text-red-600"><AlertCircle className="size-3.5" /> Invalid format</span>
-                    <span className="text-[10px] text-red-500 leading-tight whitespace-pre-line">{invalidHint}</span>
-                  </div>
-                ),
-                UNMAPPED_REQ:   <span className="inline-flex items-center gap-1 text-caption-sm font-semibold text-red-600"><AlertCircle className="size-3.5" /> Unmapped</span>,
-                UNMAPPED_OPT:   <span className="text-caption-sm text-muted-foreground">—</span>,
-              }[status] ?? null;
-
-              const rowBg = status === 'NEEDS_CONFIRM' ? 'bg-amber-50/40' : status === 'UNMAPPED_REQ' || status === 'INVALID_FORMAT' ? 'bg-red-50/30' : '';
-
-              return (
-                <tr key={sc.key} className={cn('hover:bg-muted/10 transition-colors', rowBg)}>
-                  {/* Pazcare field name */}
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <div className="flex flex-col gap-0.5">
-                      <span className="font-medium text-foreground">{sc.label}</span>
-                      {sc.required && <span className="text-[10px] font-bold text-red-500 uppercase tracking-wide">Required</span>}
-                    </div>
-                  </td>
-
-                  {/* Preview (2 sample values) */}
-                  <td className="px-4 py-3">
-                    <div className="flex flex-col gap-0.5 text-caption-sm text-muted-foreground tabular-nums">
-                      {previewVals.length > 0
-                        ? previewVals.map((val, i) => <span key={i}>{val}</span>)
-                        : <span className="italic">—</span>}
-                    </div>
-                  </td>
-
-                  {/* Excel column dropdown */}
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <Select
-                      value={v || '__none__'}
-                      onValueChange={nv => {
-                        setMapping(prev => ({ ...prev, [sc.key]: nv }));
-                        if (nv && nv !== '__none__') confirmKey(sc.key);
-                        else {
-                          setConfirmedKeys(prev => {
-                            const next = new Set(prev[selectedFile] ?? makeInitialConfirmed());
-                            next.delete(sc.key);
-                            return { ...prev, [selectedFile]: next };
-                          });
-                        }
-                      }}
-                    >
-                      <SelectTrigger className={cn('w-40 h-8 text-body-sm',
-                        status === 'NEEDS_CONFIRM' ? 'border-amber-300' : status === 'UNMAPPED_REQ' ? 'border-red-300' : '')}>
-                        <SelectValue placeholder="Select a field" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="__none__">Select a field</SelectItem>
-                        {FILE_HEADERS.map(h => <SelectItem key={h} value={h}>{titleCase(h)}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </td>
-
-                  {/* Format (N/A or date format picker) */}
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    {isDate && mapped ? (
-                      <Select value={fmt || ''} onValueChange={f => { setDateFormats(prev => ({ ...prev, [sc.key]: f })); }}>
-                        <SelectTrigger className={cn('w-36 h-8 text-body-sm', !fmt ? 'border-red-300' : '')}>
-                          <SelectValue placeholder="MM-DD-YYYY" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {DATE_FORMATS.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    ) : (
-                      <span className="text-caption-sm text-muted-foreground">N/A</span>
-                    )}
-                  </td>
-
-                  {/* Status */}
-                  <td className="px-4 py-3">{statusEl}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
 
 interface LiveStream {
   batchRef: string; startedAt: string; lastUpdatedAt: string;
@@ -954,302 +554,6 @@ function UwDecisionsStrip({ members, proposalId, isLoading }: {
 
 
 // ─── Virtualized roster ───────────────────────────────────────────────────────
-
-export function VirtualizedRoster({
-  members,
-  totalRosterSize,
-  proposalId,
-  isLoading,
-  laneFilter = 'all',
-  inlineRepairEdits,
-  inlineRepairErrors,
-  onInlineRepairEdit,
-  onInlineRepairSubmit,
-}: {
-  members: CensusMember[]; totalRosterSize: number;
-  proposalId?: string; isLoading?: boolean;
-  laneFilter?: 'all' | 'pricing' | 'repair' | 'review';
-  inlineRepairEdits?: Record<string, string>;
-  inlineRepairErrors?: Record<string, string>;
-  onInlineRepairEdit?: (memberRef: string, value: string) => void;
-  onInlineRepairSubmit?: (member: CensusMember) => void;
-}) {
-  const router    = useRouter();
-  const parentRef = useRef<HTMLDivElement>(null);
-  const ROW_H     = 44;
-
-  const virtualizer = useVirtualizer({
-    count: members.length,
-    getScrollElement: () => parentRef.current,
-    estimateSize: () => ROW_H,
-    overscan: 15,
-  });
-
-  if (isLoading) {
-    return (
-      <div className="rounded-xl border border-border/40 overflow-hidden">
-        <div className="flex items-center gap-0 bg-muted/40 border-b border-border/30 px-1 py-2.5">
-          {['Ref','Name / Identity','Plan','Class','Route','Excess','Premium','Open'].map(h => (
-            <span key={h} className={cn('px-2 text-caption-sm font-semibold text-muted-foreground',
-              h === 'Name / Identity' ? 'flex-1' : h === 'Premium' ? 'w-20 text-right' :
-              h === 'Open' ? 'w-16 text-center' : 'w-24 shrink-0')}>{h}</span>
-          ))}
-        </div>
-        {Array.from({ length: 8 }).map((_,i) => (
-          <div key={i} className="flex items-center gap-0 px-1 py-2.5 border-b border-border/10">
-            <Skeleton className="h-3 w-20 mx-2 shrink-0" />
-            <div className="flex-1 px-2 space-y-1"><Skeleton className="h-3 w-32" /><Skeleton className="h-2.5 w-20" /></div>
-            <Skeleton className="h-3 w-20 mx-2 shrink-0" />
-            <Skeleton className="h-5 w-10 mx-2 shrink-0" />
-            <Skeleton className="h-5 w-20 mx-2 shrink-0" />
-            <Skeleton className="h-5 w-20 mx-2 shrink-0" />
-            <Skeleton className="h-3 w-16 mx-2 shrink-0" />
-          </div>
-        ))}
-      </div>
-    );
-  }
-
-  const HEADER_H = 40;
-  const TABLE_VIEWPORT_H = 8 * ROW_H + HEADER_H;
-  const isPricingLane      = laneFilter === 'pricing';
-  const isRepairLane       = laneFilter === 'repair';
-  const isReviewLane       = laneFilter === 'review';
-  const useReferenceLayout = isPricingLane || isRepairLane || isReviewLane;
-
-  return (
-    <div className="rounded-2xl border border-border/40 bg-background overflow-hidden flex flex-col shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
-      {/* Single container handles both x and y scroll — header is sticky inside it */}
-      <div ref={parentRef} className="overflow-x-auto overflow-y-auto"
-        style={{ height: TABLE_VIEWPORT_H, minHeight: TABLE_VIEWPORT_H, maxHeight: TABLE_VIEWPORT_H }}>
-        {/* Sticky header */}
-        <div className="sticky top-0 z-10 flex items-center gap-0 bg-muted border-b border-border/40 text-caption font-medium uppercase tracking-wider text-muted-foreground min-w-max">
-          {useReferenceLayout ? (
-            <>
-              <div className="px-3 py-2.5 flex-1 min-w-[150px] sticky left-0 z-20 bg-muted">Member</div>
-              <div className="px-3 py-2.5 w-16 shrink-0">Rel</div>
-              <div className="px-3 py-2.5 w-12 shrink-0">Age</div>
-              <div className="px-3 py-2.5 w-20 shrink-0">Plan</div>
-              <div className="px-3 py-2.5 w-20 shrink-0 text-right">SI</div>
-              <div className="px-3 py-2.5 w-20 shrink-0 text-right">Rate /1000</div>
-              <div className="px-3 py-2.5 w-20 shrink-0 text-right">Premium</div>
-              <div className="px-3 py-2.5 w-36 shrink-0">Lane / STP</div>
-              <div className="px-3 py-2.5 w-24 shrink-0 text-right">Action</div>
-            </>
-          ) : (
-            <>
-              <div className="px-3 py-2.5 flex-1 min-w-[100px]">Name / Identity</div>
-              <div className="px-3 py-2.5 w-16 shrink-0">Plan</div>
-              <div className="px-3 py-2.5 w-12 shrink-0 text-center">Class</div>
-              <div className="px-3 py-2.5 w-28 shrink-0">Route</div>
-              <div className="px-3 py-2.5 w-28 shrink-0">Excess</div>
-              <div className="px-3 py-2.5 w-20 shrink-0 text-right">Premium</div>
-              <div className="px-3 py-2.5 w-28 shrink-0 text-center">Open</div>
-              <div className="w-6 shrink-0" />
-            </>
-          )}
-        </div>
-        {/* Virtual rows / empty state */}
-        {members.length === 0 ? (
-          <div
-            className="flex items-center justify-center text-center text-body-sm text-muted-foreground"
-            style={{ height: TABLE_VIEWPORT_H - HEADER_H }}
-          >
-            No members available in this lane.
-          </div>
-        ) : (
-          <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
-            {virtualizer.getVirtualItems().map(vRow => {
-            const m = members[vRow.index];
-            const mAny = m as CensusMember & { relation?: string; relationship?: string; requestedCover?: number };
-            const relation = mAny.relation ?? mAny.relationship ?? '-';
-            const siValue = m.coverUnderReview ?? mAny.requestedCover ?? null;
-            const ratePerThousand = (m.premium != null && siValue && siValue > 0)
-              ? Number(((m.premium * 1000) / siValue).toFixed(1))
-              : null;
-            return (
-              <div key={vRow.key} data-index={vRow.index} ref={virtualizer.measureElement}
-                style={{ position: 'absolute', top: 0, left: 0, width: '100%', transform: `translateY(${vRow.start}px)` }}
-                className="group relative flex items-center gap-0 border-b border-border/40 last:border-b-0 bg-background hover:bg-[#f9f9fa] cursor-pointer transition-colors"
-                onClick={() => proposalId && router.push(`/policy/proposals/${proposalId}/members/${m.memberRef}?from=census`)}>
-                {isPricingLane ? (
-                  <>
-                    <div className="px-3 py-2 flex-1 min-w-[150px] min-w-0 sticky left-0 z-10 bg-background group-hover:bg-[#f9f9fa] transition-colors">
-                      <p className="text-body-sm font-medium text-foreground truncate">{m.name}</p>
-                      <p className="text-caption-sm text-muted-foreground">{m.memberRef}</p>
-                    </div>
-                    <div className="px-3 py-2 w-16 shrink-0 text-body-sm text-foreground">{relation}</div>
-                    <div className="px-3 py-2 w-12 shrink-0 text-body-sm text-foreground">{m.age}</div>
-                    <div className="px-3 py-2 w-20 shrink-0 text-body-sm font-semibold text-foreground uppercase tracking-wide">{m.planCode}</div>
-                    <div className="px-3 py-2 w-20 shrink-0 text-right tabular-nums text-body-sm text-foreground">
-                      {siValue != null ? fmtINR(siValue) : <Minus className="size-3 text-muted-foreground/50 ml-auto" />}
-                    </div>
-                    <div className="px-3 py-2 w-20 shrink-0 text-right tabular-nums text-body-sm text-foreground">
-                      {ratePerThousand != null ? ratePerThousand.toFixed(1) : <Minus className="size-3 text-muted-foreground/50 ml-auto" />}
-                    </div>
-                    <div className="px-3 py-2 w-20 shrink-0 text-right tabular-nums text-body-sm font-medium text-foreground">
-                      {m.premium != null ? fmtINR(m.premium) : <Minus className="size-3 text-muted-foreground/50 ml-auto" />}
-                    </div>
-                    <div className="px-3 py-2 w-36 shrink-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-medium bg-success-subtle text-success-emphasis border-success-border">Pricing</span>
-                        <ClassificationChip cls={m.classification} />
-                      </div>
-                    </div>
-                    <div className="px-3 py-2 w-24 shrink-0 text-right" />
-                  </>
-                ) : isReviewLane ? (
-                  <>
-                    <div className="px-3 py-2 flex-1 min-w-[150px] min-w-0 sticky left-0 z-10 bg-background group-hover:bg-[#f9f9fa] transition-colors">
-                      <p className="text-body-sm font-medium text-foreground truncate">{m.name}</p>
-                      <p className="text-caption-sm text-muted-foreground">{m.memberRef}</p>
-                    </div>
-                    <div className="px-3 py-2 w-16 shrink-0 text-body-sm text-foreground">{relation}</div>
-                    <div className="px-3 py-2 w-12 shrink-0 text-body-sm text-foreground">{m.age}</div>
-                    <div className="px-3 py-2 w-20 shrink-0 text-body-sm font-semibold text-foreground uppercase tracking-wide">{m.planCode}</div>
-                    <div className="px-3 py-2 w-20 shrink-0 text-right tabular-nums text-body-sm text-foreground">
-                      {siValue != null ? fmtINR(siValue) : <Minus className="size-3 text-muted-foreground/50 ml-auto" />}
-                    </div>
-                    <div className="px-3 py-2 w-20 shrink-0 text-right tabular-nums text-body-sm text-foreground">
-                      {ratePerThousand != null ? ratePerThousand.toFixed(1) : <Minus className="size-3 text-muted-foreground/50 ml-auto" />}
-                    </div>
-                    <div className="px-3 py-2 w-20 shrink-0 text-right tabular-nums text-body-sm font-medium text-foreground">
-                      {m.premium != null ? fmtINR(m.premium) : <Minus className="size-3 text-muted-foreground/50 ml-auto" />}
-                    </div>
-                    <div className="px-3 py-2 w-36 shrink-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-bold tracking-wide bg-info-subtle text-info-foreground border-info-border">REVIEW</span>
-                        <span className="text-caption-sm text-muted-foreground">
-                          {m.df_blocks === 'CLASSIFICATION' ? 'Age above limit'
-                            : (m.df_blocks === 'PRICING' || m.df_blocks === 'BOTH') ? 'SA above plan max'
-                            : m.df_reason === 'OUT_OF_RANGE' ? 'Out of range'
-                            : m.df_fieldName ?? ''}
-                        </span>
-                        <span className="text-caption-sm font-semibold text-muted-foreground">
-                          {m.df_blocks === 'CLASSIFICATION' ? '→ UW' : '→ EXCEPTION'}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="px-3 py-2 w-24 shrink-0 text-right" />
-                  </>
-                ) : isRepairLane ? (
-                  <>
-                    <div className="px-3 py-2 flex-1 min-w-[150px] min-w-0 sticky left-0 z-10 bg-background group-hover:bg-[#f9f9fa] transition-colors">
-                      <p className="text-body-sm font-medium text-foreground truncate">{m.name || <span className="italic text-muted-foreground">— missing —</span>}</p>
-                      <p className="text-caption-sm text-muted-foreground">{m.memberRef}</p>
-                    </div>
-                    <div className="px-3 py-2 w-16 shrink-0 text-body-sm text-foreground">{relation}</div>
-                    <div className="px-3 py-2 w-12 shrink-0 text-body-sm text-foreground">
-                      {m.age ?? <Minus className="size-3 text-muted-foreground/50" />}
-                    </div>
-                    <div className="px-3 py-2 w-20 shrink-0 text-body-sm font-semibold text-foreground uppercase tracking-wide">{m.planCode}</div>
-                    <div className="px-3 py-2 w-20 shrink-0 text-right tabular-nums text-body-sm text-foreground">
-                      {siValue != null
-                        ? fmtINR(siValue)
-                        : <span className="text-warning-foreground font-medium text-caption-sm">missing</span>}
-                    </div>
-                    <div className="px-3 py-2 w-20 shrink-0 text-right tabular-nums text-body-sm text-foreground">
-                      {ratePerThousand != null ? ratePerThousand.toFixed(1) : <Minus className="size-3 text-muted-foreground/50 ml-auto" />}
-                    </div>
-                    <div className="px-3 py-2 w-20 shrink-0 text-right tabular-nums text-body-sm font-medium text-foreground">
-                      {m.premium != null ? fmtINR(m.premium) : <Minus className="size-3 text-muted-foreground/50 ml-auto" />}
-                    </div>
-                    <div className="px-3 py-2 w-36 shrink-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-caption-sm font-bold tracking-wide bg-warning-subtle text-warning-foreground border-warning-border">REPAIR</span>
-                        {m.df_fieldName && (
-                          <span className="text-caption-sm text-muted-foreground">{m.df_fieldName} {m.df_reason === 'MISSING' ? 'missing' : m.df_reason === 'MALFORMED' ? 'invalid' : ''}</span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="px-3 py-2 w-24 shrink-0 flex justify-end" onClick={e => e.stopPropagation()}>
-                      <div className="w-full flex flex-col items-end gap-1">
-                        <input
-                          type="text"
-                          value={inlineRepairEdits?.[m.memberRef] ?? ''}
-                          onChange={(e) => onInlineRepairEdit?.(m.memberRef, e.target.value)}
-                          onBlur={() => onInlineRepairSubmit?.(m)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              onInlineRepairSubmit?.(m);
-                            }
-                          }}
-                          placeholder={m.df_fieldName ? `Fix ${m.df_fieldName}` : 'Fix value'}
-                          className={cn(
-                            'h-7 w-full rounded border bg-warning-subtle/50 px-2 text-caption-sm text-foreground focus:outline-none focus:ring-1 focus:ring-amber-400',
-                            inlineRepairErrors?.[m.memberRef] ? 'border-destructive-border' : 'border-amber-300',
-                          )}
-                          aria-label={`Repair value for ${m.memberRef}`}
-                        />
-                        {inlineRepairErrors?.[m.memberRef] && (
-                          <p className="w-full text-left text-caption-sm text-destructive-emphasis">{inlineRepairErrors[m.memberRef]}</p>
-                        )}
-                      </div>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="px-3 py-2 flex-1 min-w-[100px] min-w-0">
-                      <p className="text-body-sm font-medium text-foreground truncate">{m.name}</p>
-                      <p className="text-caption-sm text-muted-foreground">{m.memberRef} · {m.gender} · {m.age}y</p>
-                    </div>
-                    <div className="px-3 py-2 w-16 shrink-0">
-                      <p className="text-body-sm font-medium text-foreground">{m.planCode}</p>
-                    </div>
-                    <div className="px-3 py-2 w-12 shrink-0 flex justify-center">
-                      <ClassificationChip cls={m.classification} />
-                    </div>
-                    <div className="px-3 py-2 w-28 shrink-0"><RouteChip route={m.route} /></div>
-                    <div className="px-3 py-2 w-28 shrink-0">
-                      {m.excessStatus ? <ExcessStatusChip status={m.excessStatus} /> : <Minus className="size-3 text-muted-foreground/40" />}
-                    </div>
-                    <div className="px-3 py-2 w-20 shrink-0 text-right tabular-nums text-body-sm font-medium text-foreground">
-                      {m.premium != null ? fmtINR(m.premium) : <Minus className="size-3 text-muted-foreground/50 ml-auto" />}
-                    </div>
-                    <div className="px-3 py-2 w-28 shrink-0 flex justify-center">
-                      {(m.route === 'REPAIR' || m.route === 'PENDING' || m.route === 'FAILED') ? (
-                        <div className="w-full flex flex-col gap-1" onClick={(e) => e.stopPropagation()}>
-                          <input
-                            type="text"
-                            value={inlineRepairEdits?.[m.memberRef] ?? ''}
-                            onChange={(e) => onInlineRepairEdit?.(m.memberRef, e.target.value)}
-                            onBlur={() => onInlineRepairSubmit?.(m)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                onInlineRepairSubmit?.(m);
-                              }
-                            }}
-                            placeholder={m.df_fieldName ? `Fix ${m.df_fieldName}` : 'Fix value'}
-                            className={cn(
-                              'h-7 w-full rounded border bg-warning-subtle/50 px-2 text-caption-sm text-foreground focus:outline-none focus:ring-1 focus:ring-amber-400',
-                              inlineRepairErrors?.[m.memberRef] ? 'border-destructive-border' : 'border-amber-300',
-                            )}
-                            aria-label={`Repair value for ${m.memberRef}`}
-                          />
-                          {inlineRepairErrors?.[m.memberRef] && (
-                            <p className="text-caption-sm text-destructive-emphasis">{inlineRepairErrors[m.memberRef]}</p>
-                          )}
-                        </div>
-                      ) : <OpenItemsBadge count={m.openItemsCount} />}
-                    </div>
-                    <div className="w-6 shrink-0 flex justify-center">
-                      <ChevronRight className="size-3.5 text-muted-foreground/30 group-hover:text-muted-foreground transition-colors" />
-                    </div>
-                  </>
-                )}
-              </div>
-            );
-            })}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
 
 // ─── Census dropzone ──────────────────────────────────────────────────────────
 

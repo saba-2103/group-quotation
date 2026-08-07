@@ -94,6 +94,12 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
+import {
+  avgSIBasisLabel,
+  avgSIIsDerived,
+  priceVersion,
+  resolveAvgSI,
+} from '@/lib/pricing/premium';
 import { RfqBundleProvider, useRfqBundle } from '@/context/RfqBundleContext';
 import { useBreadcrumbStore } from '@/stores/breadcrumbStore';
 import { useEscalationStore } from '@/stores/escalationStore';
@@ -127,6 +133,7 @@ import {
 } from '@/lib/types';
 import { RateCardTabContent } from './rate-card-tab';
 import { PRODUCT_CATALOG, RATE_CARDS } from '@/lib/constants';
+import { riderDef } from '@/lib/data/gtl-products';
 import type { QuoteVersion, Document, NegotiationRound, PriceRun, Plan, Subsidiary, ClaimsExperience, Member, HeadcountData, MphAppetite, RfqBundle, HandoffTask, Escalation } from '@/lib/types';
 import type { Milestone } from '@/lib/computations';
 import {
@@ -2238,7 +2245,9 @@ function VersionLifecycle({
 }
 
 // ─── Version detail session store (persists across tab switches / navigation) ─
-type LocalGroup = { key: string; name: string; lives: number; avgSA: number; customValues?: Record<string, string> };
+// avgSalary rides alongside avgSA because a salary-multiple plan rates on pay, not on the
+// group's own sum assured — see resolveAvgSI in @/lib/pricing/premium.
+type LocalGroup = { key: string; name: string; lives: number; avgSA: number; avgSalary?: number; customValues?: Record<string, string> };
 type GroupingMode = 'flat' | 'age' | 'grade' | 'custom' | null;
 
 import { getVersionCache, setVersionCache } from '../version-detail-store';
@@ -2270,6 +2279,24 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
   const headcountOnly = _censusState?.mode === 'headcount';
   const censusMembers = headcountOnly ? [] : (bundle?.members ?? []);
 
+  // Blended per-member SI from the headcount declaration. Used to prefill Avg SI
+  // for groups that have no census rows to average over, so the column starts
+  // from the declared position instead of zero.
+  const declaredAvgSI = useMemo(() => {
+    const gradeRows = bundle?.headcountData?.grades ?? [];
+    const lives = gradeRows.reduce((s, g) => s + (g.lives ?? 0), 0);
+    const totalSI = gradeRows.reduce((s, g) => s + (g.lives ?? 0) * (g.avgSumAssured ?? 0), 0);
+    return lives > 0 ? Math.round(totalSI / lives) : 0;
+  }, [bundle?.headcountData]);
+
+  /** Blended per-member salary from the declaration, for rating salary-multiple plans. */
+  const declaredAvgSalary = useMemo(() => {
+    const gradeRows = bundle?.headcountData?.grades ?? [];
+    const lives = gradeRows.reduce((s, g) => s + (g.lives ?? 0), 0);
+    const totalPay = gradeRows.reduce((s, g) => s + (g.lives ?? 0) * (g.avgSalary ?? 0), 0);
+    return lives > 0 ? Math.round(totalPay / lives) : 0;
+  }, [bundle?.headcountData]);
+
   // Group definition state
   const DEFAULT_MODES: Record<string, GroupingMode> = { 'rfq-d001': 'flat', 'rfq-d002': 'grade', 'rfq-d003': 'age', 'rfq-d004': 'grade', 'rfq-d005': 'flat', 'rfq-d006': 'age' };
   const [groupingMode, setGroupingMode] = useState<GroupingMode>(_cached?.groupingMode ?? DEFAULT_MODES[bundle?.rfqId ?? ''] ?? 'age');
@@ -2283,7 +2310,7 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
   const CENSUS_GROUPABLE_COLUMNS = [
     { key: 'grade',       label: 'Grade' },
     { key: 'gender',      label: 'Gender' },
-    { key: 'dateOfBirth', label: 'DOB' },
+    { key: 'dateOfBirth', label: 'Age' },
     { key: 'salary',      label: 'Salary' },
     { key: 'location',    label: 'Location' },
     { key: 'name',        label: 'Name' },
@@ -2403,7 +2430,7 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
     if (!hasCensus) {
       const lives = bundle.headcountData?.totalLives ?? bundle.censusSummary?.totalLives ?? 0;
       setGroupingMode('flat');
-      setLocalGroups([{ key: 'all', name: 'All employees', lives: lives || 0, avgSA: 0 }]);
+      setLocalGroups([{ key: 'all', name: 'All employees', lives: lives || 0, avgSA: declaredAvgSI, avgSalary: declaredAvgSalary }]);
       return;
     }
 
@@ -2425,10 +2452,10 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
     if (groupingMode !== null) return;
     const grades = bundle.headcountData?.grades ?? [];
     if (grades.length > 1) {
-      setLocalGroups(grades.map(g => ({ key: g.grade, name: g.grade, lives: g.lives, avgSA: g.avgSumAssured })));
+      setLocalGroups(grades.map(g => ({ key: g.grade, name: g.grade, lives: g.lives, avgSA: g.avgSumAssured, avgSalary: g.avgSalary })));
     } else {
       const totalLives = bundle.headcountData?.totalLives ?? bundle.censusSummary?.totalLives ?? 0;
-      setLocalGroups([{ key: 'all', name: 'All employees', lives: totalLives, avgSA: 0 }]);
+      setLocalGroups([{ key: 'all', name: 'All employees', lives: totalLives, avgSA: declaredAvgSI, avgSalary: declaredAvgSalary }]);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [versionId, bundle?.rfqId, memberCount, gradeCount]);
@@ -2523,25 +2550,31 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
 
     if (mode === 'flat') {
       const totalSA = members.reduce((s, m) => s + m.sumAssured, 0);
-      setLocalGroups([{ key: 'all', name: 'All employees', lives: totalLives || 0, avgSA: totalLives > 0 ? totalSA / totalLives : 0 }]);
+      // No census rows to average over (headcount-only) — fall back to the
+      // blended SI from the headcount declaration rather than showing zero.
+      const avgSA = members.length > 0 && totalLives > 0 ? totalSA / totalLives : declaredAvgSI;
+      const totalPay = members.reduce((s, m) => s + (m.salary ?? 0), 0);
+      const avgSalary = members.length > 0 ? totalPay / members.length : declaredAvgSalary;
+      setLocalGroups([{ key: 'all', name: 'All employees', lives: totalLives || 0, avgSA, avgSalary }]);
     } else if (mode === 'age') {
       if (!hasCensus) { setLocalGroups([]); return; }
       if (members.length > 0) {
-        const grouped = new Map<string, { lives: number; totalSA: number }>();
-        ageBands.forEach(b => grouped.set(b, { lives: 0, totalSA: 0 }));
+        const grouped = new Map<string, { lives: number; totalSA: number; totalSalary: number }>();
+        ageBands.forEach(b => grouped.set(b, { lives: 0, totalSA: 0, totalSalary: 0 }));
         members.forEach(m => {
           const age = ageFromDob(m.dateOfBirth);
           const band = ageBandFor(age, ageBands);
-          const cur = grouped.get(band) ?? { lives: 0, totalSA: 0 };
-          grouped.set(band, { lives: cur.lives + 1, totalSA: cur.totalSA + m.sumAssured });
+          const cur = grouped.get(band) ?? { lives: 0, totalSA: 0, totalSalary: 0 };
+          grouped.set(band, { lives: cur.lives + 1, totalSA: cur.totalSA + m.sumAssured, totalSalary: cur.totalSalary + (m.salary ?? 0) });
         });
         setLocalGroups(Array.from(grouped.entries()).map(([band, data]) => ({
           key: `age-${band}`, name: band, lives: data.lives, avgSA: data.lives > 0 ? data.totalSA / data.lives : 0,
+          avgSalary: data.lives > 0 ? data.totalSalary / data.lives : 0,
         })).filter(g => g.lives > 0));
       } else {
         const perBand = Math.floor(totalLives / ageBands.length);
         setLocalGroups(ageBands.map((b, i) => ({
-          key: `age-${b}`, name: b, lives: i === ageBands.length - 1 ? totalLives - perBand * (ageBands.length - 1) : perBand, avgSA: 0,
+          key: `age-${b}`, name: b, lives: i === ageBands.length - 1 ? totalLives - perBand * (ageBands.length - 1) : perBand, avgSA: declaredAvgSI, avgSalary: declaredAvgSalary,
         })));
       }
     } else if (mode === 'grade') {
@@ -2552,19 +2585,20 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
         // Manual mode — use selectedGrades as-is
         const gradeList = selectedGrades.length > 0 ? selectedGrades : (bundle.headcountData?.grades ?? []).map(g => g.grade);
         if (members.length > 0 && gradeList.length > 0) {
-          const grouped = new Map<string, { lives: number; totalSA: number }>();
-          gradeList.forEach(g => grouped.set(g, { lives: 0, totalSA: 0 }));
+          const grouped = new Map<string, { lives: number; totalSA: number; totalSalary: number }>();
+          gradeList.forEach(g => grouped.set(g, { lives: 0, totalSA: 0, totalSalary: 0 }));
           members.forEach(m => {
             const g = gradeList.includes(m.grade) ? m.grade : 'Other';
-            if (!grouped.has(g)) grouped.set(g, { lives: 0, totalSA: 0 });
+            if (!grouped.has(g)) grouped.set(g, { lives: 0, totalSA: 0, totalSalary: 0 });
             const cur = grouped.get(g)!;
-            grouped.set(g, { lives: cur.lives + 1, totalSA: cur.totalSA + m.sumAssured });
+            grouped.set(g, { lives: cur.lives + 1, totalSA: cur.totalSA + m.sumAssured, totalSalary: cur.totalSalary + (m.salary ?? 0) });
           });
           setLocalGroups(Array.from(grouped.entries()).map(([grade, data]) => ({
             key: `grade-${grade}`, name: grade, lives: data.lives, avgSA: data.lives > 0 ? data.totalSA / data.lives : 0,
+          avgSalary: data.lives > 0 ? data.totalSalary / data.lives : 0,
           })).filter(g => g.lives > 0));
         } else {
-          setLocalGroups(gradeList.map(g => ({ key: `grade-${g}`, name: g, lives: 0, avgSA: 0 })));
+          setLocalGroups(gradeList.map(g => ({ key: `grade-${g}`, name: g, lives: 0, avgSA: declaredAvgSI, avgSalary: declaredAvgSalary })));
         }
       } else if (members.length > 0) {
         // Group by the selected census column
@@ -2576,20 +2610,21 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
         // Only honour the selected-grade filter when it belongs to this column — otherwise a
         // stale selection from a previous column would collapse every member into "Other".
         const applyFilter = selectedGrades.length > 0 && members.some(m => selectedGrades.includes(valueOf(m)));
-        const grouped = new Map<string, { lives: number; totalSA: number }>();
+        const grouped = new Map<string, { lives: number; totalSA: number; totalSalary: number }>();
         members.forEach(m => {
           let val = valueOf(m);
           if (applyFilter && !selectedGrades.includes(val)) { val = 'Other'; }
-          if (!grouped.has(val)) grouped.set(val, { lives: 0, totalSA: 0 });
+          if (!grouped.has(val)) grouped.set(val, { lives: 0, totalSA: 0, totalSalary: 0 });
           const cur = grouped.get(val)!;
-          grouped.set(val, { lives: cur.lives + 1, totalSA: cur.totalSA + m.sumAssured });
+          grouped.set(val, { lives: cur.lives + 1, totalSA: cur.totalSA + m.sumAssured, totalSalary: cur.totalSalary + (m.salary ?? 0) });
         });
         setLocalGroups(Array.from(grouped.entries()).map(([name, data]) => ({
           key: `grade-${name}`, name, lives: data.lives, avgSA: data.lives > 0 ? data.totalSA / data.lives : 0,
+          avgSalary: data.lives > 0 ? data.totalSalary / data.lives : 0,
         })).filter(g => g.lives > 0));
       } else if (bundle.headcountData?.grades?.length && col === 'grade') {
         const filtered = bundle.headcountData.grades.filter(g => selectedGrades.length === 0 || selectedGrades.includes(g.grade));
-        setLocalGroups(filtered.map(g => ({ key: `grade-${g.grade}`, name: g.grade, lives: g.lives, avgSA: g.avgSumAssured })));
+        setLocalGroups(filtered.map(g => ({ key: `grade-${g.grade}`, name: g.grade, lives: g.lives, avgSA: g.avgSumAssured, avgSalary: g.avgSalary })));
       } else {
         // No members — use censusGrades, headcount grades, or fallback defaults
         const vals = selectedGrades.length > 0
@@ -2598,11 +2633,11 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
             ? censusGrades
             : (bundle.headcountData?.grades ?? []).map(g => g.grade);
         if (vals.length > 0) {
-          setLocalGroups(vals.map(g => ({ key: `grade-${g}`, name: g, lives: 0, avgSA: 0 })));
+          setLocalGroups(vals.map(g => ({ key: `grade-${g}`, name: g, lives: 0, avgSA: declaredAvgSI, avgSalary: declaredAvgSalary })));
         } else {
           // Absolute fallback: create sample grade groups
           const defaults = ['EXEC', 'MGR', 'VP', 'CXO'];
-          setLocalGroups(defaults.map(g => ({ key: `grade-${g}`, name: g, lives: 0, avgSA: 0 })));
+          setLocalGroups(defaults.map(g => ({ key: `grade-${g}`, name: g, lives: 0, avgSA: declaredAvgSI, avgSalary: declaredAvgSalary })));
         }
       }
     } else if (mode === 'custom') {
@@ -2610,21 +2645,22 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
       const col = colOverride ?? gradeSourceColumn;
       if (members.length > 0 && col) {
         // Group by the selected single column
-        const grouped = new Map<string, { lives: number; totalSA: number }>();
+        const grouped = new Map<string, { lives: number; totalSA: number; totalSalary: number }>();
         members.forEach(m => {
           let val: string;
           if (col === 'dateOfBirth') val = ageBandFor(ageFromDob(m.dateOfBirth), DEFAULT_AGE_BANDS);
           else if (col === 'salary') val = salaryBandFor(m.salary);
           else val = (m as Record<string, unknown>)[col]?.toString() || 'Unknown';
-          if (!grouped.has(val)) grouped.set(val, { lives: 0, totalSA: 0 });
+          if (!grouped.has(val)) grouped.set(val, { lives: 0, totalSA: 0, totalSalary: 0 });
           const cur = grouped.get(val)!;
-          grouped.set(val, { lives: cur.lives + 1, totalSA: cur.totalSA + m.sumAssured });
+          grouped.set(val, { lives: cur.lives + 1, totalSA: cur.totalSA + m.sumAssured, totalSalary: cur.totalSalary + (m.salary ?? 0) });
         });
         setLocalGroups(Array.from(grouped.entries()).map(([key, data]) => ({
           key: `custom-${key}`, name: key, lives: data.lives, avgSA: data.lives > 0 ? data.totalSA / data.lives : 0,
+          avgSalary: data.lives > 0 ? data.totalSalary / data.lives : 0,
         })).filter(g => g.lives > 0));
       } else if (members.length > 0 && selectedColumns.length > 0) {
-        const grouped = new Map<string, { lives: number; totalSA: number }>();
+        const grouped = new Map<string, { lives: number; totalSA: number; totalSalary: number }>();
         members.forEach(m => {
           const keyParts = selectedColumns.map(c => {
             if (c === 'dateOfBirth') return ageBandFor(ageFromDob(m.dateOfBirth), DEFAULT_AGE_BANDS);
@@ -2632,11 +2668,12 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
             return (m as Record<string, unknown>)[c]?.toString() ?? '—';
           });
           const k = keyParts.join(' × ');
-          const cur = grouped.get(k) ?? { lives: 0, totalSA: 0 };
-          grouped.set(k, { lives: cur.lives + 1, totalSA: cur.totalSA + m.sumAssured });
+          const cur = grouped.get(k) ?? { lives: 0, totalSA: 0, totalSalary: 0 };
+          grouped.set(k, { lives: cur.lives + 1, totalSA: cur.totalSA + m.sumAssured, totalSalary: cur.totalSalary + (m.salary ?? 0) });
         });
         setLocalGroups(Array.from(grouped.entries()).map(([key, data]) => ({
           key: `custom-${key}`, name: key, lives: data.lives, avgSA: data.lives > 0 ? data.totalSA / data.lives : 0,
+          avgSalary: data.lives > 0 ? data.totalSalary / data.lives : 0,
         })).filter(g => g.lives > 0));
       } else {
         // No members loaded — provide column-specific default groups
@@ -2648,15 +2685,15 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
           dateOfBirth: DEFAULT_AGE_BANDS,
         };
         const defaults = col ? (COLUMN_DEFAULTS[col] ?? ['Group 1', 'Group 2']) : ['All employees'];
-        setLocalGroups(defaults.map(g => ({ key: `custom-${g}`, name: g, lives: 0, avgSA: 0 })));
+        setLocalGroups(defaults.map(g => ({ key: `custom-${g}`, name: g, lives: 0, avgSA: declaredAvgSI, avgSalary: declaredAvgSalary })));
       }
     } else {
       // Reset to default
       const grades = bundle.headcountData?.grades ?? [];
       if (grades.length > 1) {
-        setLocalGroups(grades.map(g => ({ key: g.grade, name: g.grade, lives: g.lives, avgSA: g.avgSumAssured })));
+        setLocalGroups(grades.map(g => ({ key: g.grade, name: g.grade, lives: g.lives, avgSA: g.avgSumAssured, avgSalary: g.avgSalary })));
       } else {
-        setLocalGroups([{ key: 'all', name: 'All employees', lives: totalLives, avgSA: 0 }]);
+        setLocalGroups([{ key: 'all', name: 'All employees', lives: totalLives, avgSA: declaredAvgSI, avgSalary: declaredAvgSalary }]);
       }
     }
   }
@@ -2695,7 +2732,7 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
     if (!wasMulti || localGroups.length === 0) {
       const values: Record<string, string> = {};
       next.forEach(c => { values[c] = censusMembers.length > 0 ? (distinctValuesFor(c)[0] ?? '') : `${CENSUS_COLUMN_LABELS[c] ?? c} 1`; });
-      setLocalGroups([{ key: `group-${Date.now()}`, name: 'Group 1', lives: 0, avgSA: 0, customValues: values }]);
+      setLocalGroups([{ key: `group-${Date.now()}`, name: 'Group 1', lives: 0, avgSA: declaredAvgSI, avgSalary: declaredAvgSalary, customValues: values }]);
     } else if (checked) {
       setLocalGroups(prev => prev.map((g, i) => ({
         ...g,
@@ -4094,6 +4131,12 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
 
           const groupsWithPlan = groups.filter((g) => g.plan !== null).length;
 
+          // Premium = (Avg SI × Lives × blended rate ‰) / 1000, per group, summed for the
+          // version. Priced live off the group rows so editing lives or Avg SI moves the
+          // figures immediately instead of waiting on an actuary run.
+          const pricing = priceVersion(groups, rCards);
+          const premiumByGroup = new Map(pricing.rows.map((r) => [r.groupKey!, r]));
+
           const hCls: Partial<Record<PlanHandoffStatus, string>> = {
             [PlanHandoffStatus.DRAFT]:             'bg-muted text-muted-foreground border-border',
             [PlanHandoffStatus.PRICING_REQUESTED]: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -4474,6 +4517,90 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                 })()}
               </div>
 
+              {/* ── Lives allocation — how the declared headcount is split across groups ── */}
+              {(() => {
+                const splitTotal = localGroups.reduce((s, g) => s + g.lives, 0);
+                const declaredLives = bundle.headcountData?.totalLives ?? bundle.censusSummary?.totalLives ?? 0;
+                if (declaredLives === 0 && splitTotal === 0) return null;
+
+                const sourceLabel = bundle.headcountData?.totalLives != null
+                  ? 'Headcount declaration'
+                  : bundle.censusSummary?.totalLives != null ? 'Census file' : 'Declared';
+                const remaining = declaredLives - splitTotal;
+                const isOver = remaining < 0;
+                const isExact = remaining === 0 && declaredLives > 0;
+                // Scale to the larger figure so an over-allocation still renders inside the track.
+                const scale = Math.max(declaredLives, splitTotal) || 1;
+                const SEGMENT_COLORS = [
+                  'bg-sky-500', 'bg-indigo-500', 'bg-violet-500', 'bg-emerald-500',
+                  'bg-amber-500', 'bg-rose-500', 'bg-teal-500', 'bg-fuchsia-500',
+                ];
+                const filled = localGroups.filter((g) => g.lives > 0);
+
+                return (
+                  <div className="rounded-xl border border-border bg-card px-4 py-3.5 flex flex-col gap-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-semibold text-foreground">Lives allocation</p>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">
+                          {sourceLabel}: <strong className="text-foreground/80">{declaredLives.toLocaleString('en-IN')}</strong> lives
+                          {' · '}allocated across {filled.length} {filled.length === 1 ? 'group' : 'groups'}
+                        </p>
+                      </div>
+                      <span className={cn(
+                        'shrink-0 text-[11px] font-medium px-2.5 py-1 rounded-full border whitespace-nowrap',
+                        isExact ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : isOver ? 'bg-rose-50 text-rose-700 border-rose-200'
+                          : 'bg-amber-50 text-amber-700 border-amber-200',
+                      )}>
+                        {isExact ? 'Fully allocated'
+                          : isOver ? `${Math.abs(remaining).toLocaleString('en-IN')} over`
+                          : `${remaining.toLocaleString('en-IN')} unallocated`}
+                      </span>
+                    </div>
+
+                    {/* Split bar — one segment per group, remainder left as empty track */}
+                    <div className="h-2.5 rounded-full bg-muted overflow-hidden flex">
+                      {filled.map((g, i) => (
+                        <div
+                          key={g.key}
+                          className={cn('h-full transition-all', SEGMENT_COLORS[i % SEGMENT_COLORS.length])}
+                          style={{ width: `${(g.lives / scale) * 100}%` }}
+                          title={`${g.name || `Group ${i + 1}`} — ${g.lives} lives`}
+                        />
+                      ))}
+                    </div>
+
+                    {/* Legend */}
+                    {filled.length > 0 ? (
+                      <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+                        {filled.map((g, i) => (
+                          <span key={g.key} className="inline-flex items-center gap-1.5 text-[11px]">
+                            <span className={cn('size-2 rounded-full shrink-0', SEGMENT_COLORS[i % SEGMENT_COLORS.length])} />
+                            <span className="font-medium text-foreground">{g.name || `Group ${i + 1}`}</span>
+                            <span className="text-muted-foreground tabular-nums">
+                              {g.lives.toLocaleString('en-IN')}
+                              {declaredLives > 0 && ` · ${Math.round((g.lives / declaredLives) * 100)}%`}
+                            </span>
+                          </span>
+                        ))}
+                        {remaining > 0 && (
+                          <span className="inline-flex items-center gap-1.5 text-[11px]">
+                            <span className="size-2 rounded-full shrink-0 bg-muted border border-border" />
+                            <span className="font-medium text-muted-foreground">Unallocated</span>
+                            <span className="text-muted-foreground tabular-nums">{remaining.toLocaleString('en-IN')}</span>
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-muted-foreground">
+                        No lives assigned yet — enter lives against a group below to split the declared headcount.
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
+
               {(() => {
               const isMultiCustom = groupingMode === 'custom' && selectedColumns.length > 1;
               return (
@@ -4487,7 +4614,7 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                         ...(isMultiCustom ? selectedColumns.map(col => ({ label: CENSUS_COLUMN_LABELS[col] ?? col, cls: 'w-[11%]' })) : []),
                         { label: 'Plan',      cls: 'w-[16%]' },
                         { label: 'Lives',     cls: 'w-[7%] text-right' },
-                        { label: 'Total SA',  cls: 'w-[10%] text-right' },
+                        { label: 'Avg SI',    cls: 'w-[10%] text-right' },
                         { label: 'Status',    cls: 'w-[12%]' },
                         { label: 'Premium',   cls: 'w-[9%] text-right' },
                         { label: 'Action',    cls: '' },
@@ -4499,7 +4626,8 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                   <tbody className="divide-y divide-border/40">
                   {groups.map((g) => {
                     const plan = g.plan;
-                    const planPrice = plan ? (prRun?.byPlan?.[plan.planId] ?? null) : null;
+                    const priced = premiumByGroup.get(g.key) ?? null;
+                    const ratedAvgSI = resolveAvgSI(plan, g);
                     const rCard = plan ? (rCards?.[plan.planId] ?? null) : null;
                     const statusLabel = plan ? (hLabel[plan.handoffStatus] ?? 'Draft') : null;
                     const statusCls   = plan ? (hCls[plan.handoffStatus] ?? 'bg-muted text-muted-foreground border-border') : '';
@@ -4570,8 +4698,28 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                             className="w-full h-7 rounded-md border border-input bg-background px-1.5 text-[12px] tabular-nums text-foreground outline-none text-right focus:border-ring focus:ring-[2px] focus:ring-ring/30 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                             placeholder="0" />
                         </td>
-                        <td className="px-3 py-2.5 text-right text-[12px] tabular-nums text-foreground">
-                          {plan?.flatSi ? fmtSA(1, plan.flatSi) : plan?.salaryMultiple ? `${plan.salaryMultiple}× salary` : fmtSA(g.lives, g.avgSA)}
+                        {/* Avg SI — per-member sum insured, and half of the premium formula,
+                            so it always shows a concrete rupee figure. Where the plan pins it
+                            (flat SI) or derives it from pay (salary multiple) the field is
+                            read-only with the basis named; otherwise it is editable. */}
+                        <td className="px-3 py-2.5 text-right">
+                          {plan && avgSIIsDerived(plan) ? (
+                            <div className="flex flex-col items-end leading-tight">
+                              <span className="text-[12px] tabular-nums text-foreground">{fmtSA(1, ratedAvgSI)}</span>
+                              <span className="text-[9px] text-muted-foreground">{avgSIBasisLabel(plan)}</span>
+                            </div>
+                          ) : (
+                            // Keyed on the value so a re-derivation (switching grouping mode or
+                            // census source) remounts this uncontrolled input.
+                            <input key={`avgsa-${g.key}-${versionId}-${Math.round(g.avgSA)}`} type="number" min="0" step="10000"
+                              defaultValue={g.avgSA ? Math.round(g.avgSA) : ''}
+                              onBlur={(e) => {
+                                const n = parseInt(e.target.value) || 0;
+                                setLocalGroups(prev => prev.map(r => r.key === g.key ? { ...r, avgSA: n } : r));
+                              }}
+                              className="w-full h-7 rounded-md border border-input bg-background px-1.5 text-[12px] tabular-nums text-foreground outline-none text-right focus:border-ring focus:ring-[2px] focus:ring-ring/30 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                              placeholder="0" />
+                          )}
                         </td>
                         <td className="px-3 py-2.5">
                           {plan ? (
@@ -4584,7 +4732,16 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                             </span>
                           )}
                         </td>
-                        <td className="px-3 py-2.5 text-right text-[12px] tabular-nums text-foreground">{fmtPrem(planPrice?.premium)}</td>
+                        <td className="px-3 py-2.5 text-right text-[12px] tabular-nums text-foreground">
+                          {priced && priced.premium > 0 ? (
+                            <div className="flex flex-col items-end leading-tight">
+                              <span>{fmtPrem(priced.premium)}</span>
+                              <span className="text-[9px] text-muted-foreground tabular-nums" title="Blended rate applied">
+                                @ {priced.blendedPermille.toFixed(3)}‰{priced.rateFromCard ? '' : ' est.'}
+                              </span>
+                            </div>
+                          ) : '—'}
+                        </td>
                         <td className="px-3 py-2.5">
                           <div className="flex items-center gap-1.5">
                           {plan ? (
@@ -4618,6 +4775,25 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                       </tr>
                     );
                   })}
+                  {/* Version total — Σ of the group premiums above. */}
+                  {pricing.base > 0 && (
+                    <tr className="border-t-2 border-border bg-muted/20">
+                      <td className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+                          colSpan={isMultiCustom ? 2 + selectedColumns.length : 2}>
+                        Version total
+                      </td>
+                      <td className="px-3 py-2.5 text-right text-[12px] tabular-nums font-semibold text-foreground">{pricing.lives}</td>
+                      <td className="px-3 py-2.5 text-right text-[11px] tabular-nums text-muted-foreground">{fmtSA(1, pricing.totalSI)}</td>
+                      <td className="px-3 py-2.5 text-[10px] text-muted-foreground tabular-nums">@ {pricing.blendedPermille.toFixed(3)}‰ blended</td>
+                      <td className="px-3 py-2.5 text-right">
+                        <div className="flex flex-col items-end leading-tight">
+                          <span className="text-[12px] tabular-nums font-semibold text-foreground">{fmtPrem(pricing.base)}</span>
+                          <span className="text-[9px] text-muted-foreground tabular-nums">{fmtPrem(pricing.total)} incl. GST</span>
+                        </div>
+                      </td>
+                      <td />
+                    </tr>
+                  )}
                   </tbody>
                 </table>
                 </div>
@@ -4630,14 +4806,14 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                           const idx = localGroups.length + 1;
                           const values: Record<string, string> = {};
                           selectedColumns.forEach(c => { values[c] = censusMembers.length > 0 ? (distinctValuesFor(c)[0] ?? '') : `${CENSUS_COLUMN_LABELS[c] ?? c} ${idx}`; });
-                          setLocalGroups(prev => [...prev, { key: newKey, name: `Group ${idx}`, lives: 0, avgSA: 0, customValues: values }]);
+                          setLocalGroups(prev => [...prev, { key: newKey, name: `Group ${idx}`, lives: 0, avgSA: declaredAvgSI, avgSalary: declaredAvgSalary, customValues: values }]);
                           return;
                         }
                         const hasCensusData = censusMembers.length > 0;
                         const prefix = (!hasCensusData && groupingMode === 'custom' && gradeSourceColumn) ? gradeSourceColumn : '';
                         const existingCount = localGroups.filter(g => prefix ? g.name.startsWith(prefix) : true).length;
                         const name = prefix ? `${prefix} ${existingCount + 1}` : '';
-                        setLocalGroups(prev => [...prev, { key: newKey, name, lives: 0, avgSA: 0 }]);
+                        setLocalGroups(prev => [...prev, { key: newKey, name, lives: 0, avgSA: declaredAvgSI, avgSalary: declaredAvgSalary }]);
                       }}>
                       <Plus className="size-3" /> Add group
                     </Button>
@@ -4748,6 +4924,12 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
             ages: '18–65 entry, 70 cessation',
             tags: ['Most common', 'Flat cover', 'Employer-paid'],
             category: 'flat',
+            variantId: 'VARIANT_2',
+            riders: ['ADR'],
+            fclInherited: false,
+            fclPattern: 'OVERALL',
+            evidencePack: 'WITHIN_FCL_MINIMAL',
+            flatFcl: 5000000,
           },
           {
             id: 'GTL_3X_SALARY',
@@ -4762,6 +4944,12 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
             ages: '18–65 entry, 70 cessation',
             tags: ['Popular', 'Salary-linked'],
             category: 'salary',
+            variantId: 'VARIANT_2',
+            riders: ['ADR'],
+            fclInherited: false,
+            fclPattern: 'OVERALL',
+            evidencePack: 'WITHIN_FCL_MINIMAL',
+            flatFcl: 5000000,
           },
           {
             id: 'GTL_5X_EXECUTIVE',
@@ -4776,6 +4964,12 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
             ages: '21–60 entry, 65 cessation',
             tags: ['Executive', 'Salary-linked', 'NSTP'],
             category: 'salary',
+            variantId: 'VARIANT_3',
+            riders: ['ADR','ADPTD','CI','WP'],
+            fclInherited: false,
+            fclPattern: 'BY_GRADE',
+            evidencePack: 'EOI_STANDARD',
+            flatFcl: 10000000,
           },
           {
             id: 'GTL_GRADE_SLAB',
@@ -4790,6 +4984,12 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
             ages: '18–65 entry, 70 cessation',
             tags: ['Census-based', 'Grade slab'],
             category: 'grade',
+            variantId: 'VARIANT_1',
+            riders: [],
+            fclInherited: false,
+            fclPattern: 'OVERALL',
+            evidencePack: 'WITHIN_FCL_MINIMAL',
+            flatFcl: 5000000,
           },
           {
             id: 'GTL_FAMILY_5L',
@@ -4804,6 +5004,12 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
             ages: '18–65 entry, 70 cessation',
             tags: ['Family', 'Flat cover'],
             category: 'flat',
+            variantId: 'VARIANT_1',
+            riders: [],
+            fclInherited: false,
+            fclPattern: 'OVERALL',
+            evidencePack: 'WITHIN_FCL_MINIMAL',
+            flatFcl: 5000000,
           },
           {
             id: 'GTL_VOLUNTARY',
@@ -4818,6 +5024,12 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
             ages: '18–65 entry, 70 cessation',
             tags: ['Voluntary', 'Member-paid', 'Opt-in'],
             category: 'salary',
+            variantId: 'VARIANT_1',
+            riders: [],
+            fclInherited: true,
+            fclPattern: 'OVERALL',
+            evidencePack: 'WITHIN_FCL_MINIMAL',
+            flatFcl: 5000000,
           },
         ];
 
@@ -4905,6 +5117,30 @@ function VersionDetailInner({ versionId }: { versionId: string }) {
                         livesCovered: tpl.lives === 'Member only' ? 'MEMBER_ONLY' as any : 'MEMBER_SPOUSE_CHILDREN' as any,
                         uwMethod: tpl.uw.includes('NSTP') ? 'NSTP' : 'STP',
                         coverPattern: 'LEVEL' as any,
+                        // Everything the plan wizard hydrates must be set here, or a
+                        // template-created plan opens with blank steps.
+                        variantId: tpl.variantId,
+                        riders: tpl.riders.map((code) => {
+                          const def = riderDef(code);
+                          return {
+                            code,
+                            label: def?.label ?? code,
+                            trigger: def?.trigger ?? '',
+                            funding: 'EMPLOYER_PAID' as const,
+                            saBasis: (tpl.saBasis === 'Flat' ? 'FLAT' : tpl.saBasis === 'Salary multiple' ? 'SALARY_MULTIPLE' : 'GRADE_SLAB') as any,
+                          };
+                        }),
+                        planNumber: `PLN-${String((bundle.plans?.length ?? 0) + 1).padStart(3, '0')}`,
+                        effectiveFrom: activeVersion?.effectiveFrom ?? bundle.effectiveDate ?? '',
+                        effectiveTo: activeVersion?.effectiveTo ?? '',
+                        allowedEmploymentTypes: ['PERMANENT'],
+                        fclInherited: tpl.fclInherited,
+                        fclPatternOverride: tpl.fclInherited ? undefined : (tpl.fclPattern as any),
+                        flatFclAmount: tpl.flatFcl,
+                        terminalIllnessBenefit: tpl.benefits.includes('Terminal Illness'),
+                        evidencePack: tpl.evidencePack as any,
+                        rateCardRef: RATE_CARDS[0]?.ref,
+                        excludedClauses: [],
                         handoffStatus: 'DRAFT' as any,
                         completeness: 80,
                       };

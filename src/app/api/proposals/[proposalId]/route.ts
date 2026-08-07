@@ -500,7 +500,8 @@ interface QuoteSnapshotTabData {
   quotedLives?: number;
   quoteCensusFile?: { fileName: string; rowCount: number; uploadedAt: string; uploadedBy: string };
   /** Subsidiaries / locations from the quote setup — shown read-only on the Parties tab */
-  subsidiaries?: { name: string; code?: string; location?: string; billingSplit?: string }[];
+  subsidiaries?: { name: string; code?: string; billingSplit?: string }[];
+  locations?: { city: string; state: string }[];
 }
 
 interface CompletionSummary {
@@ -912,6 +913,11 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     reconcileStatus: 'PASSED', reconcileCheckedAt: '2026-07-01T09:00:45Z',
     quotedPremium: 4_200_000, quotedPerLifePremium: 350_000, quotedLives: 12,
     subsidiaries: [],
+    locations: [
+      { city: 'Mumbai',    state: 'Maharashtra' },
+      { city: 'Pune',      state: 'Maharashtra' },
+      { city: 'Bengaluru', state: 'Karnataka' },
+    ],
   },
 
   'PRO-2026-0158': {
@@ -953,9 +959,14 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     quotedPremium: 7_020_000, quotedPerLifePremium: 10_800, quotedLives: 650,
     quoteCensusFile: { fileName: 'orion_technocraft_census_2026.xlsx', rowCount: 650, uploadedAt: '2026-07-14T11:00:00Z', uploadedBy: 'Broker Portal (Willis Towers Watson)' },
     subsidiaries: [
-      { name: 'Orion Technocraft – Bengaluru HQ',       code: 'OTC-BLR', location: 'Bengaluru',  billingSplit: 'Headcount' },
-      { name: 'Orion Technocraft – Hyderabad Centre',   code: 'OTC-HYD', location: 'Hyderabad',  billingSplit: 'Headcount' },
-      { name: 'Orion Technocraft – Pune Development',   code: 'OTC-PUN', location: 'Pune',       billingSplit: 'Headcount' },
+      { name: 'Orion Technocraft – Bengaluru HQ',       code: 'OTC-BLR', billingSplit: 'Headcount' },
+      { name: 'Orion Technocraft – Hyderabad Centre',   code: 'OTC-HYD', billingSplit: 'Headcount' },
+      { name: 'Orion Technocraft – Pune Development',   code: 'OTC-PUN', billingSplit: 'Headcount' },
+    ],
+    locations: [
+      { city: 'Bengaluru', state: 'Karnataka' },
+      { city: 'Hyderabad', state: 'Telangana' },
+      { city: 'Pune',      state: 'Maharashtra' },
     ],
   },
 
@@ -1012,8 +1023,12 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     reconcileStatus: 'PASSED', reconcileCheckedAt: '2026-07-06T11:30:15Z',
     quotedPremium: 6_200_000, quotedPerLifePremium: 5_000, quotedLives: 1240,
     subsidiaries: [
-      { name: 'Novus Retail – Mumbai HQ',      code: 'NR-MUM', location: 'Mumbai',        billingSplit: 'Headcount' },
-      { name: 'Novus Retail – Delhi NCR',       code: 'NR-DEL', location: 'Delhi NCR',     billingSplit: 'Headcount' },
+      { name: 'Novus Retail – Mumbai HQ',      code: 'NR-MUM', billingSplit: 'Headcount' },
+      { name: 'Novus Retail – Delhi NCR',       code: 'NR-DEL', billingSplit: 'Headcount' },
+    ],
+    locations: [
+      { city: 'Mumbai',    state: 'Maharashtra' },
+      { city: 'Delhi NCR', state: 'Delhi' },
     ],
   },
 
@@ -1055,8 +1070,12 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     quotedPremium: 5_400_000, quotedPerLifePremium: 12_000, quotedLives: 450,
     quoteCensusFile: { fileName: 'pinnacle_pharma_census_v3.xlsx', rowCount: 450, uploadedAt: '2026-07-09T16:00:00Z', uploadedBy: 'Broker Portal (JLT India)' },
     subsidiaries: [
-      { name: 'Pinnacle Pharma – R&D Division (Pune)',    code: 'PPL-RND', location: 'Pune',    billingSplit: 'Headcount' },
-      { name: 'Pinnacle Pharma – Corporate Office (Mumbai)', code: 'PPL-MUM', location: 'Mumbai', billingSplit: 'Headcount' },
+      { name: 'Pinnacle Pharma – R&D Division (Pune)',    code: 'PPL-RND', billingSplit: 'Headcount' },
+      { name: 'Pinnacle Pharma – Corporate Office (Mumbai)', code: 'PPL-MUM', billingSplit: 'Headcount' },
+    ],
+    locations: [
+      { city: 'Pune',   state: 'Maharashtra' },
+      { city: 'Mumbai', state: 'Maharashtra' },
     ],
   },
 
@@ -1097,9 +1116,14 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     reconcileStatus: 'PASSED', reconcileCheckedAt: '2026-07-03T09:15:22Z',
     quotedPremium: 5_524_800, quotedPerLifePremium: 8_911, quotedLives: 620,
     subsidiaries: [
-      { name: 'Vertex Steelworks – Surat Plant',       code: 'VSP-SRT', location: 'Surat',     billingSplit: 'Headcount' },
-      { name: 'Vertex Steelworks – Ahmedabad Forge',   code: 'VSP-AMD', location: 'Ahmedabad', billingSplit: 'Headcount' },
-      { name: 'Vertex Steelworks – Rajkot Foundry',   code: 'VSP-RJT', location: 'Rajkot',   billingSplit: 'Headcount' },
+      { name: 'Vertex Steelworks – Surat Plant',       code: 'VSP-SRT', billingSplit: 'Headcount' },
+      { name: 'Vertex Steelworks – Ahmedabad Forge',   code: 'VSP-AMD', billingSplit: 'Headcount' },
+      { name: 'Vertex Steelworks – Rajkot Foundry',   code: 'VSP-RJT', billingSplit: 'Headcount' },
+    ],
+    locations: [
+      { city: 'Surat',     state: 'Gujarat' },
+      { city: 'Ahmedabad', state: 'Gujarat' },
+      { city: 'Rajkot',    state: 'Gujarat' },
     ],
   },
 
@@ -1157,10 +1181,16 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     reconcileStatus: 'PASSED', reconcileCheckedAt: '2026-06-22T14:01:03Z',
     quotedPremium: 8_283_600, quotedPerLifePremium: 8_668, quotedLives: 956,
     subsidiaries: [
-      { name: 'Atlas Infrastructure – Delhi HQ',        code: 'AIL-DEL', location: 'Delhi NCR',  billingSplit: 'Headcount' },
-      { name: 'Atlas Infrastructure – Mumbai Division',  code: 'AIL-MUM', location: 'Mumbai',    billingSplit: 'Headcount' },
-      { name: 'Atlas Infrastructure – Bengaluru Zone',   code: 'AIL-BLR', location: 'Bengaluru', billingSplit: 'Headcount' },
-      { name: 'Atlas Infrastructure – Hyderabad Site',   code: 'AIL-HYD', location: 'Hyderabad', billingSplit: 'Headcount' },
+      { name: 'Atlas Infrastructure – Delhi HQ',        code: 'AIL-DEL', billingSplit: 'Headcount' },
+      { name: 'Atlas Infrastructure – Mumbai Division',  code: 'AIL-MUM', billingSplit: 'Headcount' },
+      { name: 'Atlas Infrastructure – Bengaluru Zone',   code: 'AIL-BLR', billingSplit: 'Headcount' },
+      { name: 'Atlas Infrastructure – Hyderabad Site',   code: 'AIL-HYD', billingSplit: 'Headcount' },
+    ],
+    locations: [
+      { city: 'Delhi NCR', state: 'Delhi' },
+      { city: 'Mumbai',    state: 'Maharashtra' },
+      { city: 'Bengaluru', state: 'Karnataka' },
+      { city: 'Hyderabad', state: 'Telangana' },
     ],
   },
 
@@ -1201,9 +1231,14 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     reconcileStatus: 'PASSED', reconcileCheckedAt: '2026-06-28T10:01:15Z',
     quotedPremium: 11_856_000, quotedPerLifePremium: 7_800, quotedLives: 1520,
     subsidiaries: [
-      { name: 'Pinnacle Auto – Pune Assembly Plant', code: 'PAC-PUN', location: 'Pune',    billingSplit: 'Headcount' },
-      { name: 'Pinnacle Auto – Chennai Factory',     code: 'PAC-CHN', location: 'Chennai', billingSplit: 'Headcount' },
-      { name: 'Pinnacle Auto – Gurugram R&D',        code: 'PAC-GGN', location: 'Gurugram', billingSplit: 'Headcount' },
+      { name: 'Pinnacle Auto – Pune Assembly Plant', code: 'PAC-PUN', billingSplit: 'Headcount' },
+      { name: 'Pinnacle Auto – Chennai Factory',     code: 'PAC-CHN', billingSplit: 'Headcount' },
+      { name: 'Pinnacle Auto – Gurugram R&D',        code: 'PAC-GGN', billingSplit: 'Headcount' },
+    ],
+    locations: [
+      { city: 'Pune',     state: 'Maharashtra' },
+      { city: 'Chennai',  state: 'Tamil Nadu' },
+      { city: 'Gurugram', state: 'Haryana' },
     ],
   },
 
@@ -1244,6 +1279,11 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     reconcileStatus: 'PASSED', reconcileCheckedAt: '2026-06-18T10:00:45Z',
     quotedPremium: 12_450_000, quotedPerLifePremium: 5_929, quotedLives: 2100,
     subsidiaries: [],
+    locations: [
+      { city: 'Nagpur', state: 'Maharashtra' },
+      { city: 'Raipur', state: 'Chhattisgarh' },
+      { city: 'Bhilai', state: 'Chhattisgarh' },
+    ],
   },
 
   'PRO-2026-0074': {
@@ -1283,6 +1323,11 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     reconcileStatus: 'PASSED', reconcileCheckedAt: '2026-06-10T08:30:55Z',
     quotedPremium: 3_875_000, quotedPerLifePremium: 1_123, quotedLives: 3450,
     subsidiaries: [],
+    locations: [
+      { city: 'Jaipur',  state: 'Rajasthan' },
+      { city: 'Bhopal',  state: 'Madhya Pradesh' },
+      { city: 'Lucknow', state: 'Uttar Pradesh' },
+    ],
   },
 
   'PRO-2026-0053': {
@@ -1322,9 +1367,15 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     reconcileStatus: 'PASSED', reconcileCheckedAt: '2026-05-20T11:00:28Z',
     quotedPremium: 19_200_000, quotedPerLifePremium: 4_000, quotedLives: 4800,
     subsidiaries: [
-      { name: 'Novus Retail – North Zone',   code: 'NR-N',  location: 'Delhi NCR', billingSplit: 'Headcount' },
-      { name: 'Novus Retail – West Zone',    code: 'NR-W',  location: 'Mumbai',    billingSplit: 'Headcount' },
-      { name: 'Novus Retail – South Zone',   code: 'NR-S',  location: 'Bengaluru', billingSplit: 'Headcount' },
+      { name: 'Novus Retail – North Zone',   code: 'NR-N',  billingSplit: 'Headcount' },
+      { name: 'Novus Retail – West Zone',    code: 'NR-W',  billingSplit: 'Headcount' },
+      { name: 'Novus Retail – South Zone',   code: 'NR-S',  billingSplit: 'Headcount' },
+    ],
+    locations: [
+      { city: 'Delhi NCR', state: 'Delhi' },
+      { city: 'Mumbai',    state: 'Maharashtra' },
+      { city: 'Bengaluru', state: 'Karnataka' },
+      { city: 'Hyderabad', state: 'Telangana' },
     ],
   },
 
@@ -1365,8 +1416,12 @@ const DETAIL_SNAPSHOT: Record<string, QuoteSnapshotTabData> = {
     reconcileStatus: 'PASSED', reconcileCheckedAt: '2026-05-01T09:00:18Z',
     quotedPremium: 7_520_000, quotedPerLifePremium: 4_000, quotedLives: 1880,
     subsidiaries: [
-      { name: 'Kestrel Power – Pune Manufacturing',    code: 'KPT-PUN', location: 'Pune',    billingSplit: 'Headcount' },
-      { name: 'Kestrel Power – Coimbatore Factory',   code: 'KPT-CBE', location: 'Coimbatore', billingSplit: 'Headcount' },
+      { name: 'Kestrel Power – Pune Manufacturing',    code: 'KPT-PUN', billingSplit: 'Headcount' },
+      { name: 'Kestrel Power – Coimbatore Factory',   code: 'KPT-CBE', billingSplit: 'Headcount' },
+    ],
+    locations: [
+      { city: 'Pune',       state: 'Maharashtra' },
+      { city: 'Coimbatore', state: 'Tamil Nadu' },
     ],
   },
 };

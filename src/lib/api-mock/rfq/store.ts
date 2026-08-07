@@ -9,6 +9,7 @@ import type {
   RfqBase,
   RfqBundle,
   Subsidiary,
+  QuoteLocation,
 } from '@/lib/types';
 import {
   BusinessType,
@@ -59,6 +60,34 @@ const SEED_SUBSIDIARIES: Record<string, Subsidiary[]> = {
 
 };
 
+// Locations are captured independently of subsidiaries; seeded per demo RFQ stage.
+const SEED_LOCATIONS: Record<string, QuoteLocation[]> = {
+  'rfq-d001': [],
+  'rfq-d002': [
+    { locationId: 'loc-d002-1', city: 'Mumbai', state: 'Maharashtra' },
+    { locationId: 'loc-d002-2', city: 'Pune', state: 'Maharashtra' },
+  ],
+  'rfq-d003': [
+    { locationId: 'loc-d003-1', city: 'Delhi NCR', state: 'Delhi' },
+    { locationId: 'loc-d003-2', city: 'Chennai', state: 'Tamil Nadu' },
+    { locationId: 'loc-d003-3', city: 'Bengaluru', state: 'Karnataka' },
+  ],
+  'rfq-d004': [
+    { locationId: 'loc-d004-1', city: 'Surat', state: 'Gujarat' },
+    { locationId: 'loc-d004-2', city: 'Ahmedabad', state: 'Gujarat' },
+    { locationId: 'loc-d004-3', city: 'Rajkot', state: 'Gujarat' },
+  ],
+  'rfq-d005': [
+    { locationId: 'loc-d005-1', city: 'Kolkata', state: 'West Bengal' },
+    { locationId: 'loc-d005-2', city: 'Bhubaneswar', state: 'Odisha' },
+  ],
+  'rfq-d006': [
+    { locationId: 'loc-d006-1', city: 'Bengaluru', state: 'Karnataka' },
+    { locationId: 'loc-d006-2', city: 'Hyderabad', state: 'Telangana' },
+    { locationId: 'loc-d006-3', city: 'Pune', state: 'Maharashtra' },
+  ],
+};
+
 const SEED_MEMBERS: Record<string, Member[]> = {
 
 };
@@ -72,6 +101,7 @@ interface RfqMockStore {
   plans: Record<string, Plan>;
   documents: Record<string, RfqDocument[]>;
   subsidiaries: Record<string, Subsidiary[]>;
+  locations: Record<string, QuoteLocation[]>;
   members: Record<string, Member[]>;
   claimsExperience: Record<string, ClaimsExperience>;
   handoffs: Record<string, HandoffTask>;
@@ -89,6 +119,7 @@ export const rfqMockStore: RfqMockStore =
     plans: structuredClone(SEED_PLANS),
     documents: structuredClone(SEED_DOCUMENTS),
     subsidiaries: structuredClone(SEED_SUBSIDIARIES),
+    locations: structuredClone(SEED_LOCATIONS),
     members: structuredClone(SEED_MEMBERS),
     claimsExperience: structuredClone(SEED_CLAIMS_EXPERIENCE),
     handoffs: {},
@@ -114,6 +145,10 @@ export function subsForRfq(rfqId: string): Subsidiary[] {
   return rfqMockStore.subsidiaries[rfqId] ?? [];
 }
 
+export function locationsForRfq(rfqId: string): QuoteLocation[] {
+  return rfqMockStore.locations[rfqId] ?? [];
+}
+
 export function membersForRfq(rfqId: string): Member[] {
   return rfqMockStore.members[rfqId] ?? [];
 }
@@ -126,6 +161,7 @@ export function buildRfqBundle(rfqId: string): RfqBundle | null {
     plans: plansForRfq(rfqId),
     members: membersForRfq(rfqId),
     subsidiaries: subsForRfq(rfqId),
+    locations: locationsForRfq(rfqId),
     documents: docsForRfq(rfqId),
     claimsExperience: rfqMockStore.claimsExperience[rfqId],
   };
@@ -136,6 +172,7 @@ export function resetRfqMockStore(): void {
   rfqMockStore.plans = structuredClone(SEED_PLANS);
   rfqMockStore.documents = structuredClone(SEED_DOCUMENTS);
   rfqMockStore.subsidiaries = structuredClone(SEED_SUBSIDIARIES);
+  rfqMockStore.locations = structuredClone(SEED_LOCATIONS);
   rfqMockStore.members = structuredClone(SEED_MEMBERS);
   rfqMockStore.claimsExperience = structuredClone(SEED_CLAIMS_EXPERIENCE);
   rfqMockStore.handoffs = {};

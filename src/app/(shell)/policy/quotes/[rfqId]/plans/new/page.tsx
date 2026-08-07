@@ -17,7 +17,10 @@ import {
   SumAssuredBasis, CoverPattern, LivesCovered, FclPattern,
   VersionStatus, PlanHandoffStatus,
 } from '@/lib/types';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PRODUCT_CATALOG, RATE_CARDS } from '@/lib/constants';
+import { PLAN_VARIANTS, PLAN_RIDERS, productNameFor, variantLabelFor, riderDef } from '@/lib/data/gtl-products';
+import { useQuoteSetupState } from '../../quote-status-stores';
 import { usePlanWizardVersion } from '@/stores/planWizardVersionStore';
 import { useBreadcrumbStore } from '@/stores/breadcrumbStore';
 
@@ -70,41 +73,61 @@ const FALLBACK_GRADES: GradeSARow[] = [
 
 const GRADED_SA_METHODS = ['GRADED', 'SALARY_MULTIPLE_GRADED', 'COMBINATION'];
 
+/**
+ * Rate cards carry the base cover rows plus a per-card rider tariff. Rider rows
+ * are NOT part of `base` — the rate table appends only the riders the plan has
+ * actually selected in step 1, so the card always reflects the real cover.
+ */
 const RATE_CARD_DETAILS: Record<string, {
   subtitle: string;
-  rows: { component: string; type: string; rate: number }[];
+  base: { component: string; type: string; rate: number }[];
+  riderRates: Record<string, number>;
 }> = {
   'RC-STD-2026': {
     subtitle: 'Salary multiple up to 5× · FCL cap ₹50 L · up to 10,000 lives',
-    rows: [
+    base: [
       { component: 'Death Benefit (Lump Sum)',     type: 'Base product',     rate: 1.25 },
       { component: 'Terminal Illness',             type: 'Included benefit', rate: 0.05 },
-      { component: 'Accidental Death Rider',       type: 'Rider · included', rate: 0.15 },
-      { component: 'Accidental Death & PTD',       type: 'Rider · add-on',  rate: 0.22 },
-      { component: 'Critical Illness (Acc.)',      type: 'Rider · add-on',  rate: 0.45 },
     ],
+    riderRates: { ADR: 0.15, ADPTD: 0.22, CI: 0.45, TPD: 0.18, WP: 0.08 },
   },
   'RC-EXP-2026': {
     subtitle: 'Salary multiple up to 4× · FCL cap ₹75 L · up to 5,000 lives',
-    rows: [
+    base: [
       { component: 'Death Benefit (Lump Sum)',     type: 'Base product',     rate: 1.10 },
       { component: 'Terminal Illness',             type: 'Included benefit', rate: 0.05 },
-      { component: 'Accidental Death Rider',       type: 'Rider · included', rate: 0.15 },
-      { component: 'Accidental Death & PTD',       type: 'Rider · add-on',  rate: 0.22 },
-      { component: 'Critical Illness (Acc.)',      type: 'Rider · add-on',  rate: 0.45 },
     ],
+    riderRates: { ADR: 0.15, ADPTD: 0.22, CI: 0.45, TPD: 0.18, WP: 0.08 },
   },
   'RC-PREF-2026': {
     subtitle: 'Salary multiple up to 3× · FCL cap ₹1 Cr · up to 2,000 lives',
-    rows: [
+    base: [
       { component: 'Death Benefit (Lump Sum)',     type: 'Base product',     rate: 0.95 },
       { component: 'Terminal Illness',             type: 'Included benefit', rate: 0.04 },
-      { component: 'Accidental Death Rider',       type: 'Rider · included', rate: 0.12 },
-      { component: 'Accidental Death & PTD',       type: 'Rider · add-on',  rate: 0.18 },
-      { component: 'Critical Illness (Acc.)',      type: 'Rider · add-on',  rate: 0.38 },
     ],
+    riderRates: { ADR: 0.12, ADPTD: 0.18, CI: 0.38, TPD: 0.15, WP: 0.06 },
   },
 };
+
+/** Per-mille rate for a rider under a given card, falling back to its filed rate. */
+function riderRateFor(cardRef: string, code: string): number {
+  return RATE_CARD_DETAILS[cardRef]?.riderRates[code] ?? riderDef(code)?.rate ?? 0;
+}
+
+/**
+ * Rate-table rows for a plan: the card's base cover plus one row per selected
+ * rider. Blended rate is the sum, which is what the plan is actually priced at.
+ */
+function buildRateRows(cardRef: string, selectedRiders: readonly string[]) {
+  const details = RATE_CARD_DETAILS[cardRef];
+  if (!details) return { rows: [], blended: 0 };
+  const riderRows = PLAN_RIDERS
+    .filter((r) => selectedRiders.includes(r.code))
+    .map((r) => ({ component: r.label, type: 'Rider · add-on', rate: riderRateFor(cardRef, r.code) }));
+  const rows = [...details.base, ...riderRows];
+  const blended = Math.round(rows.reduce((sum, r) => sum + r.rate, 0) * 100) / 100;
+  return { rows, blended };
+}
 
 function fmtAmount(n: number): string {
   if (n >= 1e7) return `₹${(n / 1e7).toFixed(2)} Cr`;
@@ -134,6 +157,8 @@ interface WizardState {
   waivePreExisting: boolean;
   preExistingWaiverScope: string;
   preExistingWaiverReason: string;
+  // Product & Variant
+  variantId: string;
   // Riders
   selectedRiders: string[];
 }
@@ -153,35 +178,76 @@ const INITIAL: WizardState = {
   customFclAmount: '', fclDeviationReason: '',
   terminalIllnessBenefit: true, waivePreExisting: false,
   preExistingWaiverScope: 'ALL_MEMBERS', preExistingWaiverReason: '',
-  selectedRiders: [],
+  variantId: '', selectedRiders: [],
 };
 
+/**
+ * Prefill for "start from template" in the wizard. Each entry covers every step
+ * the wizard walks — product/variant, benefits, eligibility, SA and FCL — so a
+ * templated plan opens complete rather than half-empty.
+ */
 const WIZARD_TEMPLATES: Record<string, Partial<WizardState>> = {
   GTL_GRADE_SLAB: {
     planName: 'Grade Slab Cover',
     productCode: 'GTL-EMP-001',
+    variantId: 'VARIANT_1',
+    selectedRiders: [],
     sumAssuredBasis: SumAssuredBasis.GRADE_SLAB,
+    coverPattern: CoverPattern.LEVEL,
     benefits: ['Death Benefit'],
+    terminalIllnessBenefit: false,
+    minEntryAge: '18', maxEntryAge: '65', cessationAge: '70',
+    livesCovered: LivesCovered.MEMBER_ONLY,
+    employmentTypes: ['PERMANENT'],
     uwMethod: 'STP',
     evidencePack: 'WITHIN_FCL_MINIMAL',
+    saAllocationMethod: 'GRADED',
+    fclInherited: false,
+    fclPattern: FclPattern.OVERALL,
+    fclAllocationMethod: 'FLAT',
+    flatFclAmount: '5000000',
   },
   GTL_SALARY_MULT: {
     planName: 'Salary Multiple',
     productCode: 'GTL-EMP-001',
+    variantId: 'VARIANT_2',
+    selectedRiders: ['ADR'],
     sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE,
+    coverPattern: CoverPattern.LEVEL,
     salaryMultiple: '3',
     benefits: ['Death Benefit'],
+    terminalIllnessBenefit: true,
+    minEntryAge: '18', maxEntryAge: '65', cessationAge: '70',
+    livesCovered: LivesCovered.MEMBER_ONLY,
+    employmentTypes: ['PERMANENT'],
     uwMethod: 'STP',
     evidencePack: 'WITHIN_FCL_MINIMAL',
+    saAllocationMethod: 'FLAT',
+    fclInherited: false,
+    fclPattern: FclPattern.OVERALL,
+    fclAllocationMethod: 'FLAT',
+    flatFclAmount: '5000000',
   },
   GTL_FLAT: {
     planName: 'Flat Cover',
     productCode: 'GTL-EMP-001',
+    variantId: 'VARIANT_1',
+    selectedRiders: [],
     sumAssuredBasis: SumAssuredBasis.FLAT,
+    coverPattern: CoverPattern.LEVEL,
     flatSi: '500000',
     benefits: ['Death Benefit'],
+    terminalIllnessBenefit: false,
+    minEntryAge: '18', maxEntryAge: '65', cessationAge: '70',
+    livesCovered: LivesCovered.MEMBER_ONLY,
+    employmentTypes: ['PERMANENT'],
     uwMethod: 'STP',
     evidencePack: 'WITHIN_FCL_MINIMAL',
+    saAllocationMethod: 'FLAT',
+    fclInherited: false,
+    fclPattern: FclPattern.OVERALL,
+    fclAllocationMethod: 'FLAT',
+    flatFclAmount: '5000000',
   },
 };
 
@@ -418,6 +484,17 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
 
   const existingPlan = isEdit && bundle ? bundle.plans.find((p) => p.planId === planId) : undefined;
 
+  // Product is chosen in Quote Setup and shown read-only here. Prefer the live
+  // quote-setup store; fall back to the bundle for quotes whose setup tab has
+  // not been mounted in this session.
+  const quoteSetup = useQuoteSetupState(rfqId);
+  const quoteProductCode = quoteSetup?.productName
+    || (bundle as (typeof bundle & { productName?: string }))?.productName
+    || '';
+  const quoteProductName = productNameFor(quoteProductCode);
+  // Rider tariffs are card-specific; the pricing step uses this same card.
+  const activeRateCardRef = RATE_CARDS[0].ref;
+
   const [step, setStep] = useState<StepKey>('riders');
   const [visited, setVisited] = useState<number[]>(() => isEdit ? STEPS.map((_, i) => i) : [0]);
   const [ws, setWs] = useState<WizardState>(() => {
@@ -425,7 +502,9 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
       return {
         ...INITIAL,
         planNumber: existingPlan.planNumber ?? '', planName: existingPlan.name ?? '',
-        productCode: existingPlan.productCode ?? '', effectiveFrom: existingPlan.effectiveFrom ?? '',
+        productCode: existingPlan.productCode ?? '', variantId: existingPlan.variantId ?? '',
+        selectedRiders: (existingPlan.riders ?? []).map((r) => r.code),
+        effectiveFrom: existingPlan.effectiveFrom ?? '',
         effectiveTo: existingPlan.effectiveTo ?? '', subsidiaryScope: existingPlan.subsidiaryScope ?? 'WHOLE_GROUP',
         coverPattern: existingPlan.coverPattern, sumAssuredBasis: existingPlan.sumAssuredBasis,
         flatSi: String(existingPlan.flatSi ?? ''), salaryMultiple: String(existingPlan.salaryMultiple ?? '3'),
@@ -436,6 +515,8 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
         uwMethod: existingPlan.uwMethod ?? 'STP', fclInherited: existingPlan.fclInherited ?? true,
         fclPattern: existingPlan.fclPatternOverride ?? FclPattern.OVERALL,
         evidencePack: existingPlan.evidencePack ?? 'WITHIN_FCL_MINIMAL', rateCardRef: existingPlan.rateCardRef ?? '',
+        flatFclAmount: String(existingPlan.flatFclAmount ?? INITIAL.flatFclAmount),
+        terminalIllnessBenefit: existingPlan.terminalIllnessBenefit ?? INITIAL.terminalIllnessBenefit,
       };
     }
     const prefill = templateId ? (WIZARD_TEMPLATES[templateId] ?? {}) : {};
@@ -504,7 +585,7 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
 
   function canProceed(from: StepKey): boolean {
     switch (from) {
-      case 'riders':      return true;
+      case 'riders':      return !!ws.variantId;
       case 'benefits':    return true;
       case 'eligibility': { const min = Number(ws.minEntryAge); const max = Number(ws.maxEntryAge); const ces = Number(ws.cessationAge); return min > 0 && max > min && ces >= max; }
       case 'sa':          return true;
@@ -535,17 +616,30 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
     setSaving(true); setSaveError(null);
     const payload: Partial<import('@/lib/types').Plan> = {
       quoteVersionId: versionId, planNumber: ws.planNumber, name: ws.planName || ws.productCode,
-      productCode: ws.productCode, effectiveFrom: ws.effectiveFrom, effectiveTo: ws.effectiveTo,
+      productCode: ws.productCode, variantId: ws.variantId || undefined,
+      effectiveFrom: ws.effectiveFrom, effectiveTo: ws.effectiveTo,
       subsidiaryScope: ws.subsidiaryScope === 'WHOLE_GROUP' ? undefined : ws.subsidiaryScope,
       coverPattern: ws.coverPattern, sumAssuredBasis: ws.sumAssuredBasis,
       flatSi:         ws.sumAssuredBasis === SumAssuredBasis.FLAT            ? Number(ws.flatSi)         : undefined,
       salaryMultiple: ws.sumAssuredBasis === SumAssuredBasis.SALARY_MULTIPLE ? Number(ws.salaryMultiple) : undefined,
       benefits: ws.benefits, excludedClauses: [], minEntryAge: Number(ws.minEntryAge),
+      riders: ws.selectedRiders.map((code) => {
+        const def = riderDef(code);
+        return {
+          code,
+          label: def?.label ?? code,
+          trigger: def?.trigger ?? '',
+          funding: 'EMPLOYER_PAID' as const,
+          saBasis: ws.sumAssuredBasis,
+        };
+      }),
       maxEntryAge: Number(ws.maxEntryAge), cessationAge: Number(ws.cessationAge),
       livesCovered: ws.livesCovered, allowedEmploymentTypes: ws.employmentTypes,
       uwMethod: ws.uwMethod as import('@/lib/types').Plan['uwMethod'],
       fclInherited: ws.fclInherited, fclPatternOverride: ws.fclInherited ? undefined : ws.fclPattern,
       evidencePack: ws.evidencePack as import('@/lib/types').Plan['evidencePack'],
+      flatFclAmount: Number(ws.flatFclAmount) || undefined,
+      terminalIllnessBenefit: ws.terminalIllnessBenefit,
       rateCardRef: RATE_CARDS[0]?.ref || undefined, handoffStatus: PlanHandoffStatus.DRAFT, completeness,
     };
     try {
@@ -656,36 +750,75 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
 
             {/* ── Step: riders (Product & Variant) ──────────────────────── */}
             {step === 'riders' && (
-              <div className="rounded-xl border border-border bg-card p-5">
-                <h3 className="text-sm font-semibold mb-1">Riders</h3>
-                <p className="text-[11px] text-muted-foreground mb-4">Optional add-ons priced per mille of Sum Assured.</p>
-                <div className="grid grid-cols-2 gap-2">
-                  {([
-                    { key: 'ADR',   label: 'Accidental Death Rider',          rate: '0.15', enabled: true  },
-                    { key: 'ADPTD', label: 'Accidental Death & PTD',          rate: '0.22', enabled: false },
-                    { key: 'CI',    label: 'Critical Illness (Accelerated)',   rate: '0.45', enabled: false },
-                    { key: 'TPD',   label: 'Total & Permanent Disability',     rate: '0.18', enabled: false },
-                    { key: 'WP',    label: 'Waiver of Premium',                rate: '0.08', enabled: false },
-                  ] as const).map((rider) => {
-                    const active = ws.selectedRiders.includes(rider.key);
-                    return (
-                      <label key={rider.key}
-                        className={cn('flex items-start gap-3 rounded-xl border p-3 transition-colors',
-                          !rider.enabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer',
-                          active && rider.enabled ? 'border-primary/60 bg-primary/5' : 'border-border hover:bg-muted/20')}>
-                        <input type="checkbox" checked={active} disabled={!rider.enabled}
-                          onChange={(e) => upd('selectedRiders')(e.target.checked ? [...ws.selectedRiders, rider.key] : ws.selectedRiders.filter((r) => r !== rider.key))}
-                          className="mt-0.5" />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-semibold">{rider.label}</span>
-                            <span className="text-[11px] tabular-nums text-muted-foreground shrink-0">{rider.rate} per mille</span>
-                          </div>
-                        </div>
+              <div className="flex flex-col gap-4">
+                {/* Product details — product is fixed by Quote Setup; pick the filed variant here */}
+                <div className="rounded-xl border border-border bg-card p-5">
+                  <h3 className="text-sm font-semibold mb-1">Product details</h3>
+                  <p className="text-[11px] text-muted-foreground mb-4">
+                    Product is carried over from Quote Setup. Choose the filed variant this plan is written on.
+                  </p>
+                  <div className="grid grid-cols-2 gap-4">
+                    {/* Full width — filed product names are long and must stay readable */}
+                    <div className="col-span-2 flex flex-col gap-1.5">
+                      <label className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Product Name</label>
+                      <div className="h-9 flex items-center rounded-md border border-input bg-muted/40 px-3 text-sm text-foreground/80">
+                        <span className="truncate" title={quoteProductName || undefined}>
+                          {quoteProductName || '— not set in Quote Setup —'}
+                        </span>
+                      </div>
+                      <p className="text-[10px] text-muted-foreground">From Quote Setup</p>
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                        Variant <span className="text-destructive">*</span>
                       </label>
-                    );
-                  })}
+                      <Select value={ws.variantId} onValueChange={upd('variantId')}>
+                        <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="— select variant —" /></SelectTrigger>
+                        <SelectContent>
+                          {PLAN_VARIANTS.map((v) => (
+                            <SelectItem key={v.id} value={v.id}>{v.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <p className="text-[10px] text-muted-foreground">
+                        {PLAN_VARIANTS.find((v) => v.id === ws.variantId)?.description ?? 'Riders unlock once a variant is chosen'}
+                      </p>
+                    </div>
+                  </div>
                 </div>
+
+                {/* Riders — only offered once a variant is chosen, since the filed
+                    variant determines which add-ons are available. */}
+                {ws.variantId && (
+                  <div className="rounded-xl border border-border bg-card p-5">
+                    <h3 className="text-sm font-semibold mb-1">Riders</h3>
+                    <p className="text-[11px] text-muted-foreground mb-4">Optional add-ons priced per mille of Sum Assured.</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {PLAN_RIDERS.map((rider) => {
+                        const active = ws.selectedRiders.includes(rider.code);
+                        const rate = riderRateFor(activeRateCardRef, rider.code);
+                        return (
+                          <label key={rider.code}
+                            className={cn('flex items-start gap-3 rounded-xl border p-3 transition-colors cursor-pointer',
+                              active ? 'border-primary/60 bg-primary/5' : 'border-border hover:bg-muted/20')}>
+                            <input type="checkbox" checked={active}
+                              onChange={(e) => upd('selectedRiders')(e.target.checked ? [...ws.selectedRiders, rider.code] : ws.selectedRiders.filter((r) => r !== rider.code))}
+                              className="mt-0.5" />
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-semibold">{rider.label}</span>
+                                <span className="text-[11px] tabular-nums text-muted-foreground shrink-0">{rate.toFixed(2)} per mille</span>
+                              </div>
+                            </div>
+                          </label>
+                        );
+                      })}
+                    </div>
+                    <p className="text-[11px] text-muted-foreground mt-3">
+                      Selected riders are added to the rate card in the Pricing step.
+                    </p>
+                  </div>
+                )}
               </div>
             )}
 
@@ -973,6 +1106,8 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                 {(() => {
                   const card = RATE_CARDS[0];
                   const details = RATE_CARD_DETAILS[card.ref];
+                  // Rider rows and the blended rate follow the step-1 selection.
+                  const { rows, blended } = buildRateRows(card.ref, ws.selectedRiders);
                   return (
                     <div className="rounded-xl border border-border bg-card overflow-hidden">
                       <div className="px-4 py-3 border-b border-border/40 flex items-center justify-between">
@@ -984,13 +1119,20 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                       </div>
                       <div className="px-4 py-3 flex flex-wrap gap-x-6 gap-y-1 text-[11px] border-b border-border/40 bg-muted/30">
                         <span><span className="text-muted-foreground">Insurer:</span> <span className="font-medium">{card.insurer}</span></span>
-                        <span><span className="text-muted-foreground">Blended rate:</span> <span className="font-medium tabular-nums">{card.blendedRatePermille} ‰</span></span>
+                        <span><span className="text-muted-foreground">Blended rate:</span> <span className="font-medium tabular-nums">{blended.toFixed(2)} ‰</span></span>
                         <span><span className="text-muted-foreground">GST:</span> <span className="font-medium">{card.gstPct}%</span></span>
                         <span><span className="text-muted-foreground">Effective:</span> <span className="font-medium">{card.effectiveFrom} → {card.effectiveTo}</span></span>
                       </div>
                       {details && (
                         <div className="px-4 py-3">
-                          <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-2">Rate table</p>
+                          <div className="flex items-center justify-between mb-2">
+                            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Rate table</p>
+                            <p className="text-[10px] text-muted-foreground">
+                              {ws.selectedRiders.length > 0
+                                ? `Base cover + ${ws.selectedRiders.length} rider${ws.selectedRiders.length > 1 ? 's' : ''}`
+                                : 'Base cover only \u2014 no riders selected'}
+                            </p>
+                          </div>
                           <table className="w-full text-xs border border-border rounded-lg overflow-hidden">
                             <thead className="bg-muted text-[10px] uppercase tracking-wide text-muted-foreground">
                               <tr>
@@ -1000,13 +1142,17 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                               </tr>
                             </thead>
                             <tbody className="bg-card">
-                              {details.rows.map((row) => (
+                              {rows.map((row) => (
                                 <tr key={row.component} className="border-t border-border">
                                   <td className="px-3 py-2 font-medium">{row.component}</td>
                                   <td className="px-3 py-2 text-muted-foreground">{row.type}</td>
                                   <td className="px-3 py-2 text-right tabular-nums font-medium">{row.rate.toFixed(2)}</td>
                                 </tr>
                               ))}
+                              <tr className="border-t-2 border-border bg-muted/30">
+                                <td className="px-3 py-2 font-semibold" colSpan={2}>Blended rate</td>
+                                <td className="px-3 py-2 text-right tabular-nums font-semibold">{blended.toFixed(2)}</td>
+                              </tr>
                             </tbody>
                           </table>
                         </div>
@@ -1041,8 +1187,10 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
           <div className={cn('rounded-2xl border bg-card shadow-sm overflow-hidden transition-colors duration-500', allDone ? 'border-emerald-600/30' : hasStarted ? 'border-amber-400/40' : 'border-border/70')}>
             {/* Identity */}
             <div className={cn('px-5 pt-5 pb-4 bg-gradient-to-b transition-colors duration-500', allDone ? 'from-emerald-50/70 to-transparent' : hasStarted ? 'from-amber-50/50 to-transparent' : 'from-muted/40 to-transparent')}>
-              {ws.planName ? (
-                <h2 className="text-lg font-bold leading-snug text-foreground break-words">{ws.planName}</h2>
+              {/* Falls back to the product carried over from Quote Setup before the
+                  plan has been named. */}
+              {(ws.planName || quoteProductName) ? (
+                <h2 className="text-lg font-bold leading-snug text-foreground break-words">{ws.planName || quoteProductName}</h2>
               ) : (
                 <h2 className="text-lg font-bold leading-snug text-muted-foreground/40 italic select-none">Untitled plan</h2>
               )}
@@ -1057,6 +1205,19 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
               <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/70 mb-2.5">Product & Variant</p>
               {visited.includes(0) ? (
                 <div className="space-y-2">
+                  {/* Only when the card heading isn't already showing the product. */}
+                  {quoteProductName && ws.planName && (
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p className="text-[10px] text-muted-foreground shrink-0">Product</p>
+                      <p className="text-xs font-semibold text-right truncate" title={quoteProductName}>{quoteProductName}</p>
+                    </div>
+                  )}
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="text-[10px] text-muted-foreground shrink-0">Variant</p>
+                    {ws.variantId
+                      ? <p className="text-xs font-semibold">{variantLabelFor(ws.variantId)}</p>
+                      : <p className="text-xs text-muted-foreground/60">Not selected</p>}
+                  </div>
                   {ws.selectedRiders.length > 0 ? (
                     <div className="flex items-baseline justify-between gap-2">
                       <p className="text-[10px] text-muted-foreground shrink-0">Riders</p>
@@ -1476,6 +1637,8 @@ function PlanWizardV1Inner({ rfqId }: { rfqId: string }) {
                 {(() => {
                   const card = RATE_CARDS[0];
                   const details = RATE_CARD_DETAILS[card.ref];
+                  // Legacy wizard has no rider picker — show the full filed tariff.
+                  const { rows, blended } = buildRateRows(card.ref, PLAN_RIDERS.map((r) => r.code));
                   return (
                     <div className="rounded-xl border border-border bg-card overflow-hidden">
                       <div className="px-4 py-3 border-b border-border/40 flex items-center justify-between">
@@ -1487,7 +1650,7 @@ function PlanWizardV1Inner({ rfqId }: { rfqId: string }) {
                       </div>
                       <div className="px-4 py-3 flex flex-wrap gap-x-6 gap-y-1 text-[11px] border-b border-border/40 bg-muted/30">
                         <span><span className="text-muted-foreground">Insurer:</span> <span className="font-medium">{card.insurer}</span></span>
-                        <span><span className="text-muted-foreground">Blended rate:</span> <span className="font-medium tabular-nums">{card.blendedRatePermille} ‰</span></span>
+                        <span><span className="text-muted-foreground">Blended rate:</span> <span className="font-medium tabular-nums">{blended.toFixed(2)} ‰</span></span>
                         <span><span className="text-muted-foreground">GST:</span> <span className="font-medium">{card.gstPct}%</span></span>
                         <span><span className="text-muted-foreground">Effective:</span> <span className="font-medium">{card.effectiveFrom} → {card.effectiveTo}</span></span>
                       </div>
@@ -1503,7 +1666,7 @@ function PlanWizardV1Inner({ rfqId }: { rfqId: string }) {
                               </tr>
                             </thead>
                             <tbody className="bg-card">
-                              {details.rows.map((row) => (
+                              {rows.map((row) => (
                                 <tr key={row.component} className="border-t border-border">
                                   <td className="px-3 py-2 font-medium">{row.component}</td>
                                   <td className="px-3 py-2 text-muted-foreground">{row.type}</td>

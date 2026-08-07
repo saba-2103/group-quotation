@@ -621,6 +621,8 @@ export interface Plan {
   planNumber?: string;
   name: string;
   productCode?: string;
+  /** Filed variant of the product this plan is written on (see PLAN_VARIANTS). */
+  variantId?: string;
   effectiveFrom?: string;
   effectiveTo?: string;
   subsidiaryScope?: 'WHOLE_GROUP' | string;
@@ -647,6 +649,10 @@ export interface Plan {
   uwMethod?: UwMethod | string;
   fclPatternOverride?: FclPattern;
   fclInherited?: boolean;
+  /** Free-cover limit amount captured in the wizard's FCL step. */
+  flatFclAmount?: number;
+  /** Terminal-illness accelerator, captured in the wizard's Benefits step. */
+  terminalIllnessBenefit?: boolean;
   evidencePack?: EvidencePack;
   reinsuranceTreatyOverride?: string;
   // Rate card (Step 5)
@@ -696,6 +702,17 @@ export interface Subsidiary {
   startDate: string;
   endDate: string;
   status: 'ACTIVE' | 'LAPSED' | 'TERMINATED';
+}
+
+/**
+ * A city the quote covers. Captured independently of `Subsidiary` — a quote can
+ * cover locations with no registered subsidiary, and a subsidiary may sit in a
+ * location that is not separately rated.
+ */
+export interface QuoteLocation {
+  locationId: string;
+  city: string;
+  state: string;
 }
 
 export interface ClaimsYear {
@@ -818,6 +835,7 @@ export interface RfqBundle extends RfqBase {
   plans: Plan[];
   members: Member[];
   subsidiaries: Subsidiary[];
+  locations?: QuoteLocation[];
   documents: Document[];
   claimsExperience?: ClaimsExperience;
   policyFlags?: PolicyFlag[];

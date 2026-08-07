@@ -6,6 +6,7 @@ import type {
   Document as RfqDocument,
   HandoffTask,
   Subsidiary,
+  QuoteLocation,
   Member,
   CensusSummary,
   ClaimsExperience,
@@ -13,6 +14,10 @@ import type {
   DeviationHistoryEntry,
   MphProfile,
   MphAppetite,
+  PerPlanRichResult,
+  PlanPriceResult,
+  PriceRun,
+  RateCardResult,
 } from '@/lib/types';
 import {
   EvidencePack,
@@ -220,25 +225,7 @@ const rfqs: Record<string, RfqBase> = {
     ],
     negotiationLog: [],
     gradeAllocations: { 'v1-d002': { 'grade-STAFF': 'plan-sent-a', 'grade-SENIOR': 'plan-sent-a', 'grade-MANAGER': 'plan-sent-b', 'grade-DIRECTOR': 'plan-sent-b' } },
-    actuaryPricing: {
-      byVersion: {
-        'v1-d002': {
-          technicalPremium: 1850000, breakEvenFloor: 1480000, negotiatedPremium: 1665000,
-          modelFactor: 0.90, feasible: true, finalPremiumInclGst: 1964700,
-          perLifePremium: 39294, lives: 50, pricedAt: '2026-07-15T08:00:00Z',
-          isLiveRun: true, breakEvenFactor: 0.80,
-          byPlan: {
-            'plan-sent-a': { planId: 'plan-sent-a', premium: 1050000, lives: 36, effectiveDiscountPct: 10 },
-            'plan-sent-b': { planId: 'plan-sent-b', premium: 615000, lives: 14, effectiveDiscountPct: 10 },
-          },
-          byPlanRich: {
-            'plan-sent-a': { technicalPremium: 1050000, breakEvenFloor: 840000, negotiatedPremium: 945000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 1115100, actuaryPremium: 945000, lives: 36 },
-            'plan-sent-b': { technicalPremium: 800000, breakEvenFloor: 640000, negotiatedPremium: 720000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 849600, actuaryPremium: 720000, lives: 14 },
-          },
-          waterfall: { pickers: { ageBand: '31–40', gender: 'Male', hazardClass: 'Class I', sumAssured: 500000 }, layers: [] },
-        },
-      },
-    },
+    actuaryPricing: { byVersion: {} },
     fclPolicy: { quoteDefault: FclPattern.NONE, byVersion: {} },
     censusSummary: { totalLives: 50, quality: { trafficLight: CensusQuality.G } } as CensusSummary,
     headcountData: COMMON_HEADCOUNT,
@@ -283,25 +270,7 @@ const rfqs: Record<string, RfqBase> = {
     ],
     negotiationLog: [],
     gradeAllocations: { 'v1-d003': { 'age-26-35': 'plan-acc-a', 'age-36-45': 'plan-acc-a', 'age-46-55': 'plan-acc-b' } },
-    actuaryPricing: {
-      byVersion: {
-        'v1-d003': {
-          technicalPremium: 1950000, breakEvenFloor: 1560000, negotiatedPremium: 1755000,
-          modelFactor: 0.90, feasible: true, finalPremiumInclGst: 2070900,
-          perLifePremium: 41418, lives: 50, pricedAt: '2026-07-02T08:00:00Z',
-          isLiveRun: true, breakEvenFactor: 0.80,
-          byPlan: {
-            'plan-acc-a': { planId: 'plan-acc-a', premium: 1100000, lives: 36, effectiveDiscountPct: 10 },
-            'plan-acc-b': { planId: 'plan-acc-b', premium: 655000, lives: 14, effectiveDiscountPct: 10 },
-          },
-          byPlanRich: {
-            'plan-acc-a': { technicalPremium: 1100000, breakEvenFloor: 880000, negotiatedPremium: 990000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 1168200, actuaryPremium: 990000, lives: 36 },
-            'plan-acc-b': { technicalPremium: 850000, breakEvenFloor: 680000, negotiatedPremium: 765000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 902700, actuaryPremium: 765000, lives: 14 },
-          },
-          waterfall: { pickers: { ageBand: '31–40', gender: 'Male', hazardClass: 'Class I', sumAssured: 600000 }, layers: [] },
-        },
-      },
-    },
+    actuaryPricing: { byVersion: {} },
     fclPolicy: { quoteDefault: FclPattern.NONE, byVersion: {} },
     censusSummary: { totalLives: 50, quality: { trafficLight: CensusQuality.G } } as CensusSummary,
     headcountData: COMMON_HEADCOUNT,
@@ -346,25 +315,7 @@ const rfqs: Record<string, RfqBase> = {
     ],
     negotiationLog: [],
     gradeAllocations: { 'v1-d004': { 'grade-STAFF': 'plan-fin-a', 'grade-SENIOR': 'plan-fin-a', 'grade-MANAGER': 'plan-fin-b', 'grade-DIRECTOR': 'plan-fin-b' } },
-    actuaryPricing: {
-      byVersion: {
-        'v1-d004': {
-          technicalPremium: 2100000, breakEvenFloor: 1680000, negotiatedPremium: 1890000,
-          modelFactor: 0.90, feasible: true, finalPremiumInclGst: 2230200,
-          perLifePremium: 44604, lives: 50, pricedAt: '2026-06-20T08:00:00Z',
-          isLiveRun: true, breakEvenFactor: 0.80,
-          byPlan: {
-            'plan-fin-a': { planId: 'plan-fin-a', premium: 1200000, lives: 36, effectiveDiscountPct: 10 },
-            'plan-fin-b': { planId: 'plan-fin-b', premium: 690000, lives: 14, effectiveDiscountPct: 10 },
-          },
-          byPlanRich: {
-            'plan-fin-a': { technicalPremium: 1200000, breakEvenFloor: 960000, negotiatedPremium: 1080000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 1274400, actuaryPremium: 1080000, lives: 36 },
-            'plan-fin-b': { technicalPremium: 900000, breakEvenFloor: 720000, negotiatedPremium: 810000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 955800, actuaryPremium: 810000, lives: 14 },
-          },
-          waterfall: { pickers: { ageBand: '31–40', gender: 'Male', hazardClass: 'Class I', sumAssured: 600000 }, layers: [] },
-        },
-      },
-    },
+    actuaryPricing: { byVersion: {} },
     fclPolicy: { quoteDefault: FclPattern.NONE, byVersion: {} },
     censusSummary: { totalLives: 50, quality: { trafficLight: CensusQuality.G } } as CensusSummary,
     headcountData: COMMON_HEADCOUNT,
@@ -409,19 +360,7 @@ const rfqs: Record<string, RfqBase> = {
     ],
     negotiationLog: [],
     gradeAllocations: { 'v1-d005': { 'all': 'plan-arch-a' } },
-    actuaryPricing: {
-      byVersion: {
-        'v1-d005': {
-          technicalPremium: 1700000, breakEvenFloor: 1360000, negotiatedPremium: 1530000,
-          modelFactor: 0.90, feasible: true, finalPremiumInclGst: 1805400,
-          perLifePremium: 36108, lives: 50, pricedAt: '2026-05-28T08:00:00Z',
-          isLiveRun: true, breakEvenFactor: 0.80,
-          byPlan: { 'plan-arch-a': { planId: 'plan-arch-a', premium: 1530000, lives: 50, effectiveDiscountPct: 10 } },
-          byPlanRich: { 'plan-arch-a': { technicalPremium: 1700000, breakEvenFloor: 1360000, negotiatedPremium: 1530000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 1805400, actuaryPremium: 1530000, lives: 50 } },
-          waterfall: { pickers: { ageBand: '31–40', gender: 'Male', hazardClass: 'Class I', sumAssured: 500000 }, layers: [] },
-        },
-      },
-    },
+    actuaryPricing: { byVersion: {} },
     fclPolicy: { quoteDefault: FclPattern.NONE, byVersion: {} },
     censusSummary: { totalLives: 50, quality: { trafficLight: CensusQuality.G } } as CensusSummary,
     headcountData: COMMON_HEADCOUNT,
@@ -469,29 +408,15 @@ const rfqs: Record<string, RfqBase> = {
       { id: 'v5-d006', versionNo: 5, name: 'Alternate — Per-Grade Flat SA', note: 'Discarded in favour of salary-multiple.', status: VersionStatus.ARCHIVED, createdAt: '2026-06-28T14:00:00Z' },
     ],
     negotiationLog: [],
-    gradeAllocations: { 'v4-d006': { 'age-26-35': 'plan-show-4a', 'age-36-45': 'plan-show-4a', 'age-46-55': 'plan-show-4b' } },
-    actuaryPricing: {
-      byVersion: {
-        'v2-d006': {
-          technicalPremium: 1800000, breakEvenFloor: 1440000, negotiatedPremium: 1620000, modelFactor: 0.90, feasible: true, finalPremiumInclGst: 1911600, perLifePremium: 38232, lives: 50, pricedAt: '2026-06-24T08:00:00Z', isLiveRun: true, breakEvenFactor: 0.80,
-          byPlan: { 'plan-show-2a': { planId: 'plan-show-2a', premium: 1620000, lives: 50, effectiveDiscountPct: 10 } },
-          byPlanRich: { 'plan-show-2a': { technicalPremium: 1800000, breakEvenFloor: 1440000, negotiatedPremium: 1620000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 1911600, actuaryPremium: 1620000, lives: 50 } },
-          waterfall: { pickers: { ageBand: '31–40', gender: 'Male', hazardClass: 'Class I', sumAssured: 500000 }, layers: [] },
-        },
-        'v3-d006': {
-          technicalPremium: 2000000, breakEvenFloor: 1600000, negotiatedPremium: 1800000, modelFactor: 0.90, feasible: true, finalPremiumInclGst: 2124000, perLifePremium: 42480, lives: 50, pricedAt: '2026-06-26T08:00:00Z', isLiveRun: true, breakEvenFactor: 0.80,
-          byPlan: { 'plan-show-3a': { planId: 'plan-show-3a', premium: 1020000, lives: 36, effectiveDiscountPct: 10 }, 'plan-show-3b': { planId: 'plan-show-3b', premium: 780000, lives: 14, effectiveDiscountPct: 10 } },
-          byPlanRich: { 'plan-show-3a': { technicalPremium: 1020000, breakEvenFloor: 816000, negotiatedPremium: 918000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 1083240, actuaryPremium: 918000, lives: 36 }, 'plan-show-3b': { technicalPremium: 980000, breakEvenFloor: 784000, negotiatedPremium: 882000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 1040760, actuaryPremium: 882000, lives: 14 } },
-          waterfall: { pickers: { ageBand: '31–40', gender: 'Male', hazardClass: 'Class I', sumAssured: 600000 }, layers: [] },
-        },
-        'v4-d006': {
-          technicalPremium: 2100000, breakEvenFloor: 1680000, negotiatedPremium: 1890000, modelFactor: 0.90, feasible: true, finalPremiumInclGst: 2230200, perLifePremium: 44604, lives: 50, pricedAt: '2026-06-27T08:00:00Z', isLiveRun: true, breakEvenFactor: 0.80,
-          byPlan: { 'plan-show-4a': { planId: 'plan-show-4a', premium: 1200000, lives: 36, effectiveDiscountPct: 10 }, 'plan-show-4b': { planId: 'plan-show-4b', premium: 690000, lives: 14, effectiveDiscountPct: 10 } },
-          byPlanRich: { 'plan-show-4a': { technicalPremium: 1200000, breakEvenFloor: 960000, negotiatedPremium: 1080000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 1274400, actuaryPremium: 1080000, lives: 36 }, 'plan-show-4b': { technicalPremium: 900000, breakEvenFloor: 720000, negotiatedPremium: 810000, modelFactor: 0.90, feasibility: 'FEASIBLE', finalInclGST: 955800, actuaryPremium: 810000, lives: 14 } },
-          waterfall: { pickers: { ageBand: '31–40', gender: 'Male', hazardClass: 'Class I', sumAssured: 600000 }, layers: [] },
-        },
-      },
+    // Every version that has plans also allocates them to groups — v1 is a bare draft with
+    // no plans yet, so it intentionally has none.
+    gradeAllocations: {
+      'v2-d006': { 'age-26-35': 'plan-show-2a', 'age-36-45': 'plan-show-2a', 'age-46-55': 'plan-show-2a' },
+      'v3-d006': { 'age-26-35': 'plan-show-3a', 'age-36-45': 'plan-show-3a', 'age-46-55': 'plan-show-3b' },
+      'v4-d006': { 'age-26-35': 'plan-show-4a', 'age-36-45': 'plan-show-4a', 'age-46-55': 'plan-show-4b' },
+      'v5-d006': { 'age-26-35': 'plan-show-5a', 'age-36-45': 'plan-show-5a', 'age-46-55': 'plan-show-5a' },
     },
+    actuaryPricing: { byVersion: {} },
     fclPolicy: { quoteDefault: FclPattern.NONE, byVersion: {} },
     censusSummary: { totalLives: 50, quality: { trafficLight: CensusQuality.G } } as CensusSummary,
     headcountData: COMMON_HEADCOUNT,
@@ -506,32 +431,257 @@ const EXCL_STD = [{ code: 'SUICIDE_EXCLUSION', label: 'Suicide / Self-Inflicted 
 
 const plans: Record<string, Plan> = {
   // ── rfq-d002 (SENT): 2 plans ──
-  'plan-sent-a': { planId: 'plan-sent-a', rfqId: 'rfq-d002', quoteVersionId: 'v1-d002', planNumber: 'PLN-001', name: 'Staff & Senior — Salary ×2', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 2, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll.', fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 36 } as Plan,
-  'plan-sent-b': { planId: 'plan-sent-b', rfqId: 'rfq-d002', quoteVersionId: 'v1-d002', planNumber: 'PLN-002', name: 'Manager & Director — Salary ×4', productCode: 'GTL-ENHANCED', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 4, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 60, cessationAge: 65, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 5, uwMethod: 'STP', evidencePack: EvidencePack.EOI_STANDARD, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll.', fclInherited: false, fclPatternOverride: FclPattern.BY_GRADE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 14 } as Plan,
+  'plan-sent-a': { planId: 'plan-sent-a', rfqId: 'rfq-d002', quoteVersionId: 'v1-d002', planNumber: 'PLN-001', name: 'Staff & Senior — Salary ×2', variantId: 'VARIANT_1', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 2, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll.', flatFclAmount: 5000000, terminalIllnessBenefit: true, fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', riders: [{ code: 'ADR', label: 'Accidental Death Rider', trigger: 'Accidental death', funding: 'EMPLOYER_PAID', saBasis: SumAssuredBasis.SALARY_MULTIPLE }], benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 36 } as Plan,
+  'plan-sent-b': { planId: 'plan-sent-b', rfqId: 'rfq-d002', quoteVersionId: 'v1-d002', planNumber: 'PLN-002', name: 'Manager & Director — Salary ×4', variantId: 'VARIANT_3', productCode: 'GTL-ENHANCED', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 4, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 60, cessationAge: 65, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 5, uwMethod: 'STP', evidencePack: EvidencePack.EOI_STANDARD, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll.', flatFclAmount: 10000000, terminalIllnessBenefit: true, fclInherited: false, fclPatternOverride: FclPattern.BY_GRADE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', riders: [{ code: 'ADR', label: 'Accidental Death Rider', trigger: 'Accidental death', funding: 'EMPLOYER_PAID', saBasis: SumAssuredBasis.SALARY_MULTIPLE }, { code: 'ADPTD', label: 'Accidental Death & PTD', trigger: 'Accidental death or permanent total disability', funding: 'EMPLOYER_PAID', saBasis: SumAssuredBasis.SALARY_MULTIPLE }, { code: 'CI', label: 'Critical Illness (Accelerated)', trigger: 'Diagnosis of a listed critical illness', funding: 'EMPLOYER_PAID', saBasis: SumAssuredBasis.SALARY_MULTIPLE }], benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 14 } as Plan,
 
   // ── rfq-d003 (ACCEPTED): 2 plans ──
-  'plan-acc-a': { planId: 'plan-acc-a', rfqId: 'rfq-d003', quoteVersionId: 'v1-d003', planNumber: 'PLN-001', name: 'Staff & Senior — Salary ×3', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 3, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll.', fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 36 } as Plan,
-  'plan-acc-b': { planId: 'plan-acc-b', rfqId: 'rfq-d003', quoteVersionId: 'v1-d003', planNumber: 'PLN-002', name: 'Manager & Director — Salary ×5', productCode: 'GTL-ENHANCED', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 5, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 60, cessationAge: 65, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 5, uwMethod: 'STP', evidencePack: EvidencePack.EOI_STANDARD, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll.', fclInherited: false, fclPatternOverride: FclPattern.BY_GRADE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 14 } as Plan,
+  'plan-acc-a': { planId: 'plan-acc-a', rfqId: 'rfq-d003', quoteVersionId: 'v1-d003', planNumber: 'PLN-001', name: 'Staff & Senior — Salary ×3', variantId: 'VARIANT_1', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 3, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll.', flatFclAmount: 5000000, terminalIllnessBenefit: true, fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', riders: [{ code: 'ADR', label: 'Accidental Death Rider', trigger: 'Accidental death', funding: 'EMPLOYER_PAID', saBasis: SumAssuredBasis.SALARY_MULTIPLE }], benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 36 } as Plan,
+  'plan-acc-b': { planId: 'plan-acc-b', rfqId: 'rfq-d003', quoteVersionId: 'v1-d003', planNumber: 'PLN-002', name: 'Manager & Director — Salary ×5', variantId: 'VARIANT_3', productCode: 'GTL-ENHANCED', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 5, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 60, cessationAge: 65, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 5, uwMethod: 'STP', evidencePack: EvidencePack.EOI_STANDARD, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll.', flatFclAmount: 10000000, terminalIllnessBenefit: true, fclInherited: false, fclPatternOverride: FclPattern.BY_GRADE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', riders: [{ code: 'ADR', label: 'Accidental Death Rider', trigger: 'Accidental death', funding: 'EMPLOYER_PAID', saBasis: SumAssuredBasis.SALARY_MULTIPLE }, { code: 'ADPTD', label: 'Accidental Death & PTD', trigger: 'Accidental death or permanent total disability', funding: 'EMPLOYER_PAID', saBasis: SumAssuredBasis.SALARY_MULTIPLE }, { code: 'CI', label: 'Critical Illness (Accelerated)', trigger: 'Diagnosis of a listed critical illness', funding: 'EMPLOYER_PAID', saBasis: SumAssuredBasis.SALARY_MULTIPLE }], benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 14 } as Plan,
 
   // ── rfq-d004 (FINALIZED): 2 plans ──
-  'plan-fin-a': { planId: 'plan-fin-a', rfqId: 'rfq-d004', quoteVersionId: 'v1-d004', planNumber: 'PLN-001', name: 'Staff & Senior — Salary ×2', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 2, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll.', fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 36 } as Plan,
-  'plan-fin-b': { planId: 'plan-fin-b', rfqId: 'rfq-d004', quoteVersionId: 'v1-d004', planNumber: 'PLN-002', name: 'Manager & Director — Salary ×4 (+20%)', productCode: 'GTL-ENHANCED', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 4, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 60, cessationAge: 65, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 5, uwMethod: 'STP', evidencePack: EvidencePack.EOI_STANDARD, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll.', fclInherited: false, fclPatternOverride: FclPattern.BY_GRADE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 14 } as Plan,
+  'plan-fin-a': { planId: 'plan-fin-a', rfqId: 'rfq-d004', quoteVersionId: 'v1-d004', planNumber: 'PLN-001', name: 'Staff & Senior — Salary ×2', variantId: 'VARIANT_1', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 2, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll.', flatFclAmount: 5000000, terminalIllnessBenefit: true, fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', riders: [{ code: 'ADR', label: 'Accidental Death Rider', trigger: 'Accidental death', funding: 'EMPLOYER_PAID', saBasis: SumAssuredBasis.SALARY_MULTIPLE }], benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 36 } as Plan,
+  'plan-fin-b': { planId: 'plan-fin-b', rfqId: 'rfq-d004', quoteVersionId: 'v1-d004', planNumber: 'PLN-002', name: 'Manager & Director — Salary ×4 (+20%)', variantId: 'VARIANT_3', productCode: 'GTL-ENHANCED', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 4, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 60, cessationAge: 65, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 5, uwMethod: 'STP', evidencePack: EvidencePack.EOI_STANDARD, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees on payroll.', flatFclAmount: 10000000, terminalIllnessBenefit: true, fclInherited: false, fclPatternOverride: FclPattern.BY_GRADE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', riders: [{ code: 'ADR', label: 'Accidental Death Rider', trigger: 'Accidental death', funding: 'EMPLOYER_PAID', saBasis: SumAssuredBasis.SALARY_MULTIPLE }, { code: 'ADPTD', label: 'Accidental Death & PTD', trigger: 'Accidental death or permanent total disability', funding: 'EMPLOYER_PAID', saBasis: SumAssuredBasis.SALARY_MULTIPLE }, { code: 'CI', label: 'Critical Illness (Accelerated)', trigger: 'Diagnosis of a listed critical illness', funding: 'EMPLOYER_PAID', saBasis: SumAssuredBasis.SALARY_MULTIPLE }], benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 14 } as Plan,
 
   // ── rfq-d005 (ARCHIVED): 1 plan ──
-  'plan-arch-a': { planId: 'plan-arch-a', rfqId: 'rfq-d005', quoteVersionId: 'v1-d005', planNumber: 'PLN-001', name: 'All Members — Flat ₹10L', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.FLAT, flatSi: 1000000, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All employees.', fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 50 } as Plan,
+  'plan-arch-a': { planId: 'plan-arch-a', rfqId: 'rfq-d005', quoteVersionId: 'v1-d005', planNumber: 'PLN-001', name: 'All Members — Flat ₹10L', variantId: 'VARIANT_1', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.FLAT, flatSi: 1000000, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All employees.', flatFclAmount: 5000000, terminalIllnessBenefit: true, fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', riders: [{ code: 'ADR', label: 'Accidental Death Rider', trigger: 'Accidental death', funding: 'EMPLOYER_PAID', saBasis: SumAssuredBasis.FLAT }], benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 50 } as Plan,
 
   // ── rfq-d006 SHOWCASE: plans per version ──
-  'plan-show-2a': { planId: 'plan-show-2a', rfqId: 'rfq-d006', quoteVersionId: 'v2-d006', planNumber: 'PLN-001', name: 'All Members — Salary ×2', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 2, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees.', fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 50 } as Plan,
-  'plan-show-3a': { planId: 'plan-show-3a', rfqId: 'rfq-d006', quoteVersionId: 'v3-d006', planNumber: 'PLN-001', name: 'Staff & Senior — Salary ×3', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 3, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees.', fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 36 } as Plan,
-  'plan-show-3b': { planId: 'plan-show-3b', rfqId: 'rfq-d006', quoteVersionId: 'v3-d006', planNumber: 'PLN-002', name: 'Manager & Director — Salary ×5', productCode: 'GTL-ENHANCED', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 5, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 60, cessationAge: 65, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 5, uwMethod: 'STP', evidencePack: EvidencePack.EOI_STANDARD, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees.', fclInherited: false, fclPatternOverride: FclPattern.BY_GRADE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 14 } as Plan,
-  'plan-show-4a': { planId: 'plan-show-4a', rfqId: 'rfq-d006', quoteVersionId: 'v4-d006', planNumber: 'PLN-001', name: 'Staff & Senior — Salary ×3', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 3, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees.', fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 36 } as Plan,
-  'plan-show-4b': { planId: 'plan-show-4b', rfqId: 'rfq-d006', quoteVersionId: 'v4-d006', planNumber: 'PLN-002', name: 'Manager & Director — Salary ×5', productCode: 'GTL-ENHANCED', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 5, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 60, cessationAge: 65, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 5, uwMethod: 'STP', evidencePack: EvidencePack.EOI_STANDARD, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees.', fclInherited: false, fclPatternOverride: FclPattern.BY_GRADE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 14 } as Plan,
-  'plan-show-5a': { planId: 'plan-show-5a', rfqId: 'rfq-d006', quoteVersionId: 'v5-d006', planNumber: 'PLN-001', name: 'All Members — Flat ₹10L', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.FLAT, flatSi: 1000000, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All employees.', fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 50 } as Plan,
+  'plan-show-2a': { planId: 'plan-show-2a', rfqId: 'rfq-d006', quoteVersionId: 'v2-d006', planNumber: 'PLN-001', name: 'All Members — Salary ×2', variantId: 'VARIANT_1', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 2, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees.', flatFclAmount: 5000000, terminalIllnessBenefit: true, fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', riders: [{ code: 'ADR', label: 'Accidental Death Rider', trigger: 'Accidental death', funding: 'EMPLOYER_PAID', saBasis: SumAssuredBasis.SALARY_MULTIPLE }], benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 50 } as Plan,
+  'plan-show-3a': { planId: 'plan-show-3a', rfqId: 'rfq-d006', quoteVersionId: 'v3-d006', planNumber: 'PLN-001', name: 'Staff & Senior — Salary ×3', variantId: 'VARIANT_1', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 3, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees.', flatFclAmount: 5000000, terminalIllnessBenefit: true, fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', riders: [{ code: 'ADR', label: 'Accidental Death Rider', trigger: 'Accidental death', funding: 'EMPLOYER_PAID', saBasis: SumAssuredBasis.SALARY_MULTIPLE }], benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 36 } as Plan,
+  'plan-show-3b': { planId: 'plan-show-3b', rfqId: 'rfq-d006', quoteVersionId: 'v3-d006', planNumber: 'PLN-002', name: 'Manager & Director — Salary ×5', variantId: 'VARIANT_3', productCode: 'GTL-ENHANCED', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 5, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 60, cessationAge: 65, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 5, uwMethod: 'STP', evidencePack: EvidencePack.EOI_STANDARD, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees.', flatFclAmount: 10000000, terminalIllnessBenefit: true, fclInherited: false, fclPatternOverride: FclPattern.BY_GRADE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', riders: [{ code: 'ADR', label: 'Accidental Death Rider', trigger: 'Accidental death', funding: 'EMPLOYER_PAID', saBasis: SumAssuredBasis.SALARY_MULTIPLE }, { code: 'ADPTD', label: 'Accidental Death & PTD', trigger: 'Accidental death or permanent total disability', funding: 'EMPLOYER_PAID', saBasis: SumAssuredBasis.SALARY_MULTIPLE }, { code: 'CI', label: 'Critical Illness (Accelerated)', trigger: 'Diagnosis of a listed critical illness', funding: 'EMPLOYER_PAID', saBasis: SumAssuredBasis.SALARY_MULTIPLE }], benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 14 } as Plan,
+  'plan-show-4a': { planId: 'plan-show-4a', rfqId: 'rfq-d006', quoteVersionId: 'v4-d006', planNumber: 'PLN-001', name: 'Staff & Senior — Salary ×3', variantId: 'VARIANT_1', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 3, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees.', flatFclAmount: 5000000, terminalIllnessBenefit: true, fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', riders: [{ code: 'ADR', label: 'Accidental Death Rider', trigger: 'Accidental death', funding: 'EMPLOYER_PAID', saBasis: SumAssuredBasis.SALARY_MULTIPLE }], benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 36 } as Plan,
+  'plan-show-4b': { planId: 'plan-show-4b', rfqId: 'rfq-d006', quoteVersionId: 'v4-d006', planNumber: 'PLN-002', name: 'Manager & Director — Salary ×5', variantId: 'VARIANT_3', productCode: 'GTL-ENHANCED', sumAssuredBasis: SumAssuredBasis.SALARY_MULTIPLE, salaryMultiple: 5, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 60, cessationAge: 65, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 5, uwMethod: 'STP', evidencePack: EvidencePack.EOI_STANDARD, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All confirmed employees.', flatFclAmount: 10000000, terminalIllnessBenefit: true, fclInherited: false, fclPatternOverride: FclPattern.BY_GRADE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', riders: [{ code: 'ADR', label: 'Accidental Death Rider', trigger: 'Accidental death', funding: 'EMPLOYER_PAID', saBasis: SumAssuredBasis.SALARY_MULTIPLE }, { code: 'ADPTD', label: 'Accidental Death & PTD', trigger: 'Accidental death or permanent total disability', funding: 'EMPLOYER_PAID', saBasis: SumAssuredBasis.SALARY_MULTIPLE }, { code: 'CI', label: 'Critical Illness (Accelerated)', trigger: 'Diagnosis of a listed critical illness', funding: 'EMPLOYER_PAID', saBasis: SumAssuredBasis.SALARY_MULTIPLE }], benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 14 } as Plan,
+  'plan-show-5a': { planId: 'plan-show-5a', rfqId: 'rfq-d006', quoteVersionId: 'v5-d006', planNumber: 'PLN-001', name: 'All Members — Flat ₹10L', variantId: 'VARIANT_1', productCode: 'GTL-BASE', sumAssuredBasis: SumAssuredBasis.FLAT, flatSi: 1000000, coverPattern: CoverPattern.LEVEL, minEntryAge: 18, maxEntryAge: 65, cessationAge: 70, livesCovered: LivesCovered.MEMBER_ONLY, minGroupSize: 10, uwMethod: 'STP', evidencePack: EvidencePack.WITHIN_FCL_MINIMAL, rateCardRef: 'RC-GTL-2026-V1', allowedEmploymentTypes: ['FULL_TIME'], eligibilityCriteria: 'All employees.', flatFclAmount: 5000000, terminalIllnessBenefit: true, fclInherited: true, fclPatternOverride: FclPattern.NONE, reinsuranceTreatyOverride: 'RI-GTL-2026-V1', riders: [{ code: 'ADR', label: 'Accidental Death Rider', trigger: 'Accidental death', funding: 'EMPLOYER_PAID', saBasis: SumAssuredBasis.FLAT }], benefits: ['DEATH_BENEFIT', 'NATURAL_DEATH', 'ACCIDENTAL_DEATH'], excludedClauses: EXCL_STD, handoffStatus: PlanHandoffStatus.PRICED, completeness: 100, lives: 50 } as Plan,
 };
 
 function plansForRfq(rfqId: string): Plan[] {
   return Object.values(plans).filter((p) => p.rfqId === rfqId);
 }
+
+// ─── Pricing (derived, never hand-written) ────────────────────────────────────
+//
+// Every priced version is generated from the one canonical formula
+//   premium = (Avg SI × Lives × blended rate ‰) / 1000
+// so the seed can never disagree with what the UI computes. Hand-written premiums drifted
+// from any rate that could produce them (the old figures implied ~9‰ against cards rated
+// near 1‰), which is why they are derived here instead.
+//
+// Only versions listed in RATE_ALLOCATIONS carry pricing — a draft that has not been sent
+// for rating stays unpriced on purpose, so the UI shows the empty state for that stage.
+
+/**
+ * Blended rate (‰) per version, as an allocated rate card would carry.
+ *
+ * Discount is deliberately not baked in: it is a negotiation action the user applies in the
+ * Negotiation tab, which starts every version at 0%. Seeding a discount here would make the
+ * quotes list quote a different premium from every other screen.
+ */
+const RATE_ALLOCATIONS: Record<string, { permille: number; discountPct: number; pricedAt: string }> = {
+  'v1-d002': { permille: 0.985, discountPct: 0, pricedAt: '2026-07-15T08:00:00Z' },
+  'v1-d003': { permille: 1.020, discountPct: 0, pricedAt: '2026-07-02T08:00:00Z' },
+  'v1-d004': { permille: 0.960, discountPct: 0, pricedAt: '2026-06-10T08:00:00Z' },
+  'v1-d005': { permille: 1.140, discountPct: 0, pricedAt: '2026-05-20T08:00:00Z' },
+  // rfq-d006 showcase — the rate tightens as the deal progresses through the stages.
+  'v2-d006': { permille: 1.045, discountPct: 0, pricedAt: '2026-06-24T08:00:00Z' },
+  'v3-d006': { permille: 0.990, discountPct: 0, pricedAt: '2026-06-26T08:00:00Z' },
+  'v4-d006': { permille: 0.935, discountPct: 0, pricedAt: '2026-06-27T08:00:00Z' },
+  'v5-d006': { permille: 1.180, discountPct: 0, pricedAt: '2026-06-28T08:00:00Z' },
+};
+
+/** Per-plan nudge off the version rate, so plans on richer covers rate slightly higher. */
+const PLAN_RATE_LOADING: Record<string, number> = {
+  'plan-sent-b': 0.06, 'plan-acc-b': 0.07, 'plan-fin-b': 0.08,
+  'plan-show-3b': 0.07, 'plan-show-4b': 0.07,
+};
+
+/** Lives-weighted average salary across the headcount declaration. */
+const BLENDED_AVG_SALARY = (() => {
+  const rows = COMMON_HEADCOUNT.grades;
+  const lives = rows.reduce((s, g) => s + g.lives, 0);
+  const pay = rows.reduce((s, g) => s + g.lives * g.avgSalary, 0);
+  return lives > 0 ? pay / lives : 0;
+})();
+
+/** The Avg SI a plan actually rates on — mirrors resolveAvgSI in @/lib/pricing/premium. */
+function ratedAvgSIFor(plan: Plan, avgSalary = BLENDED_AVG_SALARY): number {
+  if (plan.sumAssuredBasis === SumAssuredBasis.FLAT && plan.flatSi) return plan.flatSi;
+  if (plan.sumAssuredBasis === SumAssuredBasis.SALARY_MULTIPLE && plan.salaryMultiple) {
+    return Math.round(avgSalary * plan.salaryMultiple);
+  }
+  return Math.round(avgSalary * 3);
+}
+
+function ageOf(dob: string): number {
+  return Math.floor((Date.now() - new Date(dob).getTime()) / (365.25 * 24 * 60 * 60 * 1000));
+}
+
+function bandHas(age: number, band: string): boolean {
+  const plus = band.match(/^(\d+)\+$/);
+  if (plus) return age >= parseInt(plus[1]);
+  const range = band.match(/^(\d+)\s*[-–]\s*(\d+)$/);
+  return !!range && age >= parseInt(range[1]) && age <= parseInt(range[2]);
+}
+
+/**
+ * Split a version's lives the way its group→plan allocation says, so the seeded run equals
+ * what the UI computes from the same allocation. Mirrors resolveVersionGroups in the
+ * version-detail store.
+ */
+function allocatedGroups(rfqId: string, alloc: Record<string, string>) {
+  const rows = stampMembers(rfqId);
+  return Object.entries(alloc).map(([key, planId]) => {
+    const band = key.startsWith('age-') ? key.slice(4) : null;
+    const grade = key.startsWith('grade-') ? key.slice(6) : null;
+    const inGroup = key === 'all'
+      ? rows
+      : band
+        ? rows.filter((m) => bandHas(ageOf(m.dateOfBirth), band))
+        : rows.filter((m) => m.grade === (grade ?? key));
+    const lives = inGroup.length;
+    return {
+      planId,
+      lives,
+      avgSalary: lives > 0 ? inGroup.reduce((s, m) => s + (m.salary ?? 0), 0) / lives : BLENDED_AVG_SALARY,
+    };
+  }).filter((g) => g.lives > 0);
+}
+
+const GST_PCT = 18;
+
+function rateCardFor(
+  plan: Plan,
+  permille: number,
+  pricedAt: string,
+  input: { lives: number; totalSI: number },
+): RateCardResult {
+  const { lives, totalSI } = input;
+  const avgSI = lives > 0 ? Math.round(totalSI / lives) : ratedAvgSIFor(plan);
+  const premium = (totalSI * permille) / 1000;
+  return {
+    roundId: `RND-${plan.quoteVersionId}-${plan.planId}`,
+    pricedAt,
+    isLiveRun: true,
+    card: {
+      ref: plan.rateCardRef ?? 'RC-GTL-2026-V1',
+      insurer: 'Anaira Life',
+      productUIN: 'ANL-GTL-2026-001',
+      filingYear: '2026',
+      version: 'V1',
+      effectiveFrom: '2026-04-01',
+      effectiveTo: '2027-03-31',
+      rateBasis: 'PER_MILLE_SA',
+      isAllocated: true,
+      grossUpFactor: 1.0,
+      gstPct: GST_PCT,
+      mphBlendedPermille: permille,
+      allocatedAt: pricedAt,
+    },
+    perPlan: {
+      technicalPremium: premium,
+      breakEvenFloor: premium * 0.8,
+      negotiatedPremium: premium,
+      modelFactor: 0.9,
+      feasibility: 'FEASIBLE',
+      finalInclGST: premium * (1 + GST_PCT / 100),
+      perLife: lives > 0 ? premium / lives : 0,
+      lives,
+    },
+    waterfall: [],
+    waterfallPickers: { ageBand: '31–40', gender: 'Male', hazardClass: 'Class I', sumAssured: avgSI },
+  };
+}
+
+/** Build actuaryPricing for one RFQ from its plans and the rate allocations above. */
+function buildPricingFor(rfqId: string): void {
+  const rfq = rfqs[rfqId];
+  if (!rfq) return;
+  const byVersion: Record<string, PriceRun> = {};
+  const rateCards: Record<string, Record<string, RateCardResult>> = {};
+
+  for (const version of rfq.quoteVersions ?? []) {
+    const alloc = RATE_ALLOCATIONS[version.id];
+    if (!alloc) continue;
+    const vPlans = plansForRfq(rfqId).filter((p) => p.quoteVersionId === version.id);
+    if (vPlans.length === 0) continue;
+
+    // Rate each allocated group at its own lives and Avg SI, then roll up per plan.
+    const groupAlloc = rfq.gradeAllocations?.[version.id] ?? {};
+    const groups = allocatedGroups(rfqId, groupAlloc);
+    const perPlanInputs = new Map<string, { lives: number; totalSI: number }>();
+    for (const g of groups) {
+      const plan = vPlans.find((p) => p.planId === g.planId);
+      if (!plan) continue;
+      const avgSI = ratedAvgSIFor(plan, g.avgSalary);
+      const prev = perPlanInputs.get(plan.planId) ?? { lives: 0, totalSI: 0 };
+      perPlanInputs.set(plan.planId, { lives: prev.lives + g.lives, totalSI: prev.totalSI + avgSI * g.lives });
+    }
+
+    const cards: Record<string, RateCardResult> = {};
+    const byPlan: Record<string, PlanPriceResult> = {};
+    const byPlanRich: Record<string, PerPlanRichResult> = {};
+    let technical = 0;
+    let lives = 0;
+
+    for (const plan of vPlans) {
+      const permille = round3(alloc.permille + (PLAN_RATE_LOADING[plan.planId] ?? 0));
+      // Fall back to the plan's own headcount when the allocation says nothing about it.
+      const input = perPlanInputs.get(plan.planId)
+        ?? { lives: plan.lives ?? 0, totalSI: ratedAvgSIFor(plan) * (plan.lives ?? 0) };
+      const card = rateCardFor(plan, permille, alloc.pricedAt, input);
+      cards[plan.planId] = card;
+
+      const planLives = input.lives;
+      const premium = card.perPlan.technicalPremium;
+      const negotiated = premium * (1 - alloc.discountPct / 100);
+      technical += premium;
+      lives += planLives;
+
+      byPlan[plan.planId] = {
+        planId: plan.planId,
+        premium: negotiated,
+        lives: planLives,
+        effectiveDiscountPct: alloc.discountPct,
+      };
+      byPlanRich[plan.planId] = {
+        technicalPremium: premium,
+        breakEvenFloor: premium * 0.8,
+        negotiatedPremium: negotiated,
+        modelFactor: 0.9,
+        feasibility: 'FEASIBLE',
+        finalInclGST: negotiated * (1 + GST_PCT / 100),
+        actuaryPremium: negotiated,
+        lives: planLives,
+      };
+    }
+
+    const negotiatedTotal = technical * (1 - alloc.discountPct / 100);
+    byVersion[version.id] = {
+      technicalPremium: technical,
+      breakEvenFloor: technical * 0.8,
+      negotiatedPremium: negotiatedTotal,
+      modelFactor: 0.9,
+      feasible: true,
+      finalPremiumInclGst: negotiatedTotal * (1 + GST_PCT / 100),
+      perLifePremium: lives > 0 ? negotiatedTotal / lives : 0,
+      lives,
+      pricedAt: alloc.pricedAt,
+      isLiveRun: true,
+      breakEvenFactor: 0.8,
+      byPlan,
+      byPlanRich,
+      waterfall: { pickers: { ageBand: '31–40', gender: 'Male', hazardClass: 'Class I', sumAssured: 500000 }, layers: [] },
+    };
+    rateCards[version.id] = cards;
+  }
+
+  rfq.actuaryPricing = { byVersion, rateCards };
+}
+
+function round3(n: number): number {
+  return Math.round(n * 1000) / 1000;
+}
+
+Object.keys(rfqs).forEach(buildPricingFor);
 
 // ─── Handoff tasks ────────────────────────────────────────────────────────────
 
@@ -551,6 +701,47 @@ const subsidiaries: Record<string, Subsidiary[]> = {};
 
 function subsForRfq(rfqId: string): Subsidiary[] {
   return subsidiaries[rfqId] ?? [];
+}
+
+// ─── Locations ────────────────────────────────────────────────────────────────
+// Captured separately from subsidiaries. Seeded to match how far each demo quote
+// has progressed: nothing on a just-created RFQ, filled in once it has been priced.
+
+const locations: Record<string, QuoteLocation[]> = {
+  // rfq-d001 — DATA_PENDING, nothing captured yet.
+  'rfq-d001': [],
+  // rfq-d002 — quote generated and sent to client.
+  'rfq-d002': [
+    { locationId: 'loc-d002-1', city: 'Mumbai', state: 'Maharashtra' },
+    { locationId: 'loc-d002-2', city: 'Pune', state: 'Maharashtra' },
+  ],
+  // rfq-d003 — client accepted the terms.
+  'rfq-d003': [
+    { locationId: 'loc-d003-1', city: 'Delhi NCR', state: 'Delhi' },
+    { locationId: 'loc-d003-2', city: 'Chennai', state: 'Tamil Nadu' },
+    { locationId: 'loc-d003-3', city: 'Bengaluru', state: 'Karnataka' },
+  ],
+  // rfq-d004 — finalized/frozen, ready for issuance.
+  'rfq-d004': [
+    { locationId: 'loc-d004-1', city: 'Surat', state: 'Gujarat' },
+    { locationId: 'loc-d004-2', city: 'Ahmedabad', state: 'Gujarat' },
+    { locationId: 'loc-d004-3', city: 'Rajkot', state: 'Gujarat' },
+  ],
+  // rfq-d005 — archived.
+  'rfq-d005': [
+    { locationId: 'loc-d005-1', city: 'Kolkata', state: 'West Bengal' },
+    { locationId: 'loc-d005-2', city: 'Bhubaneswar', state: 'Odisha' },
+  ],
+  // rfq-d006 — showcase RFQ; mphProfile declares 3 zones, so seed 3 cities.
+  'rfq-d006': [
+    { locationId: 'loc-d006-1', city: 'Bengaluru', state: 'Karnataka' },
+    { locationId: 'loc-d006-2', city: 'Hyderabad', state: 'Telangana' },
+    { locationId: 'loc-d006-3', city: 'Pune', state: 'Maharashtra' },
+  ],
+};
+
+function locationsForRfq(rfqId: string): QuoteLocation[] {
+  return locations[rfqId] ?? [];
 }
 
 // ─── Deviations ───────────────────────────────────────────────────────────────
@@ -580,6 +771,7 @@ function buildBundle(rfqId: string): RfqBundle {
     plans: plansForRfq(rfqId),
     members: membersForRfq(rfqId),
     subsidiaries: subsForRfq(rfqId),
+    locations: locationsForRfq(rfqId),
     documents: docsForRfq(rfqId),
     claimsExperience: claimsExp[rfqId],
     deviations: deviations[rfqId] ?? [],
@@ -959,6 +1151,7 @@ export const handlers = [
     for (const key of Object.keys(handoffs)) delete handoffs[key];
     for (const key of Object.keys(deviations)) delete deviations[key];
     for (const key of Object.keys(subsidiaries)) delete subsidiaries[key];
+    for (const key of Object.keys(locations)) delete locations[key];
     for (const key of Object.keys(members)) delete members[key];
     for (const key of Object.keys(claimsExp)) delete claimsExp[key];
     return HttpResponse.json({ reset: true });

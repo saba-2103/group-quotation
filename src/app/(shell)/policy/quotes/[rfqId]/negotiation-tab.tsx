@@ -58,7 +58,15 @@ interface PlanPricingRow {
 const PLAN_DISCOUNT_CAPS = [8, 15, 9, 12, 7, 10, 14, 6];
 
 /** Rate card cell for expanded plan view */
-import { getVersionCache } from './version-detail-store';
+import { blendedGroupAverages, getVersionCache, resolveVersionGroups, useVersionCacheSync } from './version-detail-store';
+import {
+  DEFAULT_BLENDED_PERMILLE,
+  pctFromPermille,
+  priceVersion,
+  pricePlans,
+  rowsByPlan,
+  type PricedPlanRow,
+} from '@/lib/pricing/premium';
 
 interface RateCardCell {
   group: string;
@@ -172,15 +180,24 @@ const ROUND_STATUS_META: Record<ActuaryRoundStatus, { label: string; className: 
   rejected: { label: 'Rejected', className: 'bg-rose-50 text-rose-700 border-rose-200' },
 };
 
-function initPlanRows(plans: Plan[]): PlanPricingRow[] {
+/**
+ * Seed the pricing rows from the version's own rated groups and allocated rate cards, so the
+ * quote total here reconciles with the version detail page instead of standing on placeholder
+ * constants. `priced` carries one entry per plan (groups already rolled up).
+ */
+function initPlanRows(plans: Plan[], priced: PricedPlanRow[]): PlanPricingRow[] {
   if (plans.length === 0) return [];
-  return plans.map((p, i) => ({
+  const byPlan = new Map(priced.map((r) => [r.planId, r]));
+  return plans.map((p, i) => {
+    const row = byPlan.get(p.planId);
+    return {
     planId: p.planId,
     name: p.name,
     rateCardRef: p.rateCardRef ? `R${i + 1} \u00b7 ${p.rateCardRef}` : `R${i + 1} \u00b7 rate-card ref`,
-    heads: p.lives ?? (500 * (i + 1)),
-    avgSI: 1_000_000,
-    baseRatePct: 0.0953,
+    heads: row?.lives ?? p.lives ?? 0,
+    avgSI: Math.round(row?.avgSI ?? 0),
+    // This table works in percent; the canonical rate is a permille.
+    baseRatePct: pctFromPermille(row?.blendedPermille ?? DEFAULT_BLENDED_PERMILLE),
     discountPct: 0,
     discountCap: PLAN_DISCOUNT_CAPS[i % PLAN_DISCOUNT_CAPS.length],
     strategy: 'UNIFORM' as Strategy,
@@ -189,7 +206,8 @@ function initPlanRows(plans: Plan[]): PlanPricingRow[] {
     applied: false,
     markedForReview: false,
     sentToActuary: false,
-  }));
+    };
+  });
 }
 
 function inr(n: number): string {
@@ -237,6 +255,8 @@ function setNegCache(rfqId: string, patch: Partial<NegCache>) {
 
 export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { rfqId: string; versionId: string }) {
   const { bundle, updateBundle } = useRfqBundle();
+  // Group edits made on a version detail page must move the quote total here live.
+  useVersionCacheSync();
   const cached = getNegCache(rfqId);
   const [activeVersionId, setActiveVersionId] = React.useState(cached?.activeVersionId ?? initialVersionId);
   const [sendNote, setSendNote] = React.useState('');
@@ -278,7 +298,32 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
 
   // ── Plan pricing derived values ──
 
-  const planRows = planRowsByVersion[activeVersionId] ?? initPlanRows(activePlans);
+  // Rate the active version the same way the version detail page does: its own member groups
+  // (or the headcount declaration), each at its own Avg SI, against the allocated rate cards.
+  const activeRateCards = bundle.actuaryPricing?.rateCards?.[activeVersionId] ?? null;
+  const activeAlloc: Record<string, string> = bundle.gradeAllocations?.[activeVersionId] ?? {};
+  const activeGroups = resolveVersionGroups(rfqId, activeVersionId, {
+    members: bundle.members,
+    grades: bundle.headcountData?.grades,
+    totalLives: bundle.headcountData?.totalLives ?? bundle.censusSummary?.totalLives,
+    allocationKeys: Object.keys(activeAlloc),
+  }).map((g) => {
+    const planId = activeAlloc[g.key];
+    // With no explicit allocation a single-plan version still rates against that plan,
+    // otherwise the quote total would read zero for a version that clearly has a price.
+    const plan = planId
+      ? (activePlans.find((p) => p.planId === planId) ?? null)
+      : (activePlans.length === 1 ? activePlans[0] : null);
+    return { ...g, plan };
+  });
+  const allocated = priceVersion(activeGroups, activeRateCards);
+  // No group carried a plan — the version's allocation was written against a different
+  // grouping mode, or nobody has opened it yet. Rate the plans on their own headcount.
+  const pricedRows = allocated.rows.length > 0
+    ? rowsByPlan(allocated.rows)
+    : pricePlans(activePlans, blendedGroupAverages(activeGroups), activeRateCards).rows;
+
+  const planRows = planRowsByVersion[activeVersionId] ?? initPlanRows(activePlans, pricedRows);
   const targetPremium = targetByVersion[activeVersionId] ?? null;
   const totalBase = planRows.reduce((s, r) => s + r.heads * r.avgSI * r.baseRatePct / 100, 0);
   const totalDiscounted = planRows.reduce((s, r) => s + (r.heads * r.avgSI * r.baseRatePct / 100) * (1 - r.discountPct / 100), 0);
@@ -310,7 +355,7 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
 
   function setPlanRowsForVersion(rows: PlanPricingRow[] | ((prev: PlanPricingRow[]) => PlanPricingRow[])) {
     setPlanRowsByVersion(prev => {
-      const current = prev[activeVersionId] ?? initPlanRows(activePlans);
+      const current = prev[activeVersionId] ?? initPlanRows(activePlans, pricedRows);
       const next = typeof rows === 'function' ? rows(current) : rows;
       return { ...prev, [activeVersionId]: next };
     });
@@ -351,12 +396,12 @@ export function NegotiationTabContent({ rfqId, versionId: initialVersionId }: { 
   }
 
   function handleResetPricing() {
-    setPlanRowsByVersion(prev => ({ ...prev, [activeVersionId]: initPlanRows(activePlans) }));
+    setPlanRowsByVersion(prev => ({ ...prev, [activeVersionId]: initPlanRows(activePlans, pricedRows) }));
     setTargetByVersion(prev => ({ ...prev, [activeVersionId]: null }));
   }
 
   function handleResetPlanRow(index: number) {
-    const fresh = initPlanRows(activePlans)[index];
+    const fresh = initPlanRows(activePlans, pricedRows)[index];
     if (fresh) setPlanRowsForVersion(prev => prev.map((r, i) => i === index ? fresh : r));
   }
 

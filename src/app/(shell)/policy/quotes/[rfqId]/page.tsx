@@ -121,6 +121,7 @@ import {
   SchemeType,
   IntermediaryType,
   SumAssuredBasis,
+  DeviationApprovalStage,
   CoverPattern,
   TermBasis,
   RiskTermClassification,
@@ -128,7 +129,9 @@ import {
   SchemeUsage,
   PricingBasis,
 } from '@/lib/types';
-import type { QuoteVersion, RfqBundle, Document, Subsidiary, MphProfile, MphAppetite, PriorPolicy, GradeRow } from '@/lib/types';
+import type { QuoteVersion, RfqBundle, Document, Subsidiary, QuoteLocation, MphProfile, MphAppetite, PriorPolicy, GradeRow } from '@/lib/types';
+import { INDIAN_CITIES, searchCities } from '@/lib/data/indian-cities';
+import { GTL_PRODUCTS } from '@/lib/data/gtl-products';
 import { DocumentType, DocumentStatus } from '@/lib/types';
 import { createSubsidiary, updateSubsidiary, deleteSubsidiary, updateRfq, updateHeadcount, updateCensusSummary, bulkImportMembers, createQuoteVersion, createPlan } from '@/lib/api/quotation-client';
 import type { Milestone } from '@/lib/computations';
@@ -736,8 +739,24 @@ function fmtINR(n: number) {
 // ─── Member Groups Tab (M2P) ─────────────────────────────────────────────────
 
 import { M2PRow, getM2PRows, setM2PRows, useM2PRows } from './m2p-store';
-import { getVersionCache, resolveVersionMeta } from './version-detail-store';
+import { ColumnMappingPanel } from '@/components/census/ColumnMappingPanel';
+import { VirtualizedRoster, validateInlineRepairValue } from '@/components/census/roster';
+import type { CensusMember } from '@/components/census/roster';
+import {
+  blendedGroupAverages,
+  getVersionCache,
+  resolveVersionMeta,
+  resolveVersionCensus,
+  resolveVersionGroups,
+  useVersionCacheSync,
+} from './version-detail-store';
+import {
+  priceVersion,
+  pricePlans,
+  type VersionPricing,
+} from '@/lib/pricing/premium';
 import { duplicateVersion, deleteVersion } from './version-actions';
+import { setActiveVersionInSession, setVersionStatusInSession } from '@/lib/version-session-store';
 
 const DEFAULT_AGE_BANDS = ['18–30', '31–40', '41–50', '51–60', '61–65'];
 const GENDER_OPTIONS = ['Any', 'Male', 'Female'];
@@ -747,20 +766,18 @@ function MemberGroupsTab() {
   const rfqId = bundle.rfqId;
   const rows = useM2PRows(rfqId);
 
-  // Derive available locations from MPH (party registry) + subsidiaries
+  // Derive available locations from the quote's own location list, falling back
+  // to the MPH's registered city when nothing has been captured in Quote Setup yet.
   const locations: string[] = React.useMemo(() => {
     const locs = new Set<string>();
-    // MPH location from party registry
-    const party = QUOTE_PARTY_REGISTRY.find(p => p.companyName === bundle.employerName);
-    if (party?.city) locs.add(party.city);
-    // Subsidiary locations
-    for (const sub of bundle.subsidiaries ?? []) {
-      if (sub.locationMapping) locs.add(sub.locationMapping);
-      else if (sub.name) locs.add(sub.name);
+    for (const loc of bundle.locations ?? []) locs.add(loc.city);
+    if (locs.size === 0) {
+      const party = QUOTE_PARTY_REGISTRY.find(p => p.companyName === bundle.employerName);
+      if (party?.city) locs.add(party.city);
     }
     if (locs.size === 0) return ['All locations'];
     return ['All locations', ...Array.from(locs)];
-  }, [bundle.employerName, bundle.subsidiaries]);
+  }, [bundle.employerName, bundle.locations]);
 
   const totalLives = bundle.headcountData?.totalLives ?? bundle.censusSummary?.totalLives ?? 0;
 
@@ -1088,9 +1105,10 @@ function buildQuoteSnapshot(args: {
       ? { fileName: `${rfqId}-census.csv`, rowCount: members.length, uploadedAt: handoffAt, uploadedBy: bundle.salesOwner?.name ?? 'Quote handoff' }
       : undefined,
     subsidiaries: (bundle.subsidiaries ?? []).map((s) => ({
-      name: s.name, code: s.code, location: s.locationMapping,
+      name: s.name, code: s.code,
       billingSplit: s.billingSplitRule,
     })),
+    locations: (bundle.locations ?? []).map((l) => ({ city: l.city, state: l.state })),
   };
 }
 
@@ -1460,6 +1478,9 @@ function VersionOverviewCard({
             disabled={isFrozen}
             onValueChange={(val) => {
               if (!bundle) return;
+              // Recorded in the session overlay as well — bundle state alone is refetched
+              // away on the next navigation.
+              setVersionStatusInSession(rfqId, version.id, val as VersionStatus);
               updateBundle({
                 quoteVersions: bundle.quoteVersions.map((v) =>
                   v.id === version.id ? { ...v, status: val as VersionStatus } : v
@@ -2509,12 +2530,6 @@ function QuoteSetupMphSection({ rfqId: _rfqId, employerName: _employerName }: { 
 
 // ─── QuoteCensusRevamp ────────────────────────────────────────────────────────
 
-const SAMPLE_COLUMNS = ['EmpCode', 'FullName', 'DateOfBirth', 'Sex', 'Band', 'CTC', 'City'];
-const COL_MAP_DEFAULT: Record<string, string> = {
-  'Employee ID': 'EmpCode', 'Name': 'FullName', 'DOB': 'DateOfBirth',
-  'Gender': 'Sex', 'Grade': 'Band', 'Salary': 'CTC',
-  'Sum Assured': '— unmapped —', 'Location': 'City',
-};
 const MOCK_CENSUS_MEMBERS = (() => {
   // 42 members with diversity to trigger STP / NSTP / Review / Repair lanes
   const rows: { empId: string; name: string; age: number; gender: string; grade: string; salary: number; city: string; sa: string; status: string }[] = [];
@@ -2581,6 +2596,47 @@ const CENSUS_ISSUES = [
   { type: 'Invalid salary',        empId: 'TNV0042', name: 'Salary Error',   dob: '22/11/1997', age: '29' },
 ];
 
+/**
+ * The repair queue as roster rows, so the Repair step can use the same lane table as the
+ * proposals census tab. Each issue names the field that needs fixing and why, which is what
+ * drives the inline input's placeholder and its validation.
+ */
+const CENSUS_REPAIR_MEMBERS: CensusMember[] = (() => {
+  const SPEC: Record<string, { field: string; reason: 'MISSING' | 'MALFORMED' | 'OUT_OF_RANGE'; blocks: 'PRICING' | 'CLASSIFICATION' | 'BOTH' }> = {
+    'Invalid DOB':           { field: 'Date of birth', reason: 'MALFORMED',    blocks: 'CLASSIFICATION' },
+    'Age out of 18–65':      { field: 'Date of birth', reason: 'OUT_OF_RANGE', blocks: 'CLASSIFICATION' },
+    'Missing gender':        { field: 'Gender',        reason: 'MISSING',      blocks: 'CLASSIFICATION' },
+    'Duplicate Employee ID': { field: 'Employee ID',   reason: 'MALFORMED',    blocks: 'BOTH'           },
+    'Invalid salary':        { field: 'Annual salary', reason: 'MISSING',      blocks: 'PRICING'        },
+  };
+  return CENSUS_ISSUES.map((issue) => {
+    const spec = SPEC[issue.type];
+    const src = MOCK_CENSUS_MEMBERS.find(m => m.empId === issue.empId);
+    const age = Number(issue.age);
+    // Sum assured follows the quote's 3× salary convention; a zero salary leaves it unknown,
+    // which is exactly what the lane should surface as "missing".
+    const cover = src && src.salary > 0 ? src.salary * 3 : undefined;
+    return {
+      memberRef: issue.empId,
+      name: issue.name,
+      age: Number.isFinite(age) ? age : (undefined as unknown as number),
+      gender: (src?.gender === 'F' ? 'F' : src?.gender === 'M' ? 'M' : 'OTHER') as 'M' | 'F' | 'OTHER',
+      planCode: src?.grade ?? '—',
+      planLabel: src?.grade ?? '—',
+      classification: 'STP' as const,
+      premium: null,
+      route: 'REPAIR' as const,
+      openItemsCount: 1,
+      requestedCover: cover,
+      df_requirementId: `${issue.empId}-${spec.field}`,
+      df_fieldName: spec.field,
+      df_reason: spec.reason,
+      df_blocks: spec.blocks,
+      df_currentValue: spec.field === 'Date of birth' ? issue.dob : '',
+    } as CensusMember & { requestedCover?: number };
+  });
+})();
+
 function QuoteCensusRevamp() {
   const { rfqId } = useParams<{ rfqId: string }>();
   const { bundle, updateBundle } = useRfqBundle();
@@ -2603,17 +2659,104 @@ function QuoteCensusRevamp() {
   React.useEffect(() => { setCensusStatusField(rfqId, 'uploadStep', uploadStep); }, [rfqId, uploadStep]);
   React.useEffect(() => { setCensusStatusField(rfqId, 'uploadPublished', uploadStep === 4); }, [rfqId, uploadStep]);
   const [uploadedFile, setUploadedFile] = React.useState<string | null>(stored.uploadedFile);
-  const [colMap, setColMap] = React.useState<Record<string, string>>(() =>
-    Object.keys(stored.colMap).length > 0 ? stored.colMap : COL_MAP_DEFAULT,
-  );
-  const [excluded, setExcluded] = React.useState(() => new Set<string>(stored.excluded));
+  // Whether the shared column-mapping panel considers every required field mapped and
+  // confirmed — gates the "Continue to Repair" action, mirroring the proposals census flow.
+  const [mappingReady, setMappingReady] = React.useState(false);
+  // Member refs whose issue has been repaired — they drop out of the repair lane.
+  const [repaired, setRepaired] = React.useState(() => new Set<string>(stored.excluded));
   const [search, setSearch] = React.useState(stored.search);
+  const [repairSearch, setRepairSearch] = React.useState('');
+  const [repairBucket, setRepairBucket] = React.useState<'all' | 'missing' | 'malformed' | 'other'>('all');
+  const [inlineRepairEdits, setInlineRepairEdits] = React.useState<Record<string, string>>({});
+  const [inlineRepairErrors, setInlineRepairErrors] = React.useState<Record<string, string>>({});
+  const repairUploadRef = React.useRef<HTMLInputElement>(null);
 
   // Persist all UI fields to module-level store
   React.useEffect(() => { setCensusStatusField(rfqId, 'uploadedFile', uploadedFile); }, [rfqId, uploadedFile]);
-  React.useEffect(() => { setCensusStatusField(rfqId, 'colMap', colMap); }, [rfqId, colMap]);
-  React.useEffect(() => { setCensusStatusField(rfqId, 'excluded', [...excluded]); }, [rfqId, excluded]);
+  React.useEffect(() => { setCensusStatusField(rfqId, 'excluded', [...repaired]); }, [rfqId, repaired]);
   React.useEffect(() => { setCensusStatusField(rfqId, 'search', search); }, [rfqId, search]);
+
+  // ── Repair lane derivation ──
+  const openRepairs = CENSUS_REPAIR_MEMBERS.filter(m => !repaired.has(m.memberRef));
+  const repairCounts = {
+    all: openRepairs.length,
+    missing: openRepairs.filter(m => m.df_reason === 'MISSING').length,
+    malformed: openRepairs.filter(m => m.df_reason === 'MALFORMED').length,
+    other: openRepairs.filter(m => m.df_reason !== 'MISSING' && m.df_reason !== 'MALFORMED').length,
+  };
+  const repairRows = openRepairs
+    .filter(m => repairBucket === 'all'
+      || (repairBucket === 'missing' && m.df_reason === 'MISSING')
+      || (repairBucket === 'malformed' && m.df_reason === 'MALFORMED')
+      || (repairBucket === 'other' && m.df_reason !== 'MISSING' && m.df_reason !== 'MALFORMED'))
+    .filter(m => !repairSearch
+      || m.name.toLowerCase().includes(repairSearch.toLowerCase())
+      || m.memberRef.toLowerCase().includes(repairSearch.toLowerCase()));
+
+  function markRepaired(refs: string[]) {
+    setRepaired(prev => { const next = new Set(prev); refs.forEach(r => next.add(r)); return next; });
+    setInlineRepairEdits(prev => { const next = { ...prev }; refs.forEach(r => { delete next[r]; }); return next; });
+    setInlineRepairErrors(prev => { const next = { ...prev }; refs.forEach(r => { delete next[r]; }); return next; });
+  }
+
+  function applyInlineRepair(member: CensusMember) {
+    const value = (inlineRepairEdits[member.memberRef] ?? '').trim();
+    if (!value) return; // nothing typed yet — don't nag on a passing blur
+    const validation = validateInlineRepairValue(member.df_fieldName, value);
+    if (!validation.ok) {
+      setInlineRepairErrors(prev => ({ ...prev, [member.memberRef]: validation.message }));
+      return;
+    }
+    markRepaired([member.memberRef]);
+  }
+
+  function downloadRepairCsv() {
+    const header = ['member_ref', 'name', 'field', 'reason', 'current_value', 'corrected_value'];
+    const rows = openRepairs.map(m => [
+      m.memberRef, m.name, m.df_fieldName ?? '', m.df_reason ?? '',
+      m.df_currentValue ?? '', inlineRepairEdits[m.memberRef] ?? '',
+    ]);
+    const esc = (v: string) => `"${String(v).replace(/"/g, '""')}"`;
+    const csv = [header, ...rows].map(r => r.map(v => esc(String(v))).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `repair_sheet_${rfqId}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function uploadRepairCsv(file: File) {
+    const text = await file.text();
+    const lines = text.split(/\r?\n/).filter(Boolean);
+    if (lines.length < 2) return;
+    const parseRow = (line: string) => {
+      const out: string[] = [];
+      let cur = ''; let inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQ = !inQ;
+        } else if (ch === ',' && !inQ) { out.push(cur); cur = ''; }
+        else cur += ch;
+      }
+      out.push(cur);
+      return out.map(v => v.trim());
+    };
+    const headers = parseRow(lines[0]).map(h => h.toLowerCase());
+    const refIdx = headers.findIndex(h => h === 'member_ref' || h === 'memberref' || h === 'member id');
+    const valueIdx = headers.findIndex(h => h === 'corrected_value' || h === 'corrected value' || h === 'value' || h === 'fix_value');
+    if (refIdx === -1 || valueIdx === -1) return;
+    const next: Record<string, string> = {};
+    for (let i = 1; i < lines.length; i++) {
+      const cols = parseRow(lines[i]);
+      const ref = cols[refIdx];
+      if (ref && (cols[valueIdx] ?? '')) next[ref] = cols[valueIdx];
+    }
+    setInlineRepairEdits(prev => ({ ...prev, ...next }));
+  }
 
   const filtered =MOCK_CENSUS_MEMBERS.filter(m => !search || [m.empId, m.name, m.grade, m.city].some(v => v.toLowerCase().includes(search.toLowerCase())));
 
@@ -2739,56 +2882,18 @@ function QuoteCensusRevamp() {
             </div>
           )}
 
-          {/* Step 2 */}
+          {/* Step 2 — same column-mapping panel as the proposals census flow: required
+              fields, auto-match/confirm workflow, and per-field format validation. */}
           {uploadStep === 2 && (
             <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-4">
-              <p className="text-sm font-semibold text-foreground">Map columns</p>
-              <div className="grid grid-cols-2 gap-x-8 gap-y-3">
-                {Object.entries(colMap).map(([field, mapped]) => {
-                  const required = ['Employee ID', 'Name', 'DOB', 'Gender'].includes(field);
-                  return (
-                    <div key={field} className="flex items-center gap-2">
-                      <span className="text-xs text-muted-foreground w-28 shrink-0">
-                        {field}{required && <span className="text-destructive ml-0.5">*</span>}
-                      </span>
-                      <Select value={mapped} onValueChange={(val) => setColMap(m => ({ ...m, [field]: val }))}>
-                        <SelectTrigger className="flex-1 h-8 text-sm"><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          {[...SAMPLE_COLUMNS, '— unmapped —'].map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  );
-                })}
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-foreground mb-2">Preview (first 5 rows)</p>
-                <div className="rounded-xl border border-border overflow-hidden">
-                  <table className="w-full">
-                    <thead><tr className="border-b border-border bg-muted/30">
-                      {['Emp ID', 'Name', 'DOB', 'Gender', 'Grade', 'Salary', 'Sum Assured', 'Location'].map(h => (
-                        <th key={h} className={thCls}>{h}</th>
-                      ))}
-                    </tr></thead>
-                    <tbody>
-                      {MOCK_CENSUS_MEMBERS.slice(0, 5).map(m => (
-                        <tr key={m.empId} className="border-b border-border/30 last:border-0 hover:bg-muted/10">
-                          <td className={cn(tdCls, 'font-mono')}>{m.empId}</td>
-                          <td className={tdCls}>{m.name}</td>
-                          <td className={cn(tdCls, 'tabular-nums')}>{`19${80 + (m.age % 10)}-0${(m.age % 9) + 1}-${String(m.age % 28 + 1).padStart(2, '0')}`}</td>
-                          <td className={tdCls}>{m.gender}</td>
-                          <td className={tdCls}>{m.grade}</td>
-                          <td className={cn(tdCls, 'tabular-nums')}>{m.salary.toLocaleString('en-IN')}</td>
-                          <td className={cn(tdCls, 'text-muted-foreground')}>—</td>
-                          <td className={tdCls}>{m.city}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+              <ColumnMappingPanel
+                fileNames={[uploadedFile ?? 'census.csv']}
+                onReadyChange={setMappingReady}
+                onConfirm={() => setUploadStep(3)}
+                onCancel={() => setUploadStep(1)}
+              />
               <div className="flex gap-2">
-                <Button onClick={() => setUploadStep(3)}>Continue to Repair</Button>
+                <Button disabled={!mappingReady} onClick={() => setUploadStep(3)}>Continue to Repair</Button>
                 <Button variant="ghost" onClick={() => setUploadStep(1)}>Back</Button>
               </div>
             </div>
@@ -2797,45 +2902,89 @@ function QuoteCensusRevamp() {
           {/* Step 3 */}
           {uploadStep === 3 && (
             <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-4">
-              <p className="text-sm font-semibold text-foreground">
-                Issues to repair ({CENSUS_ISSUES.filter(i => !excluded.has(i.empId + i.type)).length} rows)
-              </p>
-              {CENSUS_ISSUES.map(issue => {
-                const key = issue.empId + issue.type;
-                const isExcluded = excluded.has(key);
-                return (
-                  <div key={key} className="flex flex-col gap-2">
-                    <div className="flex items-center gap-1.5">
-                      <AlertTriangle className="size-3.5 text-amber-500 shrink-0" />
-                      <span className="text-xs font-semibold text-amber-700">{issue.type} · 1</span>
-                    </div>
-                    <div className={cn('rounded-lg border border-border overflow-hidden', isExcluded && 'opacity-50')}>
-                      <table className="w-full">
-                        <thead><tr className="border-b border-border bg-muted/20">
-                          {['EMP ID', 'NAME', 'DOB', 'AGE', ''].map(h => <th key={h} className={thCls}>{h}</th>)}
-                        </tr></thead>
-                        <tbody>
-                          <tr>
-                            <td className={cn(tdCls, 'font-mono font-semibold')}>{issue.empId}</td>
-                            <td className={tdCls}>{issue.name}</td>
-                            <td className={tdCls}>
-                              <input type="date" placeholder="dd/mm/yyyy"
-                                className="h-7 rounded border border-input bg-background px-2 text-xs focus-visible:outline-none focus-visible:border-ring transition-colors w-32" />
-                            </td>
-                            <td className={cn(tdCls, 'tabular-nums')}>{issue.age}</td>
-                            <td className={tdCls}>
-                              <button type="button" onClick={() => setExcluded(s => { const n = new Set(s); n.has(key) ? n.delete(key) : n.add(key); return n; })}
-                                className="text-xs text-muted-foreground hover:text-destructive transition-colors">
-                                {isExcluded ? 'Restore' : 'Exclude'}
-                              </button>
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                );
-              })}
+              {/* Lane header — same actions as the proposals repair lane */}
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <p className="text-body font-semibold text-foreground">Repair lane</p>
+                  {repairCounts.all === 0 && (
+                    <span className="inline-flex items-center gap-1 text-caption-sm font-semibold text-green-600">
+                      <CheckCircle2 className="size-3.5" /> All clear
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 flex-wrap justify-end">
+                  <Button size="sm" variant="ghost" className="h-8 shrink-0 text-body-sm"
+                    disabled={repairCounts.all === 0}
+                    onClick={() => markRepaired(openRepairs.map(m => m.memberRef))}>
+                    Simulate Repair
+                  </Button>
+                  <Button size="sm" variant="outline" className="h-8 shrink-0 text-body-sm gap-1.5" onClick={downloadRepairCsv}>
+                    <Download className="size-3.5" /> Download repair file
+                  </Button>
+                  <Button size="sm" variant="outline" className="h-8 shrink-0 text-body-sm gap-1.5" onClick={() => repairUploadRef.current?.click()}>
+                    <Upload className="size-3.5" /> Upload repaired file
+                  </Button>
+                </div>
+                <input ref={repairUploadRef} type="file" accept=".csv" className="sr-only"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (f) await uploadRepairCsv(f);
+                    e.target.value = '';
+                  }} />
+              </div>
+
+              {/* Search + issue-type filter */}
+              <div className="flex items-center gap-3">
+                <div className="relative flex-1 min-w-[200px]">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+                  <input type="text" placeholder="Search by member name or ID" value={repairSearch}
+                    onChange={e => setRepairSearch(e.target.value)}
+                    className="h-8 w-full rounded-md border border-input bg-background pl-8 pr-3 text-body-sm focus:outline-none focus:ring-1 focus:ring-ring" />
+                  {repairSearch && (
+                    <button onClick={() => setRepairSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                      <X className="size-3" />
+                    </button>
+                  )}
+                </div>
+                {(() => {
+                  const opts = [
+                    { value: 'all'       as const, label: 'All',                      count: repairCounts.all       },
+                    { value: 'missing'   as const, label: 'Mandatory Fields Missing', count: repairCounts.missing   },
+                    { value: 'malformed' as const, label: 'Wrong Format',             count: repairCounts.malformed },
+                    { value: 'other'     as const, label: 'Other Issues',             count: repairCounts.other     },
+                  ];
+                  const active = opts.find(o => o.value === repairBucket) ?? opts[0];
+                  return (
+                    <Select value={repairBucket} onValueChange={v => setRepairBucket(v as typeof repairBucket)}>
+                      <SelectTrigger className="h-8 w-44 text-body-sm shrink-0">
+                        <SelectValue>{active.label} ({active.count})</SelectValue>
+                      </SelectTrigger>
+                      <SelectContent align="end">
+                        {opts.map(o => <SelectItem key={o.value} value={o.value}>{o.label} ({o.count})</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  );
+                })()}
+              </div>
+
+              <VirtualizedRoster
+                members={repairRows}
+                totalRosterSize={CENSUS_REPAIR_MEMBERS.length}
+                laneFilter="repair"
+                inlineRepairEdits={inlineRepairEdits}
+                inlineRepairErrors={inlineRepairErrors}
+                onInlineRepairEdit={(memberRef, value) => {
+                  setInlineRepairEdits(prev => ({ ...prev, [memberRef]: value }));
+                  setInlineRepairErrors(prev => {
+                    if (!prev[memberRef]) return prev;
+                    const next = { ...prev };
+                    delete next[memberRef];
+                    return next;
+                  });
+                }}
+                onInlineRepairSubmit={applyInlineRepair}
+              />
+
               <div className="flex gap-2">
                 <Button onClick={async () => {
                   setUploadStep(4);
@@ -3024,10 +3173,9 @@ function QuoteSetupPolicySection() {
             <Select value={productName} onValueChange={setProductName}>
               <SelectTrigger className="h-9"><SelectValue placeholder="— select —" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="GTL_MICRO">Bharti AXA Life Group Term Micro Insurance Plan</SelectItem>
-                <SelectItem value="GTL_PMJJBY">Bharti AXA Life Pradhan Mantri Jeevan Jyoti Bima Yojana</SelectItem>
-                <SelectItem value="GTL_STANDARD">Bharti AXA Life Group Term Insurance Plan</SelectItem>
-                <SelectItem value="GTL_EE">Bharti AXA Life Group Term Life Employer-Employee</SelectItem>
+                {GTL_PRODUCTS.map((p) => (
+                  <SelectItem key={p.code} value={p.code}>{p.name}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -3256,7 +3404,8 @@ function QuoteSetupIntermediarySection() {
     const displayName = isLinked ? (linkedInt?.name ?? bundle?.brokerName ?? '') : newIntName;
     const displayImd = isLinked ? (linkedInt?.imdCode ?? '') : newIntImd;
     const ref = isLinked ? (linkedInt?.partyRef ?? '') : intCreatedRef;
-    const canCreate = newIntName.trim().length > 0;
+    // IMD code is mandatory for a new intermediary, so it gates Create too.
+    const canCreate = newIntName.trim().length > 0 && newIntImd.trim().length > 0;
 
     return (
       <div className="rounded-xl border border-border bg-card px-4 py-3.5 flex flex-col gap-3">
@@ -3294,14 +3443,29 @@ function QuoteSetupIntermediarySection() {
           <div className="flex items-center gap-2 px-3 py-2 rounded-md border border-amber-200 bg-amber-50/60">
             <AlertCircle className="size-3.5 text-amber-600 shrink-0" />
             <span className="text-sm font-medium text-amber-800 flex-1">New Intermediary</span>
-            <span className="text-xs text-amber-600">Not in Party — fill details to create</span>
+            <span className="text-xs text-amber-600">Not in Party — name, type and IMD code required</span>
           </div>
         )}
 
-        {/* Type + Name + IMD Code fields */}
+        {/* Name leads — it is what was searched for; type and code follow below. */}
+        <div className="flex flex-col gap-1.5">
+          <label className="text-xs font-medium text-muted-foreground">
+            Intermediary Name {isNewPending && <span className="text-destructive">*</span>}
+          </label>
+          {isNewPending ? (
+            <input type="text" value={newIntName} onChange={e => setNewIntName(e.target.value)}
+              className="h-9 rounded-md border border-input bg-transparent px-3 text-sm focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 transition-[color,box-shadow]" />
+          ) : (
+            <div className="h-9 rounded-md border border-input bg-muted/30 px-3 flex items-center text-sm text-foreground select-all">
+              {displayName}
+            </div>
+          )}
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Intermediary Type</label>
+            <label className="text-xs font-medium text-muted-foreground">
+              Intermediary Type {isNewPending && <span className="text-destructive">*</span>}
+            </label>
             {isNewPending ? (
               <Select value={intType} onValueChange={setIntType}>
                 <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
@@ -3317,7 +3481,7 @@ function QuoteSetupIntermediarySection() {
           </div>
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-medium text-muted-foreground">
-              IMD Code {isNewPending && <span className="font-normal normal-case text-muted-foreground/70">(optional)</span>}
+              IMD Code {isNewPending && <span className="text-destructive">*</span>}
             </label>
             {isNewPending ? (
               <input type="text" value={newIntImd} onChange={e => setNewIntImd(e.target.value)}
@@ -3329,19 +3493,6 @@ function QuoteSetupIntermediarySection() {
               </div>
             )}
           </div>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-medium text-muted-foreground">
-            Intermediary Name {isNewPending && <span className="text-destructive">*</span>}
-          </label>
-          {isNewPending ? (
-            <input type="text" value={newIntName} onChange={e => setNewIntName(e.target.value)}
-              className="h-9 rounded-md border border-input bg-transparent px-3 text-sm focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 transition-[color,box-shadow]" />
-          ) : (
-            <div className="h-9 rounded-md border border-input bg-muted/30 px-3 flex items-center text-sm text-foreground select-all">
-              {displayName}
-            </div>
-          )}
         </div>
       </div>
     );
@@ -3356,16 +3507,9 @@ function QuoteSetupIntermediarySection() {
           View all intermediaries <ArrowRight className="size-3" />
         </Button>
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-1.5">
-          <label className={labelCls}>Intermediary Type <span className="text-destructive">*</span></label>
-          <Select value={intType} onValueChange={setIntType}>
-            <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {['Broker', 'Agent', 'Corporate Agent', 'Bank'].map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
+      {/* Search first — type and IMD are established by the pick (or captured
+          on the new-intermediary card), so neither is asked for up front. */}
+      <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-1.5">
           <label className={labelCls}>Search by Name or IMD Code <span className="text-destructive">*</span></label>
           <div className="relative">
@@ -3404,7 +3548,7 @@ function QuoteSetupIntermediarySection() {
       </div>
       <p className="text-[11px] text-muted-foreground flex items-start gap-1.5">
         <Info className="size-3 shrink-0 mt-0.5" />
-        If the intermediary is already in Party, pick it (IMD auto-fills). Otherwise just capture the name — IMD can be added later.
+        Search the Party register — picking a match auto-fills its type and IMD code. No match? Capture the new intermediary&apos;s details instead.
       </p>
     </div>
   );
@@ -3579,42 +3723,52 @@ function QuoteSetupIntermediarySection() {
 
 // ─── QuoteSetupSubsidiariesSection ───────────────────────────────────────────
 
-type SubRow = { id: string; name: string; code: string; location: string };
-type SubsidiaryOption = { id: string; name: string; code: string; location: string };
+/**
+ * `origin` records how a row was resolved: picked from the subsidiary register
+ * ('existing') or captured fresh ('new'). Undefined means the name has been
+ * typed but not yet resolved either way.
+ */
+type SubOrigin = 'existing' | 'new';
+type SubRow = { id: string; name: string; code: string; origin?: SubOrigin };
+type SubsidiaryOption = { id: string; name: string; code: string; isCustom?: boolean };
 
 const SUBSIDIARY_REGISTRY: SubsidiaryOption[] = [
-  { id: 'sub-001', name: 'Orion Technocraft - Bengaluru HQ', code: 'OTC-BLR', location: 'Bengaluru' },
-  { id: 'sub-002', name: 'Orion Technocraft - Hyderabad Centre', code: 'OTC-HYD', location: 'Hyderabad' },
-  { id: 'sub-003', name: 'Orion Technocraft - Pune Development', code: 'OTC-PUN', location: 'Pune' },
-  { id: 'sub-004', name: 'Novus Retail - Mumbai HO', code: 'NRT-MUM', location: 'Mumbai' },
-  { id: 'sub-005', name: 'Novus Retail - Ahmedabad Branch', code: 'NRT-AHM', location: 'Ahmedabad' },
-  { id: 'sub-006', name: 'Atlas Infrastructure - Delhi HQ', code: 'ATL-DEL', location: 'Delhi' },
-  { id: 'sub-007', name: 'Atlas Infrastructure - Chennai Projects', code: 'ATL-CHE', location: 'Chennai' },
-  { id: 'sub-008', name: 'Vertex Steelworks - Surat Plant', code: 'VTX-SRT', location: 'Surat' },
+  { id: 'sub-001', name: 'Orion Technocraft - Bengaluru HQ', code: 'OTC-BLR' },
+  { id: 'sub-002', name: 'Orion Technocraft - Hyderabad Centre', code: 'OTC-HYD' },
+  { id: 'sub-003', name: 'Orion Technocraft - Pune Development', code: 'OTC-PUN' },
+  { id: 'sub-004', name: 'Novus Retail - Mumbai HO', code: 'NRT-MUM' },
+  { id: 'sub-005', name: 'Novus Retail - Ahmedabad Branch', code: 'NRT-AHM' },
+  { id: 'sub-006', name: 'Atlas Infrastructure - Delhi HQ', code: 'ATL-DEL' },
+  { id: 'sub-007', name: 'Atlas Infrastructure - Chennai Projects', code: 'ATL-CHE' },
+  { id: 'sub-008', name: 'Vertex Steelworks - Surat Plant', code: 'VTX-SRT' },
 ];
 
 function QuoteSetupSubsidiariesSection() {
   const [enabled, setEnabled] = React.useState(false);
   const [rows, setRows] = React.useState<SubRow[]>([
-    { id: Math.random().toString(36).slice(2), name: '', code: '', location: '' },
+    { id: Math.random().toString(36).slice(2), name: '', code: '' },
   ]);
   const [activeSearchRowId, setActiveSearchRowId] = React.useState<string | null>(null);
   const [customSubsidiaries, setCustomSubsidiaries] = React.useState<SubsidiaryOption[]>([]);
 
   const addRow = () =>
-    setRows(prev => [...prev, { id: Math.random().toString(36).slice(2), name: '', code: '', location: '' }]);
+    setRows(prev => [...prev, { id: Math.random().toString(36).slice(2), name: '', code: '' }]);
 
   const removeRow = (id: string) => {
     if (rows.length <= 1) {
       // Last row — clear data instead of removing
-      setRows([{ id: rows[0].id, name: '', code: '', location: '' }]);
+      setRows([{ id: rows[0].id, name: '', code: '' }]);
     } else {
       setRows(prev => prev.filter(r => r.id !== id));
     }
   };
 
+  // Editing a resolved row's name un-resolves it — the badge must not claim the
+  // row is still the register entry that was picked.
   const update = (id: string, field: keyof SubRow, value: string) =>
-    setRows(prev => prev.map(r => r.id === id ? { ...r, [field]: value } : r));
+    setRows(prev => prev.map(r => r.id === id
+      ? { ...r, [field]: value, ...(field === 'name' ? { origin: undefined } : {}) }
+      : r));
 
   const searchableSubsidiaries = React.useMemo(
     () => [...SUBSIDIARY_REGISTRY, ...customSubsidiaries],
@@ -3629,8 +3783,7 @@ function QuoteSetupSubsidiariesSection() {
     return searchableSubsidiaries
       .filter((s) =>
         s.name.toLowerCase().includes(q) ||
-        s.code.toLowerCase().includes(q) ||
-        s.location.toLowerCase().includes(q)
+        s.code.toLowerCase().includes(q)
       )
       .slice(0, 6);
   };
@@ -3639,7 +3792,7 @@ function QuoteSetupSubsidiariesSection() {
     setRows((prev) =>
       prev.map((r) =>
         r.id === rowId
-          ? { ...r, name: picked.name, code: picked.code, location: picked.location }
+          ? { ...r, name: picked.name, code: picked.code, origin: picked.isCustom ? 'new' : 'existing' }
           : r
       )
     );
@@ -3650,12 +3803,11 @@ function QuoteSetupSubsidiariesSection() {
     const name = row.name.trim();
     if (!name) return;
     const code = row.code.trim() || `SUB-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
-    const location = row.location.trim() || 'Unspecified';
     const created: SubsidiaryOption = {
       id: `custom-${Math.random().toString(36).slice(2, 9)}`,
       name,
       code,
-      location,
+      isCustom: true,
     };
     setCustomSubsidiaries((prev) => [created, ...prev]);
     pickSuggestion(row.id, created);
@@ -3676,13 +3828,13 @@ function QuoteSetupSubsidiariesSection() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold text-foreground">Subsidiaries &amp; Locations</h3>
+            <h3 className="text-sm font-semibold text-foreground">Subsidiaries</h3>
             <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground bg-muted px-2 py-0.5 rounded-full">Optional</span>
           </div>
           <p className="text-xs text-muted-foreground mt-1">
             {enabled
               ? 'Search and select an existing subsidiary in real time, or create a new one if it does not exist.'
-              : 'Enable to add subsidiaries or locations to this quote.'}
+              : 'Enable to add subsidiaries to this quote.'}
           </p>
         </div>
         <button
@@ -3698,10 +3850,10 @@ function QuoteSetupSubsidiariesSection() {
 
       {enabled && (<>
       {/* Column header row */}
-      <div className="grid gap-2 px-1" style={{ gridTemplateColumns: '2fr 1fr 1fr auto' }}>
+      <div className="grid gap-2 px-1" style={{ gridTemplateColumns: '2fr 1fr 5.5rem auto' }}>
         <span className="text-[11px] font-semibold text-foreground uppercase tracking-wide">Name <span className="text-destructive">*</span></span>
         <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Code <span className="font-normal normal-case text-muted-foreground/70">(optional)</span></span>
-        <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Location <span className="font-normal normal-case text-muted-foreground/70">(optional)</span></span>
+        <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Status</span>
         <span className="w-7" />
       </div>
 
@@ -3713,7 +3865,7 @@ function QuoteSetupSubsidiariesSection() {
           const showSearchPanel = activeSearchRowId === row.id && row.name.trim().length > 0;
 
           return (
-            <div key={row.id} className="grid gap-2 items-start" style={{ gridTemplateColumns: '2fr 1fr 1fr auto' }}>
+            <div key={row.id} className="grid gap-2 items-start" style={{ gridTemplateColumns: '2fr 1fr 5.5rem auto' }}>
               <div className="relative">
                 {cellInput(row.name, v => {
                   update(row.id, 'name', v);
@@ -3738,7 +3890,9 @@ function QuoteSetupSubsidiariesSection() {
                             className="px-2.5 py-2 text-left hover:bg-muted/60 transition-colors"
                           >
                             <p className="text-xs font-medium text-foreground leading-tight">{s.name}</p>
-                            <p className="text-[11px] text-muted-foreground mt-0.5">{s.code} · {s.location}</p>
+                            <p className="text-[11px] text-muted-foreground mt-0.5">
+                              {s.code} · {s.isCustom ? 'newly added' : 'in register'}
+                            </p>
                           </button>
                         ))}
                       </div>
@@ -3767,7 +3921,20 @@ function QuoteSetupSubsidiariesSection() {
               {cellInput(row.code, v => update(row.id, 'code', v.toUpperCase()), {
                 placeholder: '—', className: 'w-full h-8 rounded-md border border-input bg-transparent px-2 text-sm font-mono focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 transition-[color,box-shadow] placeholder:text-muted-foreground/40',
               })}
-              {cellInput(row.location, v => update(row.id, 'location', v), { placeholder: '—' })}
+              {/* Origin badge — distinguishes a register pick from a newly captured one */}
+              <div className="h-8 flex items-center">
+                {row.origin === 'existing' ? (
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-emerald-200 bg-emerald-50 text-[10px] font-semibold text-emerald-700">
+                    <Link2 className="size-2.5 shrink-0" /> Existing
+                  </span>
+                ) : row.origin === 'new' ? (
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-amber-200 bg-amber-50 text-[10px] font-semibold text-amber-700">
+                    <Plus className="size-2.5 shrink-0" /> New
+                  </span>
+                ) : (
+                  <span className="text-[10px] text-muted-foreground/50">—</span>
+                )}
+              </div>
               <button type="button" onClick={() => removeRow(row.id)}
                 className="flex items-center justify-center size-7 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground shrink-0 mt-0.5">
                 <XCircle className="size-3.5" />
@@ -3786,6 +3953,123 @@ function QuoteSetupSubsidiariesSection() {
         Select an existing subsidiary from search results, or create a new one and continue.
       </p>
       </>)}
+    </div>
+  );
+}
+
+// ─── QuoteSetupLocationsSection ──────────────────────────────────────────────
+// Locations are captured independently of subsidiaries — search the city master
+// and add as many as the quote covers.
+
+function QuoteSetupLocationsSection() {
+  const { bundle, updateBundle } = useRfqBundle();
+  const locations = React.useMemo(() => bundle?.locations ?? [], [bundle?.locations]);
+
+  const [query, setQuery] = React.useState('');
+  const [open, setOpen] = React.useState(false);
+
+  const matches = React.useMemo(
+    () => searchCities(query, locations.map((l) => l.city)),
+    [query, locations],
+  );
+
+  const addLocation = (city: string, state: string) => {
+    if (locations.some((l) => l.city.toLowerCase() === city.toLowerCase())) return;
+    const next: QuoteLocation = {
+      locationId: `loc-${Math.random().toString(36).slice(2, 9)}`,
+      city,
+      state,
+    };
+    updateBundle({ locations: [...locations, next] });
+    setQuery('');
+    setOpen(false);
+  };
+
+  const removeLocation = (locationId: string) =>
+    updateBundle({ locations: locations.filter((l) => l.locationId !== locationId) });
+
+  return (
+    <div className="rounded-xl border border-border bg-card px-4 py-3.5 flex flex-col gap-3">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-foreground">Locations</h3>
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground bg-muted px-2 py-0.5 rounded-full">Optional</span>
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">
+            Search and add every city this quote covers. Drives zone loading and location-wise member grouping.
+          </p>
+        </div>
+        {locations.length > 0 && (
+          <span className="shrink-0 mt-0.5 text-[11px] font-semibold text-muted-foreground tabular-nums">
+            {locations.length} added
+          </span>
+        )}
+      </div>
+
+      {/* Search and select */}
+      <div className="relative">
+        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          placeholder="Search city or state — e.g. Mumbai, Karnataka..."
+          className="w-full h-9 rounded-md border border-input bg-transparent pl-8 pr-3 py-1 text-sm shadow-xs placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 transition-[color,box-shadow]"
+        />
+        {open && query.trim().length > 0 && (
+          <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-20 rounded-md border border-border bg-popover shadow-md max-h-56 overflow-y-auto">
+            {matches.length > 0 ? (
+              <div className="flex flex-col py-1">
+                {matches.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onMouseDown={(e) => { e.preventDefault(); addLocation(c.city, c.state); }}
+                    className="px-2.5 py-2 text-left hover:bg-muted/60 transition-colors"
+                  >
+                    <p className="text-xs font-medium text-foreground leading-tight">{c.city}</p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">{c.state}</p>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="px-2.5 py-2.5 text-[11px] text-muted-foreground">
+                No matching city found.
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Added locations */}
+      {locations.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-border/60 bg-muted/10 px-3 py-2.5 text-[11px] text-muted-foreground">
+          No locations added yet. Search above to add the cities this quote covers.
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-1.5">
+          {locations.map((l) => (
+            <span
+              key={l.locationId}
+              className="inline-flex items-center gap-1.5 h-7 pl-2.5 pr-1.5 rounded-md border border-border bg-background text-[11px]"
+            >
+              <span className="font-medium text-foreground">{l.city}</span>
+              <span className="text-muted-foreground">{l.state}</span>
+              <button
+                type="button"
+                onClick={() => removeLocation(l.locationId)}
+                aria-label={`Remove ${l.city}`}
+                className="flex items-center justify-center size-4 rounded hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+              >
+                <XCircle className="size-3" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -4440,18 +4724,29 @@ function QuoteSetupIndustrySection() {
 
   const seed = bundle.mphProfile;
   const [industry,       setIndustry]       = useState(() => cached<string>(rfqId, 'industry') ?? seed?.industry ?? bundle.industry ?? '');
-  const [lives,          setLivesRaw]       = useState<string>(() => cached<string>(rfqId, 'indLives') ?? String(seed?.lives ?? bundle.censusSummary?.totalLives ?? ''));
+  // Lives is no longer captured here — it comes from the census / headcount
+  // declaration. Kept in state so Simulate Entry can still seed a demo value.
+  const [lives,          setLivesRaw]       = useState<string>(() => cached<string>(rfqId, 'indLives') ?? String(seed?.lives ?? bundle.censusSummary?.totalLives ?? bundle.headcountData?.totalLives ?? ''));
   const [whiteCollarPct, setWhiteCollarPct] = useState<number>(() => cached<number>(rfqId, 'whiteCollarPct') ?? seed?.whiteCollarPct ?? 100);
   const [zones,          setZonesRaw]       = useState<string>(() => cached<string>(rfqId, 'zones') ?? String(seed?.zones ?? 1));
   const [hazardClass,    setHazardClass]    = useState<HazardClass>(() => cached<HazardClass>(rfqId, 'hazardClass') ?? seed?.hazardClass ?? 'LOW');
   const [hazardousRoles, setHazardousRoles] = useState<boolean>(() => cached<boolean>(rfqId, 'hazardousRoles') ?? seed?.hazardousRoles ?? false);
   const [saving,         setSaving]         = useState(false);
 
-  // Write industry filled status to quote-setup registry
+  // Keep lives in step with the census / headcount declaration — it is no longer
+  // editable here, so this section must not hold a stale figure.
+  const censusLives = bundle.censusSummary?.totalLives ?? bundle.headcountData?.totalLives;
   React.useEffect(() => {
-    const filled = industry.trim() !== '' && lives.trim() !== '' && parseInt(lives, 10) > 0;
-    setQuoteSetupField(rfqId, 'industryFilled', filled);
-  }, [rfqId, industry, lives]);
+    if (censusLives == null) return;
+    setLivesRaw((prev) => (prev === String(censusLives) ? prev : String(censusLives)));
+    cacheField(rfqId, 'indLives', String(censusLives));
+  }, [rfqId, censusLives]);
+
+  // Write industry filled status to quote-setup registry. Lives is sourced from
+  // census now, so it no longer gates this section's completion.
+  React.useEffect(() => {
+    setQuoteSetupField(rfqId, 'industryFilled', industry.trim() !== '');
+  }, [rfqId, industry]);
 
   // Simulate entry: fill industry from bundle
   React.useEffect(() => {
@@ -4543,8 +4838,8 @@ function QuoteSetupIndustrySection() {
       {/* 2-column grid */}
       <div className="grid grid-cols-2 gap-x-4 gap-y-3.5">
 
-        {/* Industry */}
-        <div>
+        {/* Industry — full width; the option labels are long */}
+        <div className="col-span-2">
           <label className={labelCls}>Industry</label>
           <Select value={industry} onValueChange={(v) => { setIndustry(v); }}>
             <SelectTrigger className="h-9 text-sm">
@@ -4556,19 +4851,6 @@ function QuoteSetupIndustrySection() {
               ))}
             </SelectContent>
           </Select>
-        </div>
-
-        {/* Lives */}
-        <div>
-          <label className={labelCls}>Lives</label>
-          <input
-            inputMode="numeric"
-            className={inputCls}
-            placeholder="0"
-            value={lives}
-            onChange={(e) => setLivesRaw(e.target.value.replace(/\D/g, ''))}
-            onBlur={handleBlurSave}
-          />
         </div>
 
         {/* White Collar % */}
@@ -4613,7 +4895,9 @@ function QuoteSetupIndustrySection() {
               <SelectItem value="CORPORATE">Large Clients</SelectItem>
             </SelectContent>
           </Select>
-          <p className="text-[10px] text-muted-foreground mt-1">Auto-derived from lives</p>
+          <p className="text-[10px] text-muted-foreground mt-1">
+            {livesNum > 0 ? `Auto-derived from ${livesNum.toLocaleString('en-IN')} census lives` : 'Auto-derived once census lives are captured'}
+          </p>
         </div>
 
         <div>
@@ -8025,6 +8309,9 @@ function AuditLogTab() {
 
 function Rfq2DetailInner() {
   const { bundle, updateBundle } = useRfqBundle();
+  // Version cards and the compare table read the version-detail session cache, so edits
+  // made on a version detail page have to invalidate this page too.
+  useVersionCacheSync();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [terminalOpen, setTerminalOpen] = useState(false);
@@ -8112,6 +8399,34 @@ function Rfq2DetailInner() {
 
   // Profitability map
   const profitability = computeVersionProfitability(bundle);
+
+  /**
+   * Price a version from the live formula — (Avg SI × Lives × blended rate ‰) / 1000 per
+   * group, summed. Every premium on this page goes through here so the versions list, the
+   * compare table and the version detail page can't quote different numbers, and so an edit
+   * to a group's lives or Avg SI shows up immediately.
+   */
+  function priceVersionLive(version: QuoteVersion): VersionPricing {
+    const vPlans = plans.filter((p) => p.quoteVersionId === version.id);
+    const rateCards = bundle!.actuaryPricing?.rateCards?.[version.id] ?? null;
+    const alloc: Record<string, string> = bundle!.gradeAllocations?.[version.id] ?? {};
+    const groups = resolveVersionGroups(rfqId, version.id, {
+      members,
+      grades: bundle!.headcountData?.grades,
+      totalLives: bundle!.headcountData?.totalLives ?? censusSummary?.totalLives,
+      allocationKeys: Object.keys(alloc),
+    }).map((g) => {
+      const planId = alloc[g.key];
+      const plan = planId
+        ? (vPlans.find((p) => p.planId === planId) ?? null)
+        : (vPlans.length === 1 ? vPlans[0] : null);
+      return { ...g, plan };
+    });
+    const allocated = priceVersion(groups, rateCards);
+    if (allocated.rows.length > 0) return allocated;
+    // Allocation didn't resolve — rate the plans on their own headcount instead of zero.
+    return pricePlans(vPlans, blendedGroupAverages(groups), rateCards);
+  }
 
   const activeVersion =
     quoteVersions.find((v) => v.id === activeVersionId) ?? quoteVersions[0];
@@ -8488,6 +8803,7 @@ function Rfq2DetailInner() {
                   <div className={qsSection === 'client' ? 'flex flex-col gap-5' : 'hidden'}>
                     <QuoteSetupMphSection rfqId={rfqId} employerName={employerName} />
                     <QuoteSetupSubsidiariesSection />
+                    <QuoteSetupLocationsSection />
                     <QuoteSetupIndustrySection />
                   </div>
                   <div className={qsSection === 'intermediary' ? 'flex flex-col gap-4' : 'hidden'}>
@@ -9011,14 +9327,47 @@ function Rfq2DetailInner() {
                           'Annual premium': 'h-14',
                         };
 
-                        function getStrategy(vPlans: typeof plans) {
-                          if (!vPlans.length) return '—';
-                          const basis = vPlans[0].sumAssuredBasis;
+                        function basisLabel(basis: SumAssuredBasis | undefined) {
                           if (basis === SumAssuredBasis.FLAT) return 'Flat cover';
                           if (basis === SumAssuredBasis.SALARY_MULTIPLE) return 'Salary multiple';
                           if (basis === SumAssuredBasis.GRADE_SLAB) return 'Grade slab';
                           return basis ?? '—';
                         }
+
+                        // A version can carry plans on different bases; say "Mixed" rather
+                        // than reporting the first plan's basis as if it were the version's.
+                        function getStrategy(vPlans: typeof plans) {
+                          if (!vPlans.length) return '—';
+                          const bases = [...new Set(vPlans.map((p) => p.sumAssuredBasis))];
+                          return bases.length > 1 ? 'Mixed' : basisLabel(bases[0]);
+                        }
+
+                        function fmtSA(total: number | null) {
+                          if (total == null || total <= 0) return '—';
+                          if (total >= 10_000_000) return `₹${(total / 10_000_000).toFixed(1)} Cr`;
+                          if (total >= 100_000) return `₹${(total / 100_000).toFixed(1)} L`;
+                          return `₹${total.toLocaleString('en-IN')}`;
+                        }
+
+                        // Premium comparison only means something across two or more priced
+                        // versions — matches the version detail page's own guard.
+                        // Price every column from the live formula so the compare view, the
+                        // version cards and the version detail page always agree.
+                        const liveByVersion = new Map(sorted.map((v) => [v.id, priceVersionLive(v)]));
+                        const pricedPremiums = sorted
+                          .map((v) => liveByVersion.get(v.id)!)
+                          .filter((p) => p.base > 0)
+                          .map((p) => p.total);
+                        const minPremium = pricedPremiums.length >= 2 ? Math.min(...pricedPremiums) : null;
+
+                        // Census fallback for versions not opened this session. A headcount
+                        // declaration carries no member rows, so census members are ignored
+                        // in that mode — same rule the version detail page applies.
+                        const censusFallback = {
+                          members: censusModeState?.mode === 'headcount' ? [] : members,
+                          grades: bundle.headcountData?.grades,
+                          totalLives: bundle.headcountData?.totalLives ?? censusSummary?.totalLives,
+                        };
 
                         return (
                           <div className="flex gap-0 overflow-x-auto">
@@ -9035,24 +9384,40 @@ function Rfq2DetailInner() {
                             <div className="flex flex-1 gap-3 pl-0 sm:pl-3 pb-2 overflow-x-auto">
                               {sorted.map((v, idx) => {
                                 const vPlans = plans.filter((p) => p.quoteVersionId === v.id);
-                                const priceRun = bundle.actuaryPricing?.byVersion?.[v.id] ?? null;
+                                const live = liveByVersion.get(v.id)!;
+                                const priceRun = live.base > 0 ? live : null;
                                 const rateCards = bundle.actuaryPricing?.rateCards?.[v.id] ?? {};
                                 const allBenefits = [...new Set(vPlans.flatMap((p) => p.benefits ?? []))];
-                                const deviationCount = vPlans.filter((p) => (p as any).hasDeviation).length;
+                                // Count the deviation records actually raised against this
+                                // version's plans, and only those still awaiting a decision —
+                                // the same source the version's Deviations panel reads.
+                                const versionPlanIds = vPlans.map((p) => p.planId);
+                                const vDeviations = (bundle.deviations ?? []).filter((d) => versionPlanIds.includes(d.planId));
+                                const RESOLVED_DEV_STAGES: DeviationApprovalStage[] = [
+                                  DeviationApprovalStage.APPROVED,
+                                  DeviationApprovalStage.REJECTED,
+                                  DeviationApprovalStage.WITHDRAWN,
+                                ];
+                                const openDeviations = vDeviations.filter(
+                                  (d) => !RESOLVED_DEV_STAGES.includes(d.approvalStage),
+                                ).length;
                                 const fclOverride = v.fclPatternOverride;
-                                const fclLabel = fclOverride ?? fclPolicy.quoteDefault;
-                                const ratePermilleVals = Object.values(rateCards).map((rc) => rc.card?.mphBlendedPermille).filter(Boolean) as number[];
+                                const fclLabel = String(fclOverride ?? fclPolicy.quoteDefault).replace(/_/g, ' ');
+                                // The rates actually applied when pricing this version, so the
+                                // row reconciles with the premium below it.
+                                const ratePermilleVals = [...new Set(live.rows.map((r) => r.blendedPermille))];
                                 const rateLabel = ratePermilleVals.length
                                   ? ratePermilleVals.length === 1
-                                    ? `${ratePermilleVals[0].toFixed(2)}`
-                                    : `${Math.min(...ratePermilleVals).toFixed(2)}–${Math.max(...ratePermilleVals).toFixed(2)}`
+                                    ? `${ratePermilleVals[0].toFixed(3)}`
+                                    : `${Math.min(...ratePermilleVals).toFixed(3)}–${Math.max(...ratePermilleVals).toFixed(3)}`
                                   : '—';
-                                const isLowest = priceRun && sorted.every((ov) => {
-                                  const op = bundle.actuaryPricing?.byVersion?.[ov.id];
-                                  return !op || priceRun.finalPremiumInclGst <= op.finalPremiumInclGst;
-                                });
+                                const rateIsEstimate = live.rows.length > 0 && live.rows.some((r) => !r.rateFromCard);
+                                const isLowest = priceRun != null && minPremium != null && priceRun.total === minPremium;
                                 const meta = STATUS_META[v.status];
-                                const isBaseline = idx === 0;
+                                const isBaseline = v.versionNo === 1;
+                                const isPrimary = v.id === activeVersionId;
+                                const vMeta = resolveVersionMeta(rfqId, v.id, v.name, v.note);
+                                const vCensus = resolveVersionCensus(rfqId, v.id, censusFallback);
 
                                 const cells: Record<string, React.ReactNode> = {
                                   'Strategy': <span className="capitalize">{getStrategy(vPlans)}</span>,
@@ -9060,6 +9425,7 @@ function Rfq2DetailInner() {
                                   'Applied rate (‰)': (
                                     <div className="flex items-center gap-1.5">
                                       <span className="tabular-nums font-mono text-[12px]">{rateLabel}</span>
+                                      {rateIsEstimate && <span className="text-[9px] text-muted-foreground">est.</span>}
                                     </div>
                                   ),
                                   'Coverages': (
@@ -9069,20 +9435,46 @@ function Rfq2DetailInner() {
                                       )) : <span className="text-[11px] italic text-muted-foreground">None</span>}
                                     </div>
                                   ),
-                                  'Total SA': <span className="tabular-nums font-medium text-[12px]">—</span>,
-                                  'FCL (in force)': <span className="tabular-nums font-mono text-[12px]">{fclLabel}</span>,
+                                  'Total SA': (() => {
+                                    // Prefer the SA actually rated (which honours flat-SI and
+                                    // salary-multiple plans); fall back to the census split for
+                                    // a version with no plans attached yet.
+                                    const totalSA = live.totalSI > 0 ? live.totalSI : vCensus.totalSA;
+                                    const lives = live.lives > 0 ? live.lives : vCensus.lives;
+                                    const declared = live.totalSI === 0 && !vCensus.fromGroups;
+                                    return (
+                                      <div className="flex flex-col leading-tight">
+                                        <span className="tabular-nums font-medium text-[12px] text-foreground">{fmtSA(totalSA)}</span>
+                                        {lives > 0 && (
+                                          <span className="text-[10px] text-muted-foreground tabular-nums">
+                                            {lives} lives{declared ? ' · declared' : ''}
+                                          </span>
+                                        )}
+                                      </div>
+                                    );
+                                  })(),
+                                  'FCL (in force)': <span className="tabular-nums font-mono text-[12px] uppercase">{fclLabel}</span>,
                                   'Deviations': (
-                                    <span className="text-[12px]">
-                                      {deviationCount} open
+                                    <span className={cn('text-[12px]', openDeviations > 0 && 'text-amber-700 font-semibold')}>
+                                      {vDeviations.length === 0
+                                        ? 'None'
+                                        : `${openDeviations} open · ${vDeviations.length} raised`}
                                     </span>
                                   ),
                                   'Annual premium': (
-                                    <div className="flex items-center gap-1.5">
-                                      <span className="text-[15px] font-bold tabular-nums">
-                                        {priceRun ? `₹${(priceRun.finalPremiumInclGst / 100000).toFixed(2)} L` : '—'}
-                                      </span>
-                                      {isLowest && priceRun && (
-                                        <span className="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded border tracking-wider bg-emerald-50 text-emerald-700 border-emerald-200">lowest</span>
+                                    <div className="flex flex-col gap-0.5">
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="text-[15px] font-bold tabular-nums">
+                                          {priceRun ? `₹${(priceRun.total / 100000).toFixed(2)} L` : '—'}
+                                        </span>
+                                        {isLowest && priceRun && (
+                                          <span className="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded border tracking-wider bg-emerald-50 text-emerald-700 border-emerald-200">lowest</span>
+                                        )}
+                                      </div>
+                                      {priceRun && (
+                                        <span className="text-[9px] font-normal text-muted-foreground tabular-nums">
+                                          ₹{(priceRun.base / 100000).toFixed(2)} L + GST
+                                        </span>
                                       )}
                                     </div>
                                   ),
@@ -9107,13 +9499,27 @@ function Rfq2DetailInner() {
                                           <div className="flex items-center gap-1.5 mb-0.5">
                                             <span className="text-[15px] font-bold text-foreground">V{v.versionNo}</span>
                                             {isBaseline && <span className="text-[9px] uppercase font-bold tracking-wider text-muted-foreground px-1.5 py-0.5 rounded bg-muted">Baseline</span>}
+                                            {isPrimary && <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">Primary</span>}
                                           </div>
-                                          <div className="text-[11px] text-muted-foreground italic truncate max-w-[160px]">{v.name}</div>
+                                          <div className="text-[11px] text-muted-foreground italic truncate max-w-[160px]" title={vMeta.name}>{vMeta.name}</div>
                                         </div>
                                         <span className={cn('text-[9px] uppercase font-bold px-1.5 py-0.5 rounded tracking-wider border', meta.className)}>{meta.label}</span>
                                       </div>
-                                      <button type="button" className="inline-flex items-center gap-1 text-[10px] font-bold text-muted-foreground hover:text-foreground uppercase tracking-wider transition-colors mt-2">
-                                        ☆ Set as primary
+                                      <button
+                                        type="button"
+                                        disabled={isPrimary}
+                                        onClick={() => {
+                                          setActiveVersionInSession(rfqId, v.id);
+                                          updateBundle({ activeVersionId: v.id });
+                                        }}
+                                        className={cn(
+                                          'inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider transition-colors mt-2',
+                                          isPrimary
+                                            ? 'text-primary cursor-default'
+                                            : 'text-muted-foreground hover:text-foreground',
+                                        )}
+                                      >
+                                        {isPrimary ? '★ Primary' : '☆ Set as primary'}
                                       </button>
                                     </div>
                                     {/* Data rows */}
@@ -9175,7 +9581,10 @@ function Rfq2DetailInner() {
                         <div className="flex gap-4 overflow-x-auto pb-2">
                           {[...quoteVersions].sort((a, b) => b.versionNo - a.versionNo).map((v) => {
                             const vVersionPlans = plans.filter((p) => p.quoteVersionId === v.id);
-                            const vPriceRun = bundle.actuaryPricing?.byVersion?.[v.id] ?? null;
+                            // Live formula, not the stored run — so this card agrees with the
+                            // version detail page and moves with group edits.
+                            const vLive = priceVersionLive(v);
+                            const vPriceRun = vLive.base > 0 ? vLive : null;
                             const fclOverride = v.fclPatternOverride;
                             const fclDefault = fclPolicy.quoteDefault;
                             const fclLabel = fclOverride
@@ -9189,9 +9598,9 @@ function Rfq2DetailInner() {
                                   isActive={v.id === featuredVersion?.id}
                                   versionPlans={vVersionPlans}
                                   priceRun={vPriceRun ? {
-                                    finalPremiumInclGst: vPriceRun.finalPremiumInclGst,
-                                    perLifePremium: vPriceRun.perLifePremium,
-                                    breakEvenFloor: vPriceRun.breakEvenFloor,
+                                    finalPremiumInclGst: vPriceRun.total,
+                                    perLifePremium: vPriceRun.perLife,
+                                    breakEvenFloor: vPriceRun.base * 0.8,
                                     lives: vPriceRun.lives,
                                   } : undefined}
                                   fclLabel={fclLabel}

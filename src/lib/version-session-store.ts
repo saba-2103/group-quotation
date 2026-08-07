@@ -15,6 +15,10 @@ interface VersionOverlay {
   gradeAllocations: Record<string, Record<string, string>>;
   pricingByVersion: Record<string, PriceRun>;
   rateCards: Record<string, Record<string, RateCardResult>>;
+  /** Version promoted to primary this session, if any. */
+  activeVersionId?: string;
+  /** Status changes made this session, by version id. */
+  statusById: Record<string, QuoteVersion['status']>;
 }
 
 const _overlays = new Map<string, VersionOverlay>();
@@ -22,15 +26,31 @@ const _overlays = new Map<string, VersionOverlay>();
 function overlayFor(rfqId: string): VersionOverlay {
   let o = _overlays.get(rfqId);
   if (!o) {
-    o = { deletedIds: [], addedVersions: [], addedPlans: [], gradeAllocations: {}, pricingByVersion: {}, rateCards: {} };
+    o = { deletedIds: [], addedVersions: [], addedPlans: [], gradeAllocations: {}, pricingByVersion: {}, rateCards: {}, statusById: {} };
     _overlays.set(rfqId, o);
   }
   return o;
 }
 
+/** Promote a version to primary for the rest of the session. */
+export function setActiveVersionInSession(rfqId: string, versionId: string) {
+  overlayFor(rfqId).activeVersionId = versionId;
+}
+
+/** Record a version status change so it survives navigation. */
+export function setVersionStatusInSession(
+  rfqId: string,
+  versionId: string,
+  status: QuoteVersion['status'],
+) {
+  overlayFor(rfqId).statusById[versionId] = status;
+}
+
 export function deleteVersionInSession(rfqId: string, versionId: string) {
   const o = overlayFor(rfqId);
   if (!o.deletedIds.includes(versionId)) o.deletedIds.push(versionId);
+  delete o.statusById[versionId];
+  if (o.activeVersionId === versionId) o.activeVersionId = undefined;
   // A duplicate created this session is removed outright rather than tombstoned.
   o.addedVersions = o.addedVersions.filter((v) => v.id !== versionId);
   o.addedPlans = o.addedPlans.filter((p) => p.quoteVersionId !== versionId);
@@ -72,7 +92,9 @@ export function applyVersionSessionOverlay(rfqId: string, bundle: RfqBundle): Rf
   const quoteVersions = [
     ...(bundle.quoteVersions ?? []).filter((v) => !isDeleted(v.id)),
     ...o.addedVersions,
-  ].sort((a, b) => a.versionNo - b.versionNo);
+  ]
+    .map((v) => (o.statusById[v.id] ? { ...v, status: o.statusById[v.id] } : v))
+    .sort((a, b) => a.versionNo - b.versionNo);
 
   const plans = [
     ...(bundle.plans ?? []).filter((p) => !isDeleted(p.quoteVersionId)),
@@ -91,10 +113,12 @@ export function applyVersionSessionOverlay(rfqId: string, bundle: RfqBundle): Rf
   o.deletedIds.forEach((id) => { delete rateCards[id]; });
   Object.assign(rateCards, o.rateCards);
 
-  // Never leave activeVersionId pointing at a deleted version.
-  const activeVersionId = isDeleted(bundle.activeVersionId)
+  // A session promotion wins over the server copy; never leave activeVersionId pointing at
+  // a deleted version.
+  const preferred = o.activeVersionId ?? bundle.activeVersionId;
+  const activeVersionId = isDeleted(preferred)
     ? (quoteVersions[quoteVersions.length - 1]?.id ?? '')
-    : bundle.activeVersionId;
+    : preferred;
 
   return {
     ...bundle,

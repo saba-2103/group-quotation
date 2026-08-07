@@ -38,7 +38,8 @@ export interface QuoteSnapshotTabData {
   servicingRM?: { empId: string; name: string };
   broker?: string;
   intermediaries?: { role: string; name: string; code?: string; preferred?: boolean }[];
-  subsidiaries?: { name: string; code?: string; location?: string; billingSplit?: string }[];
+  subsidiaries?: { name: string; code?: string; billingSplit?: string }[];
+  locations?: { city: string; state: string }[];
   imCode?: string;
   productName?: string;
   insurer?: string;

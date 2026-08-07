@@ -46,6 +46,7 @@ import type {
   Escalation,
   Document,
   Subsidiary,
+  QuoteLocation,
   Member,
 } from '@/lib/types';
 
@@ -90,6 +91,10 @@ export const members: Member[] = [];
 // ─── 4. SUBSIDIARIES ─────────────────────────────────────────────────────────
 
 export const subsidiaries: Subsidiary[] = [];
+
+// ─── 4b. LOCATIONS ───────────────────────────────────────────────────────────
+
+export const locations: QuoteLocation[] = [];
 
 // ─── 5. DOCUMENTS ────────────────────────────────────────────────────────────
 // Minimal stubs used by the component library (dev/components page).
@@ -138,6 +143,7 @@ export const bundle: RfqBundle = {
   plans: [],
   members: [],
   subsidiaries: [],
+  locations: [],
   documents: [],
   updatedAt: new Date().toISOString(),
   createdAt: new Date().toISOString(),
