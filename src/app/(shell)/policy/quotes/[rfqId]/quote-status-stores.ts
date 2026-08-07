@@ -9,6 +9,8 @@ export interface QuoteSetupFields {
   salesPerson: string;
   servicingRm: string;
   intSearch: string;
+  /** Intermediary type label ('Broker', 'Agent', 'Corporate Agent', 'Bank') — feeds the header badge. */
+  intType: string;
   productName: string;
   schemeType: string;
   participationType: string;
@@ -18,7 +20,7 @@ export interface QuoteSetupFields {
 }
 
 const QS_DEFAULTS: QuoteSetupFields = {
-  chain: null, salesPerson: '', servicingRm: '', intSearch: '',
+  chain: null, salesPerson: '', servicingRm: '', intSearch: '', intType: '',
   productName: '', schemeType: '', participationType: '', psd: '',
   mphLinked: false, industryFilled: false,
 };
@@ -47,6 +49,7 @@ export function hydrateQuoteSetupMissing(rfqId: string, fields: Partial<QuoteSet
     salesPerson: prev.salesPerson.trim() !== '' ? prev.salesPerson : (fields.salesPerson ?? ''),
     servicingRm: prev.servicingRm.trim() !== '' ? prev.servicingRm : (fields.servicingRm ?? ''),
     intSearch: prev.intSearch.trim() !== '' ? prev.intSearch : (fields.intSearch ?? ''),
+    intType: prev.intType.trim() !== '' ? prev.intType : (fields.intType ?? ''),
     productName: prev.productName.trim() !== '' ? prev.productName : (fields.productName ?? ''),
     schemeType: prev.schemeType.trim() !== '' ? prev.schemeType : (fields.schemeType ?? ''),
     participationType: prev.participationType.trim() !== '' ? prev.participationType : (fields.participationType ?? ''),

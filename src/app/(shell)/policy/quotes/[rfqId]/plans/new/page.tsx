@@ -20,6 +20,8 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PRODUCT_CATALOG, RATE_CARDS } from '@/lib/constants';
 import { PLAN_VARIANTS, PLAN_RIDERS, productNameFor, variantLabelFor, riderDef } from '@/lib/data/gtl-products';
+import { SiRuleBuilder, describeSiRule, emptySiRule } from '@/components/rules/SiRuleBuilder';
+import type { SiRule } from '@/components/rules/SiRuleBuilder';
 import { useQuoteSetupState } from '../../quote-status-stores';
 import { usePlanWizardVersion } from '@/stores/planWizardVersionStore';
 import { useBreadcrumbStore } from '@/stores/breadcrumbStore';
@@ -146,7 +148,8 @@ interface WizardState {
   evidencePack: string; rateCardRef: string;
   // SA & FCL
   saAllocationMethod: string;
-  totalSA: string;
+  /** How sum assured is derived — fixed, census column, formula or grid. */
+  siRule: SiRule;
   fclAllocationMethod: string;
   flatFclAmount: string;
   requestFclDeviation: boolean;
@@ -173,7 +176,7 @@ const INITIAL: WizardState = {
   livesCovered: LivesCovered.MEMBER_ONLY, employmentTypes: ['PERMANENT'],
   uwMethod: 'STP', fclInherited: true, fclPattern: FclPattern.OVERALL,
   evidencePack: 'WITHIN_FCL_MINIMAL', rateCardRef: '',
-  saAllocationMethod: 'FLAT', totalSA: '', fclAllocationMethod: 'FLAT',
+  saAllocationMethod: 'FLAT', siRule: emptySiRule(), fclAllocationMethod: 'FLAT',
   flatFclAmount: '5000000', requestFclDeviation: false,
   customFclAmount: '', fclDeviationReason: '',
   terminalIllnessBenefit: true, waivePreExisting: false,
@@ -397,15 +400,19 @@ function DeviationStep({ devs, setDevs }: { devs: Deviation[]; setDevs: React.Di
         <div>
           <p className="text-[10.5px] uppercase font-semibold text-muted-foreground mb-1.5">2 · What is being deviated?</p>
           <div className="grid grid-cols-2 gap-2">
-            <select value={what} onChange={(e) => { setWhat(e.target.value); setSubWhat(SUB_OPTIONS[e.target.value]?.[0]?.value ?? ''); }}
-              className="h-9 rounded-xl border border-input bg-background px-3 text-xs focus:outline-none focus:ring-1 focus:ring-ring w-full">
-              {WHAT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
+            <Select value={what} onValueChange={(v) => { setWhat(v); setSubWhat(SUB_OPTIONS[v]?.[0]?.value ?? ''); }}>
+              <SelectTrigger className="h-9 rounded-xl text-xs w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {WHAT_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
             {subOpts.length > 0 && (
-              <select value={subWhat} onChange={(e) => setSubWhat(e.target.value)}
-                className="h-9 rounded-xl border border-input bg-background px-3 text-xs focus:outline-none focus:ring-1 focus:ring-ring w-full">
-                {subOpts.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
+              <Select value={subWhat} onValueChange={setSubWhat}>
+                <SelectTrigger className="h-9 rounded-xl text-xs w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {subOpts.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
             )}
           </div>
         </div>
@@ -876,15 +883,14 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                             <div className="text-[10px] font-semibold text-amber-700 uppercase tracking-wide">Waiver details</div>
                             <div className="flex flex-col gap-1">
                               <label className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">Applies to</label>
-                              <select
-                                value={ws.preExistingWaiverScope}
-                                onChange={(e) => upd('preExistingWaiverScope')(e.target.value)}
-                                className="h-8 rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring w-full"
-                              >
-                                <option value="ALL_MEMBERS">All members</option>
-                                <option value="NEW_JOINERS">New joiners only</option>
-                                <option value="SPECIFIC_GRADES">Specific grades</option>
-                              </select>
+                              <Select value={ws.preExistingWaiverScope} onValueChange={upd('preExistingWaiverScope')}>
+                                <SelectTrigger className="h-8 text-xs w-full"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="ALL_MEMBERS">All members</SelectItem>
+                                  <SelectItem value="NEW_JOINERS">New joiners only</SelectItem>
+                                  <SelectItem value="SPECIFIC_GRADES">Specific grades</SelectItem>
+                                </SelectContent>
+                              </Select>
                             </div>
                             <div className="flex flex-col gap-1">
                               <label className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">Reason / justification <span className="text-destructive">*</span></label>
@@ -950,12 +956,14 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                       </div>
                     </Field>
                     <Field label="Lives covered">
-                      <select value={ws.livesCovered} onChange={(e) => upd('livesCovered')(e.target.value as LivesCovered)}
-                        className="h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-1 focus:ring-ring w-full">
-                        <option value={LivesCovered.MEMBER_ONLY}>Member only</option>
-                        <option value={LivesCovered.MEMBER_SPOUSE}>Member + spouse</option>
-                        <option value={LivesCovered.FAMILY_VARIANTS}>Member + spouse + children</option>
-                      </select>
+                      <Select value={ws.livesCovered} onValueChange={(v) => upd('livesCovered')(v as LivesCovered)}>
+                        <SelectTrigger className="h-9 text-sm w-full"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={LivesCovered.MEMBER_ONLY}>Member only</SelectItem>
+                          <SelectItem value={LivesCovered.MEMBER_SPOUSE}>Member + spouse</SelectItem>
+                          <SelectItem value={LivesCovered.FAMILY_VARIANTS}>Member + spouse + children</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </Field>
                   </div>
                   <div className="rounded-xl border border-border/50 bg-muted/20 px-3 py-2 text-[11px] text-muted-foreground">
@@ -995,14 +1003,13 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                                 <td className="px-1 py-1.5 font-medium">{row.grade}</td>
                                 <td className="px-1 py-1.5 text-right tabular-nums text-muted-foreground">{row.lives}</td>
                                 <td className="px-1 py-1.5">
-                                  <select
-                                    value={row.basis}
-                                    onChange={(e) => patchGradeRow(i, { basis: e.target.value as 'FLAT' | 'MULTIPLE' })}
-                                    className="h-7 rounded-md border border-input bg-background px-2 text-[11px] w-full max-w-[130px] focus:outline-none focus:ring-1 focus:ring-ring"
-                                  >
-                                    <option value="FLAT">Flat SA (₹)</option>
-                                    <option value="MULTIPLE">× salary</option>
-                                  </select>
+                                  <Select value={row.basis} onValueChange={(v) => patchGradeRow(i, { basis: v as 'FLAT' | 'MULTIPLE' })}>
+                                    <SelectTrigger className="h-7 text-[11px] w-full max-w-[130px]"><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="FLAT">Flat SA (₹)</SelectItem>
+                                      <SelectItem value="MULTIPLE">× salary</SelectItem>
+                                    </SelectContent>
+                                  </Select>
                                 </td>
                                 <td className="px-1 py-1.5 text-right">
                                   <input
@@ -1029,12 +1036,7 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                       </table>
                     </div>
                   ) : (
-                    <Field label="Total Sum Assured for this group (₹)" required>
-                      <Input type="number" min={0} step={100000} value={ws.totalSA}
-                        onChange={(e) => upd('totalSA')(e.target.value)}
-                        placeholder="e.g. 2085000000" className="h-9 text-right tabular-nums w-56" />
-                      {ws.totalSA && <p className="text-[11px] text-muted-foreground mt-1">= ₹{Number(ws.totalSA).toLocaleString('en-IN')}</p>}
-                    </Field>
+                    <SiRuleBuilder value={ws.siRule} onChange={upd('siRule')} />
                   )}
                 </div>
               </div>
@@ -1049,12 +1051,14 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                   {ws.fclAllocationMethod === 'FLAT' && (
                     <Field label="Flat FCL">
                       <div className="inline-flex flex-col gap-1.5 items-start">
-                        <select value={ws.flatFclAmount} onChange={(e) => upd('flatFclAmount')(e.target.value)}
-                          className="h-8 rounded-md border border-input bg-background px-3 tabular-nums text-xs w-48 focus:outline-none">
-                          {[['1000000','₹10 L'],['1500000','₹15 L'],['2000000','₹20 L'],['2500000','₹25 L'],['3000000','₹30 L'],['5000000','₹50 L'],['7500000','₹75 L'],['10000000','₹1 Cr'],['15000000','₹1.5 Cr'],['20000000','₹2 Cr']].map(([val, lbl]) => (
-                            <option key={val} value={val}>{lbl}</option>
-                          ))}
-                        </select>
+                        <Select value={ws.flatFclAmount} onValueChange={upd('flatFclAmount')}>
+                          <SelectTrigger className="h-8 tabular-nums text-xs w-48"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {[['1000000','₹10 L'],['1500000','₹15 L'],['2000000','₹20 L'],['2500000','₹25 L'],['3000000','₹30 L'],['5000000','₹50 L'],['7500000','₹75 L'],['10000000','₹1 Cr'],['15000000','₹1.5 Cr'],['20000000','₹2 Cr']].map(([val, lbl]) => (
+                              <SelectItem key={val} value={val}>{lbl}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                         <label className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer select-none">
                           <input type="checkbox" checked={ws.requestFclDeviation} onChange={(e) => upd('requestFclDeviation')(e.target.checked)} className="h-3 w-3" />
                           Request deviation (custom FCL)
@@ -1160,6 +1164,19 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                     </div>
                   );
                 })()}
+                {/* No rate card here fits — route straight to raising a deviation
+                    rather than leaving the request implicit. */}
+                <div className="rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 flex items-center justify-between gap-3">
+                  <p className="text-xs text-foreground flex-1 min-w-0">Need a new rate card that isn&apos;t listed above?</p>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="bg-background shrink-0"
+                    onClick={() => goToStep('deviations')}
+                  >
+                    Request new rate card
+                  </Button>
+                </div>
               </div>
             )}
 
@@ -1278,11 +1295,16 @@ function PlanWizardInner({ rfqId }: { rfqId: string }) {
                     <p className="text-[10px] text-muted-foreground shrink-0">SA method</p>
                     <p className="text-xs font-semibold truncate max-w-[120px]">{ws.saAllocationMethod.replace(/_/g, ' ')}</p>
                   </div>
-                  {(ws.totalSA || isGradedSA) && (
+                  {isGradedSA ? (
                     <div className="flex items-baseline justify-between gap-2">
                       <p className="text-[10px] text-muted-foreground shrink-0">Total SA</p>
-                      <p className="text-xs font-semibold tabular-nums">
-                        {isGradedSA ? fmtAmount(computedGradeTotalSA) : `₹${Number(ws.totalSA).toLocaleString('en-IN')}`}
+                      <p className="text-xs font-semibold tabular-nums">{fmtAmount(computedGradeTotalSA)}</p>
+                    </div>
+                  ) : (
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p className="text-[10px] text-muted-foreground shrink-0">SI rule</p>
+                      <p className="text-xs font-semibold truncate max-w-[140px]" title={describeSiRule(ws.siRule)}>
+                        {describeSiRule(ws.siRule)}
                       </p>
                     </div>
                   )}

@@ -68,7 +68,7 @@ export function IconRail({
             {/* Logo — 52px tall, no pill background */}
             <div className="flex h-[52px] items-center justify-center shrink-0">
                 <Link href="/" title={title} className="flex items-center justify-center">
-                    <img src="/logo.svg" alt={title ?? 'Logo'} className="h-6 w-auto" />
+                    <img src="/bharti-axa-logo.png" alt={title ?? 'Logo'} className="h-6 w-auto" />
                 </Link>
             </div>
 

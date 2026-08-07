@@ -8,7 +8,7 @@ import type { AppConfig } from "@shared/types";
  * Policy 2 submenu: Dashboard, Workbench, RFQ2
  */
 export const groupInsuranceAppConfig: AppConfig = {
-  title: "ACME Insurance",
+  title: "Bharti AXA",
   description: "Group Policy Administration System",
   logo: {
     icon: "Shield",
@@ -21,96 +21,6 @@ export const groupInsuranceAppConfig: AppConfig = {
         label: "Home",
         url: "/home/dashboard",
         icon: "House",
-      },
-      // ── Spec (former Policy) ──────────────────────────────────────
-      {
-        id: "policy",
-        label: "Spec",
-        url: "/rfqs",
-        icon: "FileSearch",
-        bottomRail: true,
-        allowedRoles: ["SALES", "UNDERWRITER", "ACTUARY", "ACTUARIAL", "OPS", "SENIOR_OPS", "OPS_MEMBER", "MEDICAL_OPS", "ADMIN"],
-        subMenuItems: [
-          {
-            id: "policy-dashboard",
-            label: "Dashboard",
-            url: "/dashboard",
-            icon: "LayoutDashboard",
-            group: "MANAGE",
-          },
-          {
-            id: "my-desk",
-            label: "My Desk",
-            url: "/my-desk",
-            icon: "MonitorCheck",
-            group: "MANAGE",
-            allowedRoles: ["SALES", "UNDERWRITER", "ACTUARY", "ACTUARIAL", "OPS", "SENIOR_OPS", "OPS_MEMBER", "MEDICAL_OPS", "ADMIN"],
-          },
-          {
-            id: "rfqs-list",
-            label: "RFQs",
-            url: "/rfqs",
-            icon: "List",
-            group: "MANAGE",
-          },
-          {
-            id: "rfqs-new",
-            label: "New RFQ",
-            url: "/rfqs/new",
-            icon: "Plus",
-            group: "MANAGE",
-            allowedRoles: ["SALES", "ADMIN"],
-          },
-          {
-            id: "plan-templates",
-            label: "Plan Templates",
-            url: "/plan-templates",
-            icon: "LayoutTemplate",
-            group: "CONFIGURE",
-            allowedRoles: ["SALES", "UNDERWRITER", "ACTUARY", "ACTUARIAL", "OPS", "SENIOR_OPS", "ADMIN"],
-          },
-          {
-            id: "sales-cockpit",
-            label: "Sales Cockpit",
-            url: "/sales-cockpit",
-            icon: "Gauge",
-            group: "CONFIGURE",
-            allowedRoles: ["ADMIN"],
-          },
-          // ── EXPLORE ───────────────────────────────────────────────
-          {
-            id: "policy2-explore-quote",
-            label: "Quote Detail",
-            url: "/policy/explore/GTL-2024-00142",
-            icon: "Compass",
-            group: "EXPLORE",
-            badge: "BETA",
-          },
-          {
-            id: "policy2-explore-version",
-            label: "Version Detail",
-            url: "/policy/explore/version-detail",
-            icon: "Compass",
-            group: "EXPLORE",
-            badge: "BETA",
-          },
-          {
-            id: "policy2-explore-quote-empty",
-            label: "Quote (Empty)",
-            url: "/policy/explore/quote-detail-empty",
-            icon: "Compass",
-            group: "EXPLORE",
-            badge: "BETA",
-          },
-          {
-            id: "policy2-explore-version-empty",
-            label: "Version (Empty)",
-            url: "/policy/explore/version-detail-empty",
-            icon: "Compass",
-            group: "EXPLORE",
-            badge: "BETA",
-          },
-        ],
       },
       // ── Policy ─────────────────────────────────────────────────────
       {

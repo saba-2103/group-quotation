@@ -49,6 +49,8 @@ export enum IntermediaryType {
   CORPORATE_AGENT = 'CORPORATE_AGENT',
   DIRECT = 'DIRECT',
   BANCASSURANCE = 'BANCASSURANCE',
+  /** Individual insurance agent — distinct from a corporate agent (a company). */
+  AGENT = 'AGENT',
 }
 
 export enum QuoteSegment {

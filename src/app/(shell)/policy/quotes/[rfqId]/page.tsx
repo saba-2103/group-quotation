@@ -3264,6 +3264,27 @@ const INTERMEDIARY_REGISTRY = [
 ];
 type IntermediaryEntry = typeof INTERMEDIARY_REGISTRY[0];
 
+/**
+ * Intermediary type label for the header badge — 'Broker' / 'Agent' / 'Corporate Agent' /
+ * 'Bank'. A registry match wins (it carries the specific type a name was onboarded under);
+ * otherwise falls back to the enum. Direct has no type — callers branch on chain first.
+ */
+function intermediaryTypeLabel(
+  intermediaryType: IntermediaryType | undefined,
+  brokerName: string | undefined,
+): string {
+  if (!intermediaryType || intermediaryType === IntermediaryType.DIRECT) return '';
+  const registryMatch = INTERMEDIARY_REGISTRY.find((p) => p.name === brokerName);
+  if (registryMatch) return registryMatch.type;
+  switch (intermediaryType) {
+    case IntermediaryType.BROKER: return 'Broker';
+    case IntermediaryType.CORPORATE_AGENT: return 'Corporate Agent';
+    case IntermediaryType.BANCASSURANCE: return 'Bank';
+    case IntermediaryType.AGENT: return 'Agent';
+    default: return 'Broker';
+  }
+}
+
 const EMPLOYEE_REGISTRY = [
   { empId: 'EMP-10231', name: 'Priya Sharma',    designation: 'Senior Sales Manager',   department: 'Sales',          city: 'Mumbai'    },
   { empId: 'EMP-10455', name: 'Ankit Verma',     designation: 'Relationship Manager',    department: 'Servicing',      city: 'Delhi'     },
@@ -3298,7 +3319,9 @@ function QuoteSetupIntermediarySection() {
     cached<string>(rfqId, 'intMode') as any ?? (seededChain === 'intermediated' && autoLinkedInt ? 'linked' : (seededChain === 'intermediated' && bundle?.brokerName ? 'linked' : 'idle'))
   );
   const [linkedInt, setLinkedInt] = React.useState<IntermediaryEntry | null>(autoLinkedInt);
-  const [intType, setIntType] = React.useState(autoLinkedInt?.type ?? 'Broker');
+  const [intType, setIntType] = React.useState(
+    autoLinkedInt?.type || intermediaryTypeLabel(bundle?.intermediaryType, bundle?.brokerName) || 'Broker'
+  );
   const [intSearch, setIntSearch] = React.useState('');
   const [intDropdownOpen, setIntDropdownOpen] = React.useState(false);
   const [intCode, setIntCode] = React.useState('');
@@ -3350,6 +3373,9 @@ function QuoteSetupIntermediarySection() {
   React.useEffect(() => {
     setQuoteSetupField(rfqId, 'intSearch', chain === 'intermediated' ? (linkedInt?.name ?? newIntName ?? intSearch) : '');
   }, [rfqId, chain, linkedInt, newIntName, intSearch]);
+  React.useEffect(() => {
+    setQuoteSetupField(rfqId, 'intType', chain === 'intermediated' ? intType : '');
+  }, [rfqId, chain, intType]);
 
   const intMatches = intSearch.length >= 2
     ? INTERMEDIARY_REGISTRY.filter(p =>
@@ -8387,6 +8413,7 @@ function Rfq2DetailInner() {
       salesPerson: seeded.salesOwner?.name ?? '',
       servicingRm: seeded.servicingRmName ?? '',
       intSearch: chain === 'intermediated' ? (seeded.brokerName ?? '') : '',
+      intType: chain === 'intermediated' ? intermediaryTypeLabel(seeded.intermediaryType, seeded.brokerName) : '',
       productName: seeded.productName ?? (seeded.lob ? String(seeded.lob) : ''),
       schemeType: seeded.schemeType ? String(seeded.schemeType) : '',
       participationType: seeded.participationType ? String(seeded.participationType) : '',
@@ -8628,11 +8655,26 @@ function Rfq2DetailInner() {
               <span className="text-muted-foreground">Servicing RM</span>
               <span className="font-medium text-foreground">{qsState?.servicingRm || '—'}</span>
             </span>
-            <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
-              <User className="size-2.5 text-muted-foreground" />
-              <span className="text-muted-foreground">Broker</span>
-              <span className="font-medium text-foreground">{qsState?.intSearch || brokerName || '—'}</span>
-            </span>
+            {/* Reflects Quote Setup's Distribution chain: Direct collapses to one
+                message; an intermediary shows its type + the linked/typed name. */}
+            {qsState?.chain === 'direct' ? (
+              <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
+                <User className="size-2.5 text-muted-foreground" />
+                <span className="font-medium text-foreground">No Intermediary — Direct</span>
+              </span>
+            ) : qsState?.chain === 'intermediated' ? (
+              <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
+                <User className="size-2.5 text-muted-foreground" />
+                <span className="text-muted-foreground">{qsState?.intType || 'Broker'}</span>
+                <span className="font-medium text-foreground">{qsState?.intSearch || brokerName || '—'}</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full border border-border/40">
+                <User className="size-2.5 text-muted-foreground" />
+                <span className="text-muted-foreground">Intermediary</span>
+                <span className="font-medium text-foreground">—</span>
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-5">
             <div className="flex items-center gap-1">
