@@ -25,16 +25,20 @@ jobs:
       - uses: azure/setup-helm@v4
 
       - name: Configure AWS credentials (EKS deploy)
+        id: aws-creds
+        continue-on-error: true
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN_DEV }}
           aws-region: ap-south-1
 
       - name: Configure kubectl
+        if: steps.aws-creds.outcome == 'success'
         run: aws eks update-kubeconfig --name ${{ vars.EKS_CLUSTER_NAME_DEV }} --region ap-south-1
 
       - name: Uninstall preview release
         id: uninstall
+        if: steps.aws-creds.outcome == 'success'
         run: |
           if helm status "$RELEASE_NAME" -n ${{ vars.DEV_NAMESPACE }} >/dev/null 2>&1; then
             helm uninstall "$RELEASE_NAME" --namespace ${{ vars.DEV_NAMESPACE }}
